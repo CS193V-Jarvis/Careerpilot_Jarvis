@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Accountability Agent — Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#E9EBE5; --paper:#F4F5F1; --card:#FFFFFF; --ink:#1B2230; --ink2:#59606E; --ink3:#8A909C;
+  --line:#DCDED8; --agent:#3550E6; --agent-soft:#E6EAFD; --kept:#23875A; --kept-soft:#E1F2E9;
+  --awake:#B97D00; --awake-soft:#FBF0D6; --miss:#D2502F; --miss-soft:#FBE7E1;
+  --a-work:#3550E6; --a-health:#23875A; --a-mind:#7A5AF0; --a-partner:#C83E68; --a-friends:#D07A00; --a-money:#0F8A8A;
+  --shadow:0 1px 0 rgba(27,34,48,.06), 0 8px 24px rgba(27,34,48,.06);
+  color-scheme:light;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1118; --paper:#151925; --card:#1C2130; --ink:#EEF0F4; --ink2:#AAB0BD; --ink3:#7C8392;
+    --line:#2A3040; --agent:#7D90FF; --agent-soft:#252C4A; --kept:#4FC489; --kept-soft:#183428;
+    --awake:#E8B63C; --awake-soft:#3A3018; --miss:#F07A5A; --miss-soft:#3D2219;
+    --a-work:#7D90FF; --a-health:#4FC489; --a-mind:#A68CFF; --a-partner:#F07399; --a-friends:#F2A33A; --a-money:#3CC6C6;
+    --shadow:0 1px 0 rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1118; --paper:#151925; --card:#1C2130; --ink:#EEF0F4; --ink2:#AAB0BD; --ink3:#7C8392;
+  --line:#2A3040; --agent:#7D90FF; --agent-soft:#252C4A; --kept:#4FC489; --kept-soft:#183428;
+  --awake:#E8B63C; --awake-soft:#3A3018; --miss:#F07A5A; --miss-soft:#3D2219;
+  --a-work:#7D90FF; --a-health:#4FC489; --a-mind:#A68CFF; --a-partner:#F07399; --a-friends:#F2A33A; --a-money:#3CC6C6;
+  --shadow:0 1px 0 rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
+  color-scheme:dark;
+}
+html{height:100%}
+*{box-sizing:border-box}
+body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--agent);outline-offset:2px;border-radius:8px}
+.num{font-variant-numeric:tabular-nums}
+
+/* page layout */
+.stage{min-height:100%;display:flex;gap:40px;align-items:center;justify-content:center;padding:28px}
+.guide{max-width:300px;color:var(--ink2)}
+.guide h1{font-size:26px;line-height:1.15;color:var(--ink);margin:0 0 10px;font-weight:700;letter-spacing:-.01em}
+.guide p{margin:0 0 14px}
+.guide ol{margin:0;padding-left:20px}
+.guide li{margin:0 0 8px}
+.guide .reset{margin-top:14px;font-size:13px;color:var(--ink3);text-decoration:underline}
+.phone{position:relative;width:390px;height:812px;max-height:calc(100vh - 56px);background:var(--paper);border-radius:44px;box-shadow:0 0 0 10px #1B2230,0 30px 60px rgba(0,0,0,.25);overflow:hidden;display:flex;flex-direction:column}
+@media (max-width:760px){
+  .stage{padding:0;display:block}
+  .guide{display:none}
+  .phone{width:100%;height:100vh;height:100dvh;max-height:none;border-radius:0;box-shadow:none}
+}
+
+/* header */
+.top{padding:18px 20px 8px;display:flex;align-items:flex-end;justify-content:space-between}
+.top h2{margin:0;font-size:28px;font-weight:700;letter-spacing:-.015em;line-height:1.1}
+.top .sub{color:var(--ink3);font-size:13px}
+.live{margin:0 16px 6px;display:none;align-items:center;gap:10px;background:var(--ink);color:var(--paper);border-radius:999px;padding:8px 14px;font-size:13px}
+.live.on{display:flex}
+.live .dot{width:8px;height:8px;border-radius:50%;background:var(--kept)}
+.live b{font-weight:600}
+.live .t{margin-left:auto}
+
+.screen{flex:1;overflow-y:auto;padding:4px 16px 150px;scroll-behavior:smooth}
+.screen[hidden]{display:none}
+.section-title{font-size:13px;color:var(--ink3);margin:18px 4px 8px;font-weight:600}
+
+.card{background:var(--card);border-radius:20px;padding:16px;box-shadow:var(--shadow);margin-bottom:10px}
+.row{display:flex;align-items:center;gap:10px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--paper);color:var(--ink2)}
+.chip .sw{width:8px;height:8px;border-radius:50%}
+.chip.awake{background:var(--awake-soft);color:var(--awake)}
+.chip.auto{background:var(--kept-soft);color:var(--kept)}
+.chip.agent{background:var(--agent-soft);color:var(--agent)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:42px;padding:0 16px;border-radius:14px;font-weight:600;background:var(--paper);color:var(--ink)}
+.btn.primary{background:var(--ink);color:var(--paper)}
+.btn.agent{background:var(--agent);color:#fff}
+.btn.small{height:34px;padding:0 12px;border-radius:11px;font-size:13px}
+.btn.ghost{background:transparent;color:var(--ink2)}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+
+/* next up */
+.next{padding:20px}
+.next .when{font-size:44px;font-weight:700;letter-spacing:-.03em;line-height:1}
+.next .title{font-size:19px;font-weight:600;margin-top:8px}
+.next .meta{color:var(--ink3);font-size:13px;margin-top:2px}
+.first-step{margin-top:14px;background:var(--agent-soft);color:var(--ink);border-radius:14px;padding:12px 14px;font-size:14px}
+.first-step b{color:var(--agent);font-weight:600;display:block;font-size:12px;margin-bottom:2px}
+.list-item{display:flex;align-items:center;gap:12px;padding:11px 2px;border-top:1px solid var(--line)}
+.list-item:first-child{border-top:0}
+.list-item .time{width:52px;font-weight:600;color:var(--ink2);font-size:14px}
+.list-item .bar{width:4px;align-self:stretch;border-radius:4px}
+.list-item .txt{flex:1;min-width:0}
+.list-item .txt div:first-child{font-weight:500}
+.list-item .txt div+div{font-size:12px;color:var(--ink3)}
+.status{font-size:12px;font-weight:600}
+.status.kept{color:var(--kept)} .status.missed{color:var(--miss)} .status.moved{color:var(--ink3)}
+.fold{width:100%;text-align:left;color:var(--ink2);font-size:13px;font-weight:600;padding:8px 2px 0}
+
+/* plan */
+.day{margin-bottom:14px}
+.day h3{font-size:14px;margin:0 4px 6px;color:var(--ink2);font-weight:600}
+.day h3.today{color:var(--agent)}
+.block{display:flex;gap:10px;align-items:stretch;background:var(--card);border-radius:14px;padding:10px 12px;margin-bottom:6px;box-shadow:var(--shadow);width:100%;text-align:left}
+.block .bar{width:4px;border-radius:4px}
+.block .t{width:56px;font-weight:600;font-size:13px;color:var(--ink2)}
+.block .b{flex:1}
+.block .b div+div{font-size:12px;color:var(--ink3)}
+.block.done{opacity:.6}
+
+/* areas */
+.goal{display:flex;gap:12px;align-items:center}
+.goal .bar{width:6px;align-self:stretch;border-radius:6px}
+.goal .g{flex:1;min-width:0}
+.goal .g .n{font-weight:600}
+.goal .g .m{font-size:12px;color:var(--ink3)}
+.stepper{display:flex;align-items:center;gap:4px}
+.stepper button{width:30px;height:30px;border-radius:9px;background:var(--paper);font-weight:700}
+.stepper span{width:22px;text-align:center;font-weight:700;font-size:17px}
+.points{display:flex;height:10px;border-radius:6px;overflow:hidden;margin:12px 0 4px;background:var(--paper)}
+.points div{transition:width .3s}
+.hint{font-size:12px;color:var(--ink3)}
+.style-sel{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}
+.style-sel button{font-size:12px;padding:4px 10px;border-radius:999px;background:var(--paper);color:var(--ink2);font-weight:600}
+.style-sel button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.area-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.area{background:var(--card);border-radius:16px;padding:12px;box-shadow:var(--shadow);text-align:left}
+.area .sw{width:10px;height:10px;border-radius:50%;margin-bottom:8px}
+.area b{display:block;font-size:14px}
+.area span{font-size:12px;color:var(--ink3)}
+
+/* people */
+.flow{margin-top:12px;border-left:2px solid var(--line);padding-left:14px}
+.flow .step{position:relative;margin:0 0 12px;font-size:14px}
+.flow .step::before{content:"";position:absolute;left:-20px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--line)}
+.flow .step.agent::before{background:var(--agent)}
+.flow .step.ok::before{background:var(--kept)}
+.flow .who{font-size:12px;color:var(--ink3);font-weight:600}
+.avatar{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff}
+
+/* review */
+.stat{display:flex;align-items:baseline;gap:8px}
+.stat .big{font-size:30px;font-weight:700;letter-spacing:-.02em}
+.meter{display:flex;gap:4px;margin-top:8px}
+.meter i{flex:1;height:8px;border-radius:4px;background:var(--line)}
+.meter i.k{background:var(--kept)} .meter i.m{background:var(--miss)}
+.opt{display:block;width:100%;text-align:left;background:var(--paper);border-radius:12px;padding:10px 12px;margin-top:6px;font-weight:500}
+.opt[aria-pressed="true"]{outline:2px solid var(--agent)}
+
+/* talk */
+.chat{display:flex;flex-direction:column;gap:8px;padding-bottom:10px}
+.msg{max-width:84%;padding:10px 13px;border-radius:18px;font-size:15px;white-space:pre-wrap}
+.msg.me{align-self:flex-end;background:var(--ink);color:var(--paper);border-bottom-right-radius:6px}
+.msg.bot{align-self:flex-start;background:var(--card);box-shadow:var(--shadow);border-bottom-left-radius:6px}
+.msg.sys{align-self:center;background:transparent;color:var(--ink3);font-size:12px;padding:2px}
+.task{align-self:flex-start;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--agent);background:var(--agent-soft);padding:7px 12px;border-radius:999px}
+.task.done{color:var(--kept);background:var(--kept-soft)}
+.spin{width:12px;height:12px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.suggest{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px}
+.suggest button{font-size:13px;background:var(--card);border-radius:999px;padding:7px 12px;box-shadow:var(--shadow)}
+
+/* dock */
+.dock{position:absolute;left:0;right:0;bottom:0;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:linear-gradient(to top,var(--paper) 72%,transparent)}
+.voice{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:22px;padding:6px 6px 6px 14px;box-shadow:var(--shadow);margin-bottom:8px}
+.voice input{flex:1;min-width:0;border:0;background:transparent;font:inherit;color:var(--ink);height:40px}
+.voice input::placeholder{color:var(--ink3)}
+.mic{width:44px;height:44px;border-radius:16px;background:var(--agent);color:#fff;display:grid;place-items:center;position:relative}
+.mic svg{width:20px;height:20px}
+.mic.listening::after,.mic.working::after{content:"";position:absolute;inset:-5px;border-radius:20px;border:2px solid var(--agent);animation:pulse 1.4s ease-out infinite}
+@keyframes pulse{from{opacity:.8;transform:scale(.92)}to{opacity:0;transform:scale(1.15)}}
+.send{width:44px;height:44px;border-radius:16px;background:var(--paper);display:grid;place-items:center}
+.tabs{display:flex;justify-content:space-between}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--ink3);padding:4px 0;font-weight:600}
+.tab svg{width:22px;height:22px}
+.tab[aria-current="page"]{color:var(--ink)}
+
+/* sheets & toast */
+.scrim{position:absolute;inset:0;background:rgba(10,14,22,.4);display:none;align-items:flex-end;z-index:20}
+.scrim.on{display:flex}
+.sheet{width:100%;background:var(--paper);border-radius:26px 26px 0 0;padding:20px 18px calc(22px + env(safe-area-inset-bottom,0px));max-height:88%;overflow-y:auto}
+.sheet h3{margin:0 0 4px;font-size:20px}
+.sheet p{margin:0 0 10px;color:var(--ink2)}
+.toast{position:absolute;left:50%;top:70px;transform:translate(-50%,-20px);opacity:0;background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:14px;font-size:14px;font-weight:500;z-index:30;transition:.25s;pointer-events:none;max-width:86%;text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.session-time{font-size:64px;font-weight:700;letter-spacing:-.03em;text-align:center;line-height:1;margin:10px 0 4px}
+.session-sub{text-align:center;color:var(--ink3);margin-bottom:12px}
+.agent-line{background:var(--agent-soft);border-radius:14px;padding:12px 14px;margin:8px 0;font-size:14px}
+.agent-line b{color:var(--agent);font-size:12px;display:block}
+.switch{display:flex;align-items:center;justify-content:space-between;padding:10px 0}
+.switch input{width:44px;height:26px}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="stage">
+  <aside class="guide">
+    <h1>Maya’s accountability agent</h1>
+    <p>A clickable prototype of the spec. Everything runs on demo data for one week; try these:</p>
+    <ol>
+      <li>On Today, start the 9:00 block and turn on body doubling.</li>
+      <li>Mark the 9:00 block done, tap “Can’t today” on the 6:30pm workout, then keep tomorrow’s for a comeback win.</li>
+      <li>In People, play Sam’s Friday conflict to watch the agents renegotiate date night.</li>
+      <li>In Areas, try adding a fourth active goal.</li>
+      <li>In Review, do the weekly review and the time-back question.</li>
+      <li>Talk to the agent: “Move tonight’s workout, I have a late meeting.”</li>
+    </ol>
+    <button class="reset" id="resetBtn">Reset the demo</button>
+  </aside>
+
+  <div class="phone" id="phone">
+    <div class="top"><div><div class="sub" id="topSub">Tuesday, week 3</div><h2 id="topTitle">Today</h2></div><button class="chip agent" id="themeBtn" aria-label="Switch light or dark">Theme</button></div>
+    <div class="live" id="live"><span class="dot"></span><b id="liveName">Application block</b><span class="t num" id="liveTime">90:00</span></div>
+
+    <main class="screen" id="s-today"></main>
+    <main class="screen" id="s-plan" hidden></main>
+    <main class="screen" id="s-talk" hidden><div class="chat" id="chat"></div></main>
+    <main class="screen" id="s-areas" hidden></main>
+    <main class="screen" id="s-people" hidden></main>
+    <main class="screen" id="s-review" hidden></main>
+
+    <div class="dock">
+      <form class="voice" id="voiceForm" autocomplete="off">
+        <input id="voiceInput" placeholder="Ask your agent…" aria-label="Message your agent">
+        <button type="submit" class="send" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        <button type="button" class="mic" id="micBtn" aria-label="Talk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+      </form>
+      <nav class="tabs" aria-label="Main">
+        <button class="tab" data-tab="today" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Today</button>
+        <button class="tab" data-tab="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Plan</button>
+        <button class="tab" data-tab="talk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 17l-1 4 4-2h9a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7"/></svg>Talk</button>
+        <button class="tab" data-tab="areas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>Areas</button>
+        <button class="tab" data-tab="people"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="9" r="3.5"/><circle cx="17" cy="10" r="2.5"/><path d="M3 20c.8-3.5 3.3-5 6-5s5.2 1.5 6 5M15 15.5c2.6-.2 4.7 1.2 5.5 4.5"/></svg>People</button>
+        <button class="tab" data-tab="review"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 19V9M10 19V5M15 19v-7M20 19v-4"/></svg>Review</button>
+      </nav>
+    </div>
+
+    <div class="scrim" id="scrim"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
+</div>
+
+<script>
+const AREAS = [
+  {id:'work', name:'Work & Study', color:'var(--a-work)'},
+  {id:'health', name:'Health', color:'var(--a-health)'},
+  {id:'mind', name:'Mind & Meaning', color:'var(--a-mind)'},
+  {id:'partner', name:'Partner', color:'var(--a-partner)'},
+  {id:'friends', name:'Friends, Family & Community', color:'var(--a-friends)'},
+  {id:'money', name:'Money', color:'var(--a-money)'}
+];
+const MODES = {
+  work:{Find:'Job search',Build:'Promotion, exam, or a new skill',Sustain:'Work boundaries',Reset:'Back on track after a setback'},
+  health:{Find:'A routine that sticks',Build:'Strength, endurance, sleep, or an event',Sustain:'Stay fit and rested',Reset:'Return after a break'},
+  mind:{Find:'A hobby or practice',Build:'Calm, focus, or deepen a practice',Sustain:'Keep the practice going',Reset:'Burnout recovery'},
+  partner:{Find:'Dating',Build:'A big step',Sustain:'Weekly connection',Reset:'Reconnect after conflict'},
+  friends:{Find:'New friends or a community',Build:'A more present parent',Sustain:'Keep in touch',Reset:'Repair a relationship'},
+  money:{Build:'Emergency fund, investing, or a purchase',Sustain:'Monthly budget rhythm',Reset:'Pay down debt'}
+};
+const STYLES = ['Hard line','Direct','Steady','Gentle'];
+const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const TODAY = 1; // Tuesday
+
+function seed(){
+  return {
+    goals:[
+      {id:'g1', area:'work', mode:'Find', title:'Land a PM internship', points:5, style:'Direct', state:'active'},
+      {id:'g2', area:'health', mode:'Build', title:'Get stronger: 4 sessions a week', points:3, style:'Hard line', state:'active'},
+      {id:'g3', area:'money', mode:'Build', title:'Emergency fund: $3,000', points:2, style:'Steady', state:'active'},
+      {id:'s1', area:'partner', mode:'Sustain', title:'Date night every week', style:'Steady', state:'auto'},
+      {id:'s2', area:'mind', mode:'Sustain', title:'10 minutes of meditation a day', style:'Steady', state:'awake'},
+      {id:'s3', area:'friends', mode:'Sustain', title:'Call Mom on Sundays', style:'Gentle', state:'auto'}
+    ],
+    items:[
+      {id:'c1', goal:'g2', day:0, time:'07:00', dur:60, title:'Strength session', step:'Shoes on, water bottle filled.', status:'kept'},
+      {id:'c2', goal:'g1', day:0, time:'09:00', dur:90, title:'Application block', step:'Open the job post and paste your resume.', status:'kept'},
+      {id:'c3', goal:'g1', day:1, time:'09:00', dur:90, title:'Application block', step:'Open the cover letter draft I wrote and edit the first line.', status:'planned'},
+      {id:'c4', goal:'g2', day:1, time:'18:30', dur:60, title:'Strength session', step:'Put your gym bag by the door.', status:'planned'},
+      {id:'c5', goal:'s2', day:1, time:'22:00', dur:10, title:'Meditation', step:'Phone on the charger, start the 10-minute timer.', status:'planned'},
+      {id:'c6', goal:'g2', day:2, time:'07:00', dur:60, title:'Strength session', step:'Shoes on, water bottle filled.', status:'planned'},
+      {id:'c7', goal:'g1', day:2, time:'09:00', dur:90, title:'Application block', step:'Open Monday’s drafted applications.', status:'planned'},
+      {id:'c8', goal:'g1', day:3, time:'09:00', dur:90, title:'Application block', step:'Send the two follow-ups I drafted.', status:'planned'},
+      {id:'c9', goal:'g1', day:4, time:'09:00', dur:90, title:'Application block', step:'Review this week’s pipeline.', status:'planned'},
+      {id:'c10', goal:'s1', day:4, time:'19:00', dur:120, title:'Date night with Sam', step:'Table booked; leave by 6:40.', status:'planned', shared:true},
+      {id:'c11', goal:'g2', day:5, time:'10:00', dur:60, title:'Strength session', step:'Shoes on, water bottle filled.', status:'planned'},
+      {id:'c12', goal:'g3', day:6, time:'16:00', dur:20, title:'Payday savings check', step:'Open your bank app and move $200.', status:'planned'},
+      {id:'c13', goal:'s3', day:6, time:'17:00', dur:30, title:'Call Mom', step:'Call Mom.', status:'planned'},
+      {id:'c14', goal:null, day:6, time:'18:00', dur:5, title:'Weekly review', step:'Three minutes, by voice.', status:'planned'}
+    ],
+    misses:0, lastMissGoal:null, comebacks:0,
+    negotiated:false, reviewDone:false, reduction:null, chat:[], log:[]
+  };
+}
+let S;
+try{ S = JSON.parse(localStorage.getItem('aa-proto')) || seed(); }catch(e){ S = seed(); }
+function save(){ try{ localStorage.setItem('aa-proto', JSON.stringify(S)); }catch(e){} }
+
+const $ = s => document.querySelector(s);
+const goal = id => S.goals.find(g=>g.id===id);
+const areaOf = g => AREAS.find(a=>a.id===(g?g.area:''));
+const colorOf = it => { const g = goal(it.goal); return g ? areaOf(g).color : 'var(--ink3)'; };
+const esc = s => String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt = t => { const [h,m]=t.split(':').map(Number); const ap=h>=12?'pm':'am'; const hh=((h+11)%12)+1; return m?`${hh}:${String(m).padStart(2,'0')}${ap}`:`${hh}${ap}`; };
+const sorted = list => list.slice().sort((a,b)=>a.day-b.day||a.time.localeCompare(b.time));
+
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('on'),2600); }
+function log(what){ S.log.unshift({what, at:Date.now()}); S.log=S.log.slice(0,30); }
+function openSheet(html){ $('#sheet').innerHTML=html; $('#scrim').classList.add('on'); const f=$('#sheet').querySelector('button'); f&&f.focus(); }
+function closeSheet(){ $('#scrim').classList.remove('on'); }
+$('#scrim').addEventListener('click', e=>{ if(e.target.id==='scrim') closeSheet(); });
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeSheet(); });
+
+/* ---------- Today ---------- */
+function nextUp(){ return sorted(S.items).find(i=>i.day===TODAY && i.status==='planned'); }
+function renderToday(){
+  const todayItems = sorted(S.items).filter(i=>i.day===TODAY);
+  const n = nextUp();
+  const rest = todayItems.filter(i=>i!==n);
+  const auto = S.goals.filter(g=>g.mode==='Sustain');
+  let h = '';
+  if(n){
+    const g = goal(n.goal);
+    h += `<div class="card next">
+      <div class="row" style="justify-content:space-between"><span class="chip"><span class="sw" style="background:${colorOf(n)}"></span>${esc(areaOf(g).name)} · ${g.mode}</span>${g.state==='awake'?'<span class="chip awake">Awake</span>':''}</div>
+      <div class="when num" style="margin-top:12px">${fmt(n.time)}</div>
+      <div class="title">${esc(n.title)}</div>
+      <div class="meta num">${n.dur} min · ${esc(g.style)} style${n.shared?' · with Sam':''}</div>
+      <div class="first-step"><b>First step, 2 minutes</b>${esc(n.step)}</div>
+      <div class="btns"><button class="btn primary" data-act="start" data-id="${n.id}">Start</button><button class="btn" data-act="done" data-id="${n.id}">Done</button><button class="btn ghost" data-act="miss" data-id="${n.id}">Can’t today</button></div>
+    </div>`;
+  } else {
+    h += `<div class="card next"><div class="title">You’re done for today.</div><div class="meta">Tomorrow starts at 7am with a strength session.</div></div>`;
+  }
+  if(rest.length){
+    h += `<div class="card"><button class="fold" id="foldBtn" aria-expanded="false">Rest of today (${rest.length})</button><div id="foldBody" hidden>`+
+      rest.map(i=>listItem(i)).join('')+`</div></div>`;
+  }
+  h += `<div class="section-title">Running on auto</div><div class="card">`+
+    auto.map(g=>`<div class="list-item"><span class="bar" style="background:${areaOf(g).color}"></span><div class="txt"><div>${esc(g.title)}</div><div>${esc(areaOf(g).name)}</div></div>${g.state==='awake'?'<span class="chip awake">Awake · 2 weeks</span>':'<span class="chip auto">On auto</span>'}</div>`).join('')+
+    `</div>`;
+  if(S.reduction){
+    h += `<div class="section-title">Time back</div><div class="card"><div style="font-weight:600">${esc(S.reduction)}</div><div class="hint">Frees time for: ${esc(goal('g1').title)}</div></div>`;
+  }
+  $('#s-today').innerHTML = h;
+  const fb=$('#foldBtn'); if(fb) fb.onclick=()=>{ const b=$('#foldBody'); b.hidden=!b.hidden; fb.setAttribute('aria-expanded', String(!b.hidden)); };
+}
+function listItem(i){
+  const st = i.status==='kept'?'<span class="status kept">Kept</span>':i.status==='missed'?'<span class="status missed">Missed</span>':i.status==='moved'?'<span class="status moved">Moved</span>':'';
+  return `<div class="list-item"><span class="time num">${fmt(i.time)}</span><span class="bar" style="background:${colorOf(i)}"></span><div class="txt"><div>${esc(i.title)}</div><div class="num">${i.dur} min${i.shared?' · with Sam':''}</div></div>${st}</div>`;
+}
+
+function markDone(id){
+  const it = S.items.find(i=>i.id===id); if(!it) return;
+  it.status='kept';
+  if(S.lastMissGoal && S.lastMissGoal===it.goal){ S.comebacks++; S.lastMissGoal=null; S.misses=0; toast('Comeback win. That’s the one that counts.'); }
+  else toast('Kept. Nice work.');
+  log(`Marked “${it.title}” kept`); save(); renderAll();
+}
+function missFlow(id){
+  const it = S.items.find(i=>i.id===id); const g = goal(it.goal);
+  const second = S.lastMissGoal===it.goal;
+  const lines = {
+    'Hard line':`You committed to this. I can move it to tomorrow 6pm${second?' and shrink it to the 20-minute minimum, since this is a second miss':''}. Keep it or pick another slot?`,
+    'Direct':`Missed today. Tomorrow 6pm or Saturday morning?`,
+    'Steady':`No session today. Want me to find a slot this week, or is this a rest week?`,
+    'Gentle':`Rough day? A shorter version still counts. Want me to add one tomorrow?`
+  };
+  openSheet(`<h3>${esc(it.title)}</h3><div class="agent-line"><b>Your agent · ${esc(g.style)}</b>${esc(lines[g.style]||lines.Steady)}</div>
+    <div class="btns"><button class="btn agent" id="mvTomorrow">Move to tomorrow, 6pm${second?' (20 min)':''}</button><button class="btn" id="mvSkip">Skip this one</button></div>
+    <p class="hint" style="margin-top:10px">No streaks to lose. The next one you keep counts as a comeback.</p>`);
+  $('#mvTomorrow').onclick=()=>{
+    it.status='moved'; S.lastMissGoal=it.goal; S.misses++;
+    S.items.push({id:'c'+Date.now(), goal:it.goal, day:Math.min(it.day+1,6), time:'18:00', dur: second?20:it.dur, title:it.title+(second?' (minimum)':''), step:it.step, status:'planned'});
+    log(`Moved “${it.title}” to ${DAYS[Math.min(it.day+1,6)]} 6pm`); save(); closeSheet(); renderAll(); toast('Moved to tomorrow at 6pm.');
+  };
+  $('#mvSkip').onclick=()=>{ it.status='missed'; S.lastMissGoal=it.goal; S.misses++; save(); closeSheet(); renderAll(); toast('Skipped. Tomorrow is a fresh start.'); };
+}
+
+/* body doubling session */
+let session=null;
+function startSession(id){
+  const it = S.items.find(i=>i.id===id);
+  session = {id, left: it.dur*60, doubling:false, timer:null};
+  $('#liveName').textContent = it.title;
+  $('#live').classList.add('on');
+  tick(); session.timer=setInterval(()=>{ session.left=Math.max(0,session.left-1); tick(); if(session.left===0) endSession(true); },1000);
+  sessionSheet(`Open the doc and do the first step: ${it.step}`);
+}
+function tick(){ if(!session) return; const m=Math.floor(session.left/60), s=session.left%60; const t=`${m}:${String(s).padStart(2,'0')}`; $('#liveTime').textContent=t; const el=$('#sessTime'); if(el) el.textContent=t; }
+function sessionSheet(line){
+  const it = S.items.find(i=>i.id===session.id);
+  openSheet(`<h3>${esc(it.title)}</h3><div class="session-time num" id="sessTime"></div><div class="session-sub">Time left. It also shows on your lock screen.</div>
+    <div class="agent-line"><b>Your agent</b><span id="sessLine">${esc(line)}</span></div>
+    <label class="switch"><span><b>Body doubling</b><br><span class="hint">I’ll check in every 20 minutes.</span></span><input type="checkbox" id="bdToggle" ${session.doubling?'checked':''}></label>
+    <div class="btns"><button class="btn small" id="skip20">Skip ahead 20 min</button><button class="btn primary" id="endS">Finish</button><button class="btn ghost" id="hideS">Hide</button></div>`);
+  tick();
+  $('#bdToggle').onchange=e=>{ session.doubling=e.target.checked; $('#sessLine').textContent = session.doubling?'I’m here. Keep going; I’ll check in at the 20-minute mark.':'Okay, I’ll stay quiet until the heads-up.'; speak($('#sessLine').textContent); };
+  $('#skip20').onclick=()=>{
+    session.left=Math.max(0,session.left-20*60); tick();
+    const msg = session.left<=10*60 ? '10 minutes left. Start wrapping up the email you’re on.' : (session.doubling ? 'Check-in: how’s it going? If you’re stuck, send the one you have.' : 'Halfway there.');
+    $('#sessLine').textContent=msg; speak(msg);
+  };
+  $('#endS').onclick=()=>endSession(false);
+  $('#hideS').onclick=closeSheet;
+}
+function endSession(auto){
+  if(!session) return; clearInterval(session.timer); const id=session.id; session=null; $('#live').classList.remove('on'); closeSheet();
+  markDone(id); if(auto) toast('Time’s up. Stopping on time counts as a win.');
+}
+$('#live').addEventListener('click', ()=>{ if(session) sessionSheet('Still here. Keep going.'); });
+
+/* ---------- Plan ---------- */
+function renderPlan(){
+  let h='';
+  DAYS.forEach((d,di)=>{
+    const items = sorted(S.items).filter(i=>i.day===di && i.status!=='moved');
+    h += `<div class="day"><h3 class="${di===TODAY?'today':''}">${d}${di===TODAY?' · today':''}</h3>` +
+      (items.length? items.map(i=>`<button class="block ${i.status==='kept'?'done':''}" data-act="detail" data-id="${i.id}"><span class="bar" style="background:${colorOf(i)}"></span><span class="t num">${fmt(i.time)}</span><span class="b"><div>${esc(i.title)}</div><div class="num">${i.dur} min${i.shared?' · shared with Sam':''}${goal(i.goal)&&goal(i.goal).mode==='Sustain'?' · on auto':''}</div></span>${i.status==='kept'?'<span class="status kept">Kept</span>':i.status==='missed'?'<span class="status missed">Missed</span>':''}</button>`).join('') : `<div class="hint" style="padding:0 4px">Free</div>`) + `</div>`;
+  });
+  $('#s-plan').innerHTML = `<p class="hint" style="margin:4px 4px 12px">Booked in your preferred windows: workouts at 7am, applications in the morning, savings on Sundays at 4pm.</p>`+h;
+}
+function detail(id){
+  const it=S.items.find(i=>i.id===id); const g=goal(it.goal);
+  openSheet(`<h3>${esc(it.title)}</h3><p class="num">${DAYS[it.day]} ${fmt(it.time)} · ${it.dur} min${g?` · ${esc(areaOf(g).name)} · ${g.mode}`:''}</p>
+    <div class="agent-line"><b>First step</b>${esc(it.step)}</div>
+    ${it.shared?'<p class="hint">Shared with Sam under a standing rule: “Fridays at 7, unless one of us has a conflict.”</p>':''}
+    <div class="btns">${it.status==='planned'&&!it.shared?`<button class="btn" id="mvLater">Move 1 hour later</button>`:''}<button class="btn ghost" id="closeD">Close</button></div>`);
+  const ml=$('#mvLater'); if(ml) ml.onclick=()=>{ const [h,m]=it.time.split(':').map(Number); it.time=`${String(Math.min(h+1,22)).padStart(2,'0')}:${String(m).padStart(2,'0')}`; log(`Moved “${it.title}” to ${fmt(it.time)}`); save(); closeSheet(); renderAll(); toast(`Moved to ${fmt(it.time)}.`); };
+  $('#closeD').onclick=closeSheet;
+}
+
+/* ---------- Areas ---------- */
+function renderAreas(){
+  const act = S.goals.filter(g=>g.state==='active');
+  const total = act.reduce((s,g)=>s+(g.points||0),0);
+  let h = `<div class="section-title">Active goals · ${act.length} of 3</div><div class="card">`;
+  act.forEach(g=>{
+    h += `<div class="goal" style="padding:8px 0"><span class="bar" style="background:${areaOf(g).color}"></span><div class="g"><div class="n">${esc(g.title)}</div><div class="m">${esc(areaOf(g).name)} · ${g.mode}</div>
+      <div class="style-sel" role="group" aria-label="Style">${STYLES.map(s=>`<button data-act="style" data-id="${g.id}" data-v="${s}" aria-pressed="${g.style===s}">${s}</button>`).join('')}</div></div>
+      <div class="stepper"><button data-act="pt" data-id="${g.id}" data-d="-1" aria-label="Fewer points">−</button><span class="num">${g.points}</span><button data-act="pt" data-id="${g.id}" data-d="1" aria-label="More points">+</button></div></div>`;
+  });
+  h += `<div class="points">${act.map(g=>`<div style="width:${(g.points/10)*100}%;background:${areaOf(g).color}"></div>`).join('')}</div>
+    <div class="hint num">${total} of 10 points used${total!==10?' · split all 10 to set priorities':' · your #1 goal books first'}</div>
+    <div class="btns"><button class="btn small" data-act="addgoal">Add a goal</button></div></div>`;
+  h += `<div class="section-title">Sustain goals · unlimited, on auto</div><div class="card">` +
+    S.goals.filter(g=>g.mode==='Sustain').map(g=>`<div class="goal" style="padding:8px 0"><span class="bar" style="background:${areaOf(g).color}"></span><div class="g"><div class="n">${esc(g.title)}</div><div class="m">${esc(areaOf(g).name)}</div></div>${g.state==='awake'?'<span class="chip awake">Awake</span>':'<span class="chip auto">On auto</span>'}</div>`).join('') + `</div>`;
+  h += `<div class="section-title">Focus areas</div><div class="area-grid">` +
+    AREAS.map(a=>{ const used=S.goals.find(g=>g.area===a.id); return `<button class="area" data-act="addgoal" data-area="${a.id}"><div class="sw" style="background:${a.color}"></div><b>${esc(a.name)}</b><span>${used?esc(used.mode)+': '+esc(MODES[a.id][used.mode]):'Not set'}</span></button>`; }).join('') + `</div>`;
+  $('#s-areas').innerHTML=h;
+}
+function addGoal(areaId){
+  const act = S.goals.filter(g=>g.state==='active');
+  const a = AREAS.find(x=>x.id===areaId) || AREAS[4];
+  const modes = Object.keys(MODES[a.id]);
+  openSheet(`<h3>${esc(a.name)}</h3><p>What situation are you in?</p>`+
+    modes.map(m=>`<button class="opt" data-mode="${m}"><b>${m}</b> · ${esc(MODES[a.id][m])}</button>`).join('')+
+    `<div class="btns"><button class="btn ghost" id="cancelAdd">Cancel</button></div>`);
+  $('#cancelAdd').onclick=closeSheet;
+  $('#sheet').querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{
+    const m=b.dataset.mode; const existing=S.goals.find(g=>g.area===a.id);
+    if(existing){ openSheet(`<h3>One mode per area</h3><p>${esc(a.name)} already has “${esc(existing.title)}” in ${existing.mode} mode. Switch it, or pick another area.</p><div class="btns"><button class="btn" id="okA">Got it</button></div>`); $('#okA').onclick=closeSheet; return; }
+    if((m==='Find'||m==='Build') && act.length>=3){
+      openSheet(`<h3>You already have 3 active goals</h3><div class="agent-line"><b>Your agent</b>Planning works best on a few goals at once. I can run this one as a Sustain goal on auto, or you can pause one of your active goals.</div>
+        <div class="btns">${MODES[a.id].Sustain?`<button class="btn agent" id="asSustain">Add as Sustain, on auto</button>`:''}<button class="btn ghost" id="noAdd">Not now</button></div>`);
+      const ss=$('#asSustain'); if(ss) ss.onclick=()=>{ S.goals.push({id:'s'+Date.now(), area:a.id, mode:'Sustain', title:MODES[a.id].Sustain, style:'Steady', state:'auto'}); save(); closeSheet(); renderAll(); toast('Added on auto. You’ll see it in the weekly review.'); };
+      $('#noAdd').onclick=closeSheet; return;
+    }
+    const g={id:'g'+Date.now(), area:a.id, mode:m, title:MODES[a.id][m], style:m==='Reset'?'Gentle':m==='Find'?'Direct':m==='Build'?'Hard line':'Steady', state:m==='Sustain'?'auto':'active', points:(m==='Find'||m==='Build')?0:undefined};
+    if(m==='Reset' && S.goals.some(x=>x.mode==='Reset')){ openSheet(`<h3>One Reset at a time</h3><p>Needing to recover in several areas at once is a signal to pause goals or talk to someone you trust.</p><div class="btns"><button class="btn" id="okR">Okay</button></div>`); $('#okR').onclick=closeSheet; return; }
+    S.goals.push(g); save(); closeSheet(); renderAll(); toast(g.state==='active'?'Added. Give it some of your 10 points.':'Added on auto.');
+  });
+}
+function changePoints(id,d){
+  const act=S.goals.filter(g=>g.state==='active'); const g=goal(id);
+  const total=act.reduce((s,x)=>s+x.points,0);
+  if(d>0 && total>=10){ toast('All 10 points are used. Take one from another goal first.'); return; }
+  if(d<0 && g.points<=0) return;
+  g.points+=d; save(); renderAreas();
+}
+
+/* ---------- People ---------- */
+function renderPeople(){
+  const fri = S.items.find(i=>i.shared);
+  let h = `<div class="card"><div class="row"><div class="avatar" style="background:var(--a-partner)">S</div><div style="flex:1"><div style="font-weight:600">Sam</div><div class="hint">Partner · linked agents</div></div><span class="chip auto">Standing rule</span></div>
+    <div class="agent-line" style="margin-top:12px"><b>Standing rule, approved by both of you</b>Date night ${S.negotiated?'this week moved to Saturday at 7':'Fridays at 7'}, unless one of you has a conflict. Only exceptions need a tap.</div>
+    <div class="flow" id="flow"></div>
+    <div class="btns">${S.negotiated?'<button class="btn small" data-act="resetneg">Replay the exception</button>':'<button class="btn agent small" data-act="negotiate">Play: Sam has a Friday conflict</button>'}</div></div>`;
+  h += `<div class="section-title">Witness and buddies</div><div class="card">
+    <div class="list-item"><div class="avatar" style="background:var(--a-health);width:32px;height:32px;font-size:13px">J</div><div class="txt"><div>Jordan · gym buddy</div><div>Co-books Saturday sessions</div></div><span class="chip">Buddy</span></div>
+    <div class="list-item"><div class="avatar" style="background:var(--a-work);width:32px;height:32px;font-size:13px">P</div><div class="txt"><div>Priya · witness</div><div>Gets a weekly kept/missed count for recruiting</div></div><span class="chip">Witness</span></div>
+    <div class="list-item"><div class="avatar" style="background:var(--a-friends);width:32px;height:32px;font-size:13px">M</div><div class="txt"><div>Mom</div><div>Not on the app · gets a text link to pick a call time</div></div><span class="chip">Guest link</span></div></div>`;
+  h += `<div class="section-title">Everyday coordination</div><div class="card"><div style="font-weight:600">Dinner with 4 friends this month</div><div class="hint">Your agent found Thu the 19th at 7:30 that works for everyone. It skips date night and your 7am workouts.</div><div class="btns"><button class="btn small" data-act="dinner">Send the invites</button></div></div>`;
+  $('#s-people').innerHTML=h;
+  if(S.negotiated) $('#flow').innerHTML = flowSteps.map(s=>stepHtml(s)).join('');
+}
+const flowSteps = [
+  {cls:'', who:'Sam’s agent', text:'Sam has a work dinner Friday. Date night conflicts.'},
+  {cls:'agent', who:'Sam’s agent → your agent', text:'Proposal: Saturday at 7, same restaurant.'},
+  {cls:'agent', who:'Your agent', text:'Saturday 7pm is free for Maya and doesn’t touch her 10am workout.'},
+  {cls:'ok', who:'Both of you', text:'Approved with one tap each. Both calendars updated.'}
+];
+function stepHtml(s){ return `<div class="step ${s.cls}"><div class="who">${esc(s.who)}</div>${esc(s.text)}</div>`; }
+function negotiate(){
+  const flow=$('#flow'); flow.innerHTML=''; let i=0;
+  const next=()=>{
+    if(i<3){ flow.insertAdjacentHTML('beforeend', stepHtml(flowSteps[i])); i++; setTimeout(next, 900); }
+    else {
+      openSheet(`<h3>Approve the new time?</h3><div class="agent-line"><b>Your agent</b>Sam can’t do Friday. Move date night to Saturday at 7, same place? Sam’s agent already has Sam’s approval queued.</div><div class="btns"><button class="btn agent" id="apv">Approve Saturday 7pm</button><button class="btn ghost" id="dcl">Suggest another time</button></div>`);
+      $('#apv').onclick=()=>{ const it=S.items.find(x=>x.shared); it.day=5; S.negotiated=true; log('Moved date night to Saturday 7pm with Sam'); save(); closeSheet(); renderAll(); toast('Booked Saturday at 7 on both calendars.'); };
+      $('#dcl').onclick=()=>{ closeSheet(); toast('Your agent will propose two more options.'); };
+    }
+  };
+  next();
+}
+
+/* ---------- Review ---------- */
+let rv = {mom:null, tb:null};
+function renderReview(){
+  const act=S.goals.filter(g=>g.state==='active');
+  let h = `<p class="hint" style="margin:4px 4px 10px">Sunday’s review. Talk it through with the mic, or tap through here. About 3 minutes.</p>`;
+  act.forEach(g=>{
+    const its=S.items.filter(i=>i.goal===g.id && i.status!=='moved');
+    const k=its.filter(i=>i.status==='kept').length, m=its.filter(i=>i.status==='missed').length;
+    h += `<div class="card"><div class="row" style="justify-content:space-between"><span class="chip"><span class="sw" style="background:${areaOf(g).color}"></span>${esc(areaOf(g).name)}</span><span class="hint num">${g.points} pts</span></div>
+      <div style="font-weight:600;margin-top:8px">${esc(g.title)}</div>
+      <div class="stat"><span class="big num">${k}</span><span class="hint num">of ${its.length} kept${m?` · ${m} missed`:''}</span></div>
+      <div class="meter">${its.map(i=>`<i class="${i.status==='kept'?'k':i.status==='missed'?'m':''}"></i>`).join('')}</div>
+      ${g.id==='g1'?'<div class="hint" style="margin-top:8px">Your “30-minute” applications take about 50 minutes. Next week is booked at 50.</div>':''}</div>`;
+  });
+  if(S.comebacks) h += `<div class="card"><div class="stat"><span class="big num" style="color:var(--kept)">${S.comebacks}</span><span>comeback win${S.comebacks>1?'s':''} this week</span></div></div>`;
+  h += `<div class="section-title">On auto</div><div class="card">
+    <div class="list-item"><div class="txt"><div>Date night</div></div><span class="status kept">✓ ${S.negotiated?'Sat':'Fri'}</span></div>
+    <div class="list-item"><div class="txt"><div>Meditation</div><div>Awake for 2 weeks after slipping</div></div><span class="status num" style="color:var(--awake)">6 min/day</span></div></div>`;
+  h += `<div class="card"><div style="font-weight:600">Called Mom this week?</div><div class="btns"><button class="btn small" data-act="mom" data-v="yes" aria-pressed="${rv.mom==='yes'}">Yes</button><button class="btn small" data-act="mom" data-v="no" aria-pressed="${rv.mom==='no'}">Not yet</button></div>${rv.mom==='no'?'<div class="hint" style="margin-top:8px">I’ll send Mom a link to pick a call time this week.</div>':''}</div>`;
+  h += `<div class="card"><div style="font-weight:600">Where did time go this week that you’d like back?</div><div class="hint">Optional. You decide what counts.</div>
+    <button class="opt" data-act="tb" data-v="scroll" aria-pressed="${rv.tb==='scroll'}">Late-night scrolling</button>
+    <button class="opt" data-act="tb" data-v="meet" aria-pressed="${rv.tb==='meet'}">Too many meetings</button>
+    <button class="opt" data-act="tb" data-v="skip" aria-pressed="${rv.tb==='skip'}">Skip this week</button>
+    ${rv.tb==='scroll'?`<div class="agent-line"><b>Your agent</b>Screen Time shows about 9 hours this week, mostly after 10pm. Try this: if you pick up your phone in bed, put it on the kitchen charger and read instead. The 30 minutes goes to your morning application block.</div><div class="btns"><button class="btn agent small" data-act="addred">Add it</button></div>`:''}
+    ${rv.tb==='meet'?`<div class="agent-line"><b>Your agent</b>Three meetings ran past 7pm. I can draft polite declines for late invites next week.</div>`:''}</div>`;
+  h += `<div class="card"><div style="font-weight:600">Same priorities next week?</div><div class="hint">Work 5 · Health 3 · Money 2</div>
+    <div class="btns"><button class="btn primary" data-act="approve">${S.reviewDone?'Booked for next week':'Same priorities, book next week'}</button><button class="btn" data-act="go-areas">Re-split</button></div></div>`;
+  $('#s-review').innerHTML=h;
+}
+
+/* ---------- Talk ---------- */
+let samplePromise = (window.claude && window.claude.use) ? Promise.resolve(window.claude.use('sample')) : Promise.resolve(null);
+let sampleFn = null; samplePromise.then(s=>{ sampleFn=s; }).catch(()=>{});
+let speakOn = false;
+function speak(text){ if(!speakOn || !('speechSynthesis' in window)) return; try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text); u.rate=1.04; speechSynthesis.speak(u); }catch(e){} }
+function renderChat(){
+  const c=$('#chat');
+  if(!S.chat.length){
+    S.chat.push({r:'bot', t:'Hi Maya. You have an application block at 9 and a strength session at 6:30. What do you need?'});
+  }
+  c.innerHTML = S.chat.map(m=> m.r==='task' ? `<div class="task ${m.done?'done':''}">${m.done?'✓':'<span class="spin"></span>'} ${esc(m.t)}</div>` : `<div class="msg ${m.r==='me'?'me':m.r==='sys'?'sys':'bot'}">${esc(m.t)}</div>`).join('') +
+    `<div class="suggest"><button data-say="Move tonight’s workout, I have a late meeting">Move tonight’s workout</button><button data-say="Find me a beginner climbing gym and book a trial Saturday morning">Find a climbing gym</button><button data-say="How did my week go?">How did my week go?</button></div>
+     <label class="switch"><span class="hint">Speak replies out loud</span><input type="checkbox" id="speakT" ${speakOn?'checked':''}></label>`;
+  $('#speakT').onchange=e=>{ speakOn=e.target.checked; };
+  c.querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>send(b.dataset.say));
+  const scr=$('#s-talk'); scr.scrollTop=scr.scrollHeight;
+}
+function stateSummary(){
+  return JSON.stringify({today:DAYS[TODAY], goals:S.goals.map(g=>({id:g.id,area:areaOf(g).name,mode:g.mode,title:g.title,points:g.points,style:g.style,state:g.state})),
+    commitments:sorted(S.items).filter(i=>i.status!=='moved').map(i=>({id:i.id,day:DAYS[i.day],time:i.time,minutes:i.dur,title:i.title,status:i.status,shared:!!i.shared}))});
+}
+const tools = [
+  {name:'move_commitment', description:'Move one of Maya’s own commitments to a new day and time. Only call after Maya has confirmed the read-back. Cannot move shared commitments.', inputSchema:{type:'object',properties:{id:{type:'string'},day:{type:'string',enum:DAYS},time:{type:'string',description:'24h HH:MM'}},required:['id','day','time']},
+    execute:({id,day,time})=>{ const it=S.items.find(i=>i.id===id); if(!it) throw new Error('No commitment with that id'); if(it.shared) throw new Error('Shared commitments need the other person’s approval'); it.day=DAYS.indexOf(day); it.time=time; log(`Moved “${it.title}” to ${day} ${time}`); save(); renderAll(true); return {ok:true, moved:it.title, to:`${day} ${time}`}; }},
+  {name:'mark_kept', description:'Mark a commitment as kept after Maya says she did it.', inputSchema:{type:'object',properties:{id:{type:'string'}},required:['id']},
+    execute:({id})=>{ const it=S.items.find(i=>i.id===id); if(!it) throw new Error('Not found'); it.status='kept'; save(); renderAll(true); return {ok:true}; }},
+  {name:'start_background_task', description:'Start research or admin work that runs while the conversation continues (finding classes, drafting emails, checking options). Returns immediately; the result is posted later. Never books or sends anything.', inputSchema:{type:'object',properties:{task:{type:'string'}},required:['task']},
+    execute:({task})=>{ runTask(task); return {started:true, note:'Tell Maya you are on it and keep the conversation going.'}; }}
+];
+const SYSTEM = `You are Maya's accountability agent inside an iPhone app prototype. Speak like a capable, warm assistant: short, plain sentences, 1 to 3 sentences per reply, no lists or markdown.
+Rules:
+- Before changing anything, read back the change in one sentence and ask "Confirm?". Only call move_commitment after Maya clearly confirms.
+- You may move only Maya's own commitments. Shared ones (with Sam) need Sam's approval; say so.
+- Protect her #1 goal (highest points) when proposing times. Workouts prefer 7am or 6pm.
+- For research or admin (finding a gym, drafting an email), call start_background_task, say "On it", and keep talking (for example ask about her week). You never send, book or pay without her approval.
+- Never comment on weight or appearance. If she sounds in crisis, stop planning and suggest reaching out to a trusted person or a crisis line.
+Today is Tuesday. Current app state (JSON): `;
+async function send(text){
+  text=text.trim(); if(!text) return;
+  S.chat.push({r:'me', t:text}); save(); renderChat(); setWorking(true);
+  try{
+    let reply;
+    if(sampleFn){
+      const hist = S.chat.filter(m=>m.r==='me'||m.r==='bot').slice(-12).map(m=>({role:m.r==='me'?'user':'assistant', content:m.t}));
+      while(hist.length && hist[0].role!=='user') hist.shift();
+      for(let i=hist.length-1;i>0;i--){ if(hist[i].role===hist[i-1].role){ hist[i-1].content += '\n' + hist[i].content; hist.splice(i,1); } }
+      hist[0] = {role:'user', content: SYSTEM + stateSummary() + '\n\nMaya: ' + hist[0].content};
+      const res = await sampleFn(hist, {tools, modelTier:'quick', cache:false});
+      reply = (res && res.text || '').trim() || 'Done.';
+    } else {
+      reply = scripted(text);
+    }
+    S.chat.push({r:'bot', t:reply}); save(); renderChat(); speak(reply);
+  }catch(e){
+    const fallback = scripted(text);
+    S.chat.push({r:'bot', t:fallback}); save(); renderChat(); speak(fallback);
+  }finally{ setWorking(false); }
+}
+let pendingMove=null;
+function scripted(text){
+  const t=text.toLowerCase();
+  if(pendingMove && /^(yes|yeah|yep|confirm|ok|sure|do it)/.test(t)){
+    const it=S.items.find(i=>i.id===pendingMove); it.day=2; it.time='07:00'; pendingMove=null; log('Moved workout to Wed 7am'); save(); renderAll(true);
+    return 'Done. Your strength session is now Wednesday at 7am. Your application block keeps its 9am slot.';
+  }
+  if(/workout|gym session|strength/.test(t) && /move|late|resched/.test(t)){
+    const it=S.items.find(i=>i.goal==='g2' && i.day===TODAY && i.status==='planned') || S.items.find(i=>i.goal==='g2' && i.status==='planned');
+    pendingMove = it ? it.id : null;
+    return 'Got it: move tonight’s strength session to Wednesday at 7am, before your application block. Confirm?';
+  }
+  if(/climb|gym|class|find|research|draft/.test(t)){
+    runTask('Finding beginner climbing gyms with Saturday morning sessions');
+    return 'On it. While I look: are you still good with date night this week?';
+  }
+  if(/week|how did/.test(t)){
+    const k=S.items.filter(i=>i.status==='kept').length;
+    return `So far you’ve kept ${k} commitments this week${S.comebacks?`, including ${S.comebacks} comeback win`:''}. Recruiting is on track; meditation slipped, so I’ve got it on gentle reminders for two weeks.`;
+  }
+  return 'I can move a commitment, find something for you, or tell you how your week is going. What would help?';
+}
+function runTask(task){
+  const entry={r:'task', t:task, done:false}; S.chat.push(entry); save(); renderChat();
+  setTimeout(()=>{ entry.done=true; entry.t='Done: '+task;
+    S.chat.push({r:'bot', t:'Found one 10 minutes away with a 10am Saturday beginner session. Want me to book it? It skips your 10am workout, so I’d move that to Sunday morning.'});
+    save(); if(!$('#s-talk').hidden) renderChat(); else toast('Your agent finished a task. Open Talk to see it.'); }, 6000);
+}
+function setWorking(on){ $('#micBtn').classList.toggle('working', on); }
+$('#voiceForm').addEventListener('submit', e=>{ e.preventDefault(); const v=$('#voiceInput').value; $('#voiceInput').value=''; showTab('talk'); send(v); });
+
+// mic: Web Speech API where the browser allows it; otherwise open Talk with the keyboard
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec=null;
+$('#micBtn').addEventListener('click', ()=>{
+  showTab('talk');
+  if(!SR){ $('#voiceInput').focus(); toast('Voice input isn’t available in this browser. Type instead.'); return; }
+  try{
+    if(rec){ rec.stop(); return; }
+    rec = new SR(); rec.lang='en-US'; rec.interimResults=true;
+    $('#micBtn').classList.add('listening');
+    rec.onresult = e=>{ const r=Array.from(e.results).map(x=>x[0].transcript).join(''); $('#voiceInput').value=r; if(e.results[e.results.length-1].isFinal){ const v=r; $('#voiceInput').value=''; send(v); } };
+    rec.onend = ()=>{ $('#micBtn').classList.remove('listening'); rec=null; };
+    rec.onerror = ()=>{ $('#micBtn').classList.remove('listening'); rec=null; toast('Couldn’t hear you. Type instead, or allow the microphone.'); };
+    rec.start();
+  }catch(e){ $('#micBtn').classList.remove('listening'); rec=null; $('#voiceInput').focus(); }
+});
+
+/* ---------- navigation & events ---------- */
+const TITLES={today:'Today',plan:'Plan',talk:'Talk',areas:'Areas',people:'People',review:'Review'};
+let current='today';
+function showTab(name){
+  current=name;
+  document.querySelectorAll('.screen').forEach(s=>s.hidden = s.id!=='s-'+name);
+  document.querySelectorAll('.tab').forEach(t=>{ if(t.dataset.tab===name) t.setAttribute('aria-current','page'); else t.removeAttribute('aria-current'); });
+  $('#topTitle').textContent=TITLES[name];
+  $('#topSub').textContent = name==='review' ? 'Sunday, end of week 3' : 'Tuesday, week 3';
+  render(name);
+}
+function render(name){ ({today:renderToday,plan:renderPlan,talk:renderChat,areas:renderAreas,people:renderPeople,review:renderReview})[name](); }
+function renderAll(keepTalk){ ['today','plan','areas','people','review'].forEach(n=>{ if(n===current || !keepTalk) render(n); }); if(current==='talk') renderChat(); }
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click', ()=>showTab(t.dataset.tab)));
+
+document.getElementById('phone').addEventListener('click', e=>{
+  const b=e.target.closest('[data-act]'); if(!b) return;
+  const a=b.dataset.act, id=b.dataset.id;
+  if(a==='start') startSession(id);
+  else if(a==='done') markDone(id);
+  else if(a==='miss') missFlow(id);
+  else if(a==='detail') detail(id);
+  else if(a==='pt') changePoints(id, Number(b.dataset.d));
+  else if(a==='style'){ goal(id).style=b.dataset.v; save(); renderAreas(); }
+  else if(a==='addgoal') addGoal(b.dataset.area||'friends');
+  else if(a==='negotiate') negotiate();
+  else if(a==='resetneg'){ const it=S.items.find(x=>x.shared); it.day=4; S.negotiated=false; save(); renderPeople(); renderPlan(); }
+  else if(a==='dinner') toast('Invites sent. Two friends got a text link because they don’t have the app.');
+  else if(a==='mom'){ rv.mom=b.dataset.v; renderReview(); }
+  else if(a==='tb'){ rv.tb=b.dataset.v; renderReview(); }
+  else if(a==='addred'){ S.reduction='Phone on the kitchen charger at 10:30pm'; log('Added a time-back reduction'); save(); toast('Added. I’ll give you a heads-up at 10:15.'); renderAll(); }
+  else if(a==='approve'){ S.reviewDone=true; save(); renderReview(); toast('Next week is booked. Same time, same place.'); }
+  else if(a==='go-areas') showTab('areas');
+});
+
+$('#themeBtn').addEventListener('click', ()=>{
+  const r=document.documentElement; const dark = r.dataset.theme ? r.dataset.theme==='dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  r.dataset.theme = dark ? 'light' : 'dark';
+});
+$('#resetBtn').addEventListener('click', ()=>{ S=seed(); rv={mom:null,tb:null}; pendingMove=null; save(); showTab('today'); toast('Demo reset.'); });
+
+showTab('today');
+</script>
+</body>
+</html>
