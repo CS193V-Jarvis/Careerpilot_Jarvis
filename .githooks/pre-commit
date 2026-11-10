@@ -1,0 +1,14 @@
+#!/bin/sh
+# Blocks a commit if gitleaks finds a secret in the staged changes.
+# Turn on once per clone:  git config core.hooksPath .githooks
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "gitleaks is not installed, so this commit was not scanned for secrets."
+  echo "Install it (https://github.com/gitleaks/gitleaks#installing). CI will still scan on push."
+  exit 0
+fi
+gitleaks git --pre-commit --staged --redact --no-banner || {
+  echo ""
+  echo "Commit blocked: gitleaks found what looks like a secret (shown above, redacted)."
+  echo "Remove it from the staged files. If it is a false positive, add its fingerprint to .gitleaksignore."
+  exit 1
+}

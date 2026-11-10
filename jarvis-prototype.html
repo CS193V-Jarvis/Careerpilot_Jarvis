@@ -477,7 +477,7 @@ function renderToday(){
   const todayItems = sorted(S.items).filter(i=>i.day===TODAY);
   const n = nextUp();
   const rest = todayItems.filter(i=>i!==n);
-  const auto = S.goals.filter(g=>g.mode==='Sustain');
+  const auto = S.goals.filter(g=>g.mode==='Sustain'||g.mode==='Reset');
   let h = '';
   if(n){
     const g = goal(n.goal);
@@ -507,7 +507,7 @@ function renderToday(){
     <div class="hstat"><b class="num">${(ms/MN().rent).toFixed(1)}</b><span>months of rent</span></div>
     <div class="hstat"><b class="num">${wr}</b><span>${wr===1?'buy':'buys'} to decide</span></div></button>`;
   h += `<div class="section-title">Running on auto</div><div class="card">`+
-    auto.map(g=>`<div class="list-item"><span class="bar" style="background:${areaOf(g).color}"></span><div class="txt"><div>${esc(g.title)}</div><div>${esc(areaOf(g).name)}</div></div>${g.state==='awake'?'<span class="chip awake">Awake · 2 weeks</span>':'<span class="chip auto">On auto</span>'}</div>`).join('')+
+    auto.map(g=>`<div class="list-item"><span class="bar" style="background:${areaOf(g).color}"></span><div class="txt"><div>${esc(g.title)}</div><div>${esc(areaOf(g).name)}</div></div>${g.mode==='Reset'?'<span class="chip">Reset · gentle</span>':g.state==='awake'?'<span class="chip awake">Awake · 2 weeks</span>':'<span class="chip auto">On auto</span>'}</div>`).join('')+
     `</div>`;
   if(S.reduction){
     h += `<div class="section-title">Time back</div><div class="card"><div style="font-weight:600">${esc(S.reduction)}</div><div class="hint">Frees time for: ${esc(goal('g1').title)}</div></div>`;
@@ -618,7 +618,7 @@ function renderAreas(){
     <div class="hint num">${total} of 10 points used${total!==10?' · split all 10 to set priorities':' · your #1 goal books first'}</div>
     <div class="btns"><button class="btn small" data-act="addgoal">Add a goal</button></div></div>`;
   h += `<div class="section-title">Sustain goals · unlimited, on auto</div><div class="card">` +
-    S.goals.filter(g=>g.mode==='Sustain').map(g=>`<div class="goal" style="padding:8px 0"><span class="bar" style="background:${areaOf(g).color}"></span><div class="g"><div class="n">${esc(g.title)}</div><div class="m">${esc(areaOf(g).name)}</div></div>${g.state==='awake'?'<span class="chip awake">Awake</span>':'<span class="chip auto">On auto</span>'}</div>`).join('') + `</div>`;
+    S.goals.filter(g=>g.mode==='Sustain'||g.mode==='Reset').map(g=>`<div class="goal" style="padding:8px 0"><span class="bar" style="background:${areaOf(g).color}"></span><div class="g"><div class="n">${esc(g.title)}</div><div class="m">${esc(areaOf(g).name)}${g.mode==='Reset'?' · Reset':''}</div></div>${g.mode==='Reset'?'<span class="chip">Gentle</span>':g.state==='awake'?'<span class="chip awake">Awake</span>':'<span class="chip auto">On auto</span>'}</div>`).join('') + `</div>`;
   h += `<div class="section-title">Focus areas</div><div class="area-grid">` +
     AREAS.map(a=>{ const used=S.goals.find(g=>g.area===a.id); const tr=TRACKERS.includes(a.id);
       return `<button class="area" ${tr?`data-act="${a.id}"`:`data-act="addgoal" data-area="${a.id}"`}><div class="sw" style="background:${a.color}"></div><b>${esc(a.name)}</b><span>${used?esc(used.mode)+': '+esc(MODES[a.id][used.mode]):'Not set'}</span>${tr?`<em class="open" style="color:${a.color}">Open tracker ›</em>`:''}</button>`; }).join('') + `</div>`;
@@ -712,8 +712,10 @@ function renderReview(){
   if(S.comebacks) h += `<div class="card"><div class="stat"><span class="big num" style="color:var(--kept)">${S.comebacks}</span><span>comeback win${S.comebacks>1?'s':''} this week</span></div></div>`;
   h += `<div class="section-title">On auto</div><div class="card">
     <div class="list-item"><div class="txt"><div>Date night</div></div><span class="status kept">✓ ${S.negotiated?'Sat':'Fri'}</span></div>
-    <div class="list-item"><div class="txt"><div>Meditation</div><div>Awake for 2 weeks after slipping</div></div><span class="status num" style="color:var(--awake)">6 min/day</span></div></div>`;
+    ${(()=>{ const mg=mindGoal(); if(!mg) return ''; if(mg.mode==='Reset') return `<div class="list-item"><div class="txt"><div>Burnout recovery</div><div>Reset · self-reported, never scored</div></div><span class="status moved">Gentle</span></div>`;
+      return `<div class="list-item"><div class="txt"><div>Meditation</div><div>${mg.state==='awake'?`Awake · ${MD().onTarget} of ${BACK_TO_AUTO} on-target days`:'On auto'}</div></div><span class="status num" style="color:${weekAvg()>=MD().target?'var(--kept)':'var(--awake)'}">${weekAvg()} min/day</span></div>`; })()}</div>`;
   h += `<div class="card"><div style="font-weight:600">Called Mom this week?</div><div class="btns"><button class="btn small" data-act="mom" data-v="yes" aria-pressed="${rv.mom==='yes'}">Yes</button><button class="btn small" data-act="mom" data-v="no" aria-pressed="${rv.mom==='no'}">Not yet</button></div>${rv.mom==='no'?'<div class="hint" style="margin-top:8px">I’ll send Mom a link to pick a call time this week.</div>':''}</div>`;
+  h += `<div class="card">${valuesHtml()}</div>`;
   h += `<div class="card"><div style="font-weight:600">Where did time go this week that you’d like back?</div><div class="hint">Optional. You decide what counts.</div>
     <button class="opt" data-act="tb" data-v="scroll" aria-pressed="${rv.tb==='scroll'}">Late-night scrolling</button>
     <button class="opt" data-act="tb" data-v="meet" aria-pressed="${rv.tb==='meet'}">Too many meetings</button>
@@ -1514,7 +1516,11 @@ Rules:
 Today is Tuesday. Current app state (JSON): `;
 async function send(text){
   text=text.trim(); if(!text) return;
-  S.chat.push({r:'me', t:text}); save(); renderChat(); setWorking(true);
+  S.chat.push({r:'me', t:text}); save(); renderChat();
+  // Safety first, before any model call: fixed responses (spec: Safety and trust)
+  const crisis=isCrisis(text), safe = crisis ? CRISIS_REPLY : needsSupport(text) ? SUPPORT_REPLY : null;
+  if(safe){ S.chat.push({r:'bot', t:safe}); save(); renderChat(); speak(safe); if(crisis) crisisSheet(); return; }
+  setWorking(true);
   try{
     let reply;
     if(sampleFn){
