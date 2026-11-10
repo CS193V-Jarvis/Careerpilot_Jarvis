@@ -6,6 +6,7 @@
 <title>Accountability Agent — Prototype</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<script>try{ const t=localStorage.getItem('aa-theme'); if(t) document.documentElement.dataset.theme=t; }catch(e){}</script>
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -18,7 +19,7 @@
   box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
 }
 @media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
+  :root:not([data-theme]){
     --bg:#0E1118; --paper:#151925; --card:#1C2130; --ink:#EEF0F4; --ink2:#AAB0BD; --ink3:#7C8392;
     --line:#2A3040; --agent:#7D90FF; --agent-soft:#252C4A; --kept:#4FC489; --kept-soft:#183428;
     --awake:#E8B63C; --awake-soft:#3A3018; --miss:#F07A5A; --miss-soft:#3D2219;
@@ -27,7 +28,7 @@
     color-scheme:dark;
   }
 }
-:root[data-theme="dark"]{
+:root[data-theme="dark"], :root[data-theme="ocean"], :root[data-theme="plum"]{
   --bg:#0E1118; --paper:#151925; --card:#1C2130; --ink:#EEF0F4; --ink2:#AAB0BD; --ink3:#7C8392;
   --line:#2A3040; --agent:#7D90FF; --agent-soft:#252C4A; --kept:#4FC489; --kept-soft:#183428;
   --awake:#E8B63C; --awake-soft:#3A3018; --miss:#F07A5A; --miss-soft:#3D2219;
@@ -35,6 +36,26 @@
   --shadow:0 1px 0 rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
   color-scheme:dark;
 }
+/* extra color themes (issue #15): each one only swaps the surfaces and the agent accent */
+:root[data-theme="sage"]{
+  --bg:#E1E9DF; --paper:#EEF3EB; --card:#FBFDF9; --ink:#1A2620; --ink2:#53625A; --ink3:#86938B;
+  --line:#D2DCCF; --agent:#2C7550; --agent-soft:#DCEDE2;
+}
+:root[data-theme="sand"]{
+  --bg:#EDE4D6; --paper:#F7F1E7; --card:#FFFDF8; --ink:#2A2118; --ink2:#695C4D; --ink3:#978979;
+  --line:#E1D6C4; --agent:#A9502A; --agent-soft:#F4E0D3;
+}
+:root[data-theme="ocean"]{
+  --bg:#07141C; --paper:#0D1F2A; --card:#142A37; --ink:#E6F1F5; --ink2:#A3BAC4; --ink3:#718C97;
+  --line:#21404F; --agent:#4FC3D9; --agent-soft:#173947;
+}
+:root[data-theme="plum"]{
+  --bg:#140E19; --paper:#1D1524; --card:#271D30; --ink:#F2ECF5; --ink2:#BBAEC3; --ink3:#8A7C9B;
+  --line:#3A2D45; --agent:#C792FF; --agent-soft:#34264A;
+}
+.theme-opt{display:flex;align-items:center;gap:12px}
+.theme-opt .tsw{flex:none;width:40px;height:28px;border-radius:8px;border:1px solid var(--line);display:flex;align-items:flex-end;justify-content:flex-end;padding:4px}
+.theme-opt .tsw i{width:12px;height:12px;border-radius:50%}
 html{height:100%}
 *{box-sizing:border-box}
 body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased}
@@ -279,13 +300,14 @@ button.txt{min-width:0}
       <li>Tell the agent: “I want to buy a new jacket for $90.”</li>
       <li>Open Work &amp; Study: start today’s 9:00 application block (it asks for your one thing), park a stray thought, check off your top 3, tap “I’m stuck”, draft the Northwind follow-up and prep for Friday’s interview.</li>
       <li>Open Friends, Family &amp; Community: text Alex (it’s been 37 days), check Jess’s birthday gift ideas, follow up with Dana from the climbing meetup, RSVP to board game night and try “Reach out to someone”.</li>
+      <li>Open Partner: get a new date night idea, do the Sunday check-in, then try the other modes: log a first date, pick a big step and its talks, or reconnect after a fight.</li>
       <li>Open Mind &amp; Meaning: do a breathing session (today’s 10 minutes puts meditation back on auto), check in, write tonight’s reflection and look at your patterns.</li>
     </ol>
     <button class="reset" id="resetBtn">Reset the demo</button>
   </aside>
 
   <div class="phone" id="phone">
-    <div class="top"><div><div class="sub" id="topSub">Tuesday, week 3</div><h2 id="topTitle">Today</h2></div><button class="chip agent" id="themeBtn" aria-label="Switch light or dark">Theme</button></div>
+    <div class="top"><div><div class="sub" id="topSub">Tuesday, week 3</div><h2 id="topTitle">Today</h2></div><button class="chip agent" id="themeBtn" aria-label="Choose a color theme">Theme</button></div>
     <div class="live" id="live"><span class="dot"></span><b id="liveName">Application block</b><span class="t num" id="liveTime">90:00</span></div>
 
     <main class="screen" id="s-today"></main>
@@ -299,6 +321,7 @@ button.txt{min-width:0}
     <main class="screen" id="s-mind" hidden></main>
     <main class="screen" id="s-work" hidden></main>
     <main class="screen" id="s-friends" hidden></main>
+    <main class="screen" id="s-partner" hidden></main>
 
     <div class="dock">
       <form class="voice" id="voiceForm" autocomplete="off">
@@ -371,7 +394,7 @@ function seed(){
     ],
     misses:0, lastMissGoal:null, comebacks:0,
     negotiated:false, reviewDone:false, reduction:null, chat:[], log:[],
-    health:seedHealth(), money, mind:seedMind(), work:seedWork(), friends:seedFriends()
+    health:seedHealth(), money, mind:seedMind(), work:seedWork(), friends:seedFriends(), partner:seedPartner()
   };
   s.items.push(...billItems(money));
   return s;
@@ -483,6 +506,7 @@ if(!S.health) S.health = seedHealth(); // older saved demos predate the Health m
 if(!S.friends) S.friends = seedFriends(); // older saved demos predate Friends, Family & Community
 if(!S.work) S.work = seedWork(); // older saved demos predate Work & Study
 if(!S.mind) S.mind = seedMind(); // older saved demos predate Mind & Meaning
+if(!S.partner) S.partner = seedPartner(); // older saved demos predate Partner
 if(S.money && !S.money.budget){ const f=seedMoney(); S.money.budget=f.budget; S.money.read=[]; S.money.quiz=null; } // saved before the budget existed
 if(!S.money){ // older saved demos predate the Money module
   S.money = seedMoney();
@@ -540,6 +564,11 @@ function renderToday(){
     <div class="hstat"><b class="num">${rst?(MD().restore?'✓':'—'):`${r1(minsOn(TODAY))}/${MD().target}`}</b><span>${rst?'restorative thing':'min today'}</span></div>
     <div class="hstat"><b>${mck&&mck.mood?FACES[mck.mood-1]:'—'}</b><span>${mck&&mck.mood?MOODS[mck.mood-1]:'not checked in'}</span></div>
     <div class="hstat"><b>${mrf?'✓':'—'}</b><span>${mrf?'reflected today':'reflect tonight'}</span></div></button>`;
+  const Pq=PT(), dn=dateNight();
+  h += `<div class="section-title">Partner</div><button class="card hcard" data-act="partner" aria-label="Open Partner">
+    <div class="hstat"><b>${dn?DAYS[dn.day]:'—'}</b><span>date night</span></div>
+    <div class="hstat"><b>${Pq.sustain.checkin?'✓':'Sun'}</b><span>${Pq.sustain.checkin?'checked in':'weekly check-in'}</span></div>
+    <div class="hstat"><b class="num">${Pq.sustain.thanks}</b><span>appreciation${Pq.sustain.thanks===1?'':'s'} sent</span></div></button>`;
   const Fq=FR(), fdue=Fq.circle.filter(p=>frState(p)==='overdue').length, fbd=Fq.circle.filter(p=>{ const d=bdayIn(p); return d!=null&&d<=14; }).length, fev=Fq.attended.filter(a=>a.date>='2026-11-01').length;
   h += `<div class="section-title">Friends, Family &amp; Community</div><button class="card hcard" data-act="friends" aria-label="Open Friends, Family and Community">
     <div class="hstat"><b class="num">${fdue}</b><span>to reach out to</span></div>
@@ -717,6 +746,7 @@ function renderPeople(){
     <div class="list-item"><div class="avatar" style="background:var(--a-work);width:32px;height:32px;font-size:13px">P</div><div class="txt"><div>Priya · witness</div><div>Gets a weekly kept/missed count for recruiting</div></div><span class="chip">Witness</span></div>
     <div class="list-item"><div class="avatar" style="background:var(--a-partner);width:32px;height:32px;font-size:13px">S</div><div class="txt"><div>Sam · trip fund buddy</div><div>${S.money.shareAmounts?'Sees your savings amounts':'Sees “on track” for Money, never amounts'}</div></div><span class="chip">Buddy</span></div>
     <div class="list-item"><div class="avatar" style="background:var(--a-friends);width:32px;height:32px;font-size:13px">M</div><div class="txt"><div>Mom</div><div>Not on the app · gets a text link to pick a call time</div></div><span class="chip">Guest link</span></div></div>`;
+  h += `<button class="card hcard" data-act="partner" style="align-items:center"><div class="hstat"><b>Partner</b><span>Dating, big steps, weekly connection and reconnecting after a fight</span></div><span class="chip agent">Open</span></button>`;
   h += `<button class="card hcard" data-act="friends" style="align-items:center"><div class="hstat"><b>Friends, family &amp; community</b><span>Your circle, birthdays, events and reaching out</span></div><span class="chip agent">Open</span></button>`;
   h += `<div class="section-title">Everyday coordination</div><div class="card"><div style="font-weight:600">Dinner with 4 friends this month</div><div class="hint">Your agent found Thu the 19th at 7:30 that works for everyone. It skips date night and your 7am workouts.</div><div class="btns"><button class="btn small" data-act="dinner">Send the invites</button></div></div>`;
   $('#s-people').innerHTML=h;
@@ -2597,6 +2627,164 @@ function friendsAct(a, id, b){
   return true;
 }
 
+/* ---------- Partner ---------- */
+// Issue #11. One screen with the four Partner modes: Find · Dating, Build · A big step,
+// Sustain · Weekly connection, Reset · Reconnect after conflict. Maya's own goal is Sustain (date night with Sam);
+// the other tabs show what the agent does in each situation.
+TRACKERS.push('partner');
+const PT = () => S.partner;
+const partnerGoal = () => S.goals.find(g=>g.area==='partner');
+const PR_MODES = ['Find','Build','Sustain','Reset'];
+const FEELS = [['yes','Want a second date'],['maybe','Not sure yet'],['no','Not for me']];
+const BIG_STEPS = {
+  movein:{name:'Moving in together', talks:['Where we’d live and when the lease ends','How we split rent and bills','Chores, guests and alone time','What we do if it isn’t working']},
+  engaged:{name:'Getting engaged', talks:['What marriage means to each of us','Kids, or not, and when','Money: joint, separate or both','Where we want to live in 5 years']},
+  family:{name:'Meeting the family', talks:['Who we’ll meet first, and where','Topics to steer around','How long we’ll stay','A signal for “I need a break”']},
+  money:{name:'Sharing money', talks:['Each of our debts and savings, honestly','What we’ll share and what stays separate','A spending amount that needs a check-in first','A monthly money date']}
+};
+const DATE_IDEAS = ['Cook a new recipe together','Walk to the farmers market, then coffee','Board games and takeout at home','Sunset picnic at the park','Try the new ramen place on 5th','Phone-free evening: a movie and no screens after'];
+const CHECK_QS = ['What felt good between us this week?','Is anything on your mind that you haven’t said?','What would help you feel loved next week?'];
+const REPAIR_STEPS = [
+  {k:'pause', t:'Take a 20-minute break', d:'Agree on a time to come back. Breathe, walk, don’t rehearse the argument.'},
+  {k:'side', t:'Write your side, privately', d:'What you felt, what you needed, and your part in it. Only you see this.'},
+  {k:'msg', t:'Send a repair message', d:'I’ll draft a short one. You edit and send it yourself.'},
+  {k:'talk', t:'Book a calm talk', d:'30 minutes, at a time when neither of you is tired or hungry.'}
+];
+function seedPartner(){
+  return {
+    view:null,
+    dating:{perWeek:2, safe:{public:true, friend:false, ride:true},
+      dates:[{id:'d1', who:'Riley', where:'Coffee at Blue Door', day:'Sat', feel:'yes', followed:false},
+             {id:'d2', who:'Chris', where:'Climbing gym', day:'Sun', feel:'no', followed:false}]},
+    big:{step:'movein', done:[], booked:false},
+    sustain:{idea:0, checkin:false, answers:['','',''], thanks:1, weeks:[1,1,1,0]},
+    reset:{done:[], side:'', booked:false}
+  };
+}
+const prView = () => PT().view || (partnerGoal()||{}).mode || 'Sustain';
+const dateNight = () => S.items.find(i=>i.shared);
+
+function renderPartner(){
+  const P=PT(), g=partnerGoal(), v=prView();
+  let o = `<div class="card"><div class="row" style="justify-content:space-between"><span class="chip"><span class="sw" style="background:var(--a-partner)"></span>${g?`Partner · ${esc(g.mode)}`:'Partner'}</span>${g?`<span class="hint">${esc(g.title)}</span>`:''}</div>
+    <div class="seg" style="margin-top:12px" role="group" aria-label="Partner mode">${PR_MODES.map(m=>`<button data-act="prview" data-v="${m}" aria-pressed="${v===m}">${m}</button>`).join('')}</div>
+    <p class="hint" style="margin:8px 0 0">${m2line(v)}${g&&g.mode!==v?` You’re in ${esc(g.mode)} mode; this is a preview.`:''}</p></div>`;
+  o += v==='Find' ? prFind() : v==='Build' ? prBuild() : v==='Reset' ? prReset() : prSustain();
+  $('#s-partner').innerHTML=o;
+}
+function m2line(v){ return `<b>${v}</b> · ${esc(MODES.partner[v])}.`; }
+
+// ---- Find · Dating
+function prFind(){
+  const D=PT().dating, wk=D.dates.length, sf=D.safe;
+  let o = `<div class="section-title">This week · ${wk} of ${D.perWeek} first dates</div><div class="card">
+    <div class="agent-line"><b>Your agent</b>${wk>=D.perWeek?`That’s your ${D.perWeek} for the week. Dating works better when it doesn’t take over, so I’ll hold new ones for next week.`:`Room for ${D.perWeek-wk} more this week. I keep it to ${D.perWeek} so dating fits around everything else.`}</div>`+
+    D.dates.map(d=>{ const f=FEELS.find(x=>x[0]===d.feel); return `<div class="list-item"><div class="avatar" style="background:var(--a-partner);width:32px;height:32px;font-size:13px">${esc(d.who[0])}</div><div class="txt"><div>${esc(d.who)} <span class="hint">· ${esc(d.day)}</span></div><div>${esc(d.where)} · ${f?f[1]:''}</div></div>${d.followed?'<span class="chip auto">Sent</span>':d.feel==='yes'?`<button class="btn small agent" data-act="pryes" data-id="${d.id}">Ask again</button>`:d.feel==='no'?`<button class="btn small" data-act="prno" data-id="${d.id}">Kind no</button>`:`<button class="btn small ghost" data-act="prmaybe" data-id="${d.id}">Think it over</button>`}</div>`; }).join('')+
+    `<div class="btns"><button class="btn small" data-act="prlog">Log a date</button></div></div>`;
+  o += `<div class="section-title">Before every first date</div><div class="card">`+
+    [['public','Meet somewhere public'],['friend','Share where you’ll be with Priya'],['ride','Have your own way home']].map(([k,t])=>`<div class="list-item"><button class="check" data-act="prsafe" data-v="${k}" aria-pressed="${!!sf[k]}" aria-label="${sf[k]?'Uncheck':'Check'}: ${t}">${sf[k]?'✓':''}</button><div class="txt"><div>${t}</div></div></div>`).join('')+
+    `<p class="hint" style="margin:8px 0 0">I never message matches for you. I draft, you send.</p></div>`;
+  return o;
+}
+function logDateSheet(){
+  let feel='yes';
+  openSheet(`<h3>Log a date</h3><p>Just for you. It helps me notice what you enjoy.</p>
+    <div class="form"><label class="field">Name<input id="pdN" maxlength="40" autocomplete="off"></label><label class="field">Where<input id="pdW" maxlength="60" placeholder="Coffee, a walk…" autocomplete="off"></label></div>
+    <div class="seg" style="margin-top:12px" role="group" aria-label="How did it go">${FEELS.map(([k,t])=>`<button data-feel="${k}" aria-pressed="${k===feel}">${t}</button>`).join('')}</div>
+    <div class="btns"><button class="btn agent" id="pdSave">Save</button><button class="btn ghost" id="pdNo">Cancel</button></div>`);
+  $('#sheet').querySelectorAll('[data-feel]').forEach(b=>b.onclick=()=>{ feel=b.dataset.feel; $('#sheet').querySelectorAll('[data-feel]').forEach(x=>x.setAttribute('aria-pressed', x===b)); });
+  $('#pdSave').onclick=()=>{ const n=$('#pdN').value.trim(); if(!n){ $('#pdN').focus(); toast('Add a name.'); return; }
+    if(isUnsafe($('#pdW').value)){ closeSheet(); unsafeSheet(); return; }
+    PT().dating.dates.push({id:'d'+Date.now(), who:n, where:$('#pdW').value.trim()||'First date', day:DAYS[TODAY], feel, followed:false}); log(`Logged a date with ${n}`); save(); closeSheet(); renderAll(true); toast('Saved.'); };
+  $('#pdNo').onclick=closeSheet;
+}
+
+// ---- Build · A big step
+function prBuild(){
+  const B=PT().big, st=BIG_STEPS[B.step], n=B.done.length;
+  return `<div class="section-title">Which step?</div><div class="card">`+
+    Object.entries(BIG_STEPS).map(([k,s])=>`<button class="opt" data-act="prstep" data-v="${k}" aria-pressed="${B.step===k}">${esc(s.name)}</button>`).join('')+`</div>
+    <div class="section-title">Talks to have first · ${n} of ${st.talks.length}</div><div class="card">
+    <div class="agent-line"><b>Your agent</b>Big steps go better when the hard questions come first. One talk at a time, no rush.</div>`+
+    st.talks.map((t,i)=>{ const d=B.done.includes(i); return `<div class="list-item"><button class="check" data-act="prtalk" data-v="${i}" aria-pressed="${d}" aria-label="${d?'Mark not done':'Mark done'}: ${esc(t)}">${d?'✓':''}</button><div class="txt"><div style="${d?'text-decoration:line-through;color:var(--ink3)':''}">${esc(t)}</div></div></div>`; }).join('')+
+    `<div class="btns">${B.booked?'<span class="chip auto">Talk booked Thu 8pm</span>':'<button class="btn small agent" data-act="prbook">Book a talk with Sam</button>'}</div>
+    <p class="hint" style="margin:8px 0 0">Shared plans need both of you. Sam’s agent asks Sam before anything is booked.</p></div>`;
+}
+
+// ---- Sustain · Weekly connection
+function prSustain(){
+  const Su=PT().sustain, it=dateNight(), kept=Su.weeks.filter(Boolean).length;
+  return `<div class="section-title">Date night</div><div class="card">
+    ${it?`<div class="list-item" style="border-top:0"><span class="time num">${DAYS[it.day]}</span><span class="bar" style="background:var(--a-partner)"></span><div class="txt"><div>${esc(it.title)}</div><div class="num">${fmt(it.time)} · ${it.dur} min · booked by both agents</div></div></div>`:''}
+    <div class="agent-line"><b>Idea for this week</b>${esc(DATE_IDEAS[Su.idea%DATE_IDEAS.length])}</div>
+    <div class="btns" style="margin-top:0"><button class="btn small" data-act="pridea">Another idea</button><button class="btn small ghost" data-act="go-people">Change the time</button></div>
+    <div class="hint num" style="margin-top:8px">Date night happened ${kept} of the last ${Su.weeks.length} weeks.</div></div>
+    <div class="section-title">Sunday check-in · 10 minutes together</div><div class="card">
+    ${Su.checkin?'<div class="hint">Done this week. Nice.</div>':`<div class="hint">Three questions, taking turns. No fixing, just listening.</div>`}
+    <div class="btns">${Su.checkin?'<button class="btn small ghost" data-act="prcheck">Look again</button>':'<button class="btn small agent" data-act="prcheck">Start the check-in</button>'}</div></div>
+    <div class="section-title">Small things</div><div class="card"><div class="row" style="justify-content:space-between"><div><div style="font-weight:600">Tell Sam one thing you appreciated</div><div class="hint num">${Su.thanks} this week</div></div><button class="btn small" data-act="prthanks">Draft it</button></div></div>`;
+}
+function checkinSheet(){
+  const Su=PT().sustain;
+  openSheet(`<h3>Weekly check-in</h3><p>Take turns. Jot a word or two if it helps; notes stay on your phone.</p>
+    <div class="form">${CHECK_QS.map((q,i)=>`<label class="field wide">${esc(q)}<textarea id="pcq${i}" maxlength="300">${esc(Su.answers[i]||'')}</textarea></label>`).join('')}</div>
+    <div class="btns"><button class="btn agent" id="pcOk">We did it</button><button class="btn ghost" id="pcNo">Later</button></div>`);
+  $('#pcOk').onclick=()=>{ const a=CHECK_QS.map((_,i)=>$('#pcq'+i).value.trim()); const all=a.join(' ');
+    if(isUnsafe(all)){ closeSheet(); unsafeSheet(); return; } if(safetyCheck(all)) return;
+    Su.answers=a; Su.checkin=true; log('Did the weekly check-in with Sam'); save(); closeSheet(); renderAll(true); toast('Check-in done. Same time next Sunday.'); };
+  $('#pcNo').onclick=closeSheet;
+}
+
+// ---- Reset · Reconnect after conflict
+function prReset(){
+  const R=PT().reset;
+  return `<div class="section-title">Reconnect after a fight · ${R.done.length} of ${REPAIR_STEPS.length}</div><div class="card">
+    <div class="agent-line"><b>Your agent</b>Fights happen in every relationship. What matters is coming back. One step at a time, at your pace.</div>`+
+    REPAIR_STEPS.map((s,i)=>{ const d=R.done.includes(s.k), act=s.k==='side'?'prside':s.k==='msg'?'prmsg':s.k==='talk'?'prcalm':'prrstep';
+      return `<div class="list-item"><button class="check" data-act="prrstep" data-v="${s.k}" aria-pressed="${d}" aria-label="${d?'Mark not done':'Mark done'}: ${esc(s.t)}">${d?'✓':''}</button><div class="txt"><div style="${d?'text-decoration:line-through;color:var(--ink3)':''}">${i+1}. ${esc(s.t)}</div><div>${esc(s.d)}</div></div>${act!=='prrstep'&&!d?`<button class="btn small" data-act="${act}">${s.k==='side'?'Write':s.k==='msg'?'Draft':'Book'}</button>`:''}</div>`; }).join('')+
+    `<div class="btns"><button class="btn small ghost" data-act="prrestart">Start over</button></div></div>
+    <div class="card"><div style="font-weight:600">If it’s more than a fight</div><div class="hint">If a partner hurts, threatens or controls you, this isn’t a conflict to repair together. Your safety comes first.</div>
+    <div class="btns"><button class="btn small" data-act="prunsafe">Get confidential support</button></div></div>`;
+}
+const prDone = k => { const R=PT().reset; if(!R.done.includes(k)) R.done.push(k); };
+function sideSheet(){
+  const R=PT().reset;
+  openSheet(`<h3>Your side</h3><p>Private. Not shared with Sam or with me.</p>
+    <div class="form"><label class="field wide">What happened, how you felt, and your part in it<textarea id="psT" maxlength="1000" style="min-height:120px">${esc(R.side)}</textarea></label></div>
+    <div class="btns"><button class="btn agent" id="psOk">Save</button><button class="btn ghost" id="psNo">Cancel</button></div>`);
+  $('#psOk').onclick=()=>{ const t=$('#psT').value.trim();
+    if(isUnsafe(t)){ closeSheet(); unsafeSheet(); return; } if(safetyCheck(t)) return;
+    R.side=t; if(t) prDone('side'); save(); closeSheet(); renderAll(true); toast('Saved, just for you.'); };
+  $('#psNo').onclick=closeSheet;
+}
+
+function partnerAct(a, id, b){
+  const P=PT(), v=b.dataset.v;
+  if(a==='prview'){ P.view=v; save(); renderPartner(); }
+  else if(a==='prlog') logDateSheet();
+  else if(a==='prsafe'){ P.dating.safe[v]=!P.dating.safe[v]; save(); renderPartner(); }
+  else if(a==='pryes'||a==='prno'){ const d=P.dating.dates.find(x=>x.id===id); if(!d) return true;
+    draftSheet(a==='pryes'?`Second date with ${d.who}`:`A kind no to ${d.who}`, d.who,
+      a==='pryes'?`I had a really good time at ${d.where.toLowerCase()}. Want to do it again this weekend?`:`Thanks for ${d.where.toLowerCase()}, I enjoyed meeting you. I didn’t feel a romantic spark, and I wanted to be honest. Wishing you the best!`,
+      'Copy and send it myself', ()=>{ d.followed=true; log(a==='pryes'?`Asked ${d.who} on a second date`:`Sent ${d.who} a kind no`); save(); renderAll(true); toast('Copied. Send it from your dating app.'); }); }
+  else if(a==='prmaybe'){ toast('No rush. I’ll ask again in two days.'); }
+  else if(a==='prstep'){ P.big.step=v; P.big.done=[]; P.big.booked=false; save(); renderPartner(); }
+  else if(a==='prtalk'){ const i=Number(v), d=P.big.done; P.big.done=d.includes(i)?d.filter(x=>x!==i):d.concat(i); save(); renderPartner(); }
+  else if(a==='prbook'){ P.big.booked=true; S.items.push({id:'pr-big', goal:(partnerGoal()||{}).id||null, partner:true, day:3, time:'20:00', dur:45, title:`Talk with Sam: ${BIG_STEPS[P.big.step].name.toLowerCase()}`, step:'Pick one topic from the list. Phones away.', status:'planned'}); log('Proposed a big-step talk to Sam’s agent'); save(); renderAll(true); toast('Sam approved. Thursday at 8pm is on both calendars.'); }
+  else if(a==='pridea'){ P.sustain.idea++; save(); renderPartner(); }
+  else if(a==='prcheck') checkinSheet();
+  else if(a==='prthanks') draftSheet('Appreciation for Sam', 'Sam', 'Thank you for making dinner on Sunday when I was buried in applications. It made my whole week feel lighter.', 'Copy and send it myself', ()=>{ P.sustain.thanks++; log('Sent Sam an appreciation'); save(); renderAll(true); toast('Copied. Small things add up.'); });
+  else if(a==='prrstep'){ const R=P.reset; R.done=R.done.includes(v)?R.done.filter(x=>x!==v):R.done.concat(v); save(); renderPartner(); }
+  else if(a==='prside') sideSheet();
+  else if(a==='prmsg') draftSheet('Repair message', 'Sam', 'Hey, I’m sorry about how I reacted last night. I care about you more than being right. Can we talk tonight when we’re both calm? I want to understand how it felt for you.', 'Copy and send it myself', ()=>{ prDone('msg'); log('Sent Sam a repair message'); save(); renderAll(true); toast('Copied. Reaching out first takes courage.'); });
+  else if(a==='prcalm'){ prDone('talk'); if(!S.items.some(i=>i.id==='pr-calm')) S.items.push({id:'pr-calm', goal:(partnerGoal()||{}).id||null, partner:true, day:2, time:'19:30', dur:30, title:'Calm talk with Sam', step:'Start with what you appreciate. One topic only.', status:'planned'}); log('Booked a calm talk with Sam'); save(); renderAll(true); toast('Booked Wednesday at 7:30pm, after both of you have eaten.'); }
+  else if(a==='prrestart'){ P.reset={done:[], side:'', booked:false}; save(); renderPartner(); }
+  else if(a==='prunsafe') unsafeSheet();
+  else if(a==='go-people') showTab('people');
+  else return false;
+  return true;
+}
+
 /* ---------- Talk ---------- */
 let samplePromise = (window.claude && window.claude.use) ? Promise.resolve(window.claude.use('sample')) : Promise.resolve(null);
 let sampleFn = null; samplePromise.then(s=>{ sampleFn=s; }).catch(()=>{});
@@ -2621,6 +2809,7 @@ function stateSummary(){
       return {weeklyWorkoutTarget:st.target, workoutsKept:st.kept, workoutsBooked:st.booked,
         sleepGoal:{bed:H().sleep.bed, wake:H().sleep.wake}, lastNight:ln?{bed:ln.bed, wake:ln.wake}:null,
         foodNumbersHidden:H().food.hide, foodToday:H().food.hide?null:foodTotals(TODAY), foodGoals:H().food.hide?null:H().food.goals}; })(),
+    partner:(()=>{ const P=PT(), dn=dateNight(); return {mode:(partnerGoal()||{}).mode||null, dateNight:dn?`${DAYS[dn.day]} ${dn.time}`:null, dateIdea:DATE_IDEAS[P.sustain.idea%DATE_IDEAS.length], weeklyCheckinDone:P.sustain.checkin, appreciationsThisWeek:P.sustain.thanks, bigStep:BIG_STEPS[P.big.step].name, bigStepTalksDone:`${P.big.done.length} of ${BIG_STEPS[P.big.step].talks.length}`, reconnectStepsDone:P.reset.done.length}; })(),
     friends:(()=>{ const F=FR(); return {circle:F.circle.map(p=>({name:p.name, relation:p.rel, rhythm:rhythmName(p.every), daysSinceContact:frDays(p), status:frState(p), birthdayInDays:bdayIn(p)})), reminders:F.notes.filter(n=>!n.done).map(n=>({ask:n.q, on:n.ask})), eventsThisMonth:F.attended.filter(a=>a.date>='2026-11-01').length, eventTarget:2, upcomingEvents:F.events.map(e=>`${e.name}, ${e.when}`)}; })(),
     work:(()=>{ const W=WK(); return {top3:W.top3.map(x=>({task:x.t, done:x.done})), focusHoursThisWeek:r1(W.sessions.filter(x=>x.day<=TODAY).reduce((a,x)=>a+x.mins,0)/60), applicationsThisWeek:appsThisWeek(), applicationTarget:W.weekApps, followUpsThisWeek:followThisWeek(), followUpTarget:W.weekFollow,
       pipeline:W.apps.map(a=>({company:a.co, role:a.role, stage:a.stage, interview:a.interview||null, followUpDue:needsFollow(a)})), logOffTime:W.logoff.time, study:{name:W.study.name, date:W.study.date, lastScore:(W.study.scores.slice(-1)[0]||{}).v||null}}; })(),
@@ -2666,6 +2855,7 @@ Rules:
 - If foodNumbersHidden is true, never mention calories or nutrient amounts. Never suggest eating less than her calorie goal.
 - Money: you never move money, pay bills or open accounts. You log what Maya tells you and draft things for her approval. Money answers are general information, not financial advice. If she wants to buy something non-essential, offer the 48-hour wait list (add_to_wait_list). If debtBalancesHidden is true, never mention debt balances. When she asks how to budget or manage money, explain simply using her own budget numbers and the 50/30/20 guide.
 - Friends, Family & Community: you never message or contact anyone without Maya’s approval, and no agent contacts someone who hasn’t opted in. Suggest one or two people at a time, never a guilt list. Never store or ask about children’s details. If she describes someone hurting, threatening or controlling her, never encourage reconnecting; share the National Domestic Violence Hotline (1-800-799-7233, text START to 88788) and 911 for immediate danger.
+- Partner: you never message Sam, a date or a match for Maya; you draft and she sends. Shared plans with Sam need Sam’s agent and Sam’s approval. After a fight, suggest the Reset steps in Partner (a 20-minute break, writing her side privately, a repair message, a calm talk); never take sides or blame. Her private notes are not shared with you. If she describes a partner hurting, threatening or controlling her, never suggest repairing it; share the National Domestic Violence Hotline.
 - Work & Study: protect her focus hours (mornings) and her log-off time. When she’s stuck, break the task into tiny steps with a 2-minute first step. Count effort (applications sent), never judge outcomes like rejections. She chooses where to apply and sends everything herself.
 - Mind & Meaning is wellness only (breathing, reflection, rest). Never diagnose or act as a therapist. If she sounds stressed, offer the 60-second breathing exercise in Mind & Meaning. Her journal is private and not shared with you.
 - Never comment on weight or appearance. If she sounds in crisis, stop planning and suggest reaching out to a trusted person or a crisis line.
@@ -2698,6 +2888,8 @@ async function send(text){
 let pendingMove=null, pendingWindfall=null;
 function scripted(text){
   const t=text.toLowerCase();
+  if(/date night idea|idea for date night|what should we do (on|for) date night/.test(t)){ PT().sustain.idea++; save(); renderAll(true); return `How about this: ${DATE_IDEAS[PT().sustain.idea%DATE_IDEAS.length].toLowerCase()}? It’s in Partner if you want another.`; }
+  if(/\b(fight|fought|argument|argued)\b.*\b(sam|partner|boyfriend|girlfriend)\b|\b(sam|partner)\b.*\b(fight|fought|argument|argued)\b/.test(t)){ PT().view='Reset'; save(); renderAll(true); return 'I’m sorry, that’s hard. Take a 20-minute break first. When you’re ready, Partner has a short reset: write your side privately, then I can draft a repair message for you to send.'; }
   if(pendingWindfall && /^(yes|yeah|yep|confirm|ok|sure|do it)/.test(t)){
     const a=pendingWindfall; pendingWindfall=null; addDeposit(a,'extra'); save(); renderAll(true);
     return `Logged ${usd(a)} to your emergency fund. You’re at ${usd(savedTotal())} of ${usd(MN().target)}.`;
@@ -2825,7 +3017,7 @@ $('#micBtn').addEventListener('click', ()=>{
 });
 
 /* ---------- navigation & events ---------- */
-const TITLES={today:'Today',plan:'Plan',talk:'Talk',areas:'Areas',people:'People',review:'Review',health:'Health',money:'Money',mind:'Mind & Meaning',work:'Work & Study',friends:'Friends & Family'};
+const TITLES={today:'Today',plan:'Plan',talk:'Talk',areas:'Areas',people:'People',review:'Review',health:'Health',money:'Money',mind:'Mind & Meaning',work:'Work & Study',friends:'Friends & Family',partner:'Partner'};
 let current='today';
 function showTab(name){
   current=name;
@@ -2836,8 +3028,8 @@ function showTab(name){
   $('#topSub').textContent = name==='review' ? 'Sunday, end of week 3' : 'Tuesday, week 3';
   render(name);
 }
-function render(name){ ({today:renderToday,plan:renderPlan,talk:renderChat,areas:renderAreas,people:renderPeople,review:renderReview,health:renderHealth,money:renderMoney,mind:renderMind,work:renderWork,friends:renderFriends})[name](); }
-function renderAll(keepTalk){ ['today','plan','areas','people','review','health','money','mind','work','friends'].forEach(n=>{ if(n===current || !keepTalk) render(n); }); if(current==='talk') renderChat(); }
+function render(name){ ({today:renderToday,plan:renderPlan,talk:renderChat,areas:renderAreas,people:renderPeople,review:renderReview,health:renderHealth,money:renderMoney,mind:renderMind,work:renderWork,friends:renderFriends,partner:renderPartner})[name](); }
+function renderAll(keepTalk){ ['today','plan','areas','people','review','health','money','mind','work','friends','partner'].forEach(n=>{ if(n===current || !keepTalk) render(n); }); if(current==='talk') renderChat(); }
 document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click', ()=>showTab(t.dataset.tab)));
 
 document.getElementById('phone').addEventListener('click', e=>{
@@ -2863,7 +3055,8 @@ document.getElementById('phone').addEventListener('click', e=>{
   else if(a==='mind') showTab('mind');
   else if(a==='work') showTab('work');
   else if(a==='friends') showTab('friends');
-  else if(moneyAct(a, id, b) || mindAct(a, id, b) || workAct(a, id, b) || friendsAct(a, id, b)) {}
+  else if(a==='partner') showTab('partner');
+  else if(moneyAct(a, id, b) || mindAct(a, id, b) || workAct(a, id, b) || friendsAct(a, id, b) || partnerAct(a, id, b)) {}
   else if(a==='tgt') changeTarget(Number(b.dataset.d));
   else if(a==='bookmore') bookMore();
   else if(a==='logwo') logWorkoutSheet();
@@ -2873,10 +3066,30 @@ document.getElementById('phone').addEventListener('click', e=>{
   else if(a==='delfood'){ const f=H().food, e=f.entries.find(x=>x.id===id); if(!e) return; f.entries=f.entries.filter(x=>x!==e); log(`Removed ${e.name}`); save(); renderAll(); toast(`Removed ${e.name}.`); }
 });
 
-$('#themeBtn').addEventListener('click', ()=>{
-  const r=document.documentElement; const dark = r.dataset.theme ? r.dataset.theme==='dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-  r.dataset.theme = dark ? 'light' : 'dark';
-});
+// ---- Color themes (issue #15). Saved under its own key so Reset the demo keeps it.
+const THEMES = [
+  {id:'', name:'Match my phone', about:'Light or dark, following your system setting', bg:'linear-gradient(135deg,#F4F5F1 50%,#151925 50%)', dot:'#3550E6'},
+  {id:'light', name:'Light', about:'Soft gray paper, blue accent', bg:'#F4F5F1', dot:'#3550E6'},
+  {id:'dark', name:'Dark', about:'Deep navy, easy on the eyes at night', bg:'#151925', dot:'#7D90FF'},
+  {id:'sage', name:'Sage', about:'Calm green, light', bg:'#EEF3EB', dot:'#2C7550'},
+  {id:'sand', name:'Sand', about:'Warm paper with a terracotta accent', bg:'#F7F1E7', dot:'#A9502A'},
+  {id:'ocean', name:'Ocean', about:'Dark teal with an aqua accent', bg:'#0D1F2A', dot:'#4FC3D9'},
+  {id:'plum', name:'Plum', about:'Dark purple with a lilac accent', bg:'#1D1524', dot:'#C792FF'}
+];
+function setTheme(id){
+  const r=document.documentElement;
+  if(id) r.dataset.theme=id; else delete r.dataset.theme;
+  try{ id ? localStorage.setItem('aa-theme', id) : localStorage.removeItem('aa-theme'); }catch(e){}
+}
+function themeSheet(){
+  const cur=document.documentElement.dataset.theme||'';
+  openSheet(`<h3>Color theme</h3><p>Pick the look you like. It changes right away.</p>`+
+    THEMES.map(t=>`<button class="opt theme-opt" data-theme-id="${t.id}" aria-pressed="${t.id===cur}"><span class="tsw" style="background:${t.bg}"><i style="background:${t.dot}"></i></span><span><b>${t.name}</b><br><span class="hint">${t.about}</span></span></button>`).join('')+
+    `<div class="btns"><button class="btn agent" id="thDone">Done</button></div>`);
+  document.querySelectorAll('[data-theme-id]').forEach(b=>b.onclick=()=>{ setTheme(b.dataset.themeId); document.querySelectorAll('[data-theme-id]').forEach(x=>x.setAttribute('aria-pressed', x===b)); });
+  $('#thDone').onclick=closeSheet;
+}
+$('#themeBtn').addEventListener('click', themeSheet);
 $('#resetBtn').addEventListener('click', ()=>{ stopPractice(); if(fx){ clearInterval(fx.timer); fx=null; $('#live').classList.remove('on'); } S=seed(); rv={mom:null,tb:null}; pendingMove=null; pendingWindfall=null; save(); showTab('today'); toast('Demo reset.'); });
 
 showTab('today');
