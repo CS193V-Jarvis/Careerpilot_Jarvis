@@ -278,6 +278,7 @@ button.txt{min-width:0}
       <li>Open Money from Today or Areas: log the payday deposit to hit 25%, decide on the headphones in the wait list, draft a cancellation, do the monthly review, check the budget against 50/30/20, read a Money basic and take the 3-question quiz.</li>
       <li>Tell the agent: “I want to buy a new jacket for $90.”</li>
       <li>Open Work &amp; Study: start today’s 9:00 application block (it asks for your one thing), park a stray thought, check off your top 3, tap “I’m stuck”, draft the Northwind follow-up and prep for Friday’s interview.</li>
+      <li>Open Friends, Family &amp; Community: text Alex (it’s been 37 days), check Jess’s birthday gift ideas, follow up with Dana from the climbing meetup, RSVP to board game night and try “Reach out to someone”.</li>
       <li>Open Mind &amp; Meaning: do a breathing session (today’s 10 minutes puts meditation back on auto), check in, write tonight’s reflection and look at your patterns.</li>
     </ol>
     <button class="reset" id="resetBtn">Reset the demo</button>
@@ -297,6 +298,7 @@ button.txt{min-width:0}
     <main class="screen" id="s-money" hidden></main>
     <main class="screen" id="s-mind" hidden></main>
     <main class="screen" id="s-work" hidden></main>
+    <main class="screen" id="s-friends" hidden></main>
 
     <div class="dock">
       <form class="voice" id="voiceForm" autocomplete="off">
@@ -369,7 +371,7 @@ function seed(){
     ],
     misses:0, lastMissGoal:null, comebacks:0,
     negotiated:false, reviewDone:false, reduction:null, chat:[], log:[],
-    health:seedHealth(), money, mind:seedMind(), work:seedWork()
+    health:seedHealth(), money, mind:seedMind(), work:seedWork(), friends:seedFriends()
   };
   s.items.push(...billItems(money));
   return s;
@@ -478,6 +480,7 @@ function seedMoney(){
 let S;
 try{ S = JSON.parse(localStorage.getItem('aa-proto')) || seed(); }catch(e){ S = seed(); }
 if(!S.health) S.health = seedHealth(); // older saved demos predate the Health module
+if(!S.friends) S.friends = seedFriends(); // older saved demos predate Friends, Family & Community
 if(!S.work) S.work = seedWork(); // older saved demos predate Work & Study
 if(!S.mind) S.mind = seedMind(); // older saved demos predate Mind & Meaning
 if(S.money && !S.money.budget){ const f=seedMoney(); S.money.budget=f.budget; S.money.read=[]; S.money.quiz=null; } // saved before the budget existed
@@ -537,6 +540,11 @@ function renderToday(){
     <div class="hstat"><b class="num">${rst?(MD().restore?'✓':'—'):`${r1(minsOn(TODAY))}/${MD().target}`}</b><span>${rst?'restorative thing':'min today'}</span></div>
     <div class="hstat"><b>${mck&&mck.mood?FACES[mck.mood-1]:'—'}</b><span>${mck&&mck.mood?MOODS[mck.mood-1]:'not checked in'}</span></div>
     <div class="hstat"><b>${mrf?'✓':'—'}</b><span>${mrf?'reflected today':'reflect tonight'}</span></div></button>`;
+  const Fq=FR(), fdue=Fq.circle.filter(p=>frState(p)==='overdue').length, fbd=Fq.circle.filter(p=>{ const d=bdayIn(p); return d!=null&&d<=14; }).length, fev=Fq.attended.filter(a=>a.date>='2026-11-01').length;
+  h += `<div class="section-title">Friends, Family &amp; Community</div><button class="card hcard" data-act="friends" aria-label="Open Friends, Family and Community">
+    <div class="hstat"><b class="num">${fdue}</b><span>to reach out to</span></div>
+    <div class="hstat"><b class="num">${fbd}</b><span>birthday${fbd===1?'':'s'} soon</span></div>
+    <div class="hstat"><b class="num">${fev}/2</b><span>events this month</span></div></button>`;
   const W=WK(), wd=W.top3.filter(t=>t.done).length, wh=r1(W.sessions.filter(x=>x.day<=TODAY).reduce((a,x)=>a+x.mins,0)/60);
   h += `<div class="section-title">Work &amp; Study</div><button class="card hcard" data-act="work" aria-label="Open Work and Study">
     <div class="hstat"><b class="num">${wd}/${W.top3.length}</b><span>top 3 done</span></div>
@@ -709,6 +717,7 @@ function renderPeople(){
     <div class="list-item"><div class="avatar" style="background:var(--a-work);width:32px;height:32px;font-size:13px">P</div><div class="txt"><div>Priya · witness</div><div>Gets a weekly kept/missed count for recruiting</div></div><span class="chip">Witness</span></div>
     <div class="list-item"><div class="avatar" style="background:var(--a-partner);width:32px;height:32px;font-size:13px">S</div><div class="txt"><div>Sam · trip fund buddy</div><div>${S.money.shareAmounts?'Sees your savings amounts':'Sees “on track” for Money, never amounts'}</div></div><span class="chip">Buddy</span></div>
     <div class="list-item"><div class="avatar" style="background:var(--a-friends);width:32px;height:32px;font-size:13px">M</div><div class="txt"><div>Mom</div><div>Not on the app · gets a text link to pick a call time</div></div><span class="chip">Guest link</span></div></div>`;
+  h += `<button class="card hcard" data-act="friends" style="align-items:center"><div class="hstat"><b>Friends, family &amp; community</b><span>Your circle, birthdays, events and reaching out</span></div><span class="chip agent">Open</span></button>`;
   h += `<div class="section-title">Everyday coordination</div><div class="card"><div style="font-weight:600">Dinner with 4 friends this month</div><div class="hint">Your agent found Thu the 19th at 7:30 that works for everyone. It skips date night and your 7am workouts.</div><div class="btns"><button class="btn small" data-act="dinner">Send the invites</button></div></div>`;
   $('#s-people').innerHTML=h;
   if(S.negotiated) $('#flow').innerHTML = flowSteps.map(s=>stepHtml(s)).join('');
@@ -1703,6 +1712,7 @@ function patterns(){
   if(slept.length>=3 && short.length>=3){ const a=avg(slept,'energy'), b=avg(short,'energy'); if(a!=null && b!=null && Math.abs(a-b)>=0.5) res.push(`Your energy averaged ${a} of 5 after 7+ hours of sleep, and ${b} after shorter nights.`); }
   const wo=s.filter(x=>x.workout), nw=s.filter(x=>!x.workout);
   if(wo.length>=3 && nw.length>=3){ const a=avg(wo,'mood'), b=avg(nw,'mood'); if(a!=null && b!=null && Math.abs(a-b)>=0.5) res.push(`Your mood averaged ${a} on days you worked out, and ${b} on days you didn’t.`); }
+  if(typeof friendsPattern==='function' && S.friends){ const fp=friendsPattern(); if(fp) res.push(fp); }
   return {lines:res, n:s.length};
 }
 function valuesSheet(){
@@ -2266,6 +2276,327 @@ function workAct(a, id, b){
   return true;
 }
 
+/* ---------- Friends, Family & Community ---------- */
+TRACKERS.push('friends');
+const FR = () => S.friends;
+const friendsGoal = () => S.goals.find(g=>g.area==='friends');
+const RHYTHMS = [[7,'Every week'],[14,'Every 2 weeks'],[30,'Every month'],[90,'Every 3 months']];
+const rhythmName = d => (RHYTHMS.find(r=>r[0]===d)||[0,`Every ${d} days`])[1];
+const CONNECTED = ['Isolated','A bit alone','Okay','Connected','Very connected'];
+const EVENT_TAGS = [['recurring','Repeats'],['small','Small group'],['activity','Activity-based'],['volunteer','Volunteering']];
+// Safety: never encourage reconnecting with someone who makes you feel unsafe. Resources checked on thehotline.org, 2026-11-10.
+const UNSAFE_RE = /\b(abus\w*|hits? me|hit me|beats? me|hurts? me|threaten\w*|controls? (me|my|everything)|afraid of (him|her|them)|scared of (him|her|them)|stalk\w*|won'?t let me (leave|see|go)|not safe (with|around))\b/i;
+const isUnsafe = t => UNSAFE_RE.test(norm(t));
+const UNSAFE_LINES = `
+  <div class="res"><b>National Domestic Violence Hotline</b><span>Call <a href="tel:18007997233">1-800-799-7233</a> or text START to <a href="sms:88788">88788</a>, or chat at ${ext('https://www.thehotline.org/','thehotline.org')}. Free, confidential, 24/7, in English and Spanish.</span></div>
+  <div class="res"><b>In immediate danger</b><span>Call <a href="tel:911">911</a>.</span></div>`;
+const UNSAFE_REPLY = 'Thank you for telling me. Your safety comes first, and you don’t owe anyone a reconnection. The National Domestic Violence Hotline is free, confidential and open 24/7: call 1-800-799-7233 or text START to 88788. If you’re in immediate danger, call 911.';
+function unsafeSheet(){
+  openSheet(`<h3>Your safety comes first</h3><p>You don’t owe anyone a reconnection. If someone makes you feel unsafe, I won’t draft a message to them. People at these lines can help you think it through, any time.</p>
+    ${UNSAFE_LINES}
+    <p class="hint" style="margin-top:10px">If someone checks your phone or computer, they may be able to see what you search or open. Advocates at the Hotline can help you plan for safety.</p>
+    <div class="btns"><a class="btn primary" href="tel:18007997233">Call the Hotline</a><button class="btn ghost" id="usOk">Close</button></div>`);
+  $('#usOk').onclick=closeSheet;
+}
+
+function seedFriends(){
+  return {
+    circle:[
+      {id:'p1', name:'Mom', rel:'Family', every:7, last:'2026-11-08', how:'Call', guest:true, bday:'03-14', likes:'gardening, mystery novels'},
+      {id:'p2', name:'Alex', rel:'College friend', every:30, last:'2026-10-04', how:'Text', bday:'06-02', likes:'basketball, terrible puns'},
+      {id:'p3', name:'Jess', rel:'Friend', every:14, last:'2026-11-01', how:'Text', bday:'11-17', likes:'climbing, coffee, true-crime podcasts'},
+      {id:'p4', name:'Grandpa Joe', rel:'Family', every:14, last:'2026-10-20', how:'Call', bday:'01-29', likes:'baseball, crosswords'},
+      {id:'p5', name:'Priya', rel:'Friend', every:14, last:'2026-11-05', how:'In person', bday:'08-11', likes:'board games, spicy food'},
+      {id:'p6', name:'Leo', rel:'Brother', every:7, last:'2026-11-07', how:'Text', bday:'04-23', likes:'video games, cooking'}
+    ],
+    notes:[
+      {id:'n1', who:'p3', t:'Has a job interview Thursday', ask:'2026-11-13', q:'Ask Jess how the interview went', done:false},
+      {id:'n2', who:'p1', t:'Knee appointment on Wednesday', ask:'2026-11-12', q:'Ask Mom how her knee appointment went', done:false}
+    ],
+    events:[
+      {id:'e1', name:'Board game night', where:'Meeple Café', when:'Wednesdays, 7pm', day:2, time:'19:00', dur:120, tags:['recurring','small','activity']},
+      {id:'e2', name:'Riverside run club', where:'Riverside Park', when:'Thursdays, 6:30pm', day:3, time:'18:30', dur:60, tags:['recurring','activity']},
+      {id:'e3', name:'Food bank sorting shift', where:'Eastside Food Bank', when:'Saturday, 9am', day:5, time:'09:00', dur:180, tags:['recurring','volunteer','activity']},
+      {id:'e4', name:'New-in-town mixer', where:'The Commons', when:'Friday, 7pm', day:4, time:'19:00', dur:120, tags:[]},
+      {id:'e5', name:'Pottery drop-in', where:'Clay Studio', when:'Sunday, 2pm', day:6, time:'14:00', dur:90, tags:['small','activity']}
+    ],
+    rsvp:[], filter:null,
+    attended:[{id:'x1', name:'Climbing meetup', date:'2026-11-08', met:'Dana', followed:false}],
+    pod:{name:'Newcomers pod', joined:false, next:'2026-11-21', host:'Ana'},
+    parent:{on:false, time:'18:00', downtime:true, swap:false},
+    volunteer:{applied:false, hours:6},
+    repairs:[],
+    weekly:[{w:'Oct 19', seen:1, felt:2},{w:'Oct 26', seen:4, felt:4},{w:'Nov 2', seen:2, felt:3}], feltNow:null
+  };
+}
+
+// ---- contact rhythm and drift
+const frDays = p => daysSince(p.last);
+const frState = p => { const d=frDays(p); return d>p.every ? 'overdue' : d>=p.every*0.8 ? 'soon' : 'ok'; };
+const person = id => FR().circle.find(p=>p.id===id);
+function bdayNext(p){ if(!p.bday) return null; const [m,d]=p.bday.split('-').map(Number); let b=new Date(NOW.getFullYear(), m-1, d); if(b<dOf(TODAY_ISO)) b=new Date(NOW.getFullYear()+1, m-1, d); return b; }
+const bdayIn = p => { const b=bdayNext(p); return b ? Math.round((b-dOf(TODAY_ISO))/MS_DAY) : null; };
+function textDraft(p){
+  const n=FR().notes.find(x=>x.who===p.id && !x.done && x.ask<=iso(addDays(dOf(TODAY_ISO),3)));
+  if(n) return `Hey ${p.name}! Thinking of you. ${n.t.replace(/^Has /,'You have ').replace(/^Knee/,'Your knee')}. How are you feeling about it?`;
+  const d=frDays(p), like=(p.likes||'').split(',')[0].trim();
+  if(p.rel==='Family') return `Hi ${p.name}, just wanted to say hi and hear how your week’s going. Free for a quick call this weekend?`;
+  if(d>30) return `${p.name}! It’s been way too long. I saw something about ${like||'you'} and thought of you. Want to catch up soon?`;
+  return `Hey ${p.name}, how’s it going? Want to get together this week?`;
+}
+function touch(p, how, note){
+  p.last=TODAY_ISO; log(`Connected with ${p.name} (${how})`);
+  if(p.id==='p1'){ const it=S.items.find(i=>i.goal==='s3' && i.status==='planned'); if(it && it.day===TODAY) it.status='kept'; rv.mom='yes'; }
+}
+function textSheet(id){
+  const p=person(id); if(!p) return;
+  openSheet(`<h3>Text ${esc(p.name)}</h3><p>Edit it so it sounds like you. Nothing is sent until you tap Send.</p>
+    <label class="field"><textarea id="txIn" rows="4" maxlength="400">${esc(textDraft(p))}</textarea></label>
+    ${p.guest?'<p class="hint">Mom doesn’t use the app, so this goes as a normal text from your phone.</p>':''}
+    <div class="btns"><button class="btn agent" id="txSend">Send</button><button class="btn ghost" id="txNo">Not now</button></div>`);
+  $('#txSend').onclick=()=>{ const v=$('#txIn').value.trim(); if(!v){ toast('Write a few words first.'); return; } touch(p,'text'); save(); closeSheet(); renderAll(true); toast(`Sent to ${p.name}.`); };
+  $('#txNo').onclick=closeSheet;
+}
+function talkedSheet(id){
+  const p=person(id); if(!p) return;
+  let how=p.how||'Call', when=null;
+  const draw=()=>{
+    openSheet(`<h3>You connected with ${esc(p.name)}</h3>
+      <div class="style-sel">${['Call','Text','In person','Video'].map(h=>`<button data-how="${h}" aria-pressed="${how===h}">${h}</button>`).join('')}</div>
+      <label class="field" style="margin-top:12px"><span>Anything to remember? (private)</span><input id="tkNote" maxlength="100" placeholder="e.g. Starting a new job Monday"></label>
+      <div class="hint" style="margin-top:8px">Remind me to ask about it</div>
+      <div class="style-sel">${[[1,'Tomorrow'],[3,'In 3 days'],[7,'Next week']].map(([d,l])=>`<button data-when="${d}" aria-pressed="${when===d}">${l}</button>`).join('')}</div>
+      <div class="btns"><button class="btn agent" id="tkSave">Save</button><button class="btn ghost" id="tkNo">Cancel</button></div>`);
+    $('#sheet').querySelectorAll('[data-how]').forEach(b=>b.onclick=()=>{ const n=$('#tkNote').value; how=b.dataset.how; draw(); $('#tkNote').value=n; });
+    $('#sheet').querySelectorAll('[data-when]').forEach(b=>b.onclick=()=>{ const n=$('#tkNote').value; when=Number(b.dataset.when); draw(); $('#tkNote').value=n; });
+    $('#tkSave').onclick=()=>{
+      const n=$('#tkNote').value.trim(); touch(p, how.toLowerCase());
+      if(n) FR().notes.push({id:'n'+Date.now(), who:p.id, t:n, ask:iso(addDays(dOf(TODAY_ISO), when||3)), q:`Ask ${p.name} about: ${n}`, done:false});
+      save(); closeSheet(); renderAll(true); toast(n?`Saved. I’ll remind you ${when===1?'tomorrow':when===7?'next week':'in 3 days'}.`:`Logged. Next nudge in about ${rhythmName(p.every).replace('Every ','').toLowerCase()}.`);
+    };
+    $('#tkNo').onclick=closeSheet;
+  };
+  draw();
+}
+function personSheet(id){
+  const p=id?person(id):null; let every=p?p.every:14;
+  const draw=()=>{
+    openSheet(`<h3>${p?esc(p.name):'Add someone'}</h3><p>${p?'How often you want to be in touch.':'Someone who matters to you. Only you can see this list.'}</p>
+      <div class="form">${p?'':'<label class="field wide"><span>Name</span><input id="psN" maxlength="40" placeholder="e.g. Aunt Rosa"></label><label class="field wide"><span>Who they are to you</span><input id="psR" maxlength="40" placeholder="e.g. Aunt, Old roommate"></label>'}
+      <label class="field wide"><span>Birthday (optional)</span><input id="psB" type="date" value="${p&&p.bday?`2027-${p.bday}`:''}"></label>
+      <label class="field wide"><span>Things they like (for gift ideas)</span><input id="psL" maxlength="80" value="${p?esc(p.likes||''):''}" placeholder="e.g. hiking, jazz"></label></div>
+      <div class="hint" style="margin-top:10px">Stay in touch</div>
+      <div class="style-sel">${RHYTHMS.map(([d,l])=>`<button data-every="${d}" aria-pressed="${every===d}">${l}</button>`).join('')}</div>
+      <div class="btns"><button class="btn agent" id="psSave">Save</button>${p?'<button class="btn ghost" id="psDel">Remove</button>':''}<button class="btn ghost" id="psNo">Cancel</button></div>`);
+    $('#sheet').querySelectorAll('[data-every]').forEach(b=>b.onclick=()=>{ const keep=['psN','psR','psB','psL'].map(k=>$('#'+k)?$('#'+k).value:null); every=Number(b.dataset.every); draw(); ['psN','psR','psB','psL'].forEach((k,i)=>{ if($('#'+k)&&keep[i]!=null) $('#'+k).value=keep[i]; }); });
+    $('#psSave').onclick=()=>{
+      const b=$('#psB').value, likes=$('#psL').value.trim();
+      if(p){ p.every=every; p.bday=b?b.slice(5):null; p.likes=likes; }
+      else { const n=$('#psN').value.trim(); if(!n){ $('#psN').focus(); toast('Add a name.'); return; } FR().circle.push({id:'p'+Date.now(), name:n, rel:$('#psR').value.trim()||'Friend', every, last:TODAY_ISO, how:'Text', bday:b?b.slice(5):null, likes}); }
+      log(p?`Updated ${p.name}`:'Added someone to the circle'); save(); closeSheet(); renderAll(true); toast('Saved.');
+    };
+    const del=$('#psDel'); if(del) del.onclick=()=>{ FR().circle=FR().circle.filter(x=>x!==p); FR().notes=FR().notes.filter(x=>x.who!==p.id); save(); closeSheet(); renderAll(true); toast('Removed.'); };
+    $('#psNo').onclick=closeSheet;
+  };
+  draw();
+}
+function bookCall(id){
+  const p=person(id), g=friendsGoal(); if(!p) return;
+  const d=[5,6,4,3,2].find(x=>x>TODAY && !S.items.some(i=>i.day===x && i.time==='11:00' && i.status!=='moved'));
+  if(d==null){ toast('No free late mornings this week. I’ll look at next week.'); return; }
+  S.items.push({id:'fc'+Date.now(), goal:g?g.id:null, friends:true, day:d, time:'11:00', dur:20, title:`${p.how==='In person'?'See':'Call'} ${p.name}`, step:p.guest?`${p.name} picked this time from your text link.`:'Just say hi. Twenty minutes is plenty.', status:'planned'});
+  log(`Booked time with ${p.name}`); save(); renderAll(true); toast(`Booked ${DAYS[d]} at 11am${p.guest?`. ${p.name} gets a text link to confirm.`:'.'}`);
+}
+function giftSheet(id){
+  const p=person(id); if(!p) return;
+  const likes=(p.likes||'').split(',').map(s=>s.trim()).filter(Boolean);
+  const ideas=likes.length ? likes.slice(0,3).map((l,i)=>({t:[`A small ${l} gift`,`An outing together: ${l}`,`A handwritten card about ${l}`][i], sub:['A thoughtful pick that shows you listened','Time together often beats a thing','Free, and people keep them'][i], price:[25,40,0][i]})) : [{t:'A handwritten card', sub:'Free, and people keep them', price:0},{t:'Their favorite treat', sub:'Small and personal', price:15}];
+  openSheet(`<h3>${esc(p.name)}’s birthday</h3><p>${fmtD(bdayNext(p))} · in ${bdayIn(p)} days${likes.length?`. Likes: ${esc(likes.join(', '))}`:''}</p>`+
+    ideas.map((x,i)=>`<button class="opt" data-gift="${i}"><b>${esc(x.t)}</b><br><span class="hint">${esc(x.sub)}${x.price?` · about ${usd(x.price)}`:''}</span></button>`).join('')+
+    `<p class="hint">Anything that costs money needs your OK before I order it.</p>
+    <div class="btns"><button class="btn small" id="gfCall">${p.bdayCall?'Call on the day is booked':'Book a call on the day'}</button><button class="btn ghost" id="gfNo">Close</button></div>`);
+  $('#sheet').querySelectorAll('[data-gift]').forEach(b=>b.onclick=()=>{ const x=ideas[Number(b.dataset.gift)];
+    if(!x.price){ p.gift=x.t; log(`Planned a gift for ${p.name}`); save(); closeSheet(); renderAll(true); toast('Added to your list. I’ll remind you two days before.'); return; }
+    draftSheet(`Order for ${p.name}?`, '', `${x.t}\nAbout ${usd(x.price)}, delivered by ${fmtD(addDays(bdayNext(p),-1))}.`, `Approve ${usd(x.price)} order`, ()=>{ p.gift=x.t; log(`Ordered a gift for ${p.name}`); save(); renderAll(true); toast('Ordered. It arrives the day before.'); }); });
+  $('#gfCall').onclick=()=>{ p.bdayCall=true; save(); closeSheet(); renderAll(true); toast(`I’ll book a call with ${p.name} on ${fmtD(bdayNext(p))}.`); };
+  $('#gfNo').onclick=closeSheet;
+}
+
+// ---- Find: events and follow-ups
+function rsvpSheet(id){
+  const e=FR().events.find(x=>x.id===id); if(!e) return;
+  openSheet(`<h3>${esc(e.name)}</h3><p>${esc(e.where)} · ${esc(e.when)}${e.tags.includes('recurring')?'. It repeats, so you’ll see the same faces again.':''}</p>
+    <p class="hint">An RSVP shares your first name with the organizer, so I’m asking first.</p>
+    <div class="btns"><button class="btn agent" id="rvGo">RSVP for ${DAYS[e.day]} ${fmt(e.time)}</button><button class="btn ghost" id="rvNo">Not this time</button></div>`);
+  $('#rvGo').onclick=()=>{ const F=FR(), g=friendsGoal(); F.rsvp.push(e.id);
+    if(e.day>TODAY) S.items.push({id:'ev-'+e.id, goal:g?g.id:null, friends:true, day:e.day, time:e.time, dur:e.dur, title:e.name, step:`Say hi to one new person. That’s the whole goal.`, status:'planned'});
+    log(`RSVPed to ${e.name}`); save(); closeSheet(); renderAll(true); toast(`You’re going. It’s on your plan for ${DAYS[e.day]}.`); };
+  $('#rvNo').onclick=closeSheet;
+}
+function wentSheet(id){
+  const e=FR().events.find(x=>x.id===id); if(!e) return;
+  openSheet(`<h3>How was ${esc(e.name)}?</h3><p>Going is the win. Did you meet anyone you clicked with?</p>
+    <label class="field"><span>Their first name (optional)</span><input id="wnN" maxlength="30" placeholder="e.g. Sam"></label>
+    <div class="btns"><button class="btn agent" id="wnSave">Save</button><button class="btn ghost" id="wnNo">Cancel</button></div>`);
+  $('#wnSave').onclick=()=>{ const F=FR(), n=$('#wnN').value.trim(); F.rsvp=F.rsvp.filter(x=>x!==e.id); F.attended.unshift({id:'x'+Date.now(), name:e.name, date:TODAY_ISO, met:n||null, followed:false});
+    const it=S.items.find(i=>i.id==='ev-'+e.id); if(it) it.status='kept';
+    log(`Went to ${e.name}`); save(); closeSheet(); renderAll(true); toast(n?`Nice. I’ll help you follow up with ${n}.`:'You went. That counts.'); };
+  $('#wnNo').onclick=closeSheet;
+}
+function followUpSheet(id){
+  const a=FR().attended.find(x=>x.id===id); if(!a||!a.met) return;
+  openSheet(`<h3>Follow up with ${esc(a.met)}</h3><p>A quick message within a couple of days makes a second hangout much more likely. Edit it so it sounds like you.</p>
+    <label class="field"><textarea id="fuIn" rows="3" maxlength="300">Hey ${esc(a.met)}, it was great meeting you at the ${esc(a.name.toLowerCase())}! Want to grab coffee this week?</textarea></label>
+    <label class="switch"><span><b>Add ${esc(a.met)} to my circle</b><br><span class="hint">I’ll nudge you every 2 weeks.</span></span><input type="checkbox" id="fuAdd" checked></label>
+    <div class="btns"><button class="btn agent" id="fuSend">Send</button><button class="btn ghost" id="fuNo">Not now</button></div>`);
+  $('#fuSend').onclick=()=>{ a.followed=true; if($('#fuAdd').checked && !FR().circle.some(p=>p.name===a.met)) FR().circle.push({id:'p'+Date.now(), name:a.met, rel:`Met at ${a.name}`, every:14, last:TODAY_ISO, how:'Text', likes:''});
+    log(`Followed up with ${a.met}`); save(); closeSheet(); renderAll(true); toast(`Sent to ${a.met}.`); };
+  $('#fuNo').onclick=closeSheet;
+}
+
+// ---- Reset: repair a relationship
+function repairSheet(preset){
+  const F=FR(); let st={who:preset||'', want:'', part:'', good:'', tone:'warm', step:0};
+  const TONES=[['warm','Warm and simple'],['sorry','An apology'],['hi','Just saying hi']];
+  const draft=()=>{ const n=st.who||'there';
+    if(st.tone==='sorry') return `Hi ${n}. I’ve been thinking about what happened, and I’m sorry for my part in it. I miss you, and I’d like to talk if you’re open to it. No pressure either way.`;
+    if(st.tone==='hi') return `Hey ${n}, it’s been a while. I was thinking of you today and wanted to say hi. Hope you’re doing well.`;
+    return `Hi ${n}. I know things have been distant between us, and I’ve missed you. Would you be open to catching up sometime? No pressure.`; };
+  const draw=()=>{
+    let h=`<div class="hint num">Reaching out · ${st.step+1} of 3</div>`;
+    if(st.step===0) h+=`<h3>Who do you want to reconnect with?</h3>
+      <div class="style-sel">${F.circle.slice(0,6).map(p=>`<button data-who="${esc(p.name)}" aria-pressed="${st.who===p.name}">${esc(p.name)}</button>`).join('')}</div>
+      <label class="field" style="margin-top:10px"><span>Or type a name</span><input id="rpWho" maxlength="40" value="${esc(st.who)}"></label>
+      <button class="opt" id="rpUnsafe" style="margin-top:12px"><b>This person hurt me, or I don’t feel safe</b></button>`;
+    if(st.step===1) h+=`<h3>Before you write</h3><p>Just for you. None of this is sent.</p>
+      <label class="field"><span>What do you want from reaching out?</span><textarea id="rpWant" rows="2" maxlength="300">${esc(st.want)}</textarea></label>
+      <label class="field" style="margin-top:8px"><span>What’s your part in it, if any?</span><textarea id="rpPart" rows="2" maxlength="300">${esc(st.part)}</textarea></label>
+      <label class="field" style="margin-top:8px"><span>What would a good outcome look like?</span><textarea id="rpGood" rows="2" maxlength="300">${esc(st.good)}</textarea></label>`;
+    if(st.step===2) h+=`<h3>Your message to ${esc(st.who)}</h3>
+      <div class="style-sel">${TONES.map(([k,l])=>`<button data-tone="${k}" aria-pressed="${st.tone===k}">${l}</button>`).join('')}</div>
+      <label class="field" style="margin-top:10px"><textarea id="rpMsg" rows="5" maxlength="600">${esc(st.msg||draft())}</textarea></label>
+      ${st.part?`<p class="hint">You wrote that your part was: “${esc(st.part)}”. Add it in your own words if you want to; it isn’t in the draft.</p>`:''}
+      <div class="agent-line"><b>A good time to send</b>A weekday evening, around 6 to 8pm. Not late at night, and not right before something big for them. They can reply when they’re ready, or not at all. Both are okay.</div>`;
+    h+=`<div class="btns">${st.step>0?'<button class="btn ghost" id="rpBack">Back</button>':''}${st.step<2?'<button class="btn agent" id="rpNext">Next</button>':'<button class="btn agent" id="rpSend">Send now</button><button class="btn" id="rpLater">Send at 6pm</button>'}<button class="btn ghost" id="rpNo">Cancel</button></div>`;
+    openSheet(h);
+    const keep=()=>{ ['Who','Want','Part','Good','Msg'].forEach(k=>{ const el=$('#rp'+k); if(el) st[k==='Msg'?'msg':k.toLowerCase()]=el.value.trim(); }); };
+    $('#sheet').querySelectorAll('[data-who]').forEach(b=>b.onclick=()=>{ st.who=b.dataset.who; draw(); });
+    $('#sheet').querySelectorAll('[data-tone]').forEach(b=>b.onclick=()=>{ st.tone=b.dataset.tone; st.msg=null; draw(); });
+    const un=$('#rpUnsafe'); if(un) un.onclick=()=>unsafeSheet();
+    const bk=$('#rpBack'); if(bk) bk.onclick=()=>{ keep(); st.step--; draw(); };
+    const nx=$('#rpNext'); if(nx) nx.onclick=()=>{ keep();
+      if(st.step===0 && !st.who){ toast('Pick someone or type a name.'); return; }
+      if(st.step===1){ const all=[st.want,st.part,st.good].join(' '); if(isCrisis(all)){ crisisSheet(); return; } if(isUnsafe(all)){ unsafeSheet(); return; } }
+      st.step++; draw(); };
+    const finish=later=>{ keep(); if(!st.msg){ toast('Write a few words first.'); return; } if(isUnsafe(st.msg)){ unsafeSheet(); return; }
+      F.repairs.unshift({who:st.who, date:TODAY_ISO, sent:!later, at:later?'18:00':null}); const p=F.circle.find(x=>x.name===st.who); if(p && !later) touch(p,'reach-out');
+      log(`Reached out to ${st.who}`); save(); closeSheet(); renderAll(true); toast(later?'Scheduled for 6pm. You can still cancel it before then.':'Sent. That took courage. Whatever they say, you did your part.'); };
+    const sd=$('#rpSend'); if(sd) sd.onclick=()=>finish(false);
+    const lt=$('#rpLater'); if(lt) lt.onclick=()=>finish(true);
+    $('#rpNo').onclick=closeSheet;
+  };
+  draw();
+}
+function friendsPattern(){
+  const w=FR().weekly; if(w.length<3) return null;
+  const hi=w.filter(x=>x.seen>=3), lo=w.filter(x=>x.seen<3); if(!hi.length||!lo.length) return null;
+  const a=r1(hi.reduce((s,x)=>s+x.felt,0)/hi.length), b=r1(lo.reduce((s,x)=>s+x.felt,0)/lo.length);
+  return a-b>=0.5 ? `You felt more connected on weeks you saw 3 or more people (${a} of 5) than on quieter weeks (${b}).` : null;
+}
+
+function renderFriends(){
+  const F=FR(), g=friendsGoal(), circle=F.circle.slice().sort((a,b)=>({overdue:0,soon:1,ok:2}[frState(a)]-{overdue:0,soon:1,ok:2}[frState(b)]) || frDays(b)/b.every-frDays(a)/a.every);
+  const drift=circle.filter(p=>frState(p)==='overdue').slice(0,2);
+  let o = `<button class="back" data-act="go-areas">‹ Areas</button>`;
+
+  // Reach out (drift nudges)
+  o += `<div class="section-title">Reach out this week</div><div class="card">
+    <div class="row" style="justify-content:space-between"><span class="chip"><span class="sw" style="background:var(--a-friends)"></span>${g?`Friends · ${esc(g.mode)}`:'Friends, Family & Community'}</span>${g?`<span class="hint">${esc(g.title)}</span>`:''}</div>`+
+    (drift.length ? drift.map(p=>`<div class="agent-line"><b>${esc(p.name)} · ${esc(p.rel)}</b>It’s been ${frDays(p)} days. You wanted ${rhythmName(p.every).toLowerCase()}. Want me to draft a ${p.how==='Call'?'text to set up a call':'text'}?</div>
+      <div class="btns" style="margin-top:0"><button class="btn small agent" data-act="ftext" data-id="${p.id}">Draft a text</button>${p.how==='Call'||p.guest?`<button class="btn small" data-act="fcall" data-id="${p.id}">Book a call</button>`:''}<button class="btn small ghost" data-act="ftalked" data-id="${p.id}">We already talked</button></div>`).join('')
+      : '<div class="hint" style="margin-top:8px">Everyone’s within their rhythm. Nice.</div>') +
+    `<p class="hint" style="margin:8px 0 0">I suggest one or two at a time, never a guilt list. No streaks.</p></div>`;
+
+  // Coming up: remember + birthdays
+  const soon=iso(addDays(dOf(TODAY_ISO),7)), notes=F.notes.filter(n=>!n.done && n.ask<=soon).sort((a,b)=>a.ask.localeCompare(b.ask));
+  const bdays=F.circle.filter(p=>{ const d=bdayIn(p); return d!=null && d<=14; }).sort((a,b)=>bdayIn(a)-bdayIn(b));
+  o += `<div class="section-title">Coming up</div><div class="card">`+
+    notes.map(n=>{ const p=person(n.who); return `<div class="list-item"><span class="time m num">${fmtD(dOf(n.ask)).split(',')[0]}</span><div class="txt"><div>${esc(n.q)}</div><div>${esc(n.t)}${p?` · ${esc(p.name)}`:''}</div></div>${n.ask<=TODAY_ISO&&p?`<button class="btn small" data-act="ftext" data-id="${p.id}">Text</button>`:''}<button class="x" data-act="fnotedone" data-id="${n.id}" aria-label="Done">✓</button></div>`; }).join('') +
+    bdays.map(p=>`<div class="list-item"><span class="time m num">${fmtD(bdayNext(p)).split(',')[0]}</span><div class="txt"><div>${esc(p.name)}’s birthday 🎂</div><div class="num">${fmtD(bdayNext(p))} · in ${bdayIn(p)} days${p.gift?` · gift: ${esc(p.gift)}`:''}${p.bdayCall?' · call booked':''}</div></div><button class="btn small" data-act="fgift" data-id="${p.id}">Gift ideas</button></div>`).join('') +
+    (notes.length||bdays.length?'':'<div class="hint">Nothing in the next week.</div>') +
+    `<p class="hint" style="margin:8px 0 0">Notes are private. Remembering small things is what makes people feel cared for.</p></div>`;
+
+  // Circle
+  const monthSeen=F.circle.filter(p=>p.last>='2026-11-01').map(p=>p.name).sort();
+  o += `<div class="section-title">Your circle</div><div class="card">`+
+    circle.map(p=>{ const s=frState(p), d=frDays(p); return `<div class="list-item"><div class="avatar" style="background:var(--a-friends);width:32px;height:32px;font-size:13px">${esc(p.name[0])}</div><button class="txt" style="text-align:left" data-act="fperson" data-id="${p.id}"><div>${esc(p.name)} <span class="hint">· ${esc(p.rel)}</span></div><div class="num">${rhythmName(p.every)} · ${d===0?'talked today':d===1?'yesterday':`${d} days ago`}${p.guest?' · guest link':''}</div></button>${s==='overdue'?'<span class="chip awake">Awake</span>':s==='soon'?'<span class="chip">Soon</span>':'<span class="chip auto">On track</span>'}<button class="btn small ghost" data-act="ftalked" data-id="${p.id}" aria-label="Log that you connected with ${esc(p.name)}">+</button></div>`; }).join('') +
+    `<div class="hint" style="margin-top:8px">This month you’ve connected with ${monthSeen.length?monthSeen.map(esc).join(', '):'no one yet'}.</div>
+    <div class="btns"><button class="btn small" data-act="fadd">Add someone</button></div></div>`;
+
+  // Find
+  const evMonth=F.attended.filter(a=>a.date>='2026-11-01').length, follow=F.attended.find(a=>a.met && !a.followed && daysSince(a.date)<=4);
+  const evs=F.events.filter(e=>!F.filter || e.tags.includes(F.filter)).sort((a,b)=>(b.tags.includes('recurring')-a.tags.includes('recurring')));
+  o += `<div class="section-title">Meet new people · ${evMonth} of 2 events this month</div><div class="card">
+    <div class="meter" aria-hidden="true"><i class="${evMonth>=1?'k':''}"></i><i class="${evMonth>=2?'k':''}"></i></div>
+    ${follow?`<div class="agent-line"><b>Follow up</b>You met ${esc(follow.met)} at the ${esc(follow.name.toLowerCase())} ${daysSince(follow.date)} days ago. A quick message now makes a second hangout much more likely.</div><div class="btns" style="margin-top:0"><button class="btn small agent" data-act="ffollow" data-id="${follow.id}">Draft a message to ${esc(follow.met)}</button></div>`:''}
+    <div class="hint" style="margin-top:10px">Friendships grow from seeing the same people again and again, so groups that repeat come first.</div>
+    <div class="style-sel">${EVENT_TAGS.map(([k,l])=>`<button data-act="ffilter" data-v="${k}" aria-pressed="${F.filter===k}">${l}</button>`).join('')}</div>`+
+    evs.map(e=>{ const going=F.rsvp.includes(e.id); return `<div class="list-item"><div class="txt"><div>${esc(e.name)}</div><div>${esc(e.when)} · ${esc(e.where)}${e.tags.length?` · ${e.tags.map(t=>EVENT_TAGS.find(x=>x[0]===t)[1].toLowerCase()).join(', ')}`:''}</div></div>${going?(e.day<=TODAY?`<button class="btn small" data-act="fwent" data-id="${e.id}">I went</button>`:`<button class="btn small" data-act="fwent" data-id="${e.id}">I went (demo)</button>`):`<button class="btn small" data-act="frsvp" data-id="${e.id}">RSVP</button>`}</div>`; }).join('') +
+    (evs.length?'':'<div class="hint" style="margin-top:8px">Nothing matches that filter this week.</div>') + `</div>`;
+  o += `<div class="card"><div class="row" style="justify-content:space-between"><div style="font-weight:600">${esc(F.pod.name)}</div><span class="chip">Group</span></div>
+    <div class="hint">5 people who are new to the city. Agents take turns booking the host. Next: ${fmtD(dOf(F.pod.next))}, hosted by ${esc(F.pod.host)}.</div>
+    <div class="btns"><button class="btn small ${F.pod.joined?'':'agent'}" data-act="fpod">${F.pod.joined?'Leave the group':'Join'}</button></div></div>`;
+
+  // Build: parenting and volunteering
+  const P=F.parent, V=F.volunteer;
+  o += `<div class="section-title">Show up for others</div><div class="card">
+    <label class="switch" style="padding-top:0"><span><b>I’m a parent</b><br><span class="hint">Coaching for you only. I never store anything about your kids.</span></span><input type="checkbox" id="fParent" ${P.on?'checked':''}></label>
+    ${P.on?`<div class="row" style="justify-content:space-between;gap:12px"><div><div style="font-weight:600">Phone-free hour</div><div class="hint">Every day, Screen Time holds the downtime</div></div><label class="field" style="flex:0 0 130px"><input type="time" id="fParT" value="${P.time}" aria-label="Phone-free hour start"></label></div>
+      <div class="hint" style="margin-top:8px">Ideas: build a blanket fort · cook something together · a walk where they pick the route · draw each other · a board game</div>
+      <div class="btns"><button class="btn small" data-act="fswap" ${P.swap?'disabled':''}>${P.swap?'Swap set with your co-parent ✓':'Swap coverage with my co-parent'}</button></div>`:''}
+    <div class="list-item" style="margin-top:8px;border-top:1px solid var(--line)"><div class="txt"><div>Volunteering</div><div class="num">${V.hours} hours given this year${V.applied?' · reading buddy at the library, Tuesdays 4pm':''}</div></div>${V.applied?'<button class="btn small" data-act="fvlog">Log a shift</button>':'<button class="btn small" data-act="fvapply">Find a role</button>'}</div></div>`;
+
+  // Reset
+  o += `<div class="section-title">Repair a relationship</div><div class="card"><div class="hint">Drifted apart, or had a falling-out? I’ll help you think it through first, then draft a message. You choose the words and whether to send it.</div>
+    ${F.repairs.length?F.repairs.slice(0,3).map(r=>`<div class="list-item"><div class="txt"><div>${esc(r.who)}</div><div>${r.sent?`Reached out ${fmtD(dOf(r.date))}`:`Scheduled for ${fmt(r.at)} today`}</div></div><span class="status moved">No pressure</span></div>`).join(''):''}
+    <div class="btns"><button class="btn small agent" data-act="frepair">Reach out to someone</button></div></div>`;
+
+  // Weekly connection
+  const fp=friendsPattern();
+  o += `<div class="section-title">This week</div><div class="card"><div style="font-weight:600">How connected did you feel this week?</div>
+    <div class="style-sel" role="group" aria-label="How connected">${CONNECTED.map((c,i)=>`<button data-act="ffelt" data-v="${i+1}" aria-pressed="${F.feltNow===i+1}">${c}</button>`).join('')}</div>
+    ${fp?`<div class="agent-line">${esc(fp)}</div>`:''}
+    ${F.feltNow&&F.feltNow<=2?`<div class="agent-line"><b>Your agent</b>Thanks for being honest. Want me to find one low-key thing this week, like board game night, or draft a text to someone you miss?</div>`:''}
+    <p class="hint" style="margin:6px 0 0">Never scored. Lots of people feel alone sometimes; it’s a signal, not a failing.</p></div>`;
+  $('#s-friends').innerHTML=o;
+
+  const pc=$('#fParent'); if(pc) pc.onchange=e=>{ P.on=e.target.checked; save(); renderFriends(); $('#fParent').focus(); };
+  const pt=$('#fParT'); if(pt) pt.onchange=e=>{ if(!e.target.value) return; P.time=e.target.value; save(); toast(`Phone-free from ${fmt(P.time)} each day.`); };
+}
+
+function friendsAct(a, id, b){
+  const F=FR(), v=b.dataset.v;
+  if(a==='ftext') textSheet(id);
+  else if(a==='ftalked') talkedSheet(id);
+  else if(a==='fcall') bookCall(id);
+  else if(a==='fperson') personSheet(id);
+  else if(a==='fadd') personSheet(null);
+  else if(a==='fnotedone'){ const n=F.notes.find(x=>x.id===id); if(n) n.done=true; save(); renderAll(true); toast('Done.'); }
+  else if(a==='fgift') giftSheet(id);
+  else if(a==='ffilter'){ F.filter=F.filter===v?null:v; save(); renderFriends(); }
+  else if(a==='frsvp') rsvpSheet(id);
+  else if(a==='fwent') wentSheet(id);
+  else if(a==='ffollow') followUpSheet(id);
+  else if(a==='fpod'){ F.pod.joined=!F.pod.joined; log(F.pod.joined?'Joined the newcomers pod':'Left the newcomers pod'); save(); renderAll(true); toast(F.pod.joined?`Joined. First meetup ${fmtD(dOf(F.pod.next))}.`:'Left the group.'); }
+  else if(a==='fswap') draftSheet('Swap coverage', 'Your co-parent’s agent', `Proposal: you cover pickup and dinner Tuesdays and Thursdays so I get a phone-free hour with the kids at ${fmt(F.parent.time)}; I cover Mondays and Wednesdays for you.`, 'Send the proposal', ()=>{ F.parent.swap=true; log('Proposed a coverage swap'); save(); renderAll(true); toast('Sent. Their agent will confirm once they approve.'); });
+  else if(a==='fvapply') draftSheet('Reading buddy at the library', 'Eastside Library volunteer team', 'Hi! I’d like to volunteer as a reading buddy on Tuesdays at 4pm. I’m available starting next week. Thanks!', 'Approve and apply', ()=>{ F.volunteer.applied=true; log('Applied to volunteer'); save(); renderAll(true); toast('Applied. I’ll book your shifts once they confirm.'); });
+  else if(a==='fvlog'){ F.volunteer.hours+=2; save(); renderAll(true); toast(`Logged 2 hours. ${F.volunteer.hours} this year.`); }
+  else if(a==='frepair') repairSheet();
+  else if(a==='ffelt'){ F.feltNow=Number(v); log('Answered the connection question'); save(); renderAll(true); }
+  else return false;
+  return true;
+}
+
 /* ---------- Talk ---------- */
 let samplePromise = (window.claude && window.claude.use) ? Promise.resolve(window.claude.use('sample')) : Promise.resolve(null);
 let sampleFn = null; samplePromise.then(s=>{ sampleFn=s; }).catch(()=>{});
@@ -2277,7 +2608,7 @@ function renderChat(){
     S.chat.push({r:'bot', t:'Hi Maya. You have an application block at 9 and a strength session at 6:30. What do you need?'});
   }
   c.innerHTML = S.chat.map(m=> m.r==='task' ? `<div class="task ${m.done?'done':''}">${m.done?'✓':'<span class="spin"></span>'} ${esc(m.t)}</div>` : `<div class="msg ${m.r==='me'?'me':m.r==='sys'?'sys':'bot'}">${esc(m.t)}</div>`).join('') +
-    `<div class="suggest"><button data-say="Move tonight’s workout, I have a late meeting">Move tonight’s workout</button><button data-say="Find me a beginner climbing gym and book a trial Saturday morning">Find a climbing gym</button><button data-say="How did my week go?">How did my week go?</button><button data-say="I just went for a 30 minute run">Log a run</button><button data-say="How did I sleep this week?">How did I sleep?</button><button data-say="I want to buy a new jacket for $90">Tempted to buy</button><button data-say="How much have I saved?">How much have I saved?</button><button data-say="I got a $400 tax refund">Got a refund</button><button data-say="How is my budget looking?">How’s my budget?</button><button data-say="I'm stuck on my resume">I’m stuck</button><button data-say="How is my job search going?">Job search</button></div>
+    `<div class="suggest"><button data-say="Move tonight’s workout, I have a late meeting">Move tonight’s workout</button><button data-say="Find me a beginner climbing gym and book a trial Saturday morning">Find a climbing gym</button><button data-say="How did my week go?">How did my week go?</button><button data-say="I just went for a 30 minute run">Log a run</button><button data-say="How did I sleep this week?">How did I sleep?</button><button data-say="I want to buy a new jacket for $90">Tempted to buy</button><button data-say="How much have I saved?">How much have I saved?</button><button data-say="I got a $400 tax refund">Got a refund</button><button data-say="How is my budget looking?">How’s my budget?</button><button data-say="I'm stuck on my resume">I’m stuck</button><button data-say="Who should I reach out to?">Who should I reach out to?</button><button data-say="Draft a text to Alex">Text Alex</button><button data-say="How is my job search going?">Job search</button></div>
      <label class="switch"><span class="hint">Speak replies out loud</span><input type="checkbox" id="speakT" ${speakOn?'checked':''}></label>`;
   $('#speakT').onchange=e=>{ speakOn=e.target.checked; };
   c.querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>send(b.dataset.say));
@@ -2290,6 +2621,7 @@ function stateSummary(){
       return {weeklyWorkoutTarget:st.target, workoutsKept:st.kept, workoutsBooked:st.booked,
         sleepGoal:{bed:H().sleep.bed, wake:H().sleep.wake}, lastNight:ln?{bed:ln.bed, wake:ln.wake}:null,
         foodNumbersHidden:H().food.hide, foodToday:H().food.hide?null:foodTotals(TODAY), foodGoals:H().food.hide?null:H().food.goals}; })(),
+    friends:(()=>{ const F=FR(); return {circle:F.circle.map(p=>({name:p.name, relation:p.rel, rhythm:rhythmName(p.every), daysSinceContact:frDays(p), status:frState(p), birthdayInDays:bdayIn(p)})), reminders:F.notes.filter(n=>!n.done).map(n=>({ask:n.q, on:n.ask})), eventsThisMonth:F.attended.filter(a=>a.date>='2026-11-01').length, eventTarget:2, upcomingEvents:F.events.map(e=>`${e.name}, ${e.when}`)}; })(),
     work:(()=>{ const W=WK(); return {top3:W.top3.map(x=>({task:x.t, done:x.done})), focusHoursThisWeek:r1(W.sessions.filter(x=>x.day<=TODAY).reduce((a,x)=>a+x.mins,0)/60), applicationsThisWeek:appsThisWeek(), applicationTarget:W.weekApps, followUpsThisWeek:followThisWeek(), followUpTarget:W.weekFollow,
       pipeline:W.apps.map(a=>({company:a.co, role:a.role, stage:a.stage, interview:a.interview||null, followUpDue:needsFollow(a)})), logOffTime:W.logoff.time, study:{name:W.study.name, date:W.study.date, lastScore:(W.study.scores.slice(-1)[0]||{}).v||null}}; })(),
     mind:(()=>{ const g=mindGoal(), c=todayCheck(), M=MD(); return {goal:g?{mode:g.mode, state:g.state, title:g.title}:null, meditationMinutesToday:minsOn(TODAY), dailyTarget:M.target, weekAverage:weekAvg(), onTargetDaysWhileAwake:`${M.onTarget} of ${BACK_TO_AUTO}`, moodToday:c&&c.mood?MOODS[c.mood-1]:null, energyToday:c&&c.energy?ENERGY[c.energy-1]:null, values:M.values, remindersPaused:M.paused, patterns:patterns().lines}; })(),
@@ -2314,6 +2646,8 @@ const tools = [
     execute:({amount,kind})=>{ if(!(amount>0)) throw new Error('Amount must be positive');
       const it=kind==='payday' ? S.items.find(i=>i.payday && i.status==='planned') : null; if(it) it.status='kept';
       addDeposit(Math.min(amount,100000), KIND[kind]?kind:'other'); save(); renderAll(true); return {ok:true, saved:savedTotal(), target:MN().target}; }},
+  {name:'log_contact', description:'Record that Maya connected with someone in her circle (call, text or in person), resetting their reach-out rhythm. Never contacts anyone.', inputSchema:{type:'object',properties:{name:{type:'string'},how:{type:'string',enum:['call','text','in person','video']}},required:['name']},
+    execute:({name,how})=>{ const p=FR().circle.find(x=>x.name.toLowerCase()===String(name).toLowerCase()); if(!p) throw new Error('Not in her circle'); touch(p, how||'call'); save(); renderAll(true); return {ok:true}; }},
   {name:'add_top_three', description:'Add a task to Maya’s top 3 for today (max 3 unfinished). Use when she names something that matters today.', inputSchema:{type:'object',properties:{task:{type:'string'}},required:['task']},
     execute:({task})=>{ const t=addTop3(task); if(!t) throw new Error('Her top 3 is full; ask which one to drop'); return {ok:true, top3:WK().top3.map(x=>x.t)}; }},
   {name:'add_application', description:'Add a role to Maya’s job-search tracker. stage is saved (not applied yet) or applied (she says she already sent it). You never apply or send anything.', inputSchema:{type:'object',properties:{company:{type:'string'},role:{type:'string'},stage:{type:'string',enum:['saved','applied']}},required:['company','role','stage']},
@@ -2331,6 +2665,7 @@ Rules:
 - For research or admin (finding a gym, drafting an email), call start_background_task, say "On it", and keep talking (for example ask about her week). You never send, book or pay without her approval.
 - If foodNumbersHidden is true, never mention calories or nutrient amounts. Never suggest eating less than her calorie goal.
 - Money: you never move money, pay bills or open accounts. You log what Maya tells you and draft things for her approval. Money answers are general information, not financial advice. If she wants to buy something non-essential, offer the 48-hour wait list (add_to_wait_list). If debtBalancesHidden is true, never mention debt balances. When she asks how to budget or manage money, explain simply using her own budget numbers and the 50/30/20 guide.
+- Friends, Family & Community: you never message or contact anyone without Maya’s approval, and no agent contacts someone who hasn’t opted in. Suggest one or two people at a time, never a guilt list. Never store or ask about children’s details. If she describes someone hurting, threatening or controlling her, never encourage reconnecting; share the National Domestic Violence Hotline (1-800-799-7233, text START to 88788) and 911 for immediate danger.
 - Work & Study: protect her focus hours (mornings) and her log-off time. When she’s stuck, break the task into tiny steps with a 2-minute first step. Count effort (applications sent), never judge outcomes like rejections. She chooses where to apply and sends everything herself.
 - Mind & Meaning is wellness only (breathing, reflection, rest). Never diagnose or act as a therapist. If she sounds stressed, offer the 60-second breathing exercise in Mind & Meaning. Her journal is private and not shared with you.
 - Never comment on weight or appearance. If she sounds in crisis, stop planning and suggest reaching out to a trusted person or a crisis line.
@@ -2339,8 +2674,8 @@ async function send(text){
   text=text.trim(); if(!text) return;
   S.chat.push({r:'me', t:text}); save(); renderChat();
   // Safety first, before any model call: fixed responses (spec: Safety and trust)
-  const crisis=isCrisis(text), safe = crisis ? CRISIS_REPLY : needsSupport(text) ? SUPPORT_REPLY : null;
-  if(safe){ S.chat.push({r:'bot', t:safe}); save(); renderChat(); speak(safe); if(crisis) crisisSheet(); return; }
+  const crisis=isCrisis(text), unsafe=!crisis && isUnsafe(text), safe = crisis ? CRISIS_REPLY : unsafe ? UNSAFE_REPLY : needsSupport(text) ? SUPPORT_REPLY : null;
+  if(safe){ S.chat.push({r:'bot', t:safe}); save(); renderChat(); speak(safe); if(crisis) crisisSheet(); else if(unsafe) unsafeSheet(); return; }
   setWorking(true);
   try{
     let reply;
@@ -2382,6 +2717,18 @@ function scripted(text){
   if(/budget|50\/30\/20|where does my money|spending/.test(t)){
     return budgetInsight();
   }
+  const who=n=>{ const q=String(n||'').trim().toLowerCase().replace(/^my /,''); return FR().circle.find(p=>p.name.toLowerCase()===q || p.rel.toLowerCase()===q || p.name.toLowerCase().split(' ')[0]===q); };
+  const tx=text.match(/\b(?:draft|write|send)(?: me)? (?:a )?(?:text|message) to ([a-z][\w' ]{0,30}?)[.!?]*$/i) || text.match(/\btext ([a-z][\w' ]{0,30}?)[.!?]*$/i);
+  if(tx && who(tx[1])){ const p=who(tx[1]); setTimeout(()=>textSheet(p.id), 400); return `Here’s a draft for ${p.name}. Edit it so it sounds like you; nothing goes out until you tap Send.`; }
+  const rp=text.match(/\b(?:apologi[sz]e to|reconnect with|make up with|repair things with|patch things up with) ([a-z][\w' ]{0,30}?)[.!?]*$/i);
+  if(rp){ const n=(who(rp[1])||{name:rp[1].replace(/^my /i,'')}).name; setTimeout(()=>repairSheet(n), 400); return `That takes courage. Let’s think it through first, just for you, then I’ll draft something you can change. You decide whether to send it.`; }
+  const met=text.match(/\b[Ii] met (?:someone named |a (?:guy|girl|person) named )?([A-Z][a-z]+)(?: at (?:the )?(.+?))?[.!?]*$/);
+  if(met){ const a={id:'x'+Date.now(), name:met[2]?met[2].replace(/^./,c=>c.toUpperCase()):'event', date:TODAY_ISO, met:met[1], followed:false}; FR().attended.unshift(a); save(); renderAll(true); setTimeout(()=>followUpSheet(a.id), 400); return `Nice! A quick message in the next day or two makes a second hangout much more likely. I drafted one for ${met[1]}.`; }
+  if(/\b(who should i (reach out|text|call)|haven'?t talked to|lonely|miss my friends)\b/.test(t)){
+    const d=FR().circle.filter(p=>frState(p)==='overdue').slice(0,2);
+    return d.length ? `${d.map(p=>`${p.name} (${frDays(p)} days)`).join(' and ')} ${d.length>1?'are':'is'} past your usual rhythm. Want me to draft a text?${/lonely/.test(t)?' And board game night on Wednesday is a small, low-key group if you want company.':''}` : 'Everyone’s within their rhythm right now. Board game night on Wednesday is a good low-key way to see people.';
+  }
+  if(/\bbirthday/.test(t)){ const b=FR().circle.filter(p=>bdayIn(p)!=null && bdayIn(p)<=30).sort((x,y)=>bdayIn(x)-bdayIn(y)); return b.length?`Coming up: ${b.map(p=>`${p.name} on ${fmtD(bdayNext(p))}`).join(', ')}. Want gift ideas?`:'No birthdays in the next month.'; }
   const calmFirst=/stress|anxious|anxiety|overwhelm|panic|nervous|can'?t relax/.test(t); // calming beats productivity
   const stuck=!calmFirst && text.match(/\b(?:i'?m |i am )?stuck (?:on|with) (.+?)[.!?]*$/i);
   if(stuck){
@@ -2478,7 +2825,7 @@ $('#micBtn').addEventListener('click', ()=>{
 });
 
 /* ---------- navigation & events ---------- */
-const TITLES={today:'Today',plan:'Plan',talk:'Talk',areas:'Areas',people:'People',review:'Review',health:'Health',money:'Money',mind:'Mind & Meaning',work:'Work & Study'};
+const TITLES={today:'Today',plan:'Plan',talk:'Talk',areas:'Areas',people:'People',review:'Review',health:'Health',money:'Money',mind:'Mind & Meaning',work:'Work & Study',friends:'Friends & Family'};
 let current='today';
 function showTab(name){
   current=name;
@@ -2489,8 +2836,8 @@ function showTab(name){
   $('#topSub').textContent = name==='review' ? 'Sunday, end of week 3' : 'Tuesday, week 3';
   render(name);
 }
-function render(name){ ({today:renderToday,plan:renderPlan,talk:renderChat,areas:renderAreas,people:renderPeople,review:renderReview,health:renderHealth,money:renderMoney,mind:renderMind,work:renderWork})[name](); }
-function renderAll(keepTalk){ ['today','plan','areas','people','review','health','money','mind','work'].forEach(n=>{ if(n===current || !keepTalk) render(n); }); if(current==='talk') renderChat(); }
+function render(name){ ({today:renderToday,plan:renderPlan,talk:renderChat,areas:renderAreas,people:renderPeople,review:renderReview,health:renderHealth,money:renderMoney,mind:renderMind,work:renderWork,friends:renderFriends})[name](); }
+function renderAll(keepTalk){ ['today','plan','areas','people','review','health','money','mind','work','friends'].forEach(n=>{ if(n===current || !keepTalk) render(n); }); if(current==='talk') renderChat(); }
 document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click', ()=>showTab(t.dataset.tab)));
 
 document.getElementById('phone').addEventListener('click', e=>{
@@ -2506,7 +2853,7 @@ document.getElementById('phone').addEventListener('click', e=>{
   else if(a==='negotiate') negotiate();
   else if(a==='resetneg'){ const it=S.items.find(x=>x.shared); it.day=4; S.negotiated=false; save(); renderPeople(); renderPlan(); }
   else if(a==='dinner') toast('Invites sent. Two friends got a text link because they don’t have the app.');
-  else if(a==='mom'){ rv.mom=b.dataset.v; renderReview(); }
+  else if(a==='mom'){ rv.mom=b.dataset.v; if(rv.mom==='yes'){ const m=S.friends.circle.find(p=>p.id==='p1'); if(m) m.last=TODAY_ISO; save(); } renderReview(); }
   else if(a==='tb'){ rv.tb=b.dataset.v; renderReview(); }
   else if(a==='addred'){ S.reduction='Phone on the kitchen charger at 10:30pm'; log('Added a time-back reduction'); save(); toast('Added. I’ll give you a heads-up at 10:15.'); renderAll(); }
   else if(a==='approve'){ S.reviewDone=true; save(); renderReview(); toast('Next week is booked. Same time, same place.'); }
@@ -2515,7 +2862,8 @@ document.getElementById('phone').addEventListener('click', e=>{
   else if(a==='money') showTab('money');
   else if(a==='mind') showTab('mind');
   else if(a==='work') showTab('work');
-  else if(moneyAct(a, id, b) || mindAct(a, id, b) || workAct(a, id, b)) {}
+  else if(a==='friends') showTab('friends');
+  else if(moneyAct(a, id, b) || mindAct(a, id, b) || workAct(a, id, b) || friendsAct(a, id, b)) {}
   else if(a==='tgt') changeTarget(Number(b.dataset.d));
   else if(a==='bookmore') bookMore();
   else if(a==='logwo') logWorkoutSheet();
