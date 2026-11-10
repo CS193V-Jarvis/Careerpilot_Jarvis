@@ -214,6 +214,26 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .hstat span{font-size:12px;color:var(--ink3)}
 .stepper span.wide{width:52px}
 .area .open{display:block;margin-top:6px;font-size:12px;font-weight:600;font-style:normal;color:var(--a-health)}
+/* money */
+.nbar.stack{display:flex}
+.nbar.stack i{border-radius:0}
+.miles{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.miles span{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--paper);color:var(--ink3)}
+.miles span.on{background:var(--kept-soft);color:var(--kept)}
+.seg{display:flex;background:var(--paper);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;min-height:32px;border-radius:9px;font-size:13px;font-weight:600;color:var(--ink2);padding:4px 6px}
+.seg button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+.draft{background:var(--card);border-radius:14px;padding:12px 14px;white-space:pre-wrap;font-size:14px;margin:8px 0;box-shadow:var(--shadow)}
+.celebrate{font-size:64px;font-weight:800;text-align:center;color:var(--a-money);letter-spacing:-.03em;line-height:1;margin:8px 0 6px}
+.list-item .time.m{width:68px}
+.learn{border-top:1px solid var(--line);padding:2px 0}
+.learn summary{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 2px;font-weight:500;cursor:pointer;list-style:none}
+.learn summary::-webkit-details-marker{display:none}
+.learn summary::after{content:'›';color:var(--ink3);font-size:18px;transition:transform .2s}
+.learn[open] summary::after{transform:rotate(90deg)}
+.learn p{margin:0 2px 10px;font-size:14px;color:var(--ink2)}
+.learn .btn{margin:0 0 10px}
+.opt[disabled]{cursor:default}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -230,6 +250,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
       <li>In Review, do the weekly review and the time-back question.</li>
       <li>Talk to the agent: “Move tonight’s workout, I have a late meeting.”</li>
       <li>Open Health from Today or Areas: raise the weekly target, book the missing session, log last night’s sleep and add a meal.</li>
+      <li>Open Money from Today or Areas: log the payday deposit to hit 25%, decide on the headphones in the wait list, draft a cancellation, do the monthly review, check the budget against 50/30/20, read a Money basic and take the 3-question quiz.</li>
+      <li>Tell the agent: “I want to buy a new jacket for $90.”</li>
     </ol>
     <button class="reset" id="resetBtn">Reset the demo</button>
   </aside>
@@ -245,6 +267,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
     <main class="screen" id="s-people" hidden></main>
     <main class="screen" id="s-review" hidden></main>
     <main class="screen" id="s-health" hidden></main>
+    <main class="screen" id="s-money" hidden></main>
 
     <div class="dock">
       <form class="voice" id="voiceForm" autocomplete="off">
@@ -289,7 +312,8 @@ const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const TODAY = 1; // Tuesday
 
 function seed(){
-  return {
+  const money = seedMoney();
+  const s = {
     goals:[
       {id:'g1', area:'work', mode:'Find', title:'Land a PM internship', points:5, style:'Direct', state:'active'},
       {id:'g2', area:'health', mode:'Build', title:'Get stronger: 4 sessions a week', points:3, style:'Hard line', state:'active'},
@@ -310,14 +334,16 @@ function seed(){
       {id:'c9', goal:'g1', day:4, time:'09:00', dur:90, title:'Application block', step:'Review this week’s pipeline.', status:'planned'},
       {id:'c10', goal:'s1', day:4, time:'19:00', dur:120, title:'Date night with Sam', step:'Table booked; leave by 6:40.', status:'planned', shared:true},
       {id:'c11', goal:'g2', day:5, time:'10:00', dur:60, title:'Strength session', step:'Shoes on, water bottle filled.', status:'planned'},
-      {id:'c12', goal:'g3', day:6, time:'16:00', dur:20, title:'Payday savings check', step:'Open your bank app and move $200.', status:'planned'},
+      {...PAYDAY, ...paydayText(money)},
       {id:'c13', goal:'s3', day:6, time:'17:00', dur:30, title:'Call Mom', step:'Call Mom.', status:'planned'},
       {id:'c14', goal:null, day:6, time:'18:00', dur:5, title:'Weekly review', step:'Three minutes, by voice.', status:'planned'}
     ],
     misses:0, lastMissGoal:null, comebacks:0,
     negotiated:false, reviewDone:false, reduction:null, chat:[], log:[],
-    health:seedHealth()
+    health:seedHealth(), money
   };
+  s.items.push(...billItems(money));
+  return s;
 }
 function seedHealth(){
   return {
@@ -332,15 +358,108 @@ function seedHealth(){
       ]}
   };
 }
+/* Money data. Defined before S loads because seed() uses it. */
+const p2 = n => String(n).padStart(2,'0');
+const NOW = new Date(2026,10,10,12,0);      // the demo's "now": Tuesday of week 3, noon
+const TODAY_ISO = '2026-11-10';
+const WEEK_MON = new Date(2026,10,9);       // Monday of this week (DAYS index 0)
+const NEXT_PAYDAY = new Date(2026,10,13);   // payday is every other Friday
+const MS_DAY = 864e5, MS_H = 36e5;
+const iso = d => `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;
+const dOf = s => { const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d); };
+const addDays = (d,n) => new Date(d.getFullYear(), d.getMonth(), d.getDate()+n);
+const fmtD = d => d.toLocaleDateString('en-US',{weekday:'short', month:'short', day:'numeric'});
+const weekIdx = d => Math.round((d - WEEK_MON)/MS_DAY);
+const usd = v => '$'+Math.round(Number(v)).toLocaleString();
+const usdC = v => '$'+Number(v).toFixed(2);
+const PAYDAY = {id:'c12', goal:'g3', day:4, time:'08:00', dur:2, payday:true, status:'planned'};
+function paydayText(M){
+  const p=M.plan;
+  if(M.graduated) return {title:`Automatic transfer: ${p.type==='fixed'?usd(p.amount):p.percent+'% of pay'}`, step:'Your bank does this one. Nothing to do.'};
+  return p.type==='fixed'
+    ? {title:`Payday: move ${usd(p.amount)} to savings`, step:`Open your bank app and move ${usd(p.amount)}. Short week? ${usd(p.min)} still counts.`}
+    : {title:`Payday: move ${p.percent}% to savings`, step:`Move ${p.percent}% of what came in. Short week? ${usd(p.min)} still counts.`};
+}
+// Bill heads-ups land on the calendar 3 days before the due date (only the ones that fall in this demo week).
+function billItems(M){
+  return M.bills.filter(b=>b.remind).map(b=>({b, d:weekIdx(addDays(dOf(b.due),-3))})).filter(x=>x.d>=0 && x.d<=6)
+    .map(({b,d})=>({id:'bi-'+b.id, goal:null, money:true, bill:b.id, day:d, time:'12:00', dur:2,
+      title:`${b.name} due ${fmtD(dOf(b.due)).split(',')[0]} · ${usd(b.amount)}`,
+      step:'Check autopay is on, or pay it in the app. You pay it; I only remind.', status:d<TODAY?'kept':'planned'}));
+}
+function seedMoney(){
+  const t = NOW.getTime();
+  return {
+    target:3000, rent:1100,
+    plan:{type:'fixed', amount:200, percent:10, paycheck:1400, min:20},
+    deposits:[
+      {id:'d1', date:'2026-09-18', amount:200, kind:'payday'},
+      {id:'d2', date:'2026-10-02', amount:200, kind:'payday'},
+      {id:'d3', date:'2026-10-16', amount:20, kind:'min'},
+      {id:'d4', date:'2026-10-30', amount:200, kind:'payday'},
+      {id:'d5', date:'2026-11-03', amount:30, kind:'skip', note:'Skipped: concert merch'}
+    ],
+    celebrated:[],
+    windfall:{on:true, share:50},
+    wait:[
+      {id:'wl1', name:'Noise-cancelling headphones', price:85, added:t-51*MS_H},
+      {id:'wl2', name:'New running jacket', price:120, added:t-4*MS_H}
+    ],
+    skipped:30,
+    subs:[
+      {id:'sb1', name:'Video streaming', cost:15.99, unused:41, status:'active'},
+      {id:'sb2', name:'Music streaming', cost:11.99, unused:0, status:'active'},
+      {id:'sb3', name:'Language-learning app', cost:12.99, unused:63, status:'active'},
+      {id:'sb4', name:'Cloud storage', cost:2.99, unused:1, status:'active'}
+    ],
+    bills:[
+      {id:'bl1', name:'Phone', amount:45, due:'2026-11-13', remind:true},
+      {id:'bl2', name:'Credit card minimum', amount:55, due:'2026-11-18', remind:true},
+      {id:'bl3', name:'Electricity', amount:62, due:'2026-11-24', remind:true},
+      {id:'bl4', name:'Rent', amount:1100, due:'2026-12-01', remind:true}
+    ],
+    review:{last:'2026-10-25', next:'2026-11-29', awake:false, history:[{date:'2026-10-25', change:'Payday savings stay at $200'}]},
+    rules:[],
+    debts:[
+      {id:'db1', name:'Credit card', balance:1850, apr:24.9, min:55},
+      {id:'db2', name:'Phone payment plan', balance:480, apr:0, min:40},
+      {id:'db3', name:'Student loan', balance:8400, apr:5.5, min:95}
+    ],
+    method:'avalanche', extra:100, hideDebt:false, calledCard:false, payments:[],
+    joint:{name:'Trip with Sam', target:1200, me:350, sam:300, date:'2026-11-22'},
+    shareAmounts:false,
+    steadyWeeks:3, graduated:false,
+    budget:{income:3000, cats:[
+      {id:'bc1', name:'Rent', group:'need', amount:1100},
+      {id:'bc2', name:'Groceries', group:'need', amount:320},
+      {id:'bc3', name:'Transport', group:'need', amount:120},
+      {id:'bc4', name:'Phone and utilities', group:'need', amount:107},
+      {id:'bc5', name:'Minimum debt payments', group:'need', amount:190},
+      {id:'bc6', name:'Food delivery', group:'want', amount:180},
+      {id:'bc7', name:'Eating out and fun', group:'want', amount:250},
+      {id:'bc8', name:'Shopping', group:'want', amount:150},
+      {id:'bc9', name:'Subscriptions', group:'want', amount:44},
+      {id:'bc10', name:'Emergency fund', group:'save', auto:'fund', amount:0},
+      {id:'bc11', name:'Extra debt payment', group:'save', auto:'debt', amount:0}
+    ]},
+    read:[], quiz:null,
+  };
+}
+
 let S;
 try{ S = JSON.parse(localStorage.getItem('aa-proto')) || seed(); }catch(e){ S = seed(); }
 if(!S.health) S.health = seedHealth(); // older saved demos predate the Health module
+if(S.money && !S.money.budget){ const f=seedMoney(); S.money.budget=f.budget; S.money.read=[]; S.money.quiz=null; } // saved before the budget existed
+if(!S.money){ // older saved demos predate the Money module
+  S.money = seedMoney();
+  S.items = S.items.filter(i=>i.id!=='c12').concat({...PAYDAY, ...paydayText(S.money)}, billItems(S.money));
+}
 function save(){ try{ localStorage.setItem('aa-proto', JSON.stringify(S)); }catch(e){} }
 
 const $ = s => document.querySelector(s);
 const goal = id => S.goals.find(g=>g.id===id);
 const areaOf = g => AREAS.find(a=>a.id===(g?g.area:''));
-const colorOf = it => { const g = goal(it.goal); return g ? areaOf(g).color : it.workout ? 'var(--a-health)' : 'var(--ink3)'; };
+const colorOf = it => { const g = goal(it.goal); return g ? areaOf(g).color : it.workout ? 'var(--a-health)' : it.money ? 'var(--a-money)' : 'var(--ink3)'; };
 const esc = s => String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt = t => { const [h,m]=t.split(':').map(Number); const ap=h>=12?'pm':'am'; const hh=((h+11)%12)+1; return m?`${hh}:${String(m).padStart(2,'0')}${ap}`:`${hh}${ap}`; };
 const sorted = list => list.slice().sort((a,b)=>a.day-b.day||a.time.localeCompare(b.time));
@@ -363,10 +482,10 @@ function renderToday(){
   if(n){
     const g = goal(n.goal);
     h += `<div class="card next">
-      <div class="row" style="justify-content:space-between"><span class="chip"><span class="sw" style="background:${colorOf(n)}"></span>${esc(areaOf(g).name)} · ${g.mode}</span>${g.state==='awake'?'<span class="chip awake">Awake</span>':''}</div>
+      <div class="row" style="justify-content:space-between"><span class="chip"><span class="sw" style="background:${colorOf(n)}"></span>${g?`${esc(areaOf(g).name)} · ${g.mode}`:n.bill?'Money · Bill heads-up':n.money?'Money':'Everyday'}</span>${g&&g.state==='awake'?'<span class="chip awake">Awake</span>':''}</div>
       <div class="when num" style="margin-top:12px">${fmt(n.time)}</div>
       <div class="title">${esc(n.title)}</div>
-      <div class="meta num">${n.dur} min · ${esc(g.style)} style${n.shared?' · with Sam':''}</div>
+      <div class="meta num">${n.dur} min${g?` · ${esc(g.style)} style`:''}${n.shared?' · with Sam':''}</div>
       <div class="first-step"><b>First step, 2 minutes</b>${esc(n.step)}</div>
       <div class="btns"><button class="btn primary" data-act="start" data-id="${n.id}">Start</button><button class="btn" data-act="done" data-id="${n.id}">Done</button><button class="btn ghost" data-act="miss" data-id="${n.id}">Can’t today</button></div>
     </div>`;
@@ -382,6 +501,11 @@ function renderToday(){
     <div class="hstat"><b class="num">${hs.kept}/${hs.target}</b><span>workouts</span></div>
     <div class="hstat"><b class="num">${ln?hm(sleepMins(ln.bed,ln.wake)):'—'}</b><span>last night</span></div>
     <div class="hstat"><b class="num">${hf.hide?hf.entries.filter(e=>e.day===TODAY).length:Math.round(foodTotals(TODAY).cal).toLocaleString()}</b><span>${hf.hide?'meals logged':'calories'}</span></div></button>`;
+  const ms=savedTotal(), wr=MN().wait.filter(isReady).length;
+  h += `<div class="section-title">Money</div><button class="card hcard" data-act="money" aria-label="Open Money">
+    <div class="hstat"><b class="num">${usd(ms)}</b><span>of ${usd(MN().target)} saved</span></div>
+    <div class="hstat"><b class="num">${(ms/MN().rent).toFixed(1)}</b><span>months of rent</span></div>
+    <div class="hstat"><b class="num">${wr}</b><span>${wr===1?'buy':'buys'} to decide</span></div></button>`;
   h += `<div class="section-title">Running on auto</div><div class="card">`+
     auto.map(g=>`<div class="list-item"><span class="bar" style="background:${areaOf(g).color}"></span><div class="txt"><div>${esc(g.title)}</div><div>${esc(areaOf(g).name)}</div></div>${g.state==='awake'?'<span class="chip awake">Awake · 2 weeks</span>':'<span class="chip auto">On auto</span>'}</div>`).join('')+
     `</div>`;
@@ -398,6 +522,7 @@ function listItem(i){
 
 function markDone(id){
   const it = S.items.find(i=>i.id===id); if(!it) return;
+  if(it.payday && it.status==='planned' && !S.money.graduated){ depositSheet(id); return; } // ask how much was moved
   it.status='kept';
   if(S.lastMissGoal && S.lastMissGoal===it.goal){ S.comebacks++; S.lastMissGoal=null; S.misses=0; toast('Comeback win. That’s the one that counts.'); }
   else if(isWorkout(it) && workoutStats().kept===H().target) toast(`That’s ${H().target} of ${H().target}. Weekly target hit.`);
@@ -405,7 +530,7 @@ function markDone(id){
   log(`Marked “${it.title}” kept`); save(); renderAll();
 }
 function missFlow(id){
-  const it = S.items.find(i=>i.id===id); const g = goal(it.goal);
+  const it = S.items.find(i=>i.id===id); const g = goal(it.goal), style = g ? g.style : 'Steady';
   const second = S.lastMissGoal===it.goal;
   const lines = {
     'Hard line':`You committed to this. I can move it to tomorrow 6pm${second?' and shrink it to the 20-minute minimum, since this is a second miss':''}. Keep it or pick another slot?`,
@@ -413,14 +538,16 @@ function missFlow(id){
     'Steady':`No session today. Want me to find a slot this week, or is this a rest week?`,
     'Gentle':`Rough day? A shorter version still counts. Want me to add one tomorrow?`
   };
-  openSheet(`<h3>${esc(it.title)}</h3><div class="agent-line"><b>Your agent · ${esc(g.style)}</b>${esc(lines[g.style]||lines.Steady)}</div>
-    <div class="btns"><button class="btn agent" id="mvTomorrow">Move to tomorrow, 6pm${second?' (20 min)':''}</button><button class="btn" id="mvSkip">Skip this one</button></div>
+  if(it.payday) lines.Steady = `Tight week? ${usd(S.money.plan.min)} still counts. Or I can move it to tomorrow.`;
+  openSheet(`<h3>${esc(it.title)}</h3><div class="agent-line"><b>Your agent · ${esc(style)}</b>${esc(lines[style]||lines.Steady)}</div>
+    <div class="btns">${it.payday?`<button class="btn agent" id="mvMin">Log the ${usd(S.money.plan.min)} minimum</button>`:''}<button class="btn ${it.payday?'':'agent'}" id="mvTomorrow">Move to tomorrow, 6pm${second&&!it.payday?' (20 min)':''}</button><button class="btn" id="mvSkip">Skip this one</button></div>
     <p class="hint" style="margin-top:10px">No streaks to lose. The next one you keep counts as a comeback.</p>`);
   $('#mvTomorrow').onclick=()=>{
     it.status='moved'; S.lastMissGoal=it.goal; S.misses++;
     S.items.push({id:'c'+Date.now(), goal:it.goal, day:Math.min(it.day+1,6), time:'18:00', dur: second?20:it.dur, title:it.title+(second?' (minimum)':''), step:it.step, status:'planned'});
     log(`Moved “${it.title}” to ${DAYS[Math.min(it.day+1,6)]} 6pm`); save(); closeSheet(); renderAll(); toast('Moved to tomorrow at 6pm.');
   };
+  const mm=$('#mvMin'); if(mm) mm.onclick=()=>{ closeSheet(); logPayday(it, S.money.plan.min, 'min'); };
   $('#mvSkip').onclick=()=>{ it.status='missed'; S.lastMissGoal=it.goal; S.misses++; save(); closeSheet(); renderAll(); toast('Skipped. Tomorrow is a fresh start.'); };
 }
 
@@ -465,7 +592,7 @@ function renderPlan(){
     h += `<div class="day"><h3 class="${di===TODAY?'today':''}">${d}${di===TODAY?' · today':''}</h3>` +
       (items.length? items.map(i=>`<button class="block ${i.status==='kept'?'done':''}" data-act="detail" data-id="${i.id}"><span class="bar" style="background:${colorOf(i)}"></span><span class="t num">${fmt(i.time)}</span><span class="b"><div>${esc(i.title)}</div><div class="num">${i.dur} min${i.shared?' · shared with Sam':''}${goal(i.goal)&&goal(i.goal).mode==='Sustain'?' · on auto':''}</div></span>${i.status==='kept'?'<span class="status kept">Kept</span>':i.status==='missed'?'<span class="status missed">Missed</span>':''}</button>`).join('') : `<div class="hint" style="padding:0 4px">Free</div>`) + `</div>`;
   });
-  $('#s-plan').innerHTML = `<p class="hint" style="margin:4px 4px 12px">Booked in your preferred windows: workouts at 7am, applications in the morning, savings on Sundays at 4pm.</p>`+h;
+  $('#s-plan').innerHTML = `<p class="hint" style="margin:4px 4px 12px">Booked in your preferred windows: workouts at 7am, applications in the morning, savings on payday morning, bill heads-ups 3 days before they’re due.</p>`+h;
 }
 function detail(id){
   const it=S.items.find(i=>i.id===id); const g=goal(it.goal);
@@ -493,8 +620,8 @@ function renderAreas(){
   h += `<div class="section-title">Sustain goals · unlimited, on auto</div><div class="card">` +
     S.goals.filter(g=>g.mode==='Sustain').map(g=>`<div class="goal" style="padding:8px 0"><span class="bar" style="background:${areaOf(g).color}"></span><div class="g"><div class="n">${esc(g.title)}</div><div class="m">${esc(areaOf(g).name)}</div></div>${g.state==='awake'?'<span class="chip awake">Awake</span>':'<span class="chip auto">On auto</span>'}</div>`).join('') + `</div>`;
   h += `<div class="section-title">Focus areas</div><div class="area-grid">` +
-    AREAS.map(a=>{ const used=S.goals.find(g=>g.area===a.id); const isH=a.id==='health';
-      return `<button class="area" ${isH?'data-act="health"':`data-act="addgoal" data-area="${a.id}"`}><div class="sw" style="background:${a.color}"></div><b>${esc(a.name)}</b><span>${used?esc(used.mode)+': '+esc(MODES[a.id][used.mode]):'Not set'}</span>${isH?'<em class="open">Open tracker ›</em>':''}</button>`; }).join('') + `</div>`;
+    AREAS.map(a=>{ const used=S.goals.find(g=>g.area===a.id); const tr=TRACKERS.includes(a.id);
+      return `<button class="area" ${tr?`data-act="${a.id}"`:`data-act="addgoal" data-area="${a.id}"`}><div class="sw" style="background:${a.color}"></div><b>${esc(a.name)}</b><span>${used?esc(used.mode)+': '+esc(MODES[a.id][used.mode]):'Not set'}</span>${tr?`<em class="open" style="color:${a.color}">Open tracker ›</em>`:''}</button>`; }).join('') + `</div>`;
   $('#s-areas').innerHTML=h;
 }
 function addGoal(areaId){
@@ -537,6 +664,7 @@ function renderPeople(){
   h += `<div class="section-title">Witness and buddies</div><div class="card">
     <div class="list-item"><div class="avatar" style="background:var(--a-health);width:32px;height:32px;font-size:13px">J</div><div class="txt"><div>Jordan · gym buddy</div><div>Co-books Saturday sessions</div></div><span class="chip">Buddy</span></div>
     <div class="list-item"><div class="avatar" style="background:var(--a-work);width:32px;height:32px;font-size:13px">P</div><div class="txt"><div>Priya · witness</div><div>Gets a weekly kept/missed count for recruiting</div></div><span class="chip">Witness</span></div>
+    <div class="list-item"><div class="avatar" style="background:var(--a-partner);width:32px;height:32px;font-size:13px">S</div><div class="txt"><div>Sam · trip fund buddy</div><div>${S.money.shareAmounts?'Sees your savings amounts':'Sees “on track” for Money, never amounts'}</div></div><span class="chip">Buddy</span></div>
     <div class="list-item"><div class="avatar" style="background:var(--a-friends);width:32px;height:32px;font-size:13px">M</div><div class="txt"><div>Mom</div><div>Not on the app · gets a text link to pick a call time</div></div><span class="chip">Guest link</span></div></div>`;
   h += `<div class="section-title">Everyday coordination</div><div class="card"><div style="font-weight:600">Dinner with 4 friends this month</div><div class="hint">Your agent found Thu the 19th at 7:30 that works for everyone. It skips date night and your 7am workouts.</div><div class="btns"><button class="btn small" data-act="dinner">Send the invites</button></div></div>`;
   $('#s-people').innerHTML=h;
@@ -578,6 +706,7 @@ function renderReview(){
       <div class="stat"><span class="big num">${k}</span><span class="hint num">of ${of} ${isH?'workouts ':''}kept${m?` · ${m} missed`:''}</span></div>
       <div class="meter">${meter}</div>
       ${isH?`<div class="hint num" style="margin-top:8px">${esc(sleepLine())}</div>`:''}
+      ${g.area==='money'?`<div class="hint num" style="margin-top:8px">${esc(moneyLine())}</div>`:''}
       ${g.id==='g1'?'<div class="hint" style="margin-top:8px">Your “30-minute” applications take about 50 minutes. Next week is booked at 50.</div>':''}</div>`;
   });
   if(S.comebacks) h += `<div class="card"><div class="stat"><span class="big num" style="color:var(--kept)">${S.comebacks}</span><span>comeback win${S.comebacks>1?'s':''} this week</span></div></div>`;
@@ -826,6 +955,505 @@ function foodGoalsSheet(){
   $('#gDone').onclick=closeSheet;
 }
 
+/* ---------- Money ---------- */
+const TRACKERS = ['health','money']; // focus areas with their own screen
+const MN = () => S.money;
+const moneyGoal = () => S.goals.find(g=>g.area==='money');
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const savedTotal = () => MN().deposits.reduce((a,d)=>a+d.amount, 0);
+const perPayday = () => { const p=MN().plan; return p.type==='fixed' ? p.amount : Math.round(p.paycheck*p.percent/100); };
+const monthsCovered = v => { const x=(v/MN().rent).toFixed(1); return `${x} month${x==='1.0'?'':'s'}`; };
+const WAIT_H = 48;
+const readyAt = w => w.added + WAIT_H*MS_H;
+const isReady = w => NOW.getTime() >= readyAt(w);
+const timeOf = ms => { const d=new Date(ms); return `${p2(d.getHours())}:${p2(d.getMinutes())}`; };
+const addMonths = n => new Date(NOW.getFullYear(), NOW.getMonth()+n, 1);
+const fmtMonth = d => d.toLocaleDateString('en-US',{month:'long', year:'numeric'});
+const KIND = {payday:'Payday', min:'Short-week minimum · still counts', skip:'Skipped purchase', extra:'Extra money', other:'Deposit'};
+const numIn = id => { const el=$('#'+id); const v=el?parseFloat(el.value):NaN; return isFinite(v) ? v : NaN; };
+
+function nextPayday(){ return S.items.some(i=>i.payday && i.status==='kept') ? addDays(NEXT_PAYDAY,14) : NEXT_PAYDAY; }
+function projection(){
+  const left=MN().target-savedTotal(); if(left<=0) return null;
+  const n=Math.ceil(left/Math.max(1,perPayday()));
+  return {n, date:addDays(nextPayday(), (n-1)*14)};
+}
+function moneyLine(){
+  const M=MN();
+  return `Saved ${usd(savedTotal())} of ${usd(M.target)}${M.skipped?` · ${usd(M.skipped)} not spent thanks to the wait list`:''}.`;
+}
+function syncPayday(){ S.items.filter(i=>i.payday && i.status==='planned').forEach(i=>Object.assign(i, paydayText(MN()))); }
+function syncBills(){
+  const want=billItems(MN());
+  S.items=S.items.filter(i=>!i.bill || want.some(w=>w.id===i.id));
+  want.forEach(w=>{ if(!S.items.some(i=>i.id===w.id)) S.items.push(w); });
+}
+
+// Logging deposits. The agent never moves money; Maya moves it and this records it.
+function addDeposit(amount, kind, note){
+  const before=savedTotal();
+  MN().deposits.push({id:'d'+Date.now(), date:TODAY_ISO, amount:Math.round(amount*100)/100, kind, note});
+  log(`Logged ${usd(amount)} to savings`);
+  checkMilestones(before);
+}
+function checkMilestones(before){
+  const M=MN(), after=savedTotal();
+  const hit=[25,50,75,100].filter(m=>before<M.target*m/100 && after>=M.target*m/100 && !M.celebrated.includes(m));
+  if(!hit.length) return;
+  M.celebrated.push(...hit);
+  const m=hit[hit.length-1];
+  openSheet(`<div class="celebrate num">${m}%</div><h3 style="text-align:center">${m===100?'Emergency fund complete':'Milestone reached'}</h3>
+    <p style="text-align:center" class="num">${usd(after)} saved. That covers ${monthsCovered(after)} of rent.</p>
+    ${m===100?'<div class="agent-line"><b>Your agent</b>Want to keep this going on auto, or point your payday savings at a new goal?</div>':''}
+    <div class="btns" style="justify-content:center"><button class="btn primary" id="celOk">Nice</button></div>`);
+  $('#celOk').onclick=closeSheet;
+}
+function logPayday(it, amount, kind){
+  if(it){ it.status='kept'; if(S.lastMissGoal===it.goal){ S.comebacks++; S.lastMissGoal=null; S.misses=0; } }
+  addDeposit(amount, kind);
+  save(); renderAll();
+  toast(kind==='min' ? `Logged ${usd(amount)}. The minimum still counts.` : `Logged ${usd(amount)} to savings.`);
+}
+function depositSheet(itemId){
+  const p=MN().plan, it=itemId ? S.items.find(i=>i.id===itemId && i.status==='planned') : null;
+  let full=perPayday();
+  openSheet(`<h3>${it?'Payday deposit':'Add to savings'}</h3><p>You move the money in your bank app. I just log it.</p>
+    ${p.type==='percent'?`<label class="field">How much came in?<input id="dIn" type="number" min="0" step="any" inputmode="decimal" value="${p.paycheck}"></label><p class="hint num" id="dPct" style="margin:6px 0 0"></p>`:''}
+    <button class="opt" id="dFull"><b>${it?'Full amount':'Usual payday amount'}</b> · <span class="num" id="dFullV">${usd(full)}</span></button>
+    <button class="opt" id="dMin"><b>Short week</b> · <span class="num">${usd(p.min)}</span> still counts</button>
+    <label class="field" style="margin-top:12px">Another amount<input id="dOther" type="number" min="1" step="any" inputmode="decimal" placeholder="e.g. 75"></label>
+    <div class="btns"><button class="btn agent" id="dSave">Log this amount</button><button class="btn ghost" id="dCancel">Cancel</button></div>`);
+  const inEl=$('#dIn');
+  if(inEl){ const upd=()=>{ const v=Math.max(0,parseFloat(inEl.value)||0); full=Math.round(v*p.percent/100); $('#dFullV').textContent=usd(full); $('#dPct').textContent=`${p.percent}% of ${usd(v)}`; }; inEl.oninput=upd; upd(); }
+  const finish=(amt,kind)=>{
+    if(!(amt>0)){ toast('Enter an amount first.'); return; }
+    if(inEl && parseFloat(inEl.value)>0) p.paycheck=parseFloat(inEl.value);
+    closeSheet(); logPayday(it, amt, it?kind:(kind==='payday'?'other':kind));
+  };
+  $('#dFull').onclick=()=>finish(full,'payday');
+  $('#dMin').onclick=()=>finish(p.min,'min');
+  $('#dSave').onclick=()=>{ const v=numIn('dOther'); if(!(v>0)){ $('#dOther').focus(); toast('Type an amount first.'); return; } finish(Math.min(v,100000), v<p.min?'min':'payday'); };
+  $('#dCancel').onclick=closeSheet;
+}
+function changeSaveAmt(d){
+  const p=MN().plan;
+  if(p.type==='fixed'){ const n=clamp(p.amount+10*d, 10, 2000); if(n<p.min){ toast('That’s below your short-week minimum. Lower the minimum first.'); return; } p.amount=n; }
+  else p.percent=clamp(p.percent+d, 1, 50);
+  syncPayday(); save(); renderAll();
+}
+function windfallSheet(){
+  const share=MN().windfall.share;
+  openSheet(`<h3>Extra money</h3><p>A bonus, tax refund or birthday money. Your rule: ${share}% goes to the emergency fund.</p>
+    <label class="field">How much came in?<input id="wfIn" type="number" min="1" step="any" inputmode="decimal" placeholder="e.g. 500"></label>
+    <div class="agent-line" id="wfLine"><b>Your agent</b>Type the amount and I’ll work out your share.</div>
+    <div class="btns"><button class="btn agent" id="wfSave">Log it to savings</button><button class="btn ghost" id="wfNo">Not this time</button></div>`);
+  const amt=()=>{ const v=numIn('wfIn'); return v>0 ? Math.round(Math.min(v,100000)*share/100) : 0; };
+  $('#wfIn').oninput=()=>{ const a=amt(); $('#wfLine').innerHTML=`<b>Your agent</b>${a?`${share}% is ${usd(a)}. Move it in your bank app, then log it here. The rest is yours to enjoy.`:'Type the amount and I’ll work out your share.'}`; $('#wfSave').textContent=a?`Log ${usd(a)} to savings`:'Log it to savings'; };
+  $('#wfSave').onclick=()=>{ const a=amt(); if(!a){ $('#wfIn').focus(); toast('Type the amount first.'); return; } closeSheet(); addDeposit(a,'extra'); save(); renderAll(); toast(`Logged ${usd(a)} to savings.`); };
+  $('#wfNo').onclick=()=>{ closeSheet(); toast('Okay. The rule stays on for next time.'); };
+}
+
+// 48-hour wait list
+function waitAdd(name, price){
+  const w={id:'wl'+Date.now(), name:String(name).trim().slice(0,60)||'Something', price:Math.round(Number(price)*100)/100, added:NOW.getTime()};
+  MN().wait.push(w); log(`Added ${w.name} to the wait list`); return w;
+}
+function waitAddSheet(){
+  openSheet(`<h3>Add to the wait list</h3><p>I’ll ask again in 48 hours. Most urges pass; if this one doesn’t, it’s a real choice.</p>
+    <div class="form"><label class="field wide"><span>What is it?</span><input id="waN" maxlength="60" placeholder="e.g. Wireless earbuds"></label>
+    <label class="field"><span>Price ($)</span><input id="waP" type="number" min="1" step="any" inputmode="decimal" placeholder="e.g. 60"></label></div>
+    <div class="btns"><button class="btn agent" id="waSave">Add it</button><button class="btn ghost" id="waCancel">Cancel</button></div>`);
+  $('#waN').focus();
+  $('#waSave').onclick=()=>{
+    const n=$('#waN').value.trim(), v=numIn('waP');
+    if(!n){ $('#waN').focus(); toast('Give it a name first.'); return; }
+    if(!(v>0)){ $('#waP').focus(); toast('Add the price.'); return; }
+    const w=waitAdd(n, Math.min(v,100000)); save(); closeSheet(); renderAll(); toast(`Added. I’ll ask again ${fmtD(new Date(readyAt(w)))}.`);
+  };
+  $('#waCancel').onclick=closeSheet;
+}
+function waitDecide(id){
+  const M=MN(), w=M.wait.find(x=>x.id===id); if(!w) return;
+  openSheet(`<h3>Still want it?</h3><p class="num">${esc(w.name)} · ${usd(w.price)}. You added it ${fmtD(new Date(w.added))}.</p>
+    <button class="opt" id="wSave"><b>Skip it, move ${usd(w.price)} to savings</b><br><span class="hint">Counts toward your emergency fund.</span></button>
+    <button class="opt" id="wKeep"><b>Skip it, keep the money</b></button>
+    <button class="opt" id="wBuy"><b>Buy it</b><br><span class="hint">You waited, so it’s a real choice. Enjoy it.</span></button>
+    <div class="btns"><button class="btn ghost" id="wLater">Decide later</button></div>`);
+  const drop=()=>{ M.wait=M.wait.filter(x=>x!==w); };
+  $('#wSave').onclick=()=>{ drop(); M.skipped+=w.price; closeSheet(); addDeposit(w.price,'skip',`Skipped: ${w.name}`); save(); renderAll(); toast(`${usd(w.price)} toward your goal instead.`); };
+  $('#wKeep').onclick=()=>{ drop(); M.skipped+=w.price; log(`Skipped ${w.name}`); save(); closeSheet(); renderAll(); toast(`Skipped. That’s ${usd(w.price)} you didn’t spend.`); };
+  $('#wBuy').onclick=()=>{ drop(); log(`Decided to buy ${w.name}`); save(); closeSheet(); renderAll(); toast('Enjoy it. You thought it through.'); };
+  $('#wLater').onclick=closeSheet;
+}
+
+// Subscriptions: the agent drafts, Maya approves (spec: cancellations need one tap)
+function subDraft(id){
+  const s=MN().subs.find(x=>x.id===id); if(!s) return;
+  const text=`Hi ${s.name} support,\n\nPlease cancel my subscription at the end of the current billing period and confirm by email. I don’t want it to renew.\n\nThanks,\nMaya`;
+  openSheet(`<h3>Cancel ${esc(s.name)}?</h3><p class="num">${usdC(s.cost)} a month · last used ${s.unused} days ago.</p>
+    <div class="hint">Draft from your agent</div><div class="draft">${esc(text)}</div>
+    <div class="btns"><button class="btn agent" id="sbSend">Approve and send</button><button class="btn" id="sbKeep">Keep it</button><button class="btn ghost" id="sbLater">Later</button></div>`);
+  $('#sbSend').onclick=()=>{ s.status='cancelled'; log(`Sent a cancellation for ${s.name}`); save(); closeSheet(); renderAll(); toast(`Sent. That frees ${usdC(s.cost)} a month.`); };
+  $('#sbKeep').onclick=()=>{ s.status='kept'; save(); closeSheet(); renderAll(); toast('Kept. I won’t flag it again this month.'); };
+  $('#sbLater').onclick=closeSheet;
+}
+
+// Monthly review: four questions, ends in one change (spec FR-6)
+let mr=null;
+const SURPRISES=['Food delivery','A one-off cost','Subscriptions','Nothing really'];
+const CHANGES=[
+  {k:'raise', t:'Save a little more each payday'},
+  {k:'subs', t:'Book 10 minutes to cut one subscription'},
+  {k:'cap', t:'Cap food delivery at $60 next month'},
+  {k:'keep', t:'Keep the plan as it is'}
+];
+function reviewSheet(){ mr={step:0, income:MN().budget.income, spent:2450, surprise:null, change:null}; reviewStep(); }
+function reviewHint(){
+  const left=mr.income-mr.spent;
+  if(left<0) return `You spent ${usd(-left)} more than came in. One small change is plenty; you don’t have to fix it all at once.`;
+  return `${usd(left)} was left after spending.${mr.surprise==='Food delivery'?' Food delivery was the surprise, so a cap could help.':mr.surprise==='Subscriptions'?' Cutting one subscription is an easy win.':''}`;
+}
+function reviewStep(){
+  const st=mr.step, numField=(label,v)=>`<label class="field">${label} ($)<input id="rvIn" type="number" min="0" step="any" inputmode="decimal" value="${v}"></label>`;
+  let h=`<div class="hint num">Monthly review · ${st+1} of 4</div>`;
+  if(st===0) h+=`<h3>What came in?</h3><p>Pay and anything else this month. A rough number is fine.</p>`+numField('Income', mr.income);
+  if(st===1) h+=`<h3>What went out?</h3><p>Your statement total. In the app, upload statements and I add them up.</p>`+numField('Spending', mr.spent);
+  if(st===2) h+=`<h3>What surprised you?</h3>`+SURPRISES.map(s=>`<button class="opt" data-pick="${s}" aria-pressed="${mr.surprise===s}">${s}</button>`).join('');
+  if(st===3) h+=`<h3>One change for next month</h3><div class="agent-line"><b>Your agent</b>${esc(reviewHint())}</div>`+CHANGES.map(c=>`<button class="opt" data-pick="${c.k}" aria-pressed="${mr.change===c.k}">${c.t}</button>`).join('');
+  h+=`<div class="btns">${st>0?'<button class="btn ghost" id="rvBack">Back</button>':''}<button class="btn agent" id="rvNext">${st<3?'Next':'Save and book it'}</button></div>`;
+  openSheet(h);
+  $('#sheet').querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{ if(st===2) mr.surprise=b.dataset.pick; else mr.change=b.dataset.pick; reviewStep(); });
+  const bk=$('#rvBack'); if(bk) bk.onclick=()=>{ mr.step--; reviewStep(); };
+  $('#rvNext').onclick=()=>{
+    if(st<2){ const v=numIn('rvIn'); if(!(v>=0)){ toast('Enter a number, even a rough one.'); return; } if(st===0) mr.income=v; else mr.spent=v; }
+    if(st===2 && !mr.surprise){ toast('Pick one, or “Nothing really”.'); return; }
+    if(st===3){ if(!mr.change){ toast('Pick one change.'); return; } finishReview(); return; }
+    mr.step++; reviewStep();
+  };
+}
+function finishReview(){
+  const M=MN(), p=M.plan; let text='Kept the plan as it is';
+  if(mr.change==='raise'){ if(p.type==='fixed'){ p.amount+=25; text=`Payday savings up to ${usd(p.amount)}`; } else { p.percent=Math.min(50,p.percent+1); text=`Payday savings up to ${p.percent}%`; } syncPayday(); }
+  if(mr.change==='subs'){ const d=Math.min(TODAY+1,6); S.items.push({id:'m'+Date.now(), goal:null, money:true, day:d, time:'12:30', dur:10, title:'Cut one subscription', step:'Open Money, then Subscriptions, and approve one cancellation.', status:'planned'}); text=`Booked 10 minutes ${DAYS[d]} to cut one subscription`; }
+  if(mr.change==='cap'){ M.rules.unshift('Food delivery: $60 cap this month'); text='Food delivery capped at $60 next month'; }
+  M.review.history.unshift({date:TODAY_ISO, change:text, income:mr.income, spent:mr.spent});
+  M.review.last=TODAY_ISO; M.review.next='2026-12-27'; M.review.awake=false;
+  log('Did the monthly money review'); save(); closeSheet(); renderAll(); toast(`Saved. ${text}.`);
+}
+
+// Debt payoff (Reset): simulate month by month, minimums first, extra plus freed-up minimums to the top debt
+function debtOrder(){
+  const M=MN(), live=M.debts.filter(d=>d.balance>0), paid=M.debts.filter(d=>d.balance<=0);
+  return live.sort(M.method==='avalanche' ? (a,b)=>b.apr-a.apr||a.balance-b.balance : (a,b)=>a.balance-b.balance).concat(paid);
+}
+function payoff(extra){
+  const M=MN(), ds=M.debts.map(d=>({...d, bal:d.balance}));
+  let months=0, interest=0;
+  while(ds.some(d=>d.bal>0.005) && months<600){
+    months++; let pool=extra;
+    ds.forEach(d=>{ if(d.bal>0){ const i=d.bal*d.apr/1200; d.bal+=i; interest+=i; const p=Math.min(d.min,d.bal); d.bal-=p; pool+=d.min-p; } else pool+=d.min; });
+    ds.filter(d=>d.bal>0).sort(M.method==='avalanche'?(a,b)=>b.apr-a.apr||a.bal-b.bal:(a,b)=>a.bal-b.bal).forEach(d=>{ const p=Math.min(pool,d.bal); d.bal-=p; pool-=p; });
+  }
+  return {months, interest};
+}
+function scriptSheet(){
+  const card=MN().debts.find(d=>d.id==='db1');
+  openSheet(`<h3>Call the card company</h3><p>About 10 minutes. The number is on the back of your card.</p>
+    <div class="hint">What to say, drafted by your agent</div>
+    <div class="draft">Hi, I’m working on paying down my balance and my rate is ${card?card.apr:24.9}%. Is there a lower rate, or a hardship program I qualify for?\n\nIf not today, could you note that I asked, and tell me when I could ask again?</div>
+    <p class="hint">General information, not financial advice. You make the call and any decision.</p>
+    <div class="btns"><button class="btn agent" id="scDone">I called</button><button class="btn ghost" id="scLater">Later</button></div>`);
+  $('#scDone').onclick=()=>{ MN().calledCard=true; log('Called the card company'); save(); closeSheet(); renderAll(); toast('That was the hard part. Nice work.'); };
+  $('#scLater').onclick=closeSheet;
+}
+function paySheet(){
+  const M=MN(), live=debtOrder().filter(d=>d.balance>0);
+  if(!live.length){ toast('Nothing left to pay. You’re debt-free.'); return; }
+  let pick=live[0].id;
+  const draw=()=>{
+    openSheet(`<h3>Log a payment</h3><p>Paid something extra? Log it here. You pay; I keep track.</p>
+      ${live.map(d=>`<button class="opt" data-debt="${d.id}" aria-pressed="${d.id===pick}"><b>${esc(d.name)}</b>${M.hideDebt?'':` <span class="hint num">· ${usd(d.balance)} left</span>`}</button>`).join('')}
+      <label class="field" style="margin-top:12px">Amount ($)<input id="pyIn" type="number" min="1" step="any" inputmode="decimal" value="${M.extra||50}"></label>
+      <div class="btns"><button class="btn agent" id="pySave">Log it</button><button class="btn ghost" id="pyCancel">Cancel</button></div>`);
+    $('#sheet').querySelectorAll('[data-debt]').forEach(b=>b.onclick=()=>{ pick=b.dataset.debt; draw(); });
+    $('#pySave').onclick=()=>{
+      const v=numIn('pyIn'), d=M.debts.find(x=>x.id===pick);
+      if(!(v>0)){ $('#pyIn').focus(); toast('Enter an amount.'); return; }
+      const amt=Math.min(v,d.balance); d.balance=Math.round((d.balance-amt)*100)/100;
+      M.payments.unshift({debt:d.id, amount:amt, date:TODAY_ISO}); log(`Logged a ${usd(amt)} payment on ${d.name}`);
+      save(); closeSheet(); renderAll(); toast(d.balance<=0?`${d.name} is paid off. A whole debt, gone.`:`Logged. Every payment counts.`);
+    };
+    $('#pyCancel').onclick=closeSheet;
+  };
+  draw();
+}
+function jointSheet(){
+  const j=MN().joint;
+  openSheet(`<h3>${esc(j.name)}</h3><p>Moved some into the joint fund? Sam’s agent confirms it on Sam’s side.</p>
+    <label class="field">Your deposit ($)<input id="jIn" type="number" min="1" step="any" inputmode="decimal" value="50"></label>
+    <div class="btns"><button class="btn agent" id="jSave">Log it</button><button class="btn ghost" id="jCancel">Cancel</button></div>`);
+  $('#jSave').onclick=()=>{ const v=numIn('jIn'); if(!(v>0)){ toast('Enter an amount.'); return; } j.me+=Math.min(v,100000); log(`Added ${usd(v)} to ${j.name}`); save(); closeSheet(); renderAll(); toast(j.me+j.sam>=j.target?'Trip fund complete. Time to book.':'Logged. Sam’s agent sees it too.'); };
+  $('#jCancel').onclick=closeSheet;
+}
+function gradSheet(){
+  const g=moneyGoal(), amt=MN().plan.type==='fixed'?usd(MN().plan.amount):MN().plan.percent+'% of pay';
+  openSheet(`<h3>Week 10: make it automatic</h3><p>Ten steady weeks means the habit is real. The strongest next step is a transfer your bank does for you.</p>
+    <div class="flow"><div class="step agent"><div class="who">You, in your bank app</div>Set a repeating transfer of ${amt} every other Friday.</div>
+    <div class="step ok"><div class="who">Then here</div>Tap below. ${g?esc(g.title):'The goal'} moves to Sustain on auto and frees an active slot.</div></div>
+    <p class="hint">I never set up transfers or move money. This is a preview of week 10.</p>
+    <div class="btns"><button class="btn agent" id="grYes">I set it up</button><button class="btn ghost" id="grNo">Not yet</button></div>`);
+  $('#grYes').onclick=()=>{
+    const M=MN(); M.graduated=true; M.steadyWeeks=10;
+    if(g){ g.mode='Sustain'; g.state='auto'; delete g.points; }
+    syncPayday(); log('Moved savings to an automatic transfer'); save(); closeSheet(); renderAll();
+    toast('Graduated. Savings run on auto, and you have an active slot free.');
+  };
+  $('#grNo').onclick=closeSheet;
+}
+
+function renderMoney(){
+  const M=MN(), g=moneyGoal(), saved=savedTotal(), pct=Math.min(100, saved/M.target*100), pr=projection(), p=M.plan;
+  const payItem=S.items.find(i=>i.payday && i.status==='planned');
+  let o = `<button class="back" data-act="go-areas">‹ Areas</button>`;
+
+  // Build: emergency fund
+  o += `<div class="section-title">Emergency fund</div><div class="card">
+    <div class="row" style="justify-content:space-between"><span class="chip"><span class="sw" style="background:var(--a-money)"></span>${g?`Money · ${esc(g.mode)}`:'Money'}</span>${g?(g.state==='auto'?'<span class="chip auto">On auto</span>':`<span class="hint">${esc(g.style)} style</span>`):''}</div>
+    <div class="stat" style="margin-top:10px"><span class="big num">${usd(saved)}</span><span class="hint num">of ${usd(M.target)} saved</span></div>
+    <div class="nbar"><i style="width:${pct}%;background:var(--a-money)"></i></div>
+    <div class="miles">${[25,50,75,100].map(m=>{ const on=saved>=M.target*m/100; return `<span class="num ${on?'on':''}">${on?'✓ ':''}${m}%</span>`; }).join('')}</div>
+    <div style="margin-top:12px;font-weight:600" class="num">Covers ${monthsCovered(saved)} of rent</div>
+    <div class="hint num">Rent is ${usd(M.rent)} a month. A common rule of thumb is 3 to 6 months of costs.</div>
+    <div class="agent-line"><b>Your agent</b>${pr?`At ${usd(perPayday())} a payday, you’ll reach ${usd(M.target)} around ${fmtD(pr.date)}. That’s ${pr.n} more payday${pr.n>1?'s':''}.`:'You did it. Keep saving on auto, or pick a new target.'}</div>
+  </div>`;
+
+  o += budgetHtml();
+
+  // Each payday
+  o += `<div class="card"><div style="font-weight:600">Each payday</div><div class="hint">Payday is every other Friday. I book 2 minutes that morning to move it.</div>
+    <div class="seg" style="margin-top:10px" role="group" aria-label="How to save"><button data-act="mplan" data-v="fixed" aria-pressed="${p.type==='fixed'}">Fixed amount</button><button data-act="mplan" data-v="percent" aria-pressed="${p.type==='percent'}">% of what comes in</button></div>
+    <div class="row" style="justify-content:space-between;margin-top:12px"><div><div style="font-weight:600">${p.type==='fixed'?'Amount':'Share of pay'}</div><div class="hint">${p.type==='fixed'?'The same each payday':'For pay that changes'}</div></div>
+      <div class="stepper"><button data-act="mamt" data-d="-1" aria-label="Save less">−</button><span class="num wide">${p.type==='fixed'?usd(p.amount):p.percent+'%'}</span><button data-act="mamt" data-d="1" aria-label="Save more">+</button></div></div>
+    <div class="row" style="justify-content:space-between;margin-top:10px"><div><div style="font-weight:600">Short-week minimum</div><div class="hint">Still counts, so a tight week never breaks the habit</div></div>
+      <div class="stepper"><button data-act="mmin" data-d="-1" aria-label="Lower minimum">−</button><span class="num wide">${usd(p.min)}</span><button data-act="mmin" data-d="1" aria-label="Raise minimum">+</button></div></div>
+    <div class="list-item" style="margin-top:8px;border-top:1px solid var(--line)"><span class="time num">${payItem?DAYS[payItem.day]:'Fri'}</span><span class="bar" style="background:var(--a-money)"></span><div class="txt"><div>${payItem?esc(payItem.title):M.graduated?'Your bank moves it automatically':'This payday is logged'}</div><div class="num">${payItem?`${fmtD(NEXT_PAYDAY)} · ${fmt(payItem.time)} · 2 min`:`Next payday ${fmtD(nextPayday())}`}</div></div>${payItem?'':'<span class="status kept">Kept</span>'}</div>
+    <div class="btns">${payItem&&!M.graduated?`<button class="btn agent small" data-act="deposit" data-id="${payItem.id}">Log payday deposit</button>`:''}<button class="btn small" data-act="deposit">${payItem&&!M.graduated?'Other deposit':'Add to savings'}</button></div></div>`;
+
+  // Deposit history
+  const deps=M.deposits.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id,undefined,{numeric:true})).slice(0,6);
+  o += `<div class="card"><div style="font-weight:600;margin-bottom:2px">Recent deposits</div>`+
+    (deps.length ? deps.map(d=>`<div class="list-item"><span class="time m num">${usd(d.amount)}</span><div class="txt"><div>${esc(d.note||KIND[d.kind]||'Deposit')}</div><div class="num">${fmtD(dOf(d.date))}</div></div><button class="x" data-act="mdeldep" data-id="${d.id}" aria-label="Remove this deposit">×</button></div>`).join('') : '<div class="hint">No deposits yet.</div>') + `</div>`;
+
+  // Windfall rule
+  o += `<div class="card"><label class="switch" style="padding-top:0"><span><b>Rule for unexpected money</b><br><span class="hint">Bonus, tax refund or birthday money: part goes to the goal.</span></span><input type="checkbox" id="mWf" ${M.windfall.on?'checked':''}></label>
+    ${M.windfall.on?`<div class="style-sel" role="group" aria-label="Share to savings">${[25,50,75].map(s=>`<button data-act="mwfshare" data-v="${s}" aria-pressed="${M.windfall.share===s}">${s}% to savings</button>`).join('')}</div>
+    <div class="btns"><button class="btn small" data-act="windfall">I got extra money</button></div>`:''}</div>`;
+
+  // Wait list
+  const ready=M.wait.filter(isReady), pend=M.wait.filter(w=>!isReady(w));
+  o += `<div class="section-title">Wait list · 48 hours</div><div class="card"><div class="hint">Want something that isn’t essential? Put it here and I’ll ask again in 48 hours. If you skip it, the money can go to your goal.</div>`+
+    ready.map(w=>`<div class="list-item"><span class="time m num">${usd(w.price)}</span><div class="txt"><div>${esc(w.name)}</div><div>48 hours are up</div></div><button class="btn agent small" data-act="wdecide" data-id="${w.id}">Decide</button></div>`).join('') +
+    pend.map(w=>`<div class="list-item"><span class="time m num">${usd(w.price)}</span><div class="txt"><div>${esc(w.name)}</div><div class="num">I’ll ask ${fmtD(new Date(readyAt(w)))}, ${fmt(timeOf(readyAt(w)))}</div></div><button class="btn small ghost" data-act="wskip" data-id="${w.id}">Skip ahead (demo)</button></div>`).join('') +
+    (M.wait.length?'':'<div class="list-item"><div class="txt hint">Nothing waiting right now.</div></div>') +
+    `<div class="stat" style="margin-top:8px"><span class="big num" style="font-size:22px">${usd(M.skipped)}</span><span class="hint">not spent, thanks to waiting</span></div>
+    <div class="btns"><button class="btn small" data-act="wadd">Add something</button></div></div>`;
+
+  // Subscriptions
+  const subTot=M.subs.filter(s=>s.status!=='cancelled').reduce((a,s)=>a+s.cost,0), freed=M.subs.filter(s=>s.status==='cancelled').reduce((a,s)=>a+s.cost,0);
+  o += `<div class="section-title">Subscriptions</div><div class="card"><div class="stat"><span class="big num" style="font-size:22px">${usdC(subTot)}</span><span class="hint num">a month${freed?` · ${usdC(freed)} freed up`:''}</span></div>`+
+    M.subs.map(s=>{ const stale=s.unused>=30 && s.status==='active';
+      return `<div class="list-item"><span class="time m num">${usdC(s.cost)}</span><div class="txt"><div>${esc(s.name)}</div><div>${s.status==='cancelled'?'Cancellation sent · ends after this billing period':s.unused?`Last used ${s.unused} day${s.unused===1?'':'s'} ago`:'Used this week'}${s.status==='kept'?' · keeping it':''}</div></div>${stale?`<button class="btn small" data-act="subdraft" data-id="${s.id}">Draft cancel</button>`:s.status==='cancelled'?'<span class="status kept">Cancelled</span>':''}</div>`; }).join('') +
+    `<p class="hint" style="margin:8px 0 0">Flagged after 30 days unused. I draft; nothing is sent until you approve.</p></div>`;
+
+  // Bills
+  o += `<div class="section-title">Bills</div><div class="card">`+
+    M.bills.slice().sort((a,b)=>a.due.localeCompare(b.due)).map(b=>{ const due=dOf(b.due), days=Math.round((due-dOf(TODAY_ISO))/MS_DAY);
+      return `<div class="list-item"><span class="time m num">${usd(b.amount)}</span><div class="txt"><div>${esc(b.name)}</div><div class="num">Due ${fmtD(due)} · in ${days} day${days===1?'':'s'}${b.remind?` · heads-up ${fmtD(addDays(due,-3))}`:''}</div></div><button class="btn small ${b.remind?'':'ghost'}" data-act="billrem" data-id="${b.id}" aria-pressed="${b.remind}">${b.remind?'Reminder on':'Remind me'}</button></div>`; }).join('') +
+    `<p class="hint" style="margin:8px 0 0">Heads-ups go on your calendar 3 days before. You pay; I only remind.</p></div>`;
+
+  // Monthly review (Sustain)
+  const rv2=M.review, lastH=rv2.history[0];
+  o += `<div class="section-title">Monthly money review</div><div class="card">
+    <div class="row" style="justify-content:space-between"><div style="font-weight:600">Next: ${fmtD(dOf(rv2.next))}, 4pm</div>${rv2.awake?'<span class="chip awake">Awake</span>':'<span class="chip auto">On auto</span>'}</div>
+    <div class="hint num">30 minutes · last done ${fmtD(dOf(rv2.last))}${lastH?` · ${esc(lastH.change)}`:''}</div>
+    ${rv2.awake?`<div class="agent-line"><b>Your agent</b>You skipped this month’s review, so I’ve woken it up. Want a 15-minute version this Sunday instead?</div>`:''}
+    <div class="hint" style="margin-top:8px">Four questions: what came in, what went out, what surprised you, and one change for next month.</div>
+    ${M.rules.length?`<div style="margin-top:10px;font-weight:600">Rules you set</div>`+M.rules.map(r=>`<div class="hint">• ${esc(r)}</div>`).join(''):''}
+    <div class="btns"><button class="btn agent small" data-act="mreview">Start the review now</button>${rv2.awake||rv2.last===TODAY_ISO?'':'<button class="btn small ghost" data-act="mskiprev">Skip this month</button>'}</div></div>`;
+
+  // Debt payoff (Reset)
+  const ord=debtOrder(), live=ord.filter(d=>d.balance>0), base=payoff(0), wx=payoff(M.extra), hid=M.hideDebt;
+  o += `<div class="section-title">Debt payoff</div><div class="card">
+    ${live.length?`<div class="stat"><span class="big num" style="font-size:24px">${fmtMonth(addMonths(wx.months))}</span><span class="hint">debt-free</span></div>
+    <div class="hint num">${M.extra&&base.months>wx.months?`An extra ${usd(M.extra)} a month gets you there ${base.months-wx.months} months sooner${hid?'':` and saves ${usd(base.interest-wx.interest)} in interest`}.`:'Paying the minimums only.'}</div>`
+    :'<div style="font-weight:600">Debt-free. That took real work.</div>'}
+    <div class="seg" style="margin-top:12px" role="group" aria-label="Payoff order"><button data-act="mmethod" data-v="avalanche" aria-pressed="${M.method==='avalanche'}">Highest interest first</button><button data-act="mmethod" data-v="snowball" aria-pressed="${M.method==='snowball'}">Smallest balance first</button></div>
+    <div class="hint" style="margin-top:6px">${M.method==='avalanche'?'Costs the least in interest overall.':'Quick wins: you clear a whole debt sooner, which keeps you going.'}</div>
+    ${ord.map((d,i)=>`<div class="list-item"><span class="time num">${d.balance>0?'#'+(i+1):'✓'}</span><div class="txt"><div>${esc(d.name)}</div><div class="num">${d.balance>0?(hid?'Balance hidden':`${usd(d.balance)} · ${d.apr}% interest · ${usd(d.min)} minimum`):'Paid off'}</div></div>${i===0&&d.balance>0&&M.extra?'<span class="chip agent">Extra goes here</span>':''}</div>`).join('')}
+    <div class="row" style="justify-content:space-between;margin-top:10px"><div><div style="font-weight:600">Extra each month</div><div class="hint">On top of the minimums</div></div>
+      <div class="stepper"><button data-act="mextra" data-d="-1" aria-label="Less extra">−</button><span class="num wide">${usd(M.extra)}</span><button data-act="mextra" data-d="1" aria-label="More extra">+</button></div></div>
+    <div class="agent-line"><b>Smallest step${M.calledCard?' · done':''}</b>${M.calledCard?'You called the card company. However it went, that was the hard part.':'Call your card company and ask for a lower rate. I drafted what to say; it takes about 10 minutes.'}</div>
+    <div class="btns" style="margin-top:0">${M.calledCard?'':'<button class="btn small" data-act="mscript">See the script</button>'}<button class="btn small" data-act="mpay">Log a payment</button></div>
+    <label class="switch"><span><b>Hide balances</b><br><span class="hint">See the plan without the totals.</span></span><input type="checkbox" id="mHide" ${hid?'checked':''}></label></div>`;
+
+  // With Sam
+  const j=M.joint;
+  o += `<div class="section-title">With Sam</div><div class="card">
+    <div class="row" style="justify-content:space-between"><div style="font-weight:600">${esc(j.name)}</div><span class="chip">Buddy</span></div>
+    <div class="stat"><span class="big num" style="font-size:22px">${usd(j.me+j.sam)}</span><span class="hint num">of ${usd(j.target)}</span></div>
+    <div class="nbar stack"><i style="width:${Math.min(100,j.me/j.target*100)}%;background:var(--a-money)"></i><i style="width:${Math.min(100-Math.min(100,j.me/j.target*100),j.sam/j.target*100)}%;background:var(--a-partner)"></i></div>
+    <div class="hint num" style="margin-top:6px">You ${usd(j.me)} · Sam ${usd(j.sam)}. Both agents confirm each deposit.</div>
+    <div class="list-item" style="margin-top:8px;border-top:1px solid var(--line)"><span class="time num">${fmtD(dOf(j.date)).split(',')[0]}</span><span class="bar" style="background:var(--a-partner)"></span><div class="txt"><div>Money date with Sam</div><div class="num">${fmtD(dOf(j.date))}, 7pm · booked monthly by both agents</div></div></div>
+    <div class="btns"><button class="btn small" data-act="jadd">Add my share</button></div>
+    <label class="switch"><span><b>Share amounts with Sam</b><br><span class="hint">${M.shareAmounts?`Sam sees ${usd(saved)} of ${usd(M.target)} saved.`:'Sam sees “Maya is on track”, never amounts.'}</span></span><input type="checkbox" id="mShare" ${M.shareAmounts?'checked':''}></label></div>`;
+
+  // Graduation
+  o += `<div class="section-title">Making it automatic</div><div class="card">` + (M.graduated
+    ? `<div style="font-weight:600">Graduated: savings run on auto</div><div class="hint">Your bank moves ${p.type==='fixed'?usd(p.amount):p.percent+'%'} each payday. I check in only if it stops.</div>`
+    : `<div class="stat"><span class="big num" style="font-size:22px">${M.steadyWeeks}</span><span class="hint num">of 10 steady weeks</span></div><div class="meter" aria-hidden="true">${Array.from({length:10},(_,i)=>`<i class="${i<M.steadyWeeks?'k':''}"></i>`).join('')}</div>
+      <div class="hint" style="margin-top:8px">After 10 steady weeks, I’ll help you set up an automatic transfer at your bank. Then this goal runs on auto and frees an active slot.</div>
+      <div class="btns"><button class="btn small" data-act="mgrad">Preview week 10</button></div>`) + `</div>`;
+
+  o += learnHtml();
+  o += `<p class="hint" style="margin:14px 4px 0">General information only, not financial advice. Your agent never moves money. In the app, amounts come from a read-only bank connection (on the roadmap); in the prototype you log them by hand.</p>`;
+  $('#s-money').innerHTML = o;
+
+  $('#bgFold').onclick=()=>{ const bd=$('#bgBody'), f=$('#bgFold'); bd.hidden=!bd.hidden; f.setAttribute('aria-expanded', String(!bd.hidden)); };
+  $('#mWf').onchange=e=>{ M.windfall.on=e.target.checked; save(); renderMoney(); $('#mWf').focus(); toast(M.windfall.on?`On: ${M.windfall.share}% of extra money goes to savings.`:'Rule off.'); };
+  $('#mHide').onchange=e=>{ M.hideDebt=e.target.checked; save(); renderMoney(); $('#mHide').focus(); toast(M.hideDebt?'Balances hidden. The plan still runs.':'Balances are back.'); };
+  $('#mShare').onchange=e=>{ M.shareAmounts=e.target.checked; save(); renderAll(); $('#mShare').focus(); toast(M.shareAmounts?'Sam now sees your amounts.':'Sam sees “on track” only.'); };
+}
+
+// Budget (issue #6): where the money goes, compared with the 50/30/20 guide
+const GROUPS = [
+  {k:'need', name:'Needs', guide:50, color:'var(--a-work)', about:'Rent, groceries, transport, bills, minimum debt payments'},
+  {k:'want', name:'Wants', guide:30, color:'var(--a-partner)', about:'Eating out, delivery, shopping, subscriptions, fun'},
+  {k:'save', name:'Savings & extra debt', guide:20, color:'var(--a-money)', about:'Emergency fund, extra payments on debt'}
+];
+// Two categories follow the plans set elsewhere on this screen, so the budget always matches them.
+const catAmount = c => c.auto==='fund' ? Math.round(perPayday()*26/12) : c.auto==='debt' ? MN().extra : c.amount;
+function budgetSplit(){
+  const B=MN().budget, by={need:0, want:0, save:0};
+  B.cats.forEach(c=>by[c.group]+=catAmount(c));
+  const planned=by.need+by.want+by.save;
+  return {by, planned, left:B.income-planned, pct:k=>B.income?Math.round(by[k]/B.income*100):0};
+}
+function budgetInsight(){
+  const B=MN().budget, sp=budgetSplit(), wants=B.cats.filter(c=>c.group==='want').sort((a,b)=>catAmount(b)-catAmount(a));
+  const parts=[];
+  if(sp.left<0) parts.push(`You’ve planned ${usd(-sp.left)} more than comes in, so something will end up on a card. Trim a want first.`);
+  if(sp.pct('need')>50) parts.push(`Needs are ${sp.pct('need')}% of take-home pay, above the 50% guide, mostly rent. That’s common where rent is high; it just means wants and savings have less room.`);
+  if(sp.pct('want')>30) parts.push(`Wants are ${sp.pct('want')}%, above the 30% guide.`);
+  if(sp.pct('save')<20) parts.push(`Savings and extra debt are ${sp.pct('save')}%. The guide is 20%${wants[0]?`; your biggest want is ${wants[0].name.toLowerCase()} at ${usd(catAmount(wants[0]))}, so that’s the easiest lever`:''}.`);
+  if(!parts.length) parts.push('Your plan fits the 50/30/20 guide. The job now is sticking to it, which the monthly review checks.');
+  if(sp.left>0) parts.push(`${usd(sp.left)} isn’t planned yet. Give every dollar a job, even if the job is “fun money”.`);
+  return parts.join(' ');
+}
+function budgetSheet(){
+  const B=MN().budget;
+  openSheet(`<h3>Edit your budget</h3><p>Monthly amounts, take-home pay after tax. Rough numbers are fine.</p>
+    <label class="field">Monthly take-home pay ($)<input id="bgInc" type="number" min="0" step="any" inputmode="decimal" value="${B.income}"></label>
+    ${GROUPS.map(g=>`<div class="section-title" style="margin-left:0">${g.name} · guide ${g.guide}%</div><div class="form">`+
+      B.cats.filter(c=>c.group===g.k).map(c=>c.auto
+        ? `<div class="field"><span>${esc(c.name)}</span><div class="hint num" style="height:42px;display:flex;align-items:center">${usd(catAmount(c))} · ${c.auto==='fund'?'from your payday plan':'from debt payoff'}</div></div>`
+        : `<label class="field"><span>${esc(c.name)}</span><input data-cat="${c.id}" type="number" min="0" step="any" inputmode="decimal" value="${c.amount}"></label>`).join('')+`</div>`).join('')}
+    <div class="btns"><button class="btn agent" id="bgSave">Save</button><button class="btn ghost" id="bgCancel">Cancel</button></div>`);
+  $('#bgSave').onclick=()=>{
+    const inc=numIn('bgInc'); if(!(inc>=0)){ $('#bgInc').focus(); toast('Enter your take-home pay.'); return; }
+    B.income=Math.min(inc,1e6);
+    $('#sheet').querySelectorAll('[data-cat]').forEach(el=>{ const c=B.cats.find(x=>x.id===el.dataset.cat), v=parseFloat(el.value); if(c) c.amount=isFinite(v)&&v>=0?Math.min(v,1e6):0; });
+    log('Updated the monthly budget'); save(); closeSheet(); renderAll(); toast('Budget saved.');
+  };
+  $('#bgCancel').onclick=closeSheet;
+}
+
+// Money basics (issue #6): short lessons that use Maya's own numbers where they can
+function lessons(){
+  const M=MN(), card=M.debts.find(d=>d.id==='db1'), sp=budgetSplit();
+  const bal=card&&card.balance>0&&!M.hideDebt ? card.balance : 1000, apr=card?card.apr:24.9;
+  const int=bal*apr/1200, mn=card?card.min:55;
+  return [
+    {id:'l1', t:'Budgeting: the 50/30/20 guide', b:`A simple starting point for take-home pay: about 50% to needs, 30% to wants and 20% to savings and extra debt payments. It’s a guide, not a rule. Your plan right now: ${sp.pct('need')}/${sp.pct('want')}/${sp.pct('save')}.`},
+    {id:'l2', t:'Why an emergency fund comes first', b:`Surprise costs happen: a car repair, a vet bill, a gap between jobs. Without savings they go on a card. Start with one month of rent (${usd(M.rent)} for you), then work toward 3 to 6 months of costs.`},
+    {id:'l3', t:'How interest really works', b:`A ${apr}% card rate is about ${(apr/12).toFixed(1)}% a month. On ${usd(bal)}, that’s about ${usd(int)} of interest this month alone.${int<mn?` Of a ${usd(mn)} minimum payment, only about ${usd(mn-int)} actually lowers the balance.`:''} That’s why high-interest debt usually gets paid off before investing.`},
+    {id:'l4', t:'Pay yourself first', b:'Move savings out on payday, before spending starts, instead of saving what’s left at the end of the month (usually nothing). Setting it up as an automatic transfer is the strongest version of this habit.'},
+    {id:'l5', t:'Needs vs. wants', b:'A need is something you’d have to replace right away if it disappeared: rent, groceries, getting to work. Most of the rest is a want, and wants are fine when they’re planned. The 48-hour wait list helps with the unplanned ones.'},
+    {id:'l6', t:'Credit scores in one minute', b:'Paying on time is the biggest factor. Keeping card balances low compared with your limit helps (under 30% is a common guide). Checking your own score doesn’t hurt it. In the US, you can get free credit reports at AnnualCreditReport.com.'}
+  ];
+}
+const QUIZ = [
+  {q:'Under the 50/30/20 guide, a streaming subscription is a…', a:['Need','Want','Saving'], c:1, why:'You could cancel it tomorrow and still get to work and eat, so it’s a want. Wants are fine; they just get planned.'},
+  {q:'You have $1,000 on a 24.9% card and $1,000 on a 5.5% loan. Which costs more in interest over a year?', a:['The card, by about $190','They cost about the same','The loan'], c:0, why:'About $249 versus $55 a year, roughly $190 more. That’s why “highest interest first” saves the most money.'},
+  {q:'What’s the first job of an emergency fund?', a:['Earn high returns','Keep surprise costs off credit cards','Pay for holidays'], c:1, why:'It’s there to be boring and available. Its return is the card interest you don’t pay.'}
+];
+function quizSheet(){
+  let i=0, score=0, picked=null;
+  const draw=()=>{
+    const q=QUIZ[i];
+    openSheet(`<div class="hint num">Check what you know · ${i+1} of ${QUIZ.length}</div><h3>${esc(q.q)}</h3>`+
+      q.a.map((a,k)=>`<button class="opt" data-ans="${k}" aria-pressed="${picked===k}" ${picked!==null?'disabled':''}>${picked!==null&&k===q.c?'✓ ':''}${esc(a)}</button>`).join('')+
+      (picked!==null?`<div class="agent-line"><b>${picked===q.c?'Right':'Not quite'}</b>${esc(q.why)}</div>`:'')+
+      `<div class="btns">${picked!==null?`<button class="btn agent" id="qzNext">${i<QUIZ.length-1?'Next':'Finish'}</button>`:''}<button class="btn ghost" id="qzClose">Close</button></div>`);
+    $('#sheet').querySelectorAll('[data-ans]').forEach(b=>b.onclick=()=>{ picked=Number(b.dataset.ans); if(picked===QUIZ[i].c) score++; draw(); });
+    const nx=$('#qzNext'); if(nx) nx.onclick=()=>{
+      if(i<QUIZ.length-1){ i++; picked=null; draw(); return; }
+      MN().quiz=Math.max(MN().quiz||0, score); log(`Money quiz: ${score} of ${QUIZ.length}`); save(); closeSheet(); renderAll();
+      toast(score===QUIZ.length?'3 of 3. You know your money basics.':`${score} of ${QUIZ.length}. The lessons above cover the rest.`);
+    };
+    $('#qzClose').onclick=closeSheet;
+  };
+  draw();
+}
+function budgetHtml(){
+  const M=MN(), B=M.budget, sp=budgetSplit();
+  return `<div class="section-title">Monthly budget</div><div class="card">
+    <div class="stat"><span class="big num" style="font-size:24px">${usd(B.income)}</span><span class="hint">take-home pay a month</span></div>
+    <div class="nbar stack" style="height:12px;margin-top:8px" aria-hidden="true">${GROUPS.map(g=>`<i style="width:${B.income?Math.min(100,sp.by[g.k]/B.income*100):0}%;background:${g.color}"></i>`).join('')}</div>
+    ${GROUPS.map(g=>{ const p=sp.pct(g.k), off=g.k==='save'?p<g.guide:p>g.guide;
+      return `<div class="nutr"><div class="row" style="justify-content:space-between"><span><span class="sw" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${g.color};margin-right:6px"></span>${g.name}</span><span class="hint num">${usd(sp.by[g.k])} · <b style="color:var(--ink)">${p}%</b> · guide ${g.guide}%${off?' ·':''}${off?` <span style="color:var(--awake)">${g.k==='save'?'below':'above'}</span>`:''}</span></div><div class="hint">${g.about}</div></div>`; }).join('')}
+    <div class="hint num" style="margin-top:10px">${sp.left>=0?`${usd(sp.left)} not planned yet`:`<span style="color:var(--awake)">${usd(-sp.left)} more planned than comes in</span>`}</div>
+    <div class="agent-line"><b>What this tells you</b>${esc(budgetInsight())}</div>
+    <button class="fold" id="bgFold" aria-expanded="false">See every category (${B.cats.length})</button>
+    <div id="bgBody" hidden>${GROUPS.map(g=>B.cats.filter(c=>c.group===g.k).map(c=>`<div class="list-item"><span class="time m num">${usd(catAmount(c))}</span><span class="bar" style="background:${g.color}"></span><div class="txt"><div>${esc(c.name)}</div><div>${g.name}${c.auto?` · ${c.auto==='fund'?'from your payday plan':'from debt payoff'}`:''}</div></div></div>`).join('')).join('')}</div>
+    <div class="btns"><button class="btn small" data-act="mbudget">Edit budget</button></div></div>`;
+}
+function learnHtml(){
+  const M=MN(), L=lessons(), read=L.filter(l=>M.read.includes(l.id)).length;
+  return `<div class="section-title">Money basics · ${read} of ${L.length} read</div><div class="card">
+    <div class="meter" aria-hidden="true" style="margin:0 0 6px">${L.map(l=>`<i class="${M.read.includes(l.id)?'k':''}"></i>`).join('')}</div>`+
+    L.map(l=>`<details class="learn"><summary><span>${esc(l.t)}</span>${M.read.includes(l.id)?'<span class="status kept">Read</span>':''}</summary><p>${esc(l.b)}</p>${M.read.includes(l.id)?'':`<button class="btn small" data-act="mlearn" data-id="${l.id}">Got it</button>`}</details>`).join('')+
+    `<div class="btns"><button class="btn agent small" data-act="mquiz">Check what you know · 3 questions</button>${M.quiz!=null?`<span class="hint num" style="align-self:center">Best: ${M.quiz} of ${QUIZ.length}</span>`:''}</div></div>`;
+}
+
+function moneyAct(a, id, b){
+  const M=MN(), p=M.plan;
+  if(a==='deposit') depositSheet(id);
+  else if(a==='mdeldep'){ const d=M.deposits.find(x=>x.id===id); if(!d) return; M.deposits=M.deposits.filter(x=>x!==d); log(`Removed a ${usd(d.amount)} deposit`); save(); renderAll(); toast('Deposit removed.'); }
+  else if(a==='mplan'){ p.type=b.dataset.v; syncPayday(); save(); renderAll(); }
+  else if(a==='mamt') changeSaveAmt(Number(b.dataset.d));
+  else if(a==='mmin'){ const n=clamp(p.min+5*Number(b.dataset.d), 5, p.type==='fixed'?p.amount:500); p.min=n; syncPayday(); save(); renderAll(); }
+  else if(a==='mwfshare'){ M.windfall.share=Number(b.dataset.v); save(); renderMoney(); }
+  else if(a==='windfall') windfallSheet();
+  else if(a==='wadd') waitAddSheet();
+  else if(a==='wdecide') waitDecide(id);
+  else if(a==='wskip'){ const w=M.wait.find(x=>x.id===id); if(!w) return; w.added=NOW.getTime()-WAIT_H*MS_H; save(); renderAll(); toast('Demo: pretending 48 hours passed.'); }
+  else if(a==='subdraft') subDraft(id);
+  else if(a==='billrem'){ const bl=M.bills.find(x=>x.id===id); if(!bl) return; bl.remind=!bl.remind; syncBills(); save(); renderAll(); toast(bl.remind?`I’ll give you a heads-up ${fmtD(addDays(dOf(bl.due),-3))}.`:`No reminder for ${bl.name}.`); }
+  else if(a==='mreview') reviewSheet();
+  else if(a==='mskiprev'){ M.review.awake=true; log('Skipped the monthly money review'); save(); renderAll(); toast('Skipped. I’ve woken the review up so it doesn’t drift.'); }
+  else if(a==='mmethod'){ M.method=b.dataset.v; save(); renderMoney(); }
+  else if(a==='mextra'){ M.extra=clamp(M.extra+25*Number(b.dataset.d), 0, 1000); save(); renderMoney(); }
+  else if(a==='mscript') scriptSheet();
+  else if(a==='mpay') paySheet();
+  else if(a==='jadd') jointSheet();
+  else if(a==='mgrad') gradSheet();
+  else if(a==='mbudget') budgetSheet();
+  else if(a==='mlearn'){ if(!M.read.includes(id)) M.read.push(id); save(); renderMoney(); toast(M.read.length===lessons().length?'All six basics read. Try the 3 questions.':'Got it.'); }
+  else if(a==='mquiz') quizSheet();
+  else return false;
+  return true;
+}
+
 /* ---------- Talk ---------- */
 let samplePromise = (window.claude && window.claude.use) ? Promise.resolve(window.claude.use('sample')) : Promise.resolve(null);
 let sampleFn = null; samplePromise.then(s=>{ sampleFn=s; }).catch(()=>{});
@@ -837,7 +1465,7 @@ function renderChat(){
     S.chat.push({r:'bot', t:'Hi Maya. You have an application block at 9 and a strength session at 6:30. What do you need?'});
   }
   c.innerHTML = S.chat.map(m=> m.r==='task' ? `<div class="task ${m.done?'done':''}">${m.done?'✓':'<span class="spin"></span>'} ${esc(m.t)}</div>` : `<div class="msg ${m.r==='me'?'me':m.r==='sys'?'sys':'bot'}">${esc(m.t)}</div>`).join('') +
-    `<div class="suggest"><button data-say="Move tonight’s workout, I have a late meeting">Move tonight’s workout</button><button data-say="Find me a beginner climbing gym and book a trial Saturday morning">Find a climbing gym</button><button data-say="How did my week go?">How did my week go?</button><button data-say="I just went for a 30 minute run">Log a run</button><button data-say="How did I sleep this week?">How did I sleep?</button></div>
+    `<div class="suggest"><button data-say="Move tonight’s workout, I have a late meeting">Move tonight’s workout</button><button data-say="Find me a beginner climbing gym and book a trial Saturday morning">Find a climbing gym</button><button data-say="How did my week go?">How did my week go?</button><button data-say="I just went for a 30 minute run">Log a run</button><button data-say="How did I sleep this week?">How did I sleep?</button><button data-say="I want to buy a new jacket for $90">Tempted to buy</button><button data-say="How much have I saved?">How much have I saved?</button><button data-say="I got a $400 tax refund">Got a refund</button><button data-say="How is my budget looking?">How’s my budget?</button></div>
      <label class="switch"><span class="hint">Speak replies out loud</span><input type="checkbox" id="speakT" ${speakOn?'checked':''}></label>`;
   $('#speakT').onchange=e=>{ speakOn=e.target.checked; };
   c.querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>send(b.dataset.say));
@@ -849,7 +1477,14 @@ function stateSummary(){
     health:(()=>{ const st=workoutStats(), ln=H().sleep.nights.find(n=>n.day===TODAY);
       return {weeklyWorkoutTarget:st.target, workoutsKept:st.kept, workoutsBooked:st.booked,
         sleepGoal:{bed:H().sleep.bed, wake:H().sleep.wake}, lastNight:ln?{bed:ln.bed, wake:ln.wake}:null,
-        foodNumbersHidden:H().food.hide, foodToday:H().food.hide?null:foodTotals(TODAY), foodGoals:H().food.hide?null:H().food.goals}; })()});
+        foodNumbersHidden:H().food.hide, foodToday:H().food.hide?null:foodTotals(TODAY), foodGoals:H().food.hide?null:H().food.goals}; })(),
+    money:(()=>{ const M=MN(), pr=projection();
+      return {emergencyFund:{saved:savedTotal(), target:M.target, perPayday:perPayday(), planType:M.plan.type, shortWeekMinimum:M.plan.min, reachBy:pr?iso(pr.date):'reached', nextPayday:iso(nextPayday())},
+        waitList:M.wait.map(w=>({name:w.name, price:w.price, readyToDecide:isReady(w)})), notSpentByWaiting:M.skipped,
+        windfallRule:M.windfall.on?`${M.windfall.share}% to savings`:'off', debtBalancesHidden:M.hideDebt,
+        debts:M.hideDebt?null:M.debts.map(d=>({name:d.name, balance:d.balance, interestPct:d.apr})),
+        billsDue:M.bills.map(b=>({name:b.name, amount:b.amount, due:b.due})), nextMonthlyReview:M.review.next,
+        budget:(()=>{ const sp=budgetSplit(); return {takeHomePerMonth:M.budget.income, needs:sp.by.need, wants:sp.by.want, savingsAndExtraDebt:sp.by.save, percents:`${sp.pct('need')}/${sp.pct('want')}/${sp.pct('save')} vs the 50/30/20 guide`, unplanned:sp.left, categories:M.budget.cats.map(c=>({name:c.name, group:c.group, amount:catAmount(c)}))}; })()}; })()});
 }
 const tools = [
   {name:'move_commitment', description:'Move one of Maya’s own commitments to a new day and time. Only call after Maya has confirmed the read-back. Cannot move shared commitments.', inputSchema:{type:'object',properties:{id:{type:'string'},day:{type:'string',enum:DAYS},time:{type:'string',description:'24h HH:MM'}},required:['id','day','time']},
@@ -858,6 +1493,12 @@ const tools = [
     execute:({id})=>{ const it=S.items.find(i=>i.id===id); if(!it) throw new Error('Not found'); it.status='kept'; save(); renderAll(true); return {ok:true}; }},
   {name:'log_workout', description:'Log a workout Maya says she already did today that was not on the plan. Counts toward her weekly workout target.', inputSchema:{type:'object',properties:{type:{type:'string',enum:WO_TYPES},name:{type:'string',description:'Short workout name, required when type is Other (e.g. Swim, Tennis)'},minutes:{type:'number'}},required:['type','minutes']},
     execute:({type,name,minutes})=>{ const it=logWorkout(WO_TYPES.includes(type)?type:'Other', minutes, name); const st=workoutStats(); return {ok:true, logged:it.title, minutes:it.dur, kept:st.kept, target:st.target}; }},
+  {name:'add_to_wait_list', description:'Put something non-essential Maya wants to buy on her 48-hour wait list. Use when she says she wants or is tempted to buy something. Does not buy anything.', inputSchema:{type:'object',properties:{name:{type:'string'},price:{type:'number'}},required:['name','price']},
+    execute:({name,price})=>{ if(!(price>0)) throw new Error('Ask Maya for the price first'); const w=waitAdd(name, Math.min(price,100000)); save(); renderAll(true); return {ok:true, askAgain:fmtD(new Date(readyAt(w)))}; }},
+  {name:'log_savings', description:'Record money Maya says she already moved to her emergency fund herself. Only call after she confirms the read-back. You never move money.', inputSchema:{type:'object',properties:{amount:{type:'number'},kind:{type:'string',enum:['payday','min','extra','other']}},required:['amount','kind']},
+    execute:({amount,kind})=>{ if(!(amount>0)) throw new Error('Amount must be positive');
+      const it=kind==='payday' ? S.items.find(i=>i.payday && i.status==='planned') : null; if(it) it.status='kept';
+      addDeposit(Math.min(amount,100000), KIND[kind]?kind:'other'); save(); renderAll(true); return {ok:true, saved:savedTotal(), target:MN().target}; }},
   {name:'start_background_task', description:'Start research or admin work that runs while the conversation continues (finding classes, drafting emails, checking options). Returns immediately; the result is posted later. Never books or sends anything.', inputSchema:{type:'object',properties:{task:{type:'string'}},required:['task']},
     execute:({task})=>{ runTask(task); return {started:true, note:'Tell Maya you are on it and keep the conversation going.'}; }}
 ];
@@ -868,6 +1509,7 @@ Rules:
 - Protect her #1 goal (highest points) when proposing times. Workouts prefer 7am or 6pm.
 - For research or admin (finding a gym, drafting an email), call start_background_task, say "On it", and keep talking (for example ask about her week). You never send, book or pay without her approval.
 - If foodNumbersHidden is true, never mention calories or nutrient amounts. Never suggest eating less than her calorie goal.
+- Money: you never move money, pay bills or open accounts. You log what Maya tells you and draft things for her approval. Money answers are general information, not financial advice. If she wants to buy something non-essential, offer the 48-hour wait list (add_to_wait_list). If debtBalancesHidden is true, never mention debt balances. When she asks how to budget or manage money, explain simply using her own budget numbers and the 50/30/20 guide.
 - Never comment on weight or appearance. If she sounds in crisis, stop planning and suggest reaching out to a trusted person or a crisis line.
 Today is Tuesday. Current app state (JSON): `;
 async function send(text){
@@ -891,9 +1533,32 @@ async function send(text){
     S.chat.push({r:'bot', t:fallback}); save(); renderChat(); speak(fallback);
   }finally{ setWorking(false); }
 }
-let pendingMove=null;
+let pendingMove=null, pendingWindfall=null;
 function scripted(text){
   const t=text.toLowerCase();
+  if(pendingWindfall && /^(yes|yeah|yep|confirm|ok|sure|do it)/.test(t)){
+    const a=pendingWindfall; pendingWindfall=null; addDeposit(a,'extra'); save(); renderAll(true);
+    return `Logged ${usd(a)} to your emergency fund. You’re at ${usd(savedTotal())} of ${usd(MN().target)}.`;
+  }
+  pendingWindfall=null;
+  const buy=text.match(/\b(?:buy|get|order)\s+(?:a |an |some |the |new )*(.+?)\s+(?:for|at|that costs)\s+\$?(\d+(?:\.\d+)?)/i);
+  if(buy && /want|thinking|tempted|should i|going to|gonna|wanna|might/.test(t)){
+    const w=waitAdd(buy[1], Math.min(Number(buy[2]),100000)); save(); renderAll(true);
+    return `Added ${w.name} (${usd(w.price)}) to your wait list. I’ll ask again ${fmtD(new Date(readyAt(w)))}. If you still want it then, it’s a real choice.`;
+  }
+  const wf=t.match(/\$?(\d+(?:\.\d+)?)/);
+  if(/bonus|refund|windfall|birthday money|extra money|got paid extra/.test(t) && wf){
+    const M=MN(); if(!M.windfall.on) return 'Nice. Your rule for extra money is off, so it’s all yours. Want me to turn the rule back on?';
+    pendingWindfall=Math.round(Number(wf[1])*M.windfall.share/100);
+    return `Nice. Your rule says ${M.windfall.share}% goes to savings: ${usd(pendingWindfall)}. Move it in your bank app and I’ll log it. Confirm?`;
+  }
+  if(/budget|50\/30\/20|where does my money|spending/.test(t)){
+    return budgetInsight();
+  }
+  if(/saved|savings|emergency fund|how much money/.test(t)){
+    const pr=projection(), sv=savedTotal();
+    return `You have ${usd(sv)} of ${usd(MN().target)}, enough to cover ${monthsCovered(sv)} of rent.${pr?` At ${usd(perPayday())} a payday you’ll get there around ${fmtD(pr.date)}.`:' Goal reached!'}`;
+  }
   if(pendingMove && /^(yes|yeah|yep|confirm|ok|sure|do it)/.test(t)){
     const it=S.items.find(i=>i.id===pendingMove); it.day=2; it.time='07:00'; pendingMove=null; log('Moved workout to Wed 7am'); save(); renderAll(true);
     return 'Done. Your strength session is now Wednesday at 7am. Your application block keeps its 9am slot.';
@@ -957,19 +1622,19 @@ $('#micBtn').addEventListener('click', ()=>{
 });
 
 /* ---------- navigation & events ---------- */
-const TITLES={today:'Today',plan:'Plan',talk:'Talk',areas:'Areas',people:'People',review:'Review',health:'Health'};
+const TITLES={today:'Today',plan:'Plan',talk:'Talk',areas:'Areas',people:'People',review:'Review',health:'Health',money:'Money'};
 let current='today';
 function showTab(name){
   current=name;
-  const tab = name==='health' ? 'areas' : name; // Health lives under Areas
+  const tab = TRACKERS.includes(name) ? 'areas' : name; // Health and Money live under Areas
   document.querySelectorAll('.screen').forEach(s=>s.hidden = s.id!=='s-'+name);
   document.querySelectorAll('.tab').forEach(t=>{ if(t.dataset.tab===tab) t.setAttribute('aria-current','page'); else t.removeAttribute('aria-current'); });
   $('#topTitle').textContent=TITLES[name];
   $('#topSub').textContent = name==='review' ? 'Sunday, end of week 3' : 'Tuesday, week 3';
   render(name);
 }
-function render(name){ ({today:renderToday,plan:renderPlan,talk:renderChat,areas:renderAreas,people:renderPeople,review:renderReview,health:renderHealth})[name](); }
-function renderAll(keepTalk){ ['today','plan','areas','people','review','health'].forEach(n=>{ if(n===current || !keepTalk) render(n); }); if(current==='talk') renderChat(); }
+function render(name){ ({today:renderToday,plan:renderPlan,talk:renderChat,areas:renderAreas,people:renderPeople,review:renderReview,health:renderHealth,money:renderMoney})[name](); }
+function renderAll(keepTalk){ ['today','plan','areas','people','review','health','money'].forEach(n=>{ if(n===current || !keepTalk) render(n); }); if(current==='talk') renderChat(); }
 document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click', ()=>showTab(t.dataset.tab)));
 
 document.getElementById('phone').addEventListener('click', e=>{
@@ -991,6 +1656,8 @@ document.getElementById('phone').addEventListener('click', e=>{
   else if(a==='approve'){ S.reviewDone=true; save(); renderReview(); toast('Next week is booked. Same time, same place.'); }
   else if(a==='go-areas') showTab('areas');
   else if(a==='health') showTab('health');
+  else if(a==='money') showTab('money');
+  else if(moneyAct(a, id, b)) {}
   else if(a==='tgt') changeTarget(Number(b.dataset.d));
   else if(a==='bookmore') bookMore();
   else if(a==='logwo') logWorkoutSheet();
@@ -1004,7 +1671,7 @@ $('#themeBtn').addEventListener('click', ()=>{
   const r=document.documentElement; const dark = r.dataset.theme ? r.dataset.theme==='dark' : matchMedia('(prefers-color-scheme: dark)').matches;
   r.dataset.theme = dark ? 'light' : 'dark';
 });
-$('#resetBtn').addEventListener('click', ()=>{ S=seed(); rv={mom:null,tb:null}; pendingMove=null; save(); showTab('today'); toast('Demo reset.'); });
+$('#resetBtn').addEventListener('click', ()=>{ S=seed(); rv={mom:null,tb:null}; pendingMove=null; pendingWindfall=null; save(); showTab('today'); toast('Demo reset.'); });
 
 showTab('today');
 </script>
