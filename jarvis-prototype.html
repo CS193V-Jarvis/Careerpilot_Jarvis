@@ -195,6 +195,24 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .agent-line b{color:var(--agent);font-size:12px;display:block}
 .switch{display:flex;align-items:center;justify-content:space-between;padding:10px 0}
 .switch input{width:44px;height:26px}
+/* health */
+.back{color:var(--agent);font-weight:600;font-size:14px;padding:6px 2px}
+.meter i.b{background:var(--kept-soft);box-shadow:inset 0 0 0 1px var(--kept)}
+.list-item .time.w{width:62px}
+.field{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0;font-size:12px;color:var(--ink3);font-weight:600}
+.field input{height:42px;width:100%;min-width:0;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:inherit;font-size:15px;padding:0 10px}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.form .field.wide{grid-column:1/-1}
+.nutr{margin-top:10px;font-size:14px}
+.nbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:4px}
+.nbar i{display:block;height:100%;border-radius:4px;transition:width .3s}
+.x{width:32px;height:32px;border-radius:10px;color:var(--ink3);font-size:20px;line-height:1}
+.hcard{display:flex;gap:8px;width:100%;text-align:left}
+.hstat{flex:1;min-width:0}
+.hstat b{display:block;font-size:20px;font-weight:700;letter-spacing:-.01em}
+.hstat span{font-size:12px;color:var(--ink3)}
+.stepper span.wide{width:52px}
+.area .open{display:block;margin-top:6px;font-size:12px;font-weight:600;font-style:normal;color:var(--a-health)}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -210,6 +228,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
       <li>In Areas, try adding a fourth active goal.</li>
       <li>In Review, do the weekly review and the time-back question.</li>
       <li>Talk to the agent: “Move tonight’s workout, I have a late meeting.”</li>
+      <li>Open Health from Today or Areas: raise the weekly target, book the missing session, log last night’s sleep and add a meal.</li>
     </ol>
     <button class="reset" id="resetBtn">Reset the demo</button>
   </aside>
@@ -224,6 +243,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
     <main class="screen" id="s-areas" hidden></main>
     <main class="screen" id="s-people" hidden></main>
     <main class="screen" id="s-review" hidden></main>
+    <main class="screen" id="s-health" hidden></main>
 
     <div class="dock">
       <form class="voice" id="voiceForm" autocomplete="off">
@@ -294,17 +314,32 @@ function seed(){
       {id:'c14', goal:null, day:6, time:'18:00', dur:5, title:'Weekly review', step:'Three minutes, by voice.', status:'planned'}
     ],
     misses:0, lastMissGoal:null, comebacks:0,
-    negotiated:false, reviewDone:false, reduction:null, chat:[], log:[]
+    negotiated:false, reviewDone:false, reduction:null, chat:[], log:[],
+    health:seedHealth()
+  };
+}
+function seedHealth(){
+  return {
+    target:4, // workouts a week
+    sleep:{bed:'23:00', wake:'07:00', remind:true,
+      // day = the morning you woke up (0 = Monday morning, i.e. Sunday night)
+      nights:[{day:0, bed:'23:40', wake:'07:00'}, {day:1, bed:'22:55', wake:'06:50'}]},
+    food:{goals:{cal:2000, protein:90, fat:78, sugar:50, vitC:90, vitD:20}, hide:false,
+      entries:[
+        {id:'f1', day:1, time:'07:30', name:'Greek yogurt with berries', cal:220, protein:18, fat:5, sugar:16, vitC:30, vitD:2},
+        {id:'f2', day:1, time:'08:00', name:'Coffee with milk', cal:40, protein:2, fat:2, sugar:3, vitC:0, vitD:0.5}
+      ]}
   };
 }
 let S;
 try{ S = JSON.parse(localStorage.getItem('aa-proto')) || seed(); }catch(e){ S = seed(); }
+if(!S.health) S.health = seedHealth(); // older saved demos predate the Health module
 function save(){ try{ localStorage.setItem('aa-proto', JSON.stringify(S)); }catch(e){} }
 
 const $ = s => document.querySelector(s);
 const goal = id => S.goals.find(g=>g.id===id);
 const areaOf = g => AREAS.find(a=>a.id===(g?g.area:''));
-const colorOf = it => { const g = goal(it.goal); return g ? areaOf(g).color : 'var(--ink3)'; };
+const colorOf = it => { const g = goal(it.goal); return g ? areaOf(g).color : it.workout ? 'var(--a-health)' : 'var(--ink3)'; };
 const esc = s => String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt = t => { const [h,m]=t.split(':').map(Number); const ap=h>=12?'pm':'am'; const hh=((h+11)%12)+1; return m?`${hh}:${String(m).padStart(2,'0')}${ap}`:`${hh}${ap}`; };
 const sorted = list => list.slice().sort((a,b)=>a.day-b.day||a.time.localeCompare(b.time));
@@ -341,6 +376,11 @@ function renderToday(){
     h += `<div class="card"><button class="fold" id="foldBtn" aria-expanded="false">Rest of today (${rest.length})</button><div id="foldBody" hidden>`+
       rest.map(i=>listItem(i)).join('')+`</div></div>`;
   }
+  const hs=workoutStats(), ln=H().sleep.nights.find(x=>x.day===TODAY), hf=H().food;
+  h += `<div class="section-title">Health</div><button class="card hcard" data-act="health" aria-label="Open Health">
+    <div class="hstat"><b class="num">${hs.kept}/${hs.target}</b><span>workouts</span></div>
+    <div class="hstat"><b class="num">${ln?hm(sleepMins(ln.bed,ln.wake)):'—'}</b><span>last night</span></div>
+    <div class="hstat"><b class="num">${hf.hide?hf.entries.filter(e=>e.day===TODAY).length:Math.round(foodTotals(TODAY).cal).toLocaleString()}</b><span>${hf.hide?'meals logged':'calories'}</span></div></button>`;
   h += `<div class="section-title">Running on auto</div><div class="card">`+
     auto.map(g=>`<div class="list-item"><span class="bar" style="background:${areaOf(g).color}"></span><div class="txt"><div>${esc(g.title)}</div><div>${esc(areaOf(g).name)}</div></div>${g.state==='awake'?'<span class="chip awake">Awake · 2 weeks</span>':'<span class="chip auto">On auto</span>'}</div>`).join('')+
     `</div>`;
@@ -359,6 +399,7 @@ function markDone(id){
   const it = S.items.find(i=>i.id===id); if(!it) return;
   it.status='kept';
   if(S.lastMissGoal && S.lastMissGoal===it.goal){ S.comebacks++; S.lastMissGoal=null; S.misses=0; toast('Comeback win. That’s the one that counts.'); }
+  else if(isWorkout(it) && workoutStats().kept===H().target) toast(`That’s ${H().target} of ${H().target}. Weekly target hit.`);
   else toast('Kept. Nice work.');
   log(`Marked “${it.title}” kept`); save(); renderAll();
 }
@@ -451,7 +492,8 @@ function renderAreas(){
   h += `<div class="section-title">Sustain goals · unlimited, on auto</div><div class="card">` +
     S.goals.filter(g=>g.mode==='Sustain').map(g=>`<div class="goal" style="padding:8px 0"><span class="bar" style="background:${areaOf(g).color}"></span><div class="g"><div class="n">${esc(g.title)}</div><div class="m">${esc(areaOf(g).name)}</div></div>${g.state==='awake'?'<span class="chip awake">Awake</span>':'<span class="chip auto">On auto</span>'}</div>`).join('') + `</div>`;
   h += `<div class="section-title">Focus areas</div><div class="area-grid">` +
-    AREAS.map(a=>{ const used=S.goals.find(g=>g.area===a.id); return `<button class="area" data-act="addgoal" data-area="${a.id}"><div class="sw" style="background:${a.color}"></div><b>${esc(a.name)}</b><span>${used?esc(used.mode)+': '+esc(MODES[a.id][used.mode]):'Not set'}</span></button>`; }).join('') + `</div>`;
+    AREAS.map(a=>{ const used=S.goals.find(g=>g.area===a.id); const isH=a.id==='health';
+      return `<button class="area" ${isH?'data-act="health"':`data-act="addgoal" data-area="${a.id}"`}><div class="sw" style="background:${a.color}"></div><b>${esc(a.name)}</b><span>${used?esc(used.mode)+': '+esc(MODES[a.id][used.mode]):'Not set'}</span>${isH?'<em class="open">Open tracker ›</em>':''}</button>`; }).join('') + `</div>`;
   $('#s-areas').innerHTML=h;
 }
 function addGoal(areaId){
@@ -527,10 +569,14 @@ function renderReview(){
   act.forEach(g=>{
     const its=S.items.filter(i=>i.goal===g.id && i.status!=='moved');
     const k=its.filter(i=>i.status==='kept').length, m=its.filter(i=>i.status==='missed').length;
+    const isH=g.area==='health', of=isH?H().target:its.length;
+    const meter = isH ? Array.from({length:Math.max(of,k)},(_,i)=>`<i class="${i<k?'k':''}"></i>`).join('')
+                      : its.map(i=>`<i class="${i.status==='kept'?'k':i.status==='missed'?'m':''}"></i>`).join('');
     h += `<div class="card"><div class="row" style="justify-content:space-between"><span class="chip"><span class="sw" style="background:${areaOf(g).color}"></span>${esc(areaOf(g).name)}</span><span class="hint num">${g.points} pts</span></div>
       <div style="font-weight:600;margin-top:8px">${esc(g.title)}</div>
-      <div class="stat"><span class="big num">${k}</span><span class="hint num">of ${its.length} kept${m?` · ${m} missed`:''}</span></div>
-      <div class="meter">${its.map(i=>`<i class="${i.status==='kept'?'k':i.status==='missed'?'m':''}"></i>`).join('')}</div>
+      <div class="stat"><span class="big num">${k}</span><span class="hint num">of ${of} ${isH?'workouts ':''}kept${m?` · ${m} missed`:''}</span></div>
+      <div class="meter">${meter}</div>
+      ${isH?`<div class="hint num" style="margin-top:8px">${esc(sleepLine())}</div>`:''}
       ${g.id==='g1'?'<div class="hint" style="margin-top:8px">Your “30-minute” applications take about 50 minutes. Next week is booked at 50.</div>':''}</div>`;
   });
   if(S.comebacks) h += `<div class="card"><div class="stat"><span class="big num" style="color:var(--kept)">${S.comebacks}</span><span>comeback win${S.comebacks>1?'s':''} this week</span></div></div>`;
@@ -549,6 +595,231 @@ function renderReview(){
   $('#s-review').innerHTML=h;
 }
 
+/* ---------- Health ---------- */
+const NUTR = [
+  {k:'cal', name:'Calories', unit:'', color:'var(--a-health)'},
+  {k:'protein', name:'Protein', unit:'g', color:'var(--a-work)'},
+  {k:'fat', name:'Fat', unit:'g', color:'var(--a-friends)'},
+  {k:'sugar', name:'Sugar', unit:'g', color:'var(--a-partner)', limit:true},
+  {k:'vitC', name:'Vitamin C', unit:'mg', color:'var(--a-mind)'},
+  {k:'vitD', name:'Vitamin D', unit:'µg', color:'var(--a-money)'}
+];
+// Approximate values per serving, for the prototype's quick picks.
+const FOODS = [
+  {name:'Oatmeal with banana', cal:300, protein:8, fat:5, sugar:15, vitC:10, vitD:0},
+  {name:'Eggs on toast', cal:300, protein:17, fat:15, sugar:3, vitC:0, vitD:2.2},
+  {name:'Turkey sandwich', cal:380, protein:24, fat:12, sugar:6, vitC:4, vitD:0.3},
+  {name:'Chicken salad', cal:420, protein:35, fat:22, sugar:6, vitC:25, vitD:0.2},
+  {name:'Salmon, rice and broccoli', cal:620, protein:40, fat:22, sugar:3, vitC:90, vitD:14},
+  {name:'Protein shake', cal:160, protein:25, fat:3, sugar:3, vitC:0, vitD:2},
+  {name:'Apple', cal:95, protein:0.5, fat:0.3, sugar:19, vitC:8, vitD:0},
+  {name:'Orange', cal:62, protein:1.2, fat:0.2, sugar:12, vitC:70, vitD:0}
+];
+const WO_TYPES = ['Strength','Run','Walk','Class','Cycling','Other'];
+const CAL_FLOOR = 1200, CAL_MAX = 4000; // spec: no calorie targets below safe minimums
+const MAX_WORKOUTS = 6;                  // spec: always leave a rest day
+
+const H = () => S.health;
+const healthGoal = () => S.goals.find(g=>g.area==='health');
+const isWorkout = i => !!(i.workout || (goal(i.goal) && goal(i.goal).area==='health'));
+const pad2 = n => String(n).padStart(2,'0');
+const mins = t => { const [h,m]=t.split(':').map(Number); return h*60+m; };
+const toHM = m => { m=((m%1440)+1440)%1440; return `${pad2(Math.floor(m/60))}:${pad2(m%60)}`; };
+const sleepMins = (bed,wake) => (mins(wake)-mins(bed)+1440)%1440;
+const hm = m => `${Math.floor(m/60)}h${m%60?` ${m%60}m`:''}`;
+const nowTime = () => { const d=new Date(); return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
+const fmtN = v => v>=100 ? Math.round(v).toLocaleString() : String(Math.round(v*10)/10);
+
+function workoutStats(){
+  const w = sorted(S.items).filter(i=>isWorkout(i) && i.status!=='moved');
+  return {w, kept:w.filter(i=>i.status==='kept').length, booked:w.filter(i=>i.status==='planned').length, target:H().target};
+}
+function foodTotals(day){
+  const t={}; NUTR.forEach(n=>t[n.k]=0);
+  H().food.entries.filter(e=>e.day===day).forEach(e=>NUTR.forEach(n=>t[n.k]+=Number(e[n.k])||0));
+  return t;
+}
+const sleepGoalMins = () => sleepMins(H().sleep.bed, H().sleep.wake);
+const onGoal = n => sleepMins(n.bed,n.wake) >= sleepGoalMins()-15;
+const nightsSoFar = () => H().sleep.nights.filter(n=>n.day<=TODAY).sort((a,b)=>b.day-a.day);
+const sleepAvg = ns => Math.round(ns.reduce((a,n)=>a+sleepMins(n.bed,n.wake),0)/ns.length);
+function sleepLine(){
+  const ns=nightsSoFar(); if(!ns.length) return 'No sleep logged yet this week.';
+  return `Sleep: ${hm(sleepAvg(ns))} a night on average, ${ns.filter(onGoal).length} of ${ns.length} nights on goal.`;
+}
+const remindText = () => `A heads-up at ${fmt(toHM(mins(H().sleep.bed)-30))}, 30 minutes before bed.`;
+
+function nightsHtml(){
+  const ns=nightsSoFar(), g=sleepGoalMins();
+  return `<div class="hint num">Goal: ${hm(g)} a night${g<420?'. Most adults need at least 7 hours.':''}</div>
+    <div class="stat" style="margin-top:10px"><span class="big num">${ns.length?hm(sleepAvg(ns)):'—'}</span><span class="hint num">${ns.length?`average · ${ns.filter(onGoal).length} of ${ns.length} nights on goal`:'no nights logged yet'}</span></div>`+
+    ns.map(n=>`<div class="list-item"><span class="time w num">${hm(sleepMins(n.bed,n.wake))}</span><div class="txt"><div>${DAYS[(n.day+6)%7]} night</div><div class="num">${fmt(n.bed)} to ${fmt(n.wake)}</div></div>${onGoal(n)?'<span class="status kept">On goal</span>':'<span class="status moved">Short</span>'}</div>`).join('');
+}
+function nutrRow(n,v,g){
+  const pct = g ? Math.min(100, v/g*100) : 0;
+  const note = n.limit ? ' guide' : '';
+  return `<div class="nutr"><div class="row" style="justify-content:space-between"><span>${n.name}</span><span class="hint num">${fmtN(v)}${n.unit} of ${fmtN(g)}${n.unit}${note}</span></div><div class="nbar"><i style="width:${pct}%;background:${n.color}"></i></div></div>`;
+}
+
+function renderHealth(){
+  const h=H(), st=workoutStats(), hg=healthGoal(), s=h.sleep, f=h.food;
+  const left=Math.max(0, st.target-st.kept), unbooked=Math.max(0, st.target-st.kept-st.booked);
+  const segs=Math.max(st.target, st.kept+st.booked);
+  let o = `<button class="back" data-act="go-areas">‹ Areas</button>`;
+
+  // Exercise
+  o += `<div class="section-title">Exercise this week</div><div class="card">
+    <div class="row" style="justify-content:space-between"><span class="chip"><span class="sw" style="background:var(--a-health)"></span>${hg?`Health · ${esc(hg.mode)}`:'Health'}</span>${hg?`<span class="hint">${esc(hg.style)} style</span>`:''}</div>
+    <div class="stat" style="margin-top:10px"><span class="big num">${st.kept}</span><span class="hint num">of ${st.target} workouts kept${left?` · ${left} to go`:' · target hit'}</span></div>
+    <div class="meter" aria-hidden="true">${Array.from({length:segs},(_,i)=>`<i class="${i<st.kept?'k':i<st.kept+st.booked?'b':''}"></i>`).join('')}</div>
+    <div class="hint num" style="margin-top:6px">${st.kept} kept · ${st.booked} booked${unbooked?` · ${unbooked} not booked yet`:''}</div>
+    <div class="row" style="justify-content:space-between;margin-top:14px"><div><div style="font-weight:600">Weekly target</div><div class="hint">Workouts a week, with at least one rest day</div></div>
+      <div class="stepper"><button data-act="tgt" data-d="-1" aria-label="Lower weekly target">−</button><span class="num">${st.target}</span><button data-act="tgt" data-d="1" aria-label="Raise weekly target">+</button></div></div>
+    ${unbooked&&hg?`<div class="agent-line"><b>Your agent</b>Only ${st.kept+st.booked} of ${st.target} are on your calendar. Want me to book ${unbooked===1?'one more':unbooked+' more'} at 7am?</div><div class="btns" style="margin-top:0"><button class="btn agent small" data-act="bookmore">Book ${unbooked===1?'it':'them'}</button></div>`:''}
+    ${hg?'':`<div class="agent-line"><b>Your agent</b>You don’t have a Health goal yet. Workouts you log still count here.</div><div class="btns" style="margin-top:0"><button class="btn small" data-act="addgoal" data-area="health">Add a Health goal</button></div>`}
+  </div>`;
+  o += `<div class="card">` + (st.w.length ? st.w.map(i=>`<div class="list-item"><span class="time num">${DAYS[i.day]}</span><span class="bar" style="background:var(--a-health)"></span><div class="txt"><div>${esc(i.title)}</div><div class="num">${fmt(i.time)} · ${i.dur} min</div></div>${
+      i.status==='kept'?'<span class="status kept">Kept</span>':i.status==='missed'?'<span class="status missed">Missed</span>':i.day<=TODAY?`<button class="btn small" data-act="done" data-id="${i.id}">Done</button>`:'<span class="hint">Booked</span>'}</div>`).join('')
+    : '<div class="hint">No workouts yet this week.</div>') +
+    `<div class="btns"><button class="btn small" data-act="logwo">Log a workout</button></div></div>`;
+
+  // Sleep
+  o += `<div class="section-title">Sleep</div><div class="card">
+    <div class="row">
+      <label class="field"><span>Bedtime</span><input type="time" id="hBed" value="${s.bed}"></label>
+      <label class="field"><span>Wake up</span><input type="time" id="hWake" value="${s.wake}"></label></div>
+    <label class="switch"><span><b>Wind-down reminder</b><br><span class="hint" id="hRemindTxt">${remindText()}</span></span><input type="checkbox" id="hRemind" ${s.remind?'checked':''}></label>
+    <div style="border-top:1px solid var(--line);padding-top:12px" id="hNights">${nightsHtml()}</div>
+    <div class="btns"><button class="btn small" data-act="lognight">${s.nights.some(n=>n.day===TODAY)?'Edit last night':'Log last night'}</button></div>
+    <p class="hint" style="margin:8px 0 0">In the app this comes from Apple Health. In the prototype you log it by hand.</p></div>`;
+
+  // Food
+  const tot=foodTotals(TODAY), ent=f.entries.filter(e=>e.day===TODAY).sort((a,b)=>a.time.localeCompare(b.time));
+  o += `<div class="section-title">Food today</div><div class="card">`;
+  if(!f.hide){
+    o += `<div class="stat"><span class="big num">${Math.round(tot.cal).toLocaleString()}</span><span class="hint num">of ${f.goals.cal.toLocaleString()} calories${tot.cal>f.goals.cal?' · above today’s goal':''}</span></div>
+      <div class="nbar"><i style="width:${Math.min(100,tot.cal/f.goals.cal*100)}%;background:var(--a-health)"></i></div>` +
+      NUTR.filter(n=>n.k!=='cal').map(n=>nutrRow(n,tot[n.k],f.goals[n.k])).join('');
+  }
+  o += `<div style="margin-top:${f.hide?0:12}px">` + (ent.length ? ent.map(e=>`<div class="list-item"><span class="time num">${fmt(e.time)}</span><div class="txt"><div>${esc(e.name)}</div>${f.hide?'':`<div class="num">${Math.round(e.cal)} cal · ${fmtN(e.protein)}g protein</div>`}</div><button class="x" data-act="delfood" data-id="${e.id}" aria-label="Remove ${esc(e.name)}">×</button></div>`).join('')
+    : '<div class="hint">Nothing logged yet today.</div>') + `</div>
+    <div class="btns"><button class="btn small" data-act="addfood">Add food</button>${f.hide?'':'<button class="btn small ghost" data-act="foodgoals">Daily goals</button>'}</div>
+    <label class="switch"><span><b>Hide numbers</b><br><span class="hint">Log meals without seeing calories or nutrients.</span></span><input type="checkbox" id="hHide" ${f.hide?'checked':''}></label></div>`;
+
+  $('#s-health').innerHTML = o;
+
+  const setTime = (key, el) => {
+    const v=el.value; if(!v) return;
+    if(v===(key==='bed'?s.wake:s.bed)){ toast('Bedtime and wake-up can’t be the same.'); el.value=s[key]; return; }
+    s[key]=v; save(); $('#hNights').innerHTML=nightsHtml(); $('#hRemindTxt').textContent=remindText();
+  };
+  $('#hBed').onchange = e=>setTime('bed', e.target);
+  $('#hWake').onchange = e=>setTime('wake', e.target);
+  $('#hRemind').onchange = e=>{ s.remind=e.target.checked; save(); toast(s.remind?`I’ll nudge you at ${fmt(toHM(mins(s.bed)-30))}.`:'Wind-down reminder off.'); };
+  $('#hHide').onchange = e=>{ f.hide=e.target.checked; save(); renderAll(); $('#hHide').focus(); toast(f.hide?'Numbers hidden. Your meals are still logged.':'Numbers are back.'); };
+}
+
+function changeTarget(d){
+  const n=H().target+d;
+  if(n<1) return;
+  if(n>MAX_WORKOUTS){ toast('Six is the most. Keep at least one rest day a week.'); return; }
+  H().target=n;
+  const hg=healthGoal();
+  if(hg && /\d+ sessions? a week/.test(hg.title)) hg.title=hg.title.replace(/\d+ sessions? a week/, `${n} session${n>1?'s':''} a week`);
+  log(`Set the weekly workout target to ${n}`); save(); renderAll();
+}
+function bookMore(){
+  const hg=healthGoal(); if(!hg) return;
+  const st=workoutStats(); let need=Math.max(0, st.target-st.kept-st.booked);
+  const tpl=st.w.find(i=>!i.workout) || {title:'Workout', step:'Shoes on, water bottle filled.', dur:45};
+  const added=[];
+  for(let d=TODAY+1; d<7 && need>0; d++){
+    if(st.w.some(i=>i.day===d) || S.items.some(i=>i.day===d && i.time==='07:00' && i.status!=='moved')) continue;
+    S.items.push({id:`c${Date.now()}${d}`, goal:hg.id, day:d, time:'07:00', dur:tpl.dur, title:tpl.title, step:tpl.step, status:'planned'});
+    added.push(DAYS[d]); need--;
+  }
+  if(!added.length){ toast('No free mornings left this week. I’ll look again next week.'); return; }
+  log(`Booked workouts on ${added.join(', ')} at 7am`); save(); renderAll();
+  toast(`Booked ${added.join(' and ')} at 7am.${need?` Still ${need} short; no free mornings left.`:''}`);
+}
+function logWorkout(type, minutes){
+  const hg=healthGoal();
+  const title = type==='Strength'?'Strength session':type==='Other'?'Workout':type;
+  const it={id:'w'+Date.now(), goal:hg?hg.id:null, workout:true, day:TODAY, time:nowTime(), dur:Math.max(5,Math.min(300,Math.round(minutes)||30)), title, step:'Logged by you.', status:'planned'};
+  S.items.push(it); log(`Logged a ${it.dur}-minute ${title.toLowerCase()}`);
+  markDone(it.id); // marks it kept, handles comeback wins, saves and re-renders
+  return it;
+}
+function logWorkoutSheet(){
+  let type='Strength', dur=45;
+  openSheet(`<h3>Log a workout</h3><p>For one you did that wasn’t on the plan. It counts toward this week.</p>
+    <div class="style-sel" role="group" aria-label="Workout type">${WO_TYPES.map(t=>`<button data-t="${t}" aria-pressed="${t===type}">${t}</button>`).join('')}</div>
+    <div class="row" style="justify-content:space-between;margin-top:14px"><b>Minutes</b><div class="stepper"><button id="woM" aria-label="Fewer minutes">−</button><span class="num wide" id="woV">${dur}</span><button id="woP" aria-label="More minutes">+</button></div></div>
+    <div class="btns"><button class="btn agent" id="woSave">Log it as done today</button><button class="btn ghost" id="woCancel">Cancel</button></div>`);
+  $('#sheet').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{ type=b.dataset.t; $('#sheet').querySelectorAll('[data-t]').forEach(x=>x.setAttribute('aria-pressed', String(x===b))); });
+  const setDur = v=>{ dur=Math.max(5,Math.min(300,v)); $('#woV').textContent=dur; };
+  $('#woM').onclick=()=>setDur(dur-5);
+  $('#woP').onclick=()=>setDur(dur+5);
+  $('#woSave').onclick=()=>{ closeSheet(); logWorkout(type, dur); };
+  $('#woCancel').onclick=closeSheet;
+}
+function logNightSheet(){
+  const s=H().sleep, ex=s.nights.find(n=>n.day===TODAY);
+  openSheet(`<h3>Last night</h3><p>${DAYS[(TODAY+6)%7]} night into ${DAYS[TODAY]} morning.</p>
+    <div class="row"><label class="field"><span>Went to bed</span><input type="time" id="nBed" value="${ex?ex.bed:s.bed}"></label><label class="field"><span>Woke up</span><input type="time" id="nWake" value="${ex?ex.wake:s.wake}"></label></div>
+    <div class="btns"><button class="btn agent" id="nSave">Save</button><button class="btn ghost" id="nCancel">Cancel</button></div>`);
+  $('#nSave').onclick=()=>{
+    const bed=$('#nBed').value, wake=$('#nWake').value;
+    if(!bed || !wake){ toast('Add both times first.'); return; }
+    if(bed===wake){ toast('Bedtime and wake-up can’t be the same.'); return; }
+    s.nights=s.nights.filter(n=>n.day!==TODAY).concat({day:TODAY, bed, wake});
+    log('Logged last night’s sleep'); save(); closeSheet(); renderAll(); toast(`Logged ${hm(sleepMins(bed,wake))} of sleep.`);
+  };
+  $('#nCancel').onclick=closeSheet;
+}
+function addFood(e){
+  H().food.entries.push({id:'f'+Date.now(), day:TODAY, time:nowTime(), ...e});
+  log(`Logged ${e.name}`); save(); closeSheet(); renderAll(); toast(`Added ${e.name}.`);
+}
+function addFoodSheet(){
+  const hide=H().food.hide;
+  openSheet(`<h3>Add food</h3><p class="hint">Quick picks use approximate values for one serving.</p>
+    ${FOODS.map((x,i)=>`<button class="opt" data-food="${i}"><b>${esc(x.name)}</b>${hide?'':`<span class="hint num"> · ${x.cal} cal · ${fmtN(x.protein)}g protein</span>`}</button>`).join('')}
+    <div class="section-title" style="margin-left:0">Or enter your own</div>
+    <div class="form">
+      <label class="field wide"><span>Name</span><input id="fName" placeholder="e.g. Burrito bowl" maxlength="60"></label>
+      ${hide?'':NUTR.map(n=>`<label class="field"><span>${n.name}${n.unit?` (${n.unit})`:''}</span><input id="f_${n.k}" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></label>`).join('')}
+    </div>
+    <div class="btns"><button class="btn agent" id="fSave">Add</button><button class="btn ghost" id="fCancel">Cancel</button></div>`);
+  $('#sheet').querySelectorAll('[data-food]').forEach(b=>b.onclick=()=>addFood({...FOODS[Number(b.dataset.food)]}));
+  $('#fSave').onclick=()=>{
+    const name=$('#fName').value.trim();
+    if(!name){ toast('Give it a name first.'); $('#fName').focus(); return; }
+    const e={name};
+    NUTR.forEach(n=>{ const el=$('#f_'+n.k); const v=el?parseFloat(el.value):0; e[n.k]=isFinite(v)&&v>0?v:0; });
+    addFood(e);
+  };
+  $('#fCancel').onclick=closeSheet;
+}
+function foodGoalsSheet(){
+  const g=H().food.goals;
+  openSheet(`<h3>Daily food goals</h3><p>Set what fits you. JARVIS won’t set a calorie goal below ${CAL_FLOOR.toLocaleString()} a day.</p>
+    <div class="row" style="justify-content:space-between;padding:8px 0"><b>Calories</b><div class="stepper"><button id="cM" aria-label="Lower calorie goal">−</button><span class="num wide" id="cV">${g.cal.toLocaleString()}</span><button id="cP" aria-label="Raise calorie goal">+</button></div></div>
+    <div class="row" style="justify-content:space-between;padding:8px 0"><b>Protein (g)</b><div class="stepper"><button id="pM" aria-label="Lower protein goal">−</button><span class="num wide" id="pV">${g.protein}</span><button id="pP" aria-label="Raise protein goal">+</button></div></div>
+    <p class="hint">Fat ${g.fat}g, sugar ${g.sugar}g, vitamin C ${g.vitC}mg and vitamin D ${g.vitD}µg follow the daily values on US nutrition labels.</p>
+    <div class="btns"><button class="btn primary" id="gDone">Done</button></div>`);
+  const setCal = v=>{
+    if(v<CAL_FLOOR){ toast(`${CAL_FLOOR.toLocaleString()} is the lowest daily goal JARVIS will set.`); return; }
+    g.cal=Math.min(CAL_MAX,v); $('#cV').textContent=g.cal.toLocaleString(); save(); renderAll();
+  };
+  const setPro = v=>{ g.protein=Math.max(30,Math.min(250,v)); $('#pV').textContent=g.protein; save(); renderAll(); };
+  $('#cM').onclick=()=>setCal(g.cal-100);
+  $('#cP').onclick=()=>setCal(g.cal+100);
+  $('#pM').onclick=()=>setPro(g.protein-5);
+  $('#pP').onclick=()=>setPro(g.protein+5);
+  $('#gDone').onclick=closeSheet;
+}
+
 /* ---------- Talk ---------- */
 let samplePromise = (window.claude && window.claude.use) ? Promise.resolve(window.claude.use('sample')) : Promise.resolve(null);
 let sampleFn = null; samplePromise.then(s=>{ sampleFn=s; }).catch(()=>{});
@@ -560,7 +831,7 @@ function renderChat(){
     S.chat.push({r:'bot', t:'Hi Maya. You have an application block at 9 and a strength session at 6:30. What do you need?'});
   }
   c.innerHTML = S.chat.map(m=> m.r==='task' ? `<div class="task ${m.done?'done':''}">${m.done?'✓':'<span class="spin"></span>'} ${esc(m.t)}</div>` : `<div class="msg ${m.r==='me'?'me':m.r==='sys'?'sys':'bot'}">${esc(m.t)}</div>`).join('') +
-    `<div class="suggest"><button data-say="Move tonight’s workout, I have a late meeting">Move tonight’s workout</button><button data-say="Find me a beginner climbing gym and book a trial Saturday morning">Find a climbing gym</button><button data-say="How did my week go?">How did my week go?</button></div>
+    `<div class="suggest"><button data-say="Move tonight’s workout, I have a late meeting">Move tonight’s workout</button><button data-say="Find me a beginner climbing gym and book a trial Saturday morning">Find a climbing gym</button><button data-say="How did my week go?">How did my week go?</button><button data-say="I just went for a 30 minute run">Log a run</button><button data-say="How did I sleep this week?">How did I sleep?</button></div>
      <label class="switch"><span class="hint">Speak replies out loud</span><input type="checkbox" id="speakT" ${speakOn?'checked':''}></label>`;
   $('#speakT').onchange=e=>{ speakOn=e.target.checked; };
   c.querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>send(b.dataset.say));
@@ -568,13 +839,19 @@ function renderChat(){
 }
 function stateSummary(){
   return JSON.stringify({today:DAYS[TODAY], goals:S.goals.map(g=>({id:g.id,area:areaOf(g).name,mode:g.mode,title:g.title,points:g.points,style:g.style,state:g.state})),
-    commitments:sorted(S.items).filter(i=>i.status!=='moved').map(i=>({id:i.id,day:DAYS[i.day],time:i.time,minutes:i.dur,title:i.title,status:i.status,shared:!!i.shared}))});
+    commitments:sorted(S.items).filter(i=>i.status!=='moved').map(i=>({id:i.id,day:DAYS[i.day],time:i.time,minutes:i.dur,title:i.title,status:i.status,shared:!!i.shared})),
+    health:(()=>{ const st=workoutStats(), ln=H().sleep.nights.find(n=>n.day===TODAY);
+      return {weeklyWorkoutTarget:st.target, workoutsKept:st.kept, workoutsBooked:st.booked,
+        sleepGoal:{bed:H().sleep.bed, wake:H().sleep.wake}, lastNight:ln?{bed:ln.bed, wake:ln.wake}:null,
+        foodNumbersHidden:H().food.hide, foodToday:H().food.hide?null:foodTotals(TODAY), foodGoals:H().food.hide?null:H().food.goals}; })()});
 }
 const tools = [
   {name:'move_commitment', description:'Move one of Maya’s own commitments to a new day and time. Only call after Maya has confirmed the read-back. Cannot move shared commitments.', inputSchema:{type:'object',properties:{id:{type:'string'},day:{type:'string',enum:DAYS},time:{type:'string',description:'24h HH:MM'}},required:['id','day','time']},
     execute:({id,day,time})=>{ const it=S.items.find(i=>i.id===id); if(!it) throw new Error('No commitment with that id'); if(it.shared) throw new Error('Shared commitments need the other person’s approval'); it.day=DAYS.indexOf(day); it.time=time; log(`Moved “${it.title}” to ${day} ${time}`); save(); renderAll(true); return {ok:true, moved:it.title, to:`${day} ${time}`}; }},
   {name:'mark_kept', description:'Mark a commitment as kept after Maya says she did it.', inputSchema:{type:'object',properties:{id:{type:'string'}},required:['id']},
     execute:({id})=>{ const it=S.items.find(i=>i.id===id); if(!it) throw new Error('Not found'); it.status='kept'; save(); renderAll(true); return {ok:true}; }},
+  {name:'log_workout', description:'Log a workout Maya says she already did today that was not on the plan. Counts toward her weekly workout target.', inputSchema:{type:'object',properties:{type:{type:'string',enum:WO_TYPES},minutes:{type:'number'}},required:['type','minutes']},
+    execute:({type,minutes})=>{ const it=logWorkout(WO_TYPES.includes(type)?type:'Other', minutes); const st=workoutStats(); return {ok:true, logged:it.title, minutes:it.dur, kept:st.kept, target:st.target}; }},
   {name:'start_background_task', description:'Start research or admin work that runs while the conversation continues (finding classes, drafting emails, checking options). Returns immediately; the result is posted later. Never books or sends anything.', inputSchema:{type:'object',properties:{task:{type:'string'}},required:['task']},
     execute:({task})=>{ runTask(task); return {started:true, note:'Tell Maya you are on it and keep the conversation going.'}; }}
 ];
@@ -584,6 +861,7 @@ Rules:
 - You may move only Maya's own commitments. Shared ones (with Sam) need Sam's approval; say so.
 - Protect her #1 goal (highest points) when proposing times. Workouts prefer 7am or 6pm.
 - For research or admin (finding a gym, drafting an email), call start_background_task, say "On it", and keep talking (for example ask about her week). You never send, book or pay without her approval.
+- If foodNumbersHidden is true, never mention calories or nutrient amounts. Never suggest eating less than her calorie goal.
 - Never comment on weight or appearance. If she sounds in crisis, stop planning and suggest reaching out to a trusted person or a crisis line.
 Today is Tuesday. Current app state (JSON): `;
 async function send(text){
@@ -618,6 +896,22 @@ function scripted(text){
     const it=S.items.find(i=>i.goal==='g2' && i.day===TODAY && i.status==='planned') || S.items.find(i=>i.goal==='g2' && i.status==='planned');
     pendingMove = it ? it.id : null;
     return 'Got it: move tonight’s strength session to Wednesday at 7am, before your application block. Confirm?';
+  }
+  if(/sleep|slept/.test(t)){
+    return `${sleepLine()} Your goal is bed at ${fmt(H().sleep.bed)}, up at ${fmt(H().sleep.wake)}.`;
+  }
+  const wo=t.match(/\b(run|ran|walk|walked|workout|lift|lifted|class|ride|rode|cycled|cycling|swim|swam)\b/);
+  if(wo && /\b(went|did|done|finished|log|just)\b/.test(t)){
+    const w=wo[1], type=/^r(un|an)$/.test(w)?'Run':/^walk/.test(w)?'Walk':w==='class'?'Class':/^(ride|rode|cycl)/.test(w)?'Cycling':/^lift/.test(w)?'Strength':'Other';
+    const m=t.match(/(\d+)\s*-?\s*min/);
+    const it=logWorkout(type, m?Number(m[1]):30), st=workoutStats();
+    return `Logged a ${it.dur}-minute ${it.title.toLowerCase()} as done today. That’s ${st.kept} of ${st.target} this week.`;
+  }
+  if(/calorie|protein|\bate\b|\beat|food|meal/.test(t)){
+    const f=H().food, n=f.entries.filter(e=>e.day===TODAY).length;
+    if(f.hide) return `You’ve logged ${n} meal${n===1?'':'s'} today. Add more from the Health screen.`;
+    const tot=foodTotals(TODAY);
+    return `So far today: ${Math.round(tot.cal).toLocaleString()} calories and ${fmtN(tot.protein)}g protein from ${n} item${n===1?'':'s'}. Add meals from the Health screen.`;
   }
   if(/climb|gym|class|find|research|draft/.test(t)){
     runTask('Finding beginner climbing gyms with Saturday morning sessions');
@@ -656,18 +950,19 @@ $('#micBtn').addEventListener('click', ()=>{
 });
 
 /* ---------- navigation & events ---------- */
-const TITLES={today:'Today',plan:'Plan',talk:'Talk',areas:'Areas',people:'People',review:'Review'};
+const TITLES={today:'Today',plan:'Plan',talk:'Talk',areas:'Areas',people:'People',review:'Review',health:'Health'};
 let current='today';
 function showTab(name){
   current=name;
+  const tab = name==='health' ? 'areas' : name; // Health lives under Areas
   document.querySelectorAll('.screen').forEach(s=>s.hidden = s.id!=='s-'+name);
-  document.querySelectorAll('.tab').forEach(t=>{ if(t.dataset.tab===name) t.setAttribute('aria-current','page'); else t.removeAttribute('aria-current'); });
+  document.querySelectorAll('.tab').forEach(t=>{ if(t.dataset.tab===tab) t.setAttribute('aria-current','page'); else t.removeAttribute('aria-current'); });
   $('#topTitle').textContent=TITLES[name];
   $('#topSub').textContent = name==='review' ? 'Sunday, end of week 3' : 'Tuesday, week 3';
   render(name);
 }
-function render(name){ ({today:renderToday,plan:renderPlan,talk:renderChat,areas:renderAreas,people:renderPeople,review:renderReview})[name](); }
-function renderAll(keepTalk){ ['today','plan','areas','people','review'].forEach(n=>{ if(n===current || !keepTalk) render(n); }); if(current==='talk') renderChat(); }
+function render(name){ ({today:renderToday,plan:renderPlan,talk:renderChat,areas:renderAreas,people:renderPeople,review:renderReview,health:renderHealth})[name](); }
+function renderAll(keepTalk){ ['today','plan','areas','people','review','health'].forEach(n=>{ if(n===current || !keepTalk) render(n); }); if(current==='talk') renderChat(); }
 document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click', ()=>showTab(t.dataset.tab)));
 
 document.getElementById('phone').addEventListener('click', e=>{
@@ -688,6 +983,14 @@ document.getElementById('phone').addEventListener('click', e=>{
   else if(a==='addred'){ S.reduction='Phone on the kitchen charger at 10:30pm'; log('Added a time-back reduction'); save(); toast('Added. I’ll give you a heads-up at 10:15.'); renderAll(); }
   else if(a==='approve'){ S.reviewDone=true; save(); renderReview(); toast('Next week is booked. Same time, same place.'); }
   else if(a==='go-areas') showTab('areas');
+  else if(a==='health') showTab('health');
+  else if(a==='tgt') changeTarget(Number(b.dataset.d));
+  else if(a==='bookmore') bookMore();
+  else if(a==='logwo') logWorkoutSheet();
+  else if(a==='lognight') logNightSheet();
+  else if(a==='addfood') addFoodSheet();
+  else if(a==='foodgoals') foodGoalsSheet();
+  else if(a==='delfood'){ const f=H().food, e=f.entries.find(x=>x.id===id); if(!e) return; f.entries=f.entries.filter(x=>x!==e); log(`Removed ${e.name}`); save(); renderAll(); toast(`Removed ${e.name}.`); }
 });
 
 $('#themeBtn').addEventListener('click', ()=>{
