@@ -1,0 +1,30 @@
+#!/bin/sh
+# Blocks a push if gitleaks finds a secret in the commits being pushed.
+# Catches secrets committed with --no-verify or before the pre-commit hook was on.
+# Turn on once per clone:  git config core.hooksPath .githooks
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "gitleaks is not installed, so this push was not scanned for secrets."
+  echo "Install it (https://github.com/gitleaks/gitleaks#installing). CI will still scan on push."
+  exit 0
+fi
+
+remote="$1"
+zero=$(git hash-object --stdin </dev/null | tr '0-9a-f' '0')
+status=0
+
+# git sends one line per ref being pushed: <local ref> <local sha> <remote ref> <remote sha>
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ "$local_sha" = "$zero" ] && continue            # deleting a branch: nothing to scan
+  if [ "$remote_sha" = "$zero" ]; then
+    range="$local_sha --not --remotes=$remote"      # new branch: only commits the remote doesn't have
+  else
+    range="$remote_sha..$local_sha"                 # existing branch: only the new commits
+  fi
+  if ! gitleaks git --log-opts="$range" --redact --no-banner --log-level=warn .; then
+    echo ""
+    echo "Push blocked: gitleaks found what looks like a secret in a commit on ${remote_ref#refs/heads/} (shown above, redacted)."
+    echo "Remove it from that commit (for example: git commit --amend, or git rebase -i) and revoke the key if it is real."
+    status=1
+  fi
+done
+exit $status
