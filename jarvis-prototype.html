@@ -234,22 +234,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .learn p{margin:0 2px 10px;font-size:14px;color:var(--ink2)}
 .learn .btn{margin:0 0 10px}
 .opt[disabled]{cursor:default}
-/* mind */
-.breathe{display:grid;place-items:center;height:220px;position:relative;margin:4px 0}
-.breathe .circle{grid-area:1/1;width:190px;height:190px;border-radius:50%;background:var(--a-mind);opacity:.25;transform:scale(.55);transition:transform 4s ease-in-out}
-.breathe .cue{grid-area:1/1;font-weight:600;font-size:16px;text-align:center;max-width:290px;padding:0 10px}
-.faces{display:flex;gap:6px;margin-top:8px}
-.faces button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;border-radius:12px;background:var(--paper);font-size:11px;font-weight:600;color:var(--ink2)}
-.faces button span{font-size:22px;line-height:1.1}
-.faces button[aria-pressed="true"]{outline:2px solid var(--a-mind);color:var(--ink)}
-.res{display:flex;flex-direction:column;gap:2px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
-.card > .res:first-child{border-top:0;padding-top:0}
-.res span{color:var(--ink2)}
-.res a{color:var(--agent);font-weight:600}
-a.btn{text-decoration:none}
-.field textarea,.field select{width:100%;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:inherit;font-size:15px;padding:8px 10px}
-.field select{height:42px}
-.field textarea{resize:vertical;min-height:56px}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -268,7 +252,6 @@ a.btn{text-decoration:none}
       <li>Open Health from Today or Areas: raise the weekly target, book the missing session, log last night’s sleep and add a meal.</li>
       <li>Open Money from Today or Areas: log the payday deposit to hit 25%, decide on the headphones in the wait list, draft a cancellation, do the monthly review, check the budget against 50/30/20, read a Money basic and take the 3-question quiz.</li>
       <li>Tell the agent: “I want to buy a new jacket for $90.”</li>
-      <li>Open Mind &amp; Meaning: do a breathing session (today’s 10 minutes puts meditation back on auto), check in, write tonight’s reflection and look at your patterns.</li>
     </ol>
     <button class="reset" id="resetBtn">Reset the demo</button>
   </aside>
@@ -285,7 +268,6 @@ a.btn{text-decoration:none}
     <main class="screen" id="s-review" hidden></main>
     <main class="screen" id="s-health" hidden></main>
     <main class="screen" id="s-money" hidden></main>
-    <main class="screen" id="s-mind" hidden></main>
 
     <div class="dock">
       <form class="voice" id="voiceForm" autocomplete="off">
@@ -358,7 +340,7 @@ function seed(){
     ],
     misses:0, lastMissGoal:null, comebacks:0,
     negotiated:false, reviewDone:false, reduction:null, chat:[], log:[],
-    health:seedHealth(), money, mind:seedMind()
+    health:seedHealth(), money
   };
   s.items.push(...billItems(money));
   return s;
@@ -467,7 +449,6 @@ function seedMoney(){
 let S;
 try{ S = JSON.parse(localStorage.getItem('aa-proto')) || seed(); }catch(e){ S = seed(); }
 if(!S.health) S.health = seedHealth(); // older saved demos predate the Health module
-if(!S.mind) S.mind = seedMind(); // older saved demos predate Mind & Meaning
 if(S.money && !S.money.budget){ const f=seedMoney(); S.money.budget=f.budget; S.money.read=[]; S.money.quiz=null; } // saved before the budget existed
 if(!S.money){ // older saved demos predate the Money module
   S.money = seedMoney();
@@ -520,11 +501,6 @@ function renderToday(){
     <div class="hstat"><b class="num">${hs.kept}/${hs.target}</b><span>workouts</span></div>
     <div class="hstat"><b class="num">${ln?hm(sleepMins(ln.bed,ln.wake)):'—'}</b><span>last night</span></div>
     <div class="hstat"><b class="num">${hf.hide?hf.entries.filter(e=>e.day===TODAY).length:Math.round(foodTotals(TODAY).cal).toLocaleString()}</b><span>${hf.hide?'meals logged':'calories'}</span></div></button>`;
-  const mg=mindGoal(), mck=todayCheck(), mrf=MD().journal.some(j=>j.date===TODAY_ISO), rst=mg&&mg.mode==='Reset';
-  h += `<div class="section-title">Mind &amp; Meaning${MD().paused?' · reminders paused':''}</div><button class="card hcard" data-act="mind" aria-label="Open Mind and Meaning">
-    <div class="hstat"><b class="num">${rst?(MD().restore?'✓':'—'):`${r1(minsOn(TODAY))}/${MD().target}`}</b><span>${rst?'restorative thing':'min today'}</span></div>
-    <div class="hstat"><b>${mck&&mck.mood?FACES[mck.mood-1]:'—'}</b><span>${mck&&mck.mood?MOODS[mck.mood-1]:'not checked in'}</span></div>
-    <div class="hstat"><b>${mrf?'✓':'—'}</b><span>${mrf?'reflected today':'reflect tonight'}</span></div></button>`;
   const ms=savedTotal(), wr=MN().wait.filter(isReady).length;
   h += `<div class="section-title">Money</div><button class="card hcard" data-act="money" aria-label="Open Money">
     <div class="hstat"><b class="num">${usd(ms)}</b><span>of ${usd(MN().target)} saved</span></div>
@@ -547,7 +523,6 @@ function listItem(i){
 function markDone(id){
   const it = S.items.find(i=>i.id===id); if(!it) return;
   if(it.payday && it.status==='planned' && !S.money.graduated){ depositSheet(id); return; } // ask how much was moved
-  if(it.status==='planned' && !it.mind && mindGoal() && it.goal===mindGoal().id && mindGoal().mode!=='Reset'){ finishPractice(it.dur, 'Quiet timer'); return; } // counts the minutes
   it.status='kept';
   if(S.lastMissGoal && S.lastMissGoal===it.goal){ S.comebacks++; S.lastMissGoal=null; S.misses=0; toast('Comeback win. That’s the one that counts.'); }
   else if(isWorkout(it) && workoutStats().kept===H().target) toast(`That’s ${H().target} of ${H().target}. Weekly target hit.`);
@@ -1481,386 +1456,6 @@ function moneyAct(a, id, b){
   return true;
 }
 
-/* ---------- Mind & Meaning ---------- */
-// Wellness habits only (spec: Safety and trust). Not therapy, never diagnoses.
-TRACKERS.push('mind');
-const MD = () => S.mind;
-const mindGoal = () => S.goals.find(g=>g.area==='mind');
-const r1 = v => Math.round(v*10)/10;
-const MOODS = ['Rough','Low','Okay','Good','Great'];
-const ENERGY = ['Drained','Tired','Steady','Good','Energized'];
-const FACES = ['😣','😕','😐','🙂','😄'];
-const BACK_TO_AUTO = 14; // on-target days while Awake before the goal returns to auto (spec: Awake for 2 weeks)
-
-const PRACTICES = [
-  {k:'box', name:'Box breathing', about:'In 4, hold 4, out 4, hold 4. Steadies you fast.', phases:[['Breathe in',4,1],['Hold',4,1],['Breathe out',4,0],['Hold',4,0]]},
-  {k:'478', name:'4-7-8 breathing', about:'In 4, hold 7, out 8. Good before sleep.', phases:[['Breathe in',4,1],['Hold',7,1],['Breathe out',8,0]]},
-  {k:'scan', name:'Body scan', about:'Move your attention slowly from your feet to your head.', steps:[
-    'Get comfortable. Let your eyes close or rest on one spot.','Notice your feet. Warm, cool, heavy? Just notice.','Move up to your legs and knees. Let them soften.',
-    'Notice your belly rise and fall with each breath.','Let your shoulders drop away from your ears.','Soften your jaw, your forehead, the space between your eyes.',
-    'Now notice your whole body at once, breathing.','When you’re ready, open your eyes and come back to the room.']},
-  {k:'timer', name:'Quiet timer', about:'Just you and a timer. Sit, breathe, let thoughts pass.'}
-];
-const PROMPT_SETS = [
-  ['What went well today?','What drained you?','One thing you’re grateful for?'],
-  ['What gave you energy today?','What would you do differently?','Who made your day a little better?'],
-  ['What did you learn today?','What’s on your mind right now?','What are you looking forward to?']
-];
-const VALUES = ['Growth','Family','Faith','Health','Creativity','Friendship','Adventure','Service','Calm','Learning','Love','Independence'];
-const SAMPLER = [
-  {k:'class', name:'Meditation class', find:'Beginner meditation at a community center, Thu 7pm, free drop-in', day:3, time:'19:00', dur:60},
-  {k:'yoga', name:'Yoga', find:'Gentle yoga for beginners, Sat 9am, first class free', day:5, time:'09:00', dur:60},
-  {k:'journal', name:'Journaling', find:'10 minutes of free writing, Wed 9pm at home; I’ll send a prompt', day:2, time:'21:00', dur:10},
-  {k:'faith', name:'Faith or spiritual service', find:'Services near you this Sunday at 10am; I can share a few options', day:6, time:'10:00', dur:75},
-  {k:'art', name:'Creative hobby', find:'Intro pottery night, Fri 6pm, $25 including clay', day:4, time:'18:00', dur:90, cost:true},
-  {k:'nature', name:'Nature walk', find:'45-minute loop at the nearest park, Sun 8am', day:6, time:'08:00', dur:45}
-];
-const RESTORE = ['A 15-minute walk outside','A nap or an early night','An hour with no screens','Call or text someone you like','Something just for fun','Eat a real meal, slowly'];
-
-// Safety (spec: any crisis signal gets a fixed response with crisis resources and pauses nudges in this area)
-const CRISIS_RE = /\b(suicid\w*|kill(ing)? myself|end(ing)? my life|end(ing)? it all|want(ed)? to die|wish i (was|were) dead|better off dead|no reason to live|self[- ]?harm\w*|hurt(ing)? myself|cut(ting)? myself|can'?t go on|don'?t want to (live|be here|exist))\b/i;
-const SUPPORT_RE = /\b(alcohol\w*|drunk|hungover|binge[- ]?drink\w*|blackout drunk|gambl\w*|betting|casino|sports ?bet\w*|drugs?|cocaine|opioids?|pills to (cope|sleep)|relapse\w*)\b/i;
-const norm = t => String(t||'').replace(/[’‘]/g,"'");
-const isCrisis = t => CRISIS_RE.test(norm(t));
-const needsSupport = t => SUPPORT_RE.test(norm(t));
-const ext = (href, label) => `<a href="${href}" target="_blank" rel="noopener">${label}</a>`;
-const CRISIS_LINES = `
-  <div class="res"><b>988 Suicide &amp; Crisis Lifeline</b><span>Call or text <a href="tel:988">988</a>, or chat at ${ext('https://chat.988lifeline.org/','chat.988lifeline.org')}. Free, confidential, 24/7 in the US.</span></div>
-  <div class="res"><b>Crisis Text Line</b><span>Text HOME to <a href="sms:741741">741741</a>. Free, 24/7 in the US.</span></div>
-  <div class="res"><b>In immediate danger</b><span>Call <a href="tel:911">911</a>.</span></div>
-  <div class="res"><b>Outside the US</b><span>${ext('https://findahelpline.com/','findahelpline.com')} lists free helplines in 175+ countries.</span></div>`;
-const SUPPORT_LINES = `
-  <div class="res"><b>SAMHSA National Helpline</b><span><a href="tel:18006624357">1-800-662-4357</a>. Free, confidential, 24/7 treatment referral and information, in English and Spanish.</span></div>
-  <div class="res"><b>National Problem Gambling Helpline</b><span>Call or text <a href="tel:18006973738">1-800-MY-RESET</a> (1-800-697-3738), or ${ext('https://www.ncpgambling.org/help-treatment/chat/','chat online')}. 24/7.</span></div>`;
-const CRISIS_REPLY = 'I’m really glad you told me. I’m an app, so I can’t give you the support you deserve right now, but trained people can, any time. In the US, call or text 988, or text HOME to 741741. If you’re in immediate danger, call 911. I’ve paused Mind & Meaning reminders for now.';
-const SUPPORT_REPLY = 'Thanks for telling me. I won’t track this like a habit. If you want support, SAMHSA’s National Helpline is free, confidential and open 24/7 at 1-800-662-4357, and for gambling, the National Problem Gambling Helpline is 1-800-MY-RESET. If things ever feel like a crisis, call or text 988.';
-function crisisSheet(){
-  MD().paused=true; save(); renderAll(true);
-  openSheet(`<h3>You don’t have to handle this alone</h3>
-    <p>It sounds like you’re going through something really painful. I’m an app, not a counselor, but the people at these lines are trained to help, any time.</p>
-    ${CRISIS_LINES}
-    <p class="hint" style="margin-top:10px">I’ve paused Mind &amp; Meaning reminders. Turn them back on whenever you’re ready.</p>
-    <div class="btns"><a class="btn primary" href="tel:988">Call 988</a><a class="btn" href="sms:988">Text 988</a><button class="btn ghost" id="crOk">Close</button></div>`);
-  $('#crOk').onclick=closeSheet;
-}
-function supportSheet(){
-  openSheet(`<h3>Support, if you want it</h3><p>Thanks for being honest about this. I won’t track it like a habit. These are free and confidential:</p>
-    ${SUPPORT_LINES}
-    <p class="hint" style="margin-top:10px">If it ever feels like a crisis, call or text 988.</p>
-    <div class="btns"><button class="btn primary" id="spOk">Thanks</button></div>`);
-  $('#spOk').onclick=closeSheet;
-}
-// Returns true if the text was handled by a safety response
-function safetyCheck(text){
-  if(isCrisis(text)){ crisisSheet(); return 'crisis'; }
-  if(needsSupport(text)){ supportSheet(); return 'support'; }
-  return false;
-}
-
-function seedMind(){
-  // Past check-ins (days before this week) with that day's sleep and whether she worked out, for the patterns card
-  const H=[[7.5,1,4,4],[6,0,3,2],[8,1,4,4],[6.5,0,2,2],[7,0,3,3],[5.5,0,2,2],[7.5,1,5,4],[7,1,4,3],[6,1,3,3],[8,0,4,4],[6,0,3,2],[7.5,1,4,4]];
-  return {
-    target:10, onTarget:13, anchor:'brush my teeth',
-    sessions:[{id:'ms1', day:0, mins:6, kind:'Quiet timer'}],
-    checkins:[{day:0, mood:3, energy:2}],
-    history:H.map(([sleep,workout,mood,energy],i)=>({ago:13-i, sleep, workout:!!workout, mood, energy})),
-    journal:[
-      {id:'j2', date:'2026-11-09', prompts:[{q:'What went well today?', a:'Got two applications out before 11.'},{q:'What drained you?', a:'Back-to-back meetings in the afternoon.'},{q:'One thing you’re grateful for?', a:'Sam made dinner.'}]},
-      {id:'j1', date:'2026-11-06', prompts:[{q:'What gave you energy today?', a:'The morning workout, honestly.'},{q:'What would you do differently?', a:'Not check email in bed.'},{q:'Who made your day a little better?', a:'Priya, for the mock interview.'}]}
-    ],
-    values:['Growth','Family','Calm'], valuesCheck:null,
-    paused:false, tries:[], group:false, restore:null
-  };
-}
-
-// ---- meditation minutes and the Awake → auto rule
-const minsOn = d => MD().sessions.filter(s=>s.day===d).reduce((a,s)=>a+s.mins,0);
-const weekAvg = () => { let t=0; for(let d=0; d<=TODAY; d++) t+=minsOn(d); return r1(t/(TODAY+1)); };
-function finishPractice(mins, kind){
-  const M=MD(), g=mindGoal(), before=minsOn(TODAY);
-  M.sessions.push({id:'ms'+Date.now(), day:TODAY, mins:r1(mins), kind});
-  const it=S.items.find(i=>i.goal===(g&&g.id) && i.day===TODAY && i.status==='planned'); if(it) it.status='kept';
-  log(`Meditated ${r1(mins)} min (${kind})`);
-  let msg=`Logged ${r1(mins)} minute${mins===1?'':'s'}. ${minsOn(TODAY)>=M.target?'Today’s goal is done.':'Every minute counts.'}`;
-  if(g && before<M.target && minsOn(TODAY)>=M.target && g.state==='awake'){
-    M.onTarget=Math.min(BACK_TO_AUTO, M.onTarget+1);
-    if(M.onTarget>=BACK_TO_AUTO){ g.state='auto'; msg='Two weeks on target. Meditation is back on auto; I’ll stay quiet unless it slips.'; }
-  }
-  save(); renderAll(true); toast(msg);
-}
-
-// ---- guided session player
-let ms=null;
-function stopPractice(){ if(ms){ clearInterval(ms.timer); ms=null; } }
-function practiceSheet(k, secs, mode){ // mode: 'goal' (counts toward minutes), 'calm' (60s, just for you), 'breaths' (3-breath minimum)
-  stopPractice();
-  const p=PRACTICES.find(x=>x.k===k)||PRACTICES[0];
-  ms={p, total:secs, left:secs, ph:0, phLeft:p.phases?p.phases[0][1]:0, step:-1, mode, timer:null, voice:speakOn, breaths:0};
-  openSheet(`<div class="hint">${mode==='calm'?'Calm · 60 seconds':mode==='breaths'?'Just 3 breaths · still counts':esc(p.name)}</div>
-    <div class="breathe"><div class="circle" id="msCircle"></div><div class="cue" id="msCue">Get comfortable</div></div>
-    <div class="session-time num" id="msTime" style="font-size:40px"></div>
-    <p class="hint" style="text-align:center" id="msSub">${esc(p.about||'')}</p>
-    <label class="switch"><span class="hint">Read the guidance out loud</span><input type="checkbox" id="msVoice" ${ms.voice?'checked':''}></label>
-    <div class="btns"><button class="btn primary" id="msEnd">${mode==='goal'?'Finish and log':'Finish'}</button>${mode==='goal'?'<button class="btn small" id="msSkip">Skip to the end (demo)</button>':''}<button class="btn ghost" id="msQuit">Stop</button></div>`);
-  $('#msVoice').onchange=e=>{ ms.voice=e.target.checked; };
-  $('#msEnd').onclick=()=>endPractice(false);
-  const sk=$('#msSkip'); if(sk) sk.onclick=()=>endPractice(true);
-  $('#msQuit').onclick=()=>{ stopPractice(); closeSheet(); toast('Stopped. Nothing logged.'); };
-  say(mode==='breaths'?'Three slow breaths. Breathe in.':p.phases?p.phases[0][0]:'Begin when you’re ready.');
-  cue();
-  ms.timer=setInterval(()=>{ if(!ms || !$('#msCircle')){ stopPractice(); return; } ms.left--; advance(); cue(); if(ms.left<=0) endPractice(true); },1000);
-}
-function say(t){ if(ms && ms.voice && 'speechSynthesis' in window){ try{ speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(t)); }catch(e){} } }
-function advance(){
-  const p=ms.p;
-  if(p.phases){
-    ms.phLeft--;
-    if(ms.phLeft<=0){ ms.ph=(ms.ph+1)%p.phases.length; ms.phLeft=p.phases[ms.ph][1]; if(ms.ph===0) ms.breaths++; say(p.phases[ms.ph][0]); }
-  } else if(p.steps){
-    const i=Math.min(p.steps.length-1, Math.floor((ms.total-ms.left)/(ms.total/p.steps.length)));
-    if(i!==ms.step){ ms.step=i; say(p.steps[i]); }
-  }
-}
-function cue(){
-  const p=ms.p, c=$('#msCircle'), q=$('#msCue'), t=$('#msTime'); if(!c) return;
-  t.textContent=`${Math.floor(ms.left/60)}:${p2(Math.max(0,ms.left)%60)}`;
-  if(p.phases){ const [label,len,big]=p.phases[ms.ph]; q.textContent=`${label} · ${ms.phLeft}`; c.style.transitionDuration=`${len}s`; c.style.transform=`scale(${big?1:.55})`; }
-  else if(p.steps){ q.textContent=p.steps[Math.max(0,ms.step)]; c.style.transform='scale(.8)'; }
-  else { q.textContent='Breathe naturally'; c.style.transform='scale(.8)'; }
-}
-function endPractice(full){
-  if(!ms) return;
-  const m=ms, used=full ? m.total : m.total-m.left; stopPractice(); closeSheet();
-  if(m.mode==='calm'){ toast('Nice. That one was just for you.'); return; }
-  if(m.mode==='breaths'){ finishPractice(0.5, '3 breaths'); return; }
-  if(used<30){ toast('Under 30 seconds, so nothing logged. Try again whenever.'); return; }
-  finishPractice(Math.max(1, Math.round(used/60)), m.p.name);
-}
-
-// ---- reflection and check-ins
-const todayCheck = () => MD().checkins.find(c=>c.day===TODAY);
-function setCheck(field, v){
-  const M=MD(); let c=todayCheck(); if(!c){ c={day:TODAY, mood:null, energy:null}; M.checkins.push(c); }
-  c[field]=v; log(`Checked in: ${field} ${v}`); save(); renderAll(true);
-}
-const promptSet = () => PROMPT_SETS[(MD().promptShift||0) % PROMPT_SETS.length];
-function reflectSheet(){
-  const ex=MD().journal.find(j=>j.date===TODAY_ISO), qs=ex?ex.prompts.map(p=>p.q):promptSet();
-  openSheet(`<h3>Tonight’s reflection</h3><p>Two minutes. Answer any, skip any. Only you can see this.</p>
-    ${qs.map((q,i)=>`<label class="field" style="margin-top:10px"><span>${esc(q)}</span><textarea id="rf${i}" rows="2" maxlength="600">${ex?esc(ex.prompts[i].a):''}</textarea></label>`).join('')}
-    <div class="btns"><button class="btn agent" id="rfSave">Save</button>${ex?'':'<button class="btn small" id="rfNew">Different questions</button>'}<button class="btn ghost" id="rfCancel">Cancel</button></div>`);
-  const nw=$('#rfNew'); if(nw) nw.onclick=()=>{ MD().promptShift=(MD().promptShift||0)+1; save(); reflectSheet(); };
-  $('#rfCancel').onclick=closeSheet;
-  $('#rfSave').onclick=()=>{
-    const prompts=qs.map((q,i)=>({q, a:$('#rf'+i).value.trim()}));
-    if(!prompts.some(p=>p.a)){ toast('Write a word or two first, or tap Cancel.'); return; }
-    const M=MD(); M.journal=M.journal.filter(j=>j.date!==TODAY_ISO); M.journal.unshift({id:'j'+Date.now(), date:TODAY_ISO, prompts});
-    log('Saved a reflection'); save(); closeSheet(); renderAll(true);
-    const all=prompts.map(p=>p.a).join(' ');
-    if(!safetyCheck(all)) toast('Saved. Only you can see it.');
-  };
-}
-function journalSheet(id){
-  const j=MD().journal.find(x=>x.id===id); if(!j) return;
-  openSheet(`<h3>${fmtD(dOf(j.date))}</h3>`+j.prompts.filter(p=>p.a).map(p=>`<div class="hint" style="margin-top:10px">${esc(p.q)}</div><div>${esc(p.a)}</div>`).join('')+
-    `<div class="btns"><button class="btn ghost" id="jDel">Delete</button><button class="btn primary" id="jOk">Close</button></div>`);
-  $('#jOk').onclick=closeSheet;
-  $('#jDel').onclick=()=>{ MD().journal=MD().journal.filter(x=>x!==j); save(); closeSheet(); renderAll(true); toast('Deleted.'); };
-}
-// Patterns: noticing, never judging. Uses past check-ins plus this week's sleep and workouts from Health.
-function patternSamples(){
-  const M=MD(), out=M.history.map(h=>({...h}));
-  M.checkins.forEach(c=>{
-    if(c.mood==null && c.energy==null) return;
-    const n=H().sleep.nights.find(x=>x.day===c.day);
-    out.push({sleep:n?sleepMins(n.bed,n.wake)/60:null, workout:S.items.some(i=>i.day===c.day && i.status==='kept' && isWorkout(i)), mood:c.mood, energy:c.energy});
-  });
-  return out;
-}
-function patterns(){
-  const s=patternSamples(), avg=(xs,k)=>{ const v=xs.map(x=>x[k]).filter(x=>x!=null); return v.length?r1(v.reduce((a,b)=>a+b,0)/v.length):null; };
-  const res=[];
-  const slept=s.filter(x=>x.sleep!=null && x.sleep>=7), short=s.filter(x=>x.sleep!=null && x.sleep<7);
-  if(slept.length>=3 && short.length>=3){ const a=avg(slept,'energy'), b=avg(short,'energy'); if(a!=null && b!=null && Math.abs(a-b)>=0.5) res.push(`Your energy averaged ${a} of 5 after 7+ hours of sleep, and ${b} after shorter nights.`); }
-  const wo=s.filter(x=>x.workout), nw=s.filter(x=>!x.workout);
-  if(wo.length>=3 && nw.length>=3){ const a=avg(wo,'mood'), b=avg(nw,'mood'); if(a!=null && b!=null && Math.abs(a-b)>=0.5) res.push(`Your mood averaged ${a} on days you worked out, and ${b} on days you didn’t.`); }
-  return {lines:res, n:s.length};
-}
-function valuesSheet(){
-  const M=MD(); let pick=M.values.slice();
-  const draw=()=>{
-    openSheet(`<h3>What matters most to you?</h3><p>Pick 3. Each week I’ll ask whether the week matched them.</p>
-      <div class="style-sel">${VALUES.map(v=>`<button data-val="${v}" aria-pressed="${pick.includes(v)}">${v}</button>`).join('')}</div>
-      <div class="btns"><button class="btn agent" id="vSave">Save</button><button class="btn ghost" id="vCancel">Cancel</button></div>`);
-    $('#sheet').querySelectorAll('[data-val]').forEach(b=>b.onclick=()=>{ const v=b.dataset.val;
-      if(pick.includes(v)) pick=pick.filter(x=>x!==v); else if(pick.length<3) pick.push(v); else { toast('Three is the most. Tap one to swap it out.'); return; } draw(); });
-    $('#vSave').onclick=()=>{ if(pick.length!==3){ toast('Pick exactly 3.'); return; } M.values=pick; M.valuesCheck=null; save(); closeSheet(); renderAll(); toast('Saved.'); };
-    $('#vCancel').onclick=closeSheet;
-  };
-  draw();
-}
-function valuesHtml(){
-  const M=MD(), opts=[['yes','Mostly yes'],['partly','Partly'],['no','Not really']];
-  return `<div style="font-weight:600">Did this week match what matters to you?</div><div class="hint">${M.values.map(esc).join(' · ')}</div>
-    <div class="btns">${opts.map(([k,l])=>`<button class="btn small" data-act="mvcheck" data-v="${k}" aria-pressed="${M.valuesCheck===k}">${l}</button>`).join('')}</div>
-    ${M.valuesCheck==='yes'?'<div class="hint" style="margin-top:8px">Good. Keep protecting the blocks that made that happen.</div>':''}
-    ${M.valuesCheck&&M.valuesCheck!=='yes'?`<div class="agent-line"><b>Your agent</b>Which one got squeezed? I can book one small thing for it next week, like an hour for ${esc(M.values[0].toLowerCase())}.</div><div class="btns" style="margin-top:0">${M.values.map(v=>`<button class="btn small" data-act="mvbook" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</div>`:''}`;
-}
-
-// ---- Find: try a practice; Reset: burnout recovery
-function sampleSheet(k){
-  const s=SAMPLER.find(x=>x.k===k); if(!s) return;
-  openSheet(`<h3>${esc(s.name)}</h3><div class="agent-line"><b>Your agent found</b>${esc(s.find)}.</div>
-    <p class="hint">${s.cost?'This costs money, so I need your OK before booking.':'Booking shares only your name with the organizer, so I’m asking first.'}</p>
-    <div class="btns"><button class="btn agent" id="smBook">Book it · ${DAYS[s.day]} ${fmt(s.time)}</button><button class="btn ghost" id="smNo">Not this one</button></div>`);
-  $('#smBook').onclick=()=>{
-    const M=MD(), g=mindGoal();
-    S.items.push({id:'mi'+Date.now(), goal:g?g.id:null, mind:true, day:s.day, time:s.time, dur:s.dur, title:`Try: ${s.name}`, step:'Just go. You can leave early; trying counts.', status:'planned'});
-    M.tries=M.tries.filter(t=>t.k!==k).concat({k, status:'booked', rating:null});
-    log(`Booked a first try of ${s.name}`); save(); closeSheet(); renderAll(); toast(`Booked ${DAYS[s.day]} at ${fmt(s.time)}. It’s on your plan.`);
-  };
-  $('#smNo').onclick=()=>{ closeSheet(); toast('Okay. I’ll look for something else next week.'); };
-}
-function rateSheet(k){
-  const s=SAMPLER.find(x=>x.k===k), t=MD().tries.find(x=>x.k===k); if(!s||!t) return;
-  openSheet(`<h3>How was ${esc(s.name.toLowerCase())}?</h3><p>Trying it is the win. This just helps me suggest what’s next.</p>
-    <div class="style-sel">${['Not for me','It was okay','Liked it','Loved it'].map((l,i)=>`<button data-r="${i+1}">${l}</button>`).join('')}</div>
-    <div class="btns"><button class="btn ghost" id="rtNo">Later</button></div>`);
-  $('#sheet').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{ t.status='tried'; t.rating=Number(b.dataset.r); save(); closeSheet(); renderAll();
-    toast(t.rating>=3?'Want to keep it? You could make it your Mind goal from Areas.':'Good to know. One down, more to try.'); });
-  $('#rtNo').onclick=closeSheet;
-}
-function resetSheet(){
-  const g=mindGoal(), other=S.goals.find(x=>x.mode==='Reset' && x!==g);
-  if(other){ openSheet(`<h3>One Reset at a time</h3><p>${esc(areaOf(other).name)} is already in Reset. Needing to recover in several areas at once is a signal to pause goals or talk to someone you trust.</p><div class="btns"><button class="btn" id="rsOk">Okay</button></div>`); $('#rsOk').onclick=closeSheet; return; }
-  openSheet(`<h3>Switch to burnout recovery?</h3><p>Reset is the gentlest mode. Your meditation goal pauses, and each day you pick one small restorative thing. No minutes, no scores; you just tell me how it went.</p>
-    <div class="agent-line"><b>Your agent</b>I’ll also offer to lighten your week. I never send anything without your OK.</div>
-    <div class="btns"><button class="btn agent" id="rsGo">Switch to Reset</button><button class="btn ghost" id="rsNo">Not now</button></div>`);
-  $('#rsGo').onclick=()=>{ if(g){ g.prevTitle=g.title; g.prevState=g.state; g.mode='Reset'; g.title='One restorative thing a day'; g.style='Gentle'; g.state='reset'; } log('Switched Mind & Meaning to Reset'); save(); closeSheet(); renderAll(); toast('Switched. Go easy on yourself this week.'); };
-  $('#rsNo').onclick=closeSheet;
-}
-function endReset(){ const g=mindGoal(); if(g){ g.mode='Sustain'; g.title=g.prevTitle||`${MD().target} minutes of meditation a day`; g.state=MD().onTarget>=BACK_TO_AUTO?'auto':(g.prevState||'awake'); g.style='Steady'; } MD().restore=null; log('Moved Mind & Meaning back to Sustain'); save(); renderAll(); toast(mindGoal()&&mindGoal().state==='auto'?'Back to your meditation goal, on auto.':'Back to your meditation goal, with gentle reminders for now.'); }
-function lightenSheet(){
-  const drafts=[
-    {to:'Book club group chat', text:'Hey all, I’m going to sit out Thursday’s meeting. Running low this week. See you next time!'},
-    {to:'Your manager', text:'Hi, could I take Friday afternoon off? I’ve been stretched thin and want to come back with more energy. My work is covered.'}
-  ];
-  openSheet(`<h3>Lighten your week</h3><p>Drafts for things that can move. Nothing is sent until you tap it.</p>`+
-    drafts.map((d,i)=>`<div class="hint" style="margin-top:10px">To: ${esc(d.to)}</div><div class="draft">${esc(d.text)}</div><div class="btns" style="margin-top:0"><button class="btn small" data-send="${i}">Approve and send</button></div>`).join('')+
-    `<div class="section-title" style="margin-left:0">Want to talk to someone?</div>
-    <div class="res"><b>Find care</b><span>${ext('https://findtreatment.gov/','FindTreatment.gov')} is SAMHSA’s locator for mental health and substance use treatment. Your insurance’s member site can also list covered therapists.</span></div>
-    <div class="res"><b>Not sure where to start?</b><span>SAMHSA’s National Helpline gives free, confidential referrals 24/7: <a href="tel:18006624357">1-800-662-4357</a>.</span></div>
-    <div class="btns"><button class="btn ghost" id="lwOk">Done</button></div>`);
-  $('#sheet').querySelectorAll('[data-send]').forEach(b=>b.onclick=()=>{ b.disabled=true; b.textContent='Sent'; log(`Sent a message to ${drafts[Number(b.dataset.send)].to}`); save(); toast('Sent.'); });
-  $('#lwOk').onclick=closeSheet;
-}
-
-function renderMind(){
-  const M=MD(), g=mindGoal(), reset=g&&g.mode==='Reset', today=minsOn(TODAY), ck=todayCheck(), refl=M.journal.find(j=>j.date===TODAY_ISO);
-  let o = `<button class="back" data-act="go-areas">‹ Areas</button>`;
-  if(M.paused) o += `<div class="card" style="background:var(--awake-soft)"><div style="font-weight:600">Reminders are paused</div><div class="hint">Mind &amp; Meaning won’t nudge you. Support is below whenever you need it.</div><div class="btns"><button class="btn small" data-act="mresume">Turn reminders back on</button><button class="btn small ghost" data-act="mcrisis">Crisis resources</button></div></div>`;
-
-  if(reset){
-    o += `<div class="section-title">Burnout recovery</div><div class="card">
-      <div class="row" style="justify-content:space-between"><span class="chip"><span class="sw" style="background:var(--a-mind)"></span>Mind · Reset</span><span class="hint">Gentle style</span></div>
-      <div style="font-weight:600;margin-top:10px">One restorative thing today</div><div class="hint">Pick anything. Small is the point.</div>
-      ${RESTORE.map(r=>`<button class="opt" data-act="mrestore" data-v="${esc(r)}" aria-pressed="${M.restore===r}">${M.restore===r?'✓ ':''}${esc(r)}</button>`).join('')}
-      <div class="agent-line"><b>Your agent</b>${M.restore?'That counts. How you feel matters more than what you did; the check-in below is enough.':'No pressure. Even reading this list counts as checking in.'}</div>
-      <div class="btns" style="margin-top:0"><button class="btn small" data-act="mlighten">Lighten my week</button><button class="btn small ghost" data-act="mendreset">Back to my meditation goal</button></div></div>`;
-  } else {
-    const days=Array.from({length:7},(_,d)=>d), segs=days.map(d=>`<i class="${d>TODAY?'':minsOn(d)>=M.target?'k':minsOn(d)>0?'b':''}"></i>`).join('');
-    o += `<div class="section-title">Meditation</div><div class="card">
-      <div class="row" style="justify-content:space-between"><span class="chip"><span class="sw" style="background:var(--a-mind)"></span>${g?`Mind · ${esc(g.mode)}`:'Mind & Meaning'}</span>${g?(g.state==='awake'?'<span class="chip awake">Awake</span>':'<span class="chip auto">On auto</span>'):''}</div>
-      <div class="stat" style="margin-top:10px"><span class="big num">${r1(today)}</span><span class="hint num">of ${M.target} minutes today${today>=M.target?' · done':''}</span></div>
-      <div class="meter" aria-hidden="true">${segs}</div>
-      <div class="hint num" style="margin-top:6px">This week: ${weekAvg()} min a day on average · Mon to Sun</div>
-      ${g&&g.state==='awake'?`<div class="agent-line"><b>Your agent</b>Meditation slipped, so I woke it up. You’ve hit your target on ${M.onTarget} of the ${BACK_TO_AUTO} days it takes to go back on auto.${M.onTarget===BACK_TO_AUTO-1&&today<M.target?' Today’s session would do it.':''}</div>`:''}
-      <div class="row" style="justify-content:space-between;margin-top:12px"><div><div style="font-weight:600">Daily target</div><div class="hint">Minutes a day</div></div>
-        <div class="stepper"><button data-act="mtgt" data-d="-1" aria-label="Lower daily target">−</button><span class="num">${M.target}</span><button data-act="mtgt" data-d="1" aria-label="Raise daily target">+</button></div></div>
-      <div class="row" style="justify-content:space-between;margin-top:10px;gap:12px"><div><div style="font-weight:600">When</div><div class="hint">Tied to something you already do</div></div>
-        <label class="field" style="flex:0 1 190px"><select id="mAnchor" aria-label="After which habit">${['brush my teeth','put my phone on the charger','make my morning coffee','get home from class'].map(a=>`<option ${M.anchor===a?'selected':''}>${a}</option>`).join('')}</select></label></div>
-      <div class="hint">After I ${esc(M.anchor)}, I meditate.</div></div>`;
-    o += `<div class="card"><div style="font-weight:600">Start a session</div>
-      <div class="seg" style="margin-top:10px" role="group" aria-label="Length">${[2,5,10].map(n=>`<button data-act="mlen" data-v="${n}" aria-pressed="${(M.len||10)===n}">${n} min</button>`).join('')}</div>
-      ${PRACTICES.map(p=>`<button class="opt" data-act="mstart" data-v="${p.k}"><b>${esc(p.name)}</b><br><span class="hint">${esc(p.about)}</span></button>`).join('')}
-      <div class="btns"><button class="btn small" data-act="mbreaths">Just 3 breaths · still counts</button></div></div>`;
-  }
-  o += `<button class="card hcard" data-act="mcalm" style="align-items:center"><div class="hstat"><b>Calm in 60 seconds</b><span>Box breathing for stressful moments. Doesn’t count toward anything.</span></div><span class="chip agent">Start</span></button>`;
-
-  // Reflection
-  o += `<div class="section-title">Reflection</div><div class="card"><div style="font-weight:600">How are you right now?</div>
-    <div class="faces" role="group" aria-label="Mood">${MOODS.map((m,i)=>`<button data-act="mmood" data-v="${i+1}" aria-pressed="${ck&&ck.mood===i+1}" aria-label="${m}"><span>${FACES[i]}</span>${m}</button>`).join('')}</div>
-    <div style="font-weight:600;margin-top:12px">Energy</div>
-    <div class="style-sel" role="group" aria-label="Energy">${ENERGY.map((e,i)=>`<button data-act="menergy" data-v="${i+1}" aria-pressed="${ck&&ck.energy===i+1}">${e}</button>`).join('')}</div>
-    <p class="hint" style="margin:10px 0 0">Never scored, no streaks. It just helps you notice patterns.</p></div>`;
-  o += `<div class="card"><div class="row" style="justify-content:space-between"><div><div style="font-weight:600">Evening reflection</div><div class="hint">Three questions, about 2 minutes</div></div>${refl?'<span class="status kept">Done today</span>':''}</div>
-    ${refl?'':`<div class="hint" style="margin-top:8px">${promptSet().map(esc).join(' · ')}</div>`}
-    <div class="btns"><button class="btn agent small" data-act="mreflect">${refl?'Edit tonight’s reflection':'Start reflection'}</button></div></div>`;
-  const pt=patterns();
-  o += `<div class="card"><div style="font-weight:600">Patterns</div>${pt.lines.length?pt.lines.map(l=>`<div class="agent-line">${esc(l)}</div>`).join(''):'<div class="hint">Check in a few more days and I’ll show what seems to lift your mood and energy.</div>'}
-    <p class="hint" style="margin:6px 0 0">From ${pt.n} check-ins, with sleep and workouts from Health. Noticing, not judging.</p></div>`;
-
-  // Values
-  o += `<div class="section-title">What matters to you</div><div class="card">${valuesHtml()}<div class="btns"><button class="btn small ghost" data-act="mvalues">Change my values</button></div></div>`;
-
-  // Journal
-  const q=(M.jq||'').toLowerCase(), js=M.journal.filter(j=>!q || j.prompts.some(p=>(p.q+' '+p.a).toLowerCase().includes(q)));
-  o += `<div class="section-title">Journal</div><div class="card">
-    <label class="field"><input id="mJq" type="search" placeholder="Search your reflections" value="${esc(M.jq||'')}" aria-label="Search your reflections"></label>
-    ${js.length?js.map(j=>{ const first=j.prompts.find(p=>p.a); return `<button class="list-item" style="width:100%;text-align:left" data-act="mjournal" data-id="${j.id}"><span class="time m num">${fmtD(dOf(j.date)).split(',')[0]}</span><div class="txt"><div>${esc(first?first.a:'')}</div><div class="num">${fmtD(dOf(j.date))}</div></div></button>`; }).join(''):`<div class="hint" style="margin-top:8px">${q?'No reflections match.':'No reflections yet.'}</div>`}
-    <p class="hint" style="margin:8px 0 0">Private. Never shared with Sam or anyone else’s agent.</p></div>`;
-
-  // Find
-  const tried=M.tries.filter(t=>t.status==='tried').length;
-  o += `<div class="section-title">Try something new · ${tried} of 2 this month</div><div class="card"><div class="hint">Meditation isn’t the only practice. Try two things this month and keep what fits.</div>`+
-    SAMPLER.map(s=>{ const t=M.tries.find(x=>x.k===s.k);
-      return `<div class="list-item"><div class="txt"><div>${esc(s.name)}</div><div>${t?(t.status==='tried'?`Tried · ${['','Not for me','It was okay','Liked it','Loved it'][t.rating]}`:`Booked ${DAYS[s.day]} ${fmt(s.time)}`):'Not tried yet'}</div></div>${t?(t.status==='booked'?`<button class="btn small" data-act="mrate" data-v="${s.k}">I went</button>`:''):`<button class="btn small" data-act="msample" data-v="${s.k}">Find one</button>`}</div>`; }).join('') + `</div>`;
-
-  // Group (Sustain pod)
-  o += `<div class="card"><div class="row" style="justify-content:space-between"><div style="font-weight:600">Sunday sit</div><span class="chip">Practice group</span></div>
-    <div class="hint">4 people · Sundays 9am · agents take turns booking the host. This week: Priya hosts.</div>
-    <div class="btns"><button class="btn small ${M.group?'':'agent'}" data-act="mgroup">${M.group?'Leave the group':'Join this Sunday'}</button></div></div>`;
-
-  // Burnout entry point
-  if(!reset) o += `<div class="card"><div style="font-weight:600">Running on empty?</div><div class="hint">If you’re burnt out, switch to Reset: one small restorative thing a day, no minutes, no scores.</div><div class="btns"><button class="btn small" data-act="mreset">Switch to burnout recovery</button></div></div>`;
-
-  // Support
-  o += `<div class="section-title">Support, any time</div><div class="card">${CRISIS_LINES}${SUPPORT_LINES}
-    <p class="hint" style="margin:10px 0 0">Mind &amp; Meaning is for wellness habits like breathing, reflection and rest. It isn’t therapy or medical care.</p></div>`;
-  $('#s-mind').innerHTML=o;
-
-  const an=$('#mAnchor'); if(an) an.onchange=e=>{ M.anchor=e.target.value; S.items.filter(i=>i.goal===(g&&g.id)&&i.status==='planned'&&!i.mind).forEach(i=>i.step=`After you ${M.anchor}, start the ${M.target}-minute session.`); save(); renderMind(); toast(`Got it: after you ${M.anchor}.`); };
-  const jq=$('#mJq'); if(jq) jq.oninput=e=>{ M.jq=e.target.value; const pos=e.target.selectionStart; renderMind(); const n=$('#mJq'); n.focus(); n.setSelectionRange(pos,pos); };
-}
-
-function mindAct(a, id, b){
-  const M=MD(), g=mindGoal(), v=b.dataset.v;
-  if(a==='mstart') practiceSheet(v, (M.len||10)*60, 'goal');
-  else if(a==='mlen'){ M.len=Number(v); save(); renderMind(); }
-  else if(a==='mbreaths') practiceSheet('box', 30, 'breaths');
-  else if(a==='mcalm') practiceSheet('box', 60, 'calm');
-  else if(a==='mtgt'){ M.target=clamp(M.target+5*Number(b.dataset.d), 5, 30); if(g && /\d+ minutes/.test(g.title)) g.title=g.title.replace(/\d+ minutes/, `${M.target} minutes`); save(); renderAll(); }
-  else if(a==='mmood') setCheck('mood', Number(v));
-  else if(a==='menergy') setCheck('energy', Number(v));
-  else if(a==='mreflect') reflectSheet();
-  else if(a==='mjournal') journalSheet(id);
-  else if(a==='mvalues') valuesSheet();
-  else if(a==='mvcheck'){ M.valuesCheck=v; save(); renderAll(); }
-  else if(a==='mvbook'){ const d=Math.min(TODAY+2,6); S.items.push({id:'mv'+Date.now(), goal:g?g.id:null, mind:true, day:d, time:'19:00', dur:60, title:`An hour for ${v.toLowerCase()}`, step:`You chose ${v} as something that matters. This hour is for it.`, status:'planned'}); log(`Booked an hour for ${v}`); save(); renderAll(); toast(`Booked ${DAYS[d]} at 7pm for ${v.toLowerCase()}.`); }
-  else if(a==='msample') sampleSheet(v);
-  else if(a==='mrate') rateSheet(v);
-  else if(a==='mgroup'){ M.group=!M.group; if(M.group) S.items.push({id:'mg-sit', goal:g?g.id:null, mind:true, day:6, time:'09:00', dur:30, title:'Sunday sit (Priya hosts)', step:'Bring a cushion. Priya sends the address the night before.', status:'planned'}); else S.items=S.items.filter(i=>i.id!=='mg-sit'); save(); renderAll(); toast(M.group?'Joined. It’s on your plan for Sunday at 9.':'Left the group.'); }
-  else if(a==='mreset') resetSheet();
-  else if(a==='mendreset') endReset();
-  else if(a==='mrestore'){ M.restore=v; log(`Restorative thing: ${v}`); save(); renderMind(); toast('That counts.'); }
-  else if(a==='mlighten') lightenSheet();
-  else if(a==='mresume'){ M.paused=false; save(); renderAll(); toast('Reminders are back on.'); }
-  else if(a==='mcrisis') crisisSheet();
-  else return false;
-  return true;
-}
-
 /* ---------- Talk ---------- */
 let samplePromise = (window.claude && window.claude.use) ? Promise.resolve(window.claude.use('sample')) : Promise.resolve(null);
 let sampleFn = null; samplePromise.then(s=>{ sampleFn=s; }).catch(()=>{});
@@ -1885,7 +1480,6 @@ function stateSummary(){
       return {weeklyWorkoutTarget:st.target, workoutsKept:st.kept, workoutsBooked:st.booked,
         sleepGoal:{bed:H().sleep.bed, wake:H().sleep.wake}, lastNight:ln?{bed:ln.bed, wake:ln.wake}:null,
         foodNumbersHidden:H().food.hide, foodToday:H().food.hide?null:foodTotals(TODAY), foodGoals:H().food.hide?null:H().food.goals}; })(),
-    mind:(()=>{ const g=mindGoal(), c=todayCheck(), M=MD(); return {goal:g?{mode:g.mode, state:g.state, title:g.title}:null, meditationMinutesToday:minsOn(TODAY), dailyTarget:M.target, weekAverage:weekAvg(), onTargetDaysWhileAwake:`${M.onTarget} of ${BACK_TO_AUTO}`, moodToday:c&&c.mood?MOODS[c.mood-1]:null, energyToday:c&&c.energy?ENERGY[c.energy-1]:null, values:M.values, remindersPaused:M.paused, patterns:patterns().lines}; })(),
     money:(()=>{ const M=MN(), pr=projection();
       return {emergencyFund:{saved:savedTotal(), target:M.target, perPayday:perPayday(), planType:M.plan.type, shortWeekMinimum:M.plan.min, reachBy:pr?iso(pr.date):'reached', nextPayday:iso(nextPayday())},
         waitList:M.wait.map(w=>({name:w.name, price:w.price, readyToDecide:isReady(w)})), notSpentByWaiting:M.skipped,
@@ -1907,8 +1501,6 @@ const tools = [
     execute:({amount,kind})=>{ if(!(amount>0)) throw new Error('Amount must be positive');
       const it=kind==='payday' ? S.items.find(i=>i.payday && i.status==='planned') : null; if(it) it.status='kept';
       addDeposit(Math.min(amount,100000), KIND[kind]?kind:'other'); save(); renderAll(true); return {ok:true, saved:savedTotal(), target:MN().target}; }},
-  {name:'log_mood_checkin', description:'Record how Maya says she feels right now: mood and energy, each 1 (lowest) to 5. Never scored or judged.', inputSchema:{type:'object',properties:{mood:{type:'integer',minimum:1,maximum:5},energy:{type:'integer',minimum:1,maximum:5}}},
-    execute:({mood,energy})=>{ if(mood) setCheck('mood', clamp(Math.round(mood),1,5)); if(energy) setCheck('energy', clamp(Math.round(energy),1,5)); return {ok:true}; }},
   {name:'start_background_task', description:'Start research or admin work that runs while the conversation continues (finding classes, drafting emails, checking options). Returns immediately; the result is posted later. Never books or sends anything.', inputSchema:{type:'object',properties:{task:{type:'string'}},required:['task']},
     execute:({task})=>{ runTask(task); return {started:true, note:'Tell Maya you are on it and keep the conversation going.'}; }}
 ];
@@ -1920,7 +1512,6 @@ Rules:
 - For research or admin (finding a gym, drafting an email), call start_background_task, say "On it", and keep talking (for example ask about her week). You never send, book or pay without her approval.
 - If foodNumbersHidden is true, never mention calories or nutrient amounts. Never suggest eating less than her calorie goal.
 - Money: you never move money, pay bills or open accounts. You log what Maya tells you and draft things for her approval. Money answers are general information, not financial advice. If she wants to buy something non-essential, offer the 48-hour wait list (add_to_wait_list). If debtBalancesHidden is true, never mention debt balances. When she asks how to budget or manage money, explain simply using her own budget numbers and the 50/30/20 guide.
-- Mind & Meaning is wellness only (breathing, reflection, rest). Never diagnose or act as a therapist. If she sounds stressed, offer the 60-second breathing exercise in Mind & Meaning. Her journal is private and not shared with you.
 - Never comment on weight or appearance. If she sounds in crisis, stop planning and suggest reaching out to a trusted person or a crisis line.
 Today is Tuesday. Current app state (JSON): `;
 async function send(text){
@@ -1969,17 +1560,6 @@ function scripted(text){
   }
   if(/budget|50\/30\/20|where does my money|spending/.test(t)){
     return budgetInsight();
-  }
-  if(/stress|anxious|anxiety|overwhelm|panic|nervous|can'?t relax/.test(t)){
-    setTimeout(()=>practiceSheet('box',60,'calm'), 400);
-    return 'That sounds like a lot. Let’s take 60 seconds together: in for 4, hold for 4, out for 4, hold for 4. I’m opening it now.';
-  }
-  if(/meditat|mindful/.test(t)){
-    const mg=mindGoal(); if(mg && mg.mode==='Reset') return 'You’re in burnout recovery, so there’s no meditation target right now. One small restorative thing a day is plenty.';
-    return `You’ve done ${r1(minsOn(TODAY))} of ${MD().target} minutes today, about ${weekAvg()} a day this week. Even 3 breaths counts; start one from Mind & Meaning.`;
-  }
-  if(/\b(my mood|feeling|my energy|how have i been)\b/.test(t)){
-    const pt=patterns(); return pt.lines.length ? pt.lines.join(' ')+' Just something to notice.' : 'Check in for a few more days and I’ll show you what seems to help.';
   }
   if(/saved|savings|emergency fund|how much money/.test(t)){
     const pr=projection(), sv=savedTotal();
@@ -2048,7 +1628,7 @@ $('#micBtn').addEventListener('click', ()=>{
 });
 
 /* ---------- navigation & events ---------- */
-const TITLES={today:'Today',plan:'Plan',talk:'Talk',areas:'Areas',people:'People',review:'Review',health:'Health',money:'Money',mind:'Mind & Meaning'};
+const TITLES={today:'Today',plan:'Plan',talk:'Talk',areas:'Areas',people:'People',review:'Review',health:'Health',money:'Money'};
 let current='today';
 function showTab(name){
   current=name;
@@ -2059,8 +1639,8 @@ function showTab(name){
   $('#topSub').textContent = name==='review' ? 'Sunday, end of week 3' : 'Tuesday, week 3';
   render(name);
 }
-function render(name){ ({today:renderToday,plan:renderPlan,talk:renderChat,areas:renderAreas,people:renderPeople,review:renderReview,health:renderHealth,money:renderMoney,mind:renderMind})[name](); }
-function renderAll(keepTalk){ ['today','plan','areas','people','review','health','money','mind'].forEach(n=>{ if(n===current || !keepTalk) render(n); }); if(current==='talk') renderChat(); }
+function render(name){ ({today:renderToday,plan:renderPlan,talk:renderChat,areas:renderAreas,people:renderPeople,review:renderReview,health:renderHealth,money:renderMoney})[name](); }
+function renderAll(keepTalk){ ['today','plan','areas','people','review','health','money'].forEach(n=>{ if(n===current || !keepTalk) render(n); }); if(current==='talk') renderChat(); }
 document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click', ()=>showTab(t.dataset.tab)));
 
 document.getElementById('phone').addEventListener('click', e=>{
@@ -2083,8 +1663,7 @@ document.getElementById('phone').addEventListener('click', e=>{
   else if(a==='go-areas') showTab('areas');
   else if(a==='health') showTab('health');
   else if(a==='money') showTab('money');
-  else if(a==='mind') showTab('mind');
-  else if(moneyAct(a, id, b) || mindAct(a, id, b)) {}
+  else if(moneyAct(a, id, b)) {}
   else if(a==='tgt') changeTarget(Number(b.dataset.d));
   else if(a==='bookmore') bookMore();
   else if(a==='logwo') logWorkoutSheet();
@@ -2098,7 +1677,7 @@ $('#themeBtn').addEventListener('click', ()=>{
   const r=document.documentElement; const dark = r.dataset.theme ? r.dataset.theme==='dark' : matchMedia('(prefers-color-scheme: dark)').matches;
   r.dataset.theme = dark ? 'light' : 'dark';
 });
-$('#resetBtn').addEventListener('click', ()=>{ stopPractice(); S=seed(); rv={mom:null,tb:null}; pendingMove=null; pendingWindfall=null; save(); showTab('today'); toast('Demo reset.'); });
+$('#resetBtn').addEventListener('click', ()=>{ S=seed(); rv={mom:null,tb:null}; pendingMove=null; pendingWindfall=null; save(); showTab('today'); toast('Demo reset.'); });
 
 showTab('today');
 </script>
