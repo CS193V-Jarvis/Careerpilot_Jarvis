@@ -44,6 +44,8 @@ The demo follows Maya, an optimizer in week 3, on a Tuesday. The tour panel list
    - **Mind & Meaning:** breathing sessions, check-ins, reflection and patterns.
    - **Work & Study:** focus sessions, top 3, "I'm stuck", job-search tracker and interview prep.
    - **Friends, Family & Community:** your circle, birthdays, events and repairing a relationship.
+   - **Partner:** Find (dating), Build (a big step), Sustain (date night and a weekly check-in) and Reset (reconnect after a fight).
+7. **Theme** (top right): pick Light, Dark, Sage, Sand, Ocean or Plum, or match your phone.
 
 ## Status
 
@@ -54,7 +56,7 @@ The demo follows Maya, an optimizer in week 3, on a Tuesday. The tour panel list
 | Mind & Meaning | ✅ |
 | Friends, Family & Community | ✅ |
 | Money | ✅ |
-| Partner | Covered by the People tab (shared date night, negotiation); no screen of its own yet |
+| Partner | ✅ |
 
 The next milestones (the SwiftUI client, Hermes Agent, Supabase) are in the spec under *Milestones*.
 
