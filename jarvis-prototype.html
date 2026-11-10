@@ -250,6 +250,15 @@ a.btn{text-decoration:none}
 .field textarea,.field select{width:100%;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:inherit;font-size:15px;padding:8px 10px}
 .field select{height:42px}
 .field textarea{resize:vertical;min-height:56px}
+/* work */
+.check{width:28px;height:28px;flex:0 0 28px;border-radius:9px;border:2px solid var(--line);color:var(--kept);font-weight:800;display:grid;place-items:center}
+.check[aria-pressed="true"]{background:var(--kept-soft);border-color:var(--kept)}
+button.txt{min-width:0}
+.bars{display:flex;gap:8px;align-items:flex-end;height:90px;margin:12px 0 22px}
+.bars.short{height:70px}
+.bars div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative}
+.bars i{display:block;width:100%;max-width:48px;border-radius:6px 6px 2px 2px;min-height:4px}
+.bars span{position:absolute;bottom:-18px;font-size:11px;color:var(--ink3);white-space:nowrap}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -268,6 +277,7 @@ a.btn{text-decoration:none}
       <li>Open Health from Today or Areas: raise the weekly target, book the missing session, log last night’s sleep and add a meal.</li>
       <li>Open Money from Today or Areas: log the payday deposit to hit 25%, decide on the headphones in the wait list, draft a cancellation, do the monthly review, check the budget against 50/30/20, read a Money basic and take the 3-question quiz.</li>
       <li>Tell the agent: “I want to buy a new jacket for $90.”</li>
+      <li>Open Work &amp; Study: start today’s 9:00 application block (it asks for your one thing), park a stray thought, check off your top 3, tap “I’m stuck”, draft the Northwind follow-up and prep for Friday’s interview.</li>
       <li>Open Mind &amp; Meaning: do a breathing session (today’s 10 minutes puts meditation back on auto), check in, write tonight’s reflection and look at your patterns.</li>
     </ol>
     <button class="reset" id="resetBtn">Reset the demo</button>
@@ -286,6 +296,7 @@ a.btn{text-decoration:none}
     <main class="screen" id="s-health" hidden></main>
     <main class="screen" id="s-money" hidden></main>
     <main class="screen" id="s-mind" hidden></main>
+    <main class="screen" id="s-work" hidden></main>
 
     <div class="dock">
       <form class="voice" id="voiceForm" autocomplete="off">
@@ -358,7 +369,7 @@ function seed(){
     ],
     misses:0, lastMissGoal:null, comebacks:0,
     negotiated:false, reviewDone:false, reduction:null, chat:[], log:[],
-    health:seedHealth(), money, mind:seedMind()
+    health:seedHealth(), money, mind:seedMind(), work:seedWork()
   };
   s.items.push(...billItems(money));
   return s;
@@ -467,6 +478,7 @@ function seedMoney(){
 let S;
 try{ S = JSON.parse(localStorage.getItem('aa-proto')) || seed(); }catch(e){ S = seed(); }
 if(!S.health) S.health = seedHealth(); // older saved demos predate the Health module
+if(!S.work) S.work = seedWork(); // older saved demos predate Work & Study
 if(!S.mind) S.mind = seedMind(); // older saved demos predate Mind & Meaning
 if(S.money && !S.money.budget){ const f=seedMoney(); S.money.budget=f.budget; S.money.read=[]; S.money.quiz=null; } // saved before the budget existed
 if(!S.money){ // older saved demos predate the Money module
@@ -525,6 +537,11 @@ function renderToday(){
     <div class="hstat"><b class="num">${rst?(MD().restore?'✓':'—'):`${r1(minsOn(TODAY))}/${MD().target}`}</b><span>${rst?'restorative thing':'min today'}</span></div>
     <div class="hstat"><b>${mck&&mck.mood?FACES[mck.mood-1]:'—'}</b><span>${mck&&mck.mood?MOODS[mck.mood-1]:'not checked in'}</span></div>
     <div class="hstat"><b>${mrf?'✓':'—'}</b><span>${mrf?'reflected today':'reflect tonight'}</span></div></button>`;
+  const W=WK(), wd=W.top3.filter(t=>t.done).length, wh=r1(W.sessions.filter(x=>x.day<=TODAY).reduce((a,x)=>a+x.mins,0)/60);
+  h += `<div class="section-title">Work &amp; Study</div><button class="card hcard" data-act="work" aria-label="Open Work and Study">
+    <div class="hstat"><b class="num">${wd}/${W.top3.length}</b><span>top 3 done</span></div>
+    <div class="hstat"><b class="num">${wh}h</b><span>focus this week</span></div>
+    <div class="hstat"><b class="num">${appsThisWeek()}/${W.weekApps}</b><span>applications</span></div></button>`;
   const ms=savedTotal(), wr=MN().wait.filter(isReady).length;
   h += `<div class="section-title">Money</div><button class="card hcard" data-act="money" aria-label="Open Money">
     <div class="hstat"><b class="num">${usd(ms)}</b><span>of ${usd(MN().target)} saved</span></div>
@@ -580,6 +597,7 @@ function missFlow(id){
 let session=null;
 function startSession(id){
   const it = S.items.find(i=>i.id===id);
+  if(it && workGoal() && it.goal===workGoal().id){ focusSetup({itemId:id}); return; } // Work blocks start with “what’s the one thing?”
   session = {id, left: it.dur*60, doubling:false, timer:null};
   $('#liveName').textContent = it.title;
   $('#live').classList.add('on');
@@ -607,7 +625,7 @@ function endSession(auto){
   if(!session) return; clearInterval(session.timer); const id=session.id; session=null; $('#live').classList.remove('on'); closeSheet();
   markDone(id); if(auto) toast('Time’s up. Stopping on time counts as a win.');
 }
-$('#live').addEventListener('click', ()=>{ if(session) sessionSheet('Still here. Keep going.'); });
+$('#live').addEventListener('click', ()=>{ if(session) sessionSheet('Still here. Keep going.'); else if(fx) focusSheet(); });
 
 /* ---------- Plan ---------- */
 function renderPlan(){
@@ -732,7 +750,7 @@ function renderReview(){
       <div class="meter">${meter}</div>
       ${isH?`<div class="hint num" style="margin-top:8px">${esc(sleepLine())}</div>`:''}
       ${g.area==='money'?`<div class="hint num" style="margin-top:8px">${esc(moneyLine())}</div>`:''}
-      ${g.id==='g1'?'<div class="hint" style="margin-top:8px">Your “30-minute” applications take about 50 minutes. Next week is booked at 50.</div>':''}</div>`;
+      ${g.area==='work'?(()=>{ const c=WK().calib.find(x=>x.k==='Application'); return `<div class="hint num" style="margin-top:8px">${appsThisWeek()} of ${WK().weekApps} applications and ${followThisWeek()} of ${WK().weekFollow} follow-ups this week.${c&&calAvg(c)>c.est*1.1?` Your “${c.est}-minute” applications take about ${calAvg(c)} minutes. Next week is booked at ${calBook(c)}.`:''}</div>`; })():''}</div>`;
   });
   if(S.comebacks) h += `<div class="card"><div class="stat"><span class="big num" style="color:var(--kept)">${S.comebacks}</span><span>comeback win${S.comebacks>1?'s':''} this week</span></div></div>`;
   h += `<div class="section-title">On auto</div><div class="card">
@@ -1861,6 +1879,393 @@ function mindAct(a, id, b){
   return true;
 }
 
+/* ---------- Work & Study ---------- */
+TRACKERS.push('work');
+const WK = () => S.work;
+const workGoal = () => S.goals.find(g=>g.area==='work');
+const daysSince = iso => Math.round((dOf(TODAY_ISO)-dOf(iso))/MS_DAY);
+const STAGES = [['saved','Saved'],['applied','Applied'],['interview','Interview'],['offer','Offer'],['closed','Closed']];
+const stageName = k => (STAGES.find(s=>s[0]===k)||['',''])[1];
+const FOLLOW_AFTER = 7; // days without a reply before the agent drafts a follow-up
+const LENGTHS = [[25,5],[50,10],[90,15]];
+const WINDOWS = [['Morning','before noon',0,12],['Afternoon','noon to 5',12,17],['Evening','after 5',17,24]];
+
+function seedWork(){
+  // Past focus sessions (before this week): hour started and whether the planned thing got done
+  const hist=[[9,'yes'],[10,'yes'],[9,'yes'],[14,'partly'],[15,'no'],[9,'yes'],[11,'yes'],[16,'partly'],[20,'no'],[10,'partly'],[13,'yes'],[19,'partly'],[9,'yes'],[15,'no']];
+  return {
+    top3:[
+      {id:'t1', t:'Edit the Lumen Labs cover letter', done:false, carried:0},
+      {id:'t2', t:'Email Prof. Lee about a recommendation letter', done:false, carried:3},
+      {id:'t3', t:'Prep 2 interview stories', done:false, carried:0}
+    ],
+    inbox:[],
+    sessions:[
+      {id:'fs1', day:0, mins:90, hour:9, intention:'Send 2 applications', done:'yes'},
+      {id:'fs2', day:0, mins:50, hour:15, intention:'Finish problem set 6', done:'partly'}
+    ],
+    history:hist.map(([hour,done],i)=>({hour, done, mins:50})),
+    pastWeeks:[5.5, 7, 6.5],
+    calib:[
+      {k:'Application', est:30, actual:[52,48,50]},
+      {k:'Follow-up email', est:10, actual:[12,9,11]},
+      {k:'Problem set', est:120, actual:[160,150]}
+    ],
+    weekApps:5, weekFollow:3,
+    apps:[
+      {id:'a1', co:'Lumen Labs', role:'Product Manager Intern', stage:'saved', added:'2026-11-08'},
+      {id:'a2', co:'Northwind', role:'Associate PM Intern', stage:'applied', applied:'2026-10-30', last:'2026-10-30'},
+      {id:'a3', co:'Kestrel Health', role:'Product Intern', stage:'applied', applied:'2026-11-09', last:'2026-11-09'},
+      {id:'a4', co:'Orbit Learning', role:'PM Intern', stage:'interview', applied:'2026-10-21', last:'2026-11-05', interview:'2026-11-13', time:'14:00',
+        about:'Makes study tools for high schools. Recently launched a tutoring marketplace and is growing fast in Texas and Florida.'},
+      {id:'a5', co:'Brightpath', role:'APM Intern', stage:'closed', applied:'2026-10-12', last:'2026-10-28'}
+    ],
+    followups:[], // ISO dates of follow-ups sent
+    logoff:{time:'19:00', on:true, hits:[true,true,false,true], today:false, autoreply:false, declined:false},
+    study:{name:'CS 161 midterm', date:'2026-11-19', topics:['Sorting','Graphs','Dynamic programming','Greedy algorithms'], scores:[{date:'2026-11-02', v:62},{date:'2026-11-06', v:71}], booked:false},
+    buddy:false, restep:null
+  };
+}
+
+// ---- top 3
+const STUCK_STEPS = [
+  [/email|message|write to|reach out|ask/i, ['Open a blank email to them.','Write one sentence: what you need and by when.','Add one line of context (the role, the deadline).','Read it once and send it. Done beats perfect.']],
+  [/resume|cv|cover letter/i, ['Open the file and the job post side by side.','Highlight 3 words the post repeats.','Rewrite one bullet to use one of them.','Save. One better bullet is real progress.']],
+  [/stud|exam|midterm|problem set|pset|homework|read/i, ['Pick one topic or question, not the whole thing.','Set a 25-minute focus session.','Do one problem or one page. Write down where you got stuck.','Decide the next problem before you stop.']],
+  [/interview|stor(y|ies)|prep/i, ['Pick one past project you’re proud of.','Write one line each: situation, task, action, result.','Say it out loud once, under 2 minutes.','Pick the next story.']],
+  [/.*/, ['Write one line: what does “done” look like?','Open whatever you need to start.','Do just the first 2 minutes.','Decide the next small step, then keep going or stop.']]
+];
+function stuckSheet(id, text){
+  const t=WK().top3.find(x=>x.id===id) || (text?{t:String(text).slice(0,80)}:null); if(!t) return;
+  const steps=STUCK_STEPS.find(([re])=>re.test(t.t))[1];
+  openSheet(`<h3>Let’s make it smaller</h3><p>${esc(t.t)}</p>
+    ${steps.map((s,i)=>`<div class="list-item"><span class="time num">${i+1}</span><div class="txt"><div>${esc(s)}</div>${i===0?'<div>About 2 minutes</div>':''}</div></div>`).join('')}
+    <div class="btns"><button class="btn agent" id="stGo">Start step 1 now</button><button class="btn ghost" id="stNo">Close</button></div>`);
+  $('#stGo').onclick=()=>{ closeSheet(); focusSetup({intention:steps[0], len:25}); };
+  $('#stNo').onclick=closeSheet;
+}
+function top3Sheet(){
+  const W=WK(), open=W.top3.filter(t=>!t.done);
+  if(W.top3.length>=3 && open.length>=3){ toast('Three is the limit. Finish or drop one first.'); return; }
+  openSheet(`<h3>Add to today’s top 3</h3><p>The things that matter most today. Everything else can wait.</p>
+    <label class="field"><span>What is it?</span><input id="t3In" maxlength="80" placeholder="e.g. Finish the Northwind application"></label>
+    <div class="btns"><button class="btn agent" id="t3Save">Add</button><button class="btn ghost" id="t3Cancel">Cancel</button></div>`);
+  $('#t3In').focus();
+  $('#t3Save').onclick=()=>{ const v=$('#t3In').value.trim(); if(!v){ $('#t3In').focus(); toast('Type the task first.'); return; } addTop3(v); closeSheet(); toast('Added to today’s top 3.'); };
+  $('#t3Cancel').onclick=closeSheet;
+}
+function addTop3(text){
+  const W=WK();
+  if(W.top3.length>=3){ const i=W.top3.findIndex(t=>t.done); if(i<0) return null; W.top3.splice(i,1); } // a finished task makes room
+  const t={id:'t'+Date.now(), t:String(text).trim().slice(0,80), done:false, carried:0}; W.top3.push(t);
+  log(`Added “${t.t}” to the top 3`); save(); renderAll(true); return t;
+}
+
+// ---- focus sessions (with body doubling and a park-it box)
+let fx=null;
+function focusSetup(opt={}){
+  const it=opt.itemId?S.items.find(i=>i.id===opt.itemId):null;
+  let len=opt.len || (it?it.dur:50);
+  const draw=()=>{
+    openSheet(`<h3>${it?esc(it.title):'Focus session'}</h3><p>What’s the one thing you’ll finish?</p>
+      <label class="field"><input id="fxInt" maxlength="90" placeholder="e.g. Send the Northwind follow-up" value="${esc(opt.intention||'')}"></label>
+      ${it?'':`<div class="seg" style="margin-top:12px" role="group" aria-label="Length">${LENGTHS.map(([w,b])=>`<button data-len="${w}" aria-pressed="${len===w}">${w} min · ${b} break</button>`).join('')}</div>`}
+      <label class="switch"><span><b>Body doubling</b><br><span class="hint">I’ll check in every 20 minutes.</span></span><input type="checkbox" id="fxBd"></label>
+      <div class="btns"><button class="btn primary" id="fxGo">Start ${len} minutes</button><button class="btn ghost" id="fxNo">Cancel</button></div>`);
+    $('#sheet').querySelectorAll('[data-len]').forEach(b=>b.onclick=()=>{ opt.intention=$('#fxInt').value; len=Number(b.dataset.len); draw(); });
+    $('#fxNo').onclick=closeSheet;
+    $('#fxGo').onclick=()=>{ const v=$('#fxInt').value.trim(); if(!v){ $('#fxInt').focus(); toast('Name the one thing first. It keeps the session honest.'); return; }
+      startFocus({itemId:it?it.id:null, title:it?it.title:'Focus session', intention:v, mins:len, doubling:$('#fxBd').checked, topId:opt.topId}); };
+  };
+  draw();
+}
+function startFocus(o){
+  if(fx) clearInterval(fx.timer);
+  if(session){ clearInterval(session.timer); session=null; }
+  const it=o.itemId?S.items.find(i=>i.id===o.itemId):null;
+  fx={...o, total:o.mins*60, left:o.mins*60, parked:[], hour:it?Number(it.time.slice(0,2)):new Date().getHours(), timer:null, line:o.doubling?'I’m here. Start with the first small step; I’ll check in at 20 minutes.':'Phone face down. I’ll stay quiet until 10 minutes before the end.'};
+  $('#liveName').textContent=o.intention; $('#live').classList.add('on');
+  fx.timer=setInterval(()=>{ fx.left=Math.max(0,fx.left-1); fxTick(); if(fx.left===0) focusEnd(true); },1000);
+  focusSheet(); fxTick(); speak(fx.line);
+}
+function fxTick(){ if(!fx) return; const t=`${Math.floor(fx.left/60)}:${p2(fx.left%60)}`; $('#liveTime').textContent=t; const el=$('#fxTime'); if(el) el.textContent=t; }
+function focusSheet(){
+  openSheet(`<div class="hint">Focusing on</div><h3>${esc(fx.intention)}</h3><div class="session-time num" id="fxTime"></div><div class="session-sub">Time left. It also shows on your lock screen.</div>
+    <div class="agent-line"><b>Your agent</b><span id="fxLine">${esc(fx.line)}</span></div>
+    <div class="row" style="gap:8px"><label class="field"><span>Park a stray thought</span><input id="fxPark" maxlength="80" placeholder="e.g. Reply to Sam about Friday"></label><button class="btn small" id="fxParkBtn" style="align-self:flex-end;height:42px">Park it</button></div>
+    <div class="hint" id="fxParked" style="margin-top:6px">${fx.parked.length?`Parked: ${fx.parked.map(esc).join(' · ')}`:'It’ll wait for you after the session.'}</div>
+    <div class="btns"><button class="btn small" id="fxSkip">Skip ahead 20 min (demo)</button><button class="btn primary" id="fxEnd">Finish</button><button class="btn ghost" id="fxHide">Hide</button></div>`);
+  fxTick();
+  const park=()=>{ const v=$('#fxPark').value.trim(); if(!v) return; fx.parked.push(v); $('#fxPark').value=''; $('#fxParked').textContent=`Parked: ${fx.parked.join(' · ')}`; $('#fxPark').focus(); };
+  $('#fxParkBtn').onclick=park; $('#fxPark').onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); park(); } };
+  $('#fxSkip').onclick=()=>{ fx.left=Math.max(0,fx.left-20*60); fxTick();
+    fx.line = fx.left<=10*60 ? '10 minutes left. Wrap up the piece you’re on.' : fx.doubling ? 'Check-in: still on it? If you’re stuck, do the smallest next piece.' : 'Past the 20-minute mark. Keep going.';
+    $('#fxLine').textContent=fx.line; speak(fx.line); if(fx.left===0) focusEnd(true); };
+  $('#fxEnd').onclick=()=>focusEnd(false);
+  $('#fxHide').onclick=closeSheet;
+}
+function focusEnd(auto){
+  if(!fx) return; clearInterval(fx.timer); const f=fx; fx=null; $('#live').classList.remove('on');
+  const mins=Math.max(1, Math.round((f.total-f.left)/60)), brk=(LENGTHS.find(l=>l[0]===f.mins)||[0,5])[1];
+  openSheet(`<h3>${auto?'Time’s up':'Nice work'}</h3><p>${auto?'Stopping on time counts as a win. ':''}Did you finish: <b>${esc(f.intention)}</b>?</p>
+    <div class="btns" style="margin-top:0">${[['yes','Yes'],['partly','Partly'],['no','Not yet']].map(([k,l])=>`<button class="btn ${k==='yes'?'agent':''}" data-done="${k}">${l}</button>`).join('')}</div>
+    ${f.parked.length?`<div class="section-title" style="margin-left:0">You parked</div>`+f.parked.map((p,i)=>`<div class="list-item"><div class="txt"><div>${esc(p)}</div></div><button class="btn small" data-promote="${i}">Add to top 3</button></div>`).join('')+'<p class="hint">Anything you don’t add is saved in Parked thoughts.</p>':''}
+    <p class="hint">Take a ${brk}-minute break: stand up, water, look at something far away.</p>`);
+  const promoted=new Set();
+  $('#sheet').querySelectorAll('[data-promote]').forEach(b=>b.onclick=()=>{ const i=Number(b.dataset.promote); if(WK().top3.filter(t=>!t.done).length>=3){ toast('Your top 3 is full. It’ll wait in Parked thoughts.'); return; } promoted.add(i); addTop3(f.parked[i]); b.disabled=true; b.textContent='Added'; });
+  $('#sheet').querySelectorAll('[data-done]').forEach(b=>b.onclick=()=>{
+    const W=WK(), done=b.dataset.done;
+    W.sessions.push({id:'fs'+Date.now(), day:TODAY, mins, hour:f.hour, intention:f.intention, done});
+    f.parked.forEach((p,i)=>{ if(!promoted.has(i)) W.inbox.push({id:'p'+Date.now()+i, t:p}); });
+    if(f.topId && done==='yes'){ const t=W.top3.find(x=>x.id===f.topId); if(t) t.done=true; }
+    log(`Focused ${mins} min on “${f.intention}”`); closeSheet();
+    if(f.itemId){ const it=S.items.find(i=>i.id===f.itemId); if(it && it.status==='planned') { markDone(f.itemId); return; } }
+    save(); renderAll(true); toast(done==='yes'?`${mins} minutes, and it’s done.`:done==='partly'?'Progress counts. Note where you stopped for next time.':'That’s okay. You showed up; the next session starts from here.');
+  });
+}
+
+// ---- time estimates
+const calAvg = c => Math.round(c.actual.reduce((a,b)=>a+b,0)/c.actual.length);
+const calBook = c => Math.max(c.est, Math.round(calAvg(c)/5)*5);
+function timeSpentSheet(app, then){
+  const c=WK().calib.find(x=>x.k==='Application');
+  openSheet(`<h3>How long did it take?</h3><p>${esc(app.co)} · ${esc(app.role)}. Rough is fine. I use this to book realistic blocks.</p>
+    <div class="style-sel">${[20,30,45,60,90].map(m=>`<button data-m="${m}">${m} min</button>`).join('')}</div>
+    <div class="btns"><button class="btn ghost" id="tsSkip">Skip</button></div>`);
+  $('#sheet').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{ c.actual.push(Number(b.dataset.m)); c.actual=c.actual.slice(-8); closeSheet(); then(); });
+  $('#tsSkip').onclick=()=>{ closeSheet(); then(); };
+}
+
+// ---- application tracker
+const appsThisWeek = () => WK().apps.filter(a=>a.applied && weekIdx(dOf(a.applied))>=0).length;
+const followThisWeek = () => WK().followups.filter(d=>weekIdx(dOf(d))>=0).length;
+const needsFollow = a => a.stage==='applied' && !a.followed && daysSince(a.last)>=FOLLOW_AFTER;
+function setStage(a, st){
+  const was=a.stage;
+  const go=()=>{
+    a.stage=st;
+    if(st==='applied' && !a.applied){ a.applied=TODAY_ISO; a.last=TODAY_ISO; }
+    if(st==='interview' && !a.interview){ a.interview=iso(addDays(dOf(TODAY_ISO),7)); a.time='10:00'; a.about=a.about||'Notes will appear here once I’ve read their site and recent news.'; }
+    log(`${a.co}: ${stageName(was)} → ${stageName(st)}`); save(); renderAll(true);
+    toast(st==='closed'?'That one’s closed. It still counts: you put yourself out there.':st==='offer'?'An offer! Take your time deciding; that part is yours.':st==='interview'?'Interview! I can put together a prep brief.':st==='applied'?`Applied. ${appsThisWeek()} of ${WK().weekApps} this week.`:'Updated.');
+  };
+  if(st==='applied' && !a.applied){ closeSheet(); timeSpentSheet(a, go); } else { closeSheet(); go(); }
+}
+function appSheet(id){
+  const a=WK().apps.find(x=>x.id===id); if(!a) return;
+  openSheet(`<h3>${esc(a.co)}</h3><p>${esc(a.role)}${a.applied?` · applied ${fmtD(dOf(a.applied))}`:''}</p>
+    <div class="hint">Move to</div>${STAGES.map(([k,l])=>`<button class="opt" data-st="${k}" aria-pressed="${a.stage===k}">${l}</button>`).join('')}
+    <div class="btns"><button class="btn ghost" id="apDel">Remove</button><button class="btn primary" id="apOk">Close</button></div>`);
+  $('#sheet').querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{ if(b.dataset.st!==a.stage) setStage(a, b.dataset.st); else closeSheet(); });
+  $('#apOk').onclick=closeSheet;
+  $('#apDel').onclick=()=>{ WK().apps=WK().apps.filter(x=>x!==a); save(); closeSheet(); renderAll(true); toast('Removed.'); };
+}
+function addAppSheet(){
+  openSheet(`<h3>Add a role</h3><p>You choose where to apply. I help with the drafts.</p>
+    <div class="form"><label class="field wide"><span>Company</span><input id="aaCo" maxlength="50" placeholder="e.g. Northwind"></label><label class="field wide"><span>Role</span><input id="aaRole" maxlength="60" placeholder="e.g. Product Manager Intern"></label></div>
+    <div class="btns"><button class="btn agent" id="aaSave">Save it</button><button class="btn ghost" id="aaCancel">Cancel</button></div>`);
+  $('#aaCo').focus();
+  $('#aaSave').onclick=()=>{ const co=$('#aaCo').value.trim(), role=$('#aaRole').value.trim(); if(!co||!role){ toast('Add the company and the role.'); return; } addApp(co, role); closeSheet(); toast('Saved. Want me to draft the cover letter?'); };
+  $('#aaCancel').onclick=closeSheet;
+}
+function addApp(co, role, stage='saved'){ const a={id:'a'+Date.now(), co:String(co).slice(0,50), role:String(role).slice(0,60), stage, added:TODAY_ISO}; if(stage==='applied'){ a.applied=TODAY_ISO; a.last=TODAY_ISO; } WK().apps.push(a); log(`Added ${a.co} to the tracker`); save(); renderAll(true); return a; }
+function draftSheet(title, to, text, cta, onOk){
+  openSheet(`<h3>${esc(title)}</h3>${to?`<div class="hint">To: ${esc(to)}</div>`:''}<div class="draft">${esc(text)}</div>
+    <p class="hint">Drafted by your agent. Nothing is sent until you approve it.</p>
+    <div class="btns"><button class="btn agent" id="drOk">${esc(cta)}</button><button class="btn ghost" id="drNo">Not now</button></div>`);
+  $('#drOk').onclick=()=>{ closeSheet(); onOk(); };
+  $('#drNo').onclick=closeSheet;
+}
+function coverDraft(id){
+  const a=WK().apps.find(x=>x.id===id); if(!a) return;
+  draftSheet(`Cover letter: ${a.co}`, '', `Dear ${a.co} team,\n\nI’m applying for the ${a.role} role. Last spring I led a 4-person class project that grew a campus study app to 600 weekly users, and I ran the interviews that shaped what we built next. That mix of talking to users and shipping is why ${a.co}’s work stands out to me.\n\n[One line on why this company: a product you use, or a recent launch.]\n\nI’d love to bring that to your team.\n\nBest,\nMaya`,
+    'I sent it, mark as applied', ()=>setStage(a,'applied'));
+}
+function followDraft(id){
+  const a=WK().apps.find(x=>x.id===id); if(!a) return;
+  draftSheet(`Follow up: ${a.co}`, `${a.co} recruiting`, `Hi,\n\nI applied for the ${a.role} role on ${fmtD(dOf(a.applied))} and wanted to check in. I’m still very excited about it, especially the chance to work on [one thing about the team].\n\nIs there anything else I can send to help? Thanks for your time.\n\nBest,\nMaya`,
+    'Approve and send', ()=>{ const W=WK(); a.followed=true; a.last=TODAY_ISO; W.followups.push(TODAY_ISO); log(`Sent a follow-up to ${a.co}`); save(); renderAll(true); toast(`Sent. ${followThisWeek()} of ${W.weekFollow} follow-ups this week.`); });
+}
+function briefSheet(id){
+  const a=WK().apps.find(x=>x.id===id); if(!a) return;
+  const prep=S.items.some(i=>i.prepFor===a.id), d=dOf(a.interview), pd=weekIdx(addDays(d,-1));
+  openSheet(`<h3>Interview brief: ${esc(a.co)}</h3><p class="num">${esc(a.role)} · ${fmtD(d)}, ${fmt(a.time)}</p>
+    <div class="hint">About them</div><div style="margin-bottom:10px">${esc(a.about)}</div>
+    <div class="hint">Questions to expect</div>
+    <div class="list-item"><div class="txt"><div>Tell me about a product you love. How would you improve it?</div></div></div>
+    <div class="list-item"><div class="txt"><div>Tell me about a time you had to choose between two good ideas.</div></div></div>
+    <div class="list-item"><div class="txt"><div>How would you know if a new ${esc(a.co)} feature was working?</div></div></div>
+    <div class="hint" style="margin-top:10px">Before: have 2 stories ready (situation, task, action, result). After: I’ll draft a thank-you note.</div>
+    <div class="btns">${prep||pd<TODAY+1||pd>6?'':`<button class="btn agent" id="brBook">Book 45 min of prep ${DAYS[pd]} 4pm</button>`}<button class="btn" id="brThanks">Draft the thank-you</button><button class="btn ghost" id="brOk">Close</button></div>`);
+  const bb=$('#brBook'); if(bb) bb.onclick=()=>{ const g=workGoal(); S.items.push({id:'ip'+Date.now(), goal:g?g.id:null, prepFor:a.id, day:pd, time:'16:00', dur:45, title:`Interview prep: ${a.co}`, step:'Open the brief and say your first story out loud.', status:'planned'}); log(`Booked interview prep for ${a.co}`); save(); closeSheet(); renderAll(true); toast(`Booked ${DAYS[pd]} at 4pm.`); };
+  $('#brThanks').onclick=()=>draftSheet(`Thank-you: ${a.co}`, 'Your interviewer', `Hi,\n\nThank you for talking with me today about the ${a.role} role. I especially enjoyed [one thing you discussed]. It made me even more excited about ${a.co}.\n\nBest,\nMaya`, 'Save for after the interview', ()=>toast('Saved. I’ll remind you to send it right after.'));
+  $('#brOk').onclick=closeSheet;
+}
+
+// ---- log-off time (Sustain: boundaries)
+function autoReplySheet(){
+  const L=WK().logoff;
+  draftSheet('After-hours auto-reply', '', `Thanks for your message. I’m offline after ${fmt(L.time)} and will reply tomorrow morning. If it’s urgent, text me.`, L.autoreply?'Keep it on':'Turn it on', ()=>{ L.autoreply=true; log('Turned on the after-hours auto-reply'); save(); renderAll(true); toast(`On from ${fmt(L.time)} each day.`); });
+}
+function declineSheet(){
+  draftSheet('Decline the late meeting', 'Project team', 'Hi all, Thursday at 7:30pm is after my cutoff. Could we do Friday at 10 instead? Happy to review the doc ahead of time.', 'Approve and send', ()=>{ WK().logoff.declined=true; log('Declined the Thursday 7:30pm meeting'); save(); renderAll(true); toast('Sent. Your evening stays yours.'); });
+}
+
+// ---- study plan (Build) and Reset
+function bookStudy(){
+  const W=WK(), st=W.study, g=workGoal(), left=st.topics.filter(t=>!(st.doneTopics||[]).includes(t)), added=[];
+  for(let d=TODAY+1, i=0; d<7 && i<left.length; d++){
+    if(S.items.some(x=>x.day===d && x.time==='19:00' && x.status!=='moved')) continue;
+    S.items.push({id:`sd${Date.now()}${d}`, goal:g?g.id:null, study:true, day:d, time:'19:00', dur:60, title:`Study: ${left[i]}`, step:`One ${left[i].toLowerCase()} problem first, then check your notes.`, status:'planned'});
+    added.push(DAYS[d]); i++;
+  }
+  st.booked=true; log(`Booked study sessions for ${st.name}`); save(); renderAll(true);
+  toast(added.length?`Booked ${added.join(', ')} at 7pm. The rest go into next week.`:'No free evenings left this week. I’ll book next week.');
+}
+function scoreSheet(){
+  const st=WK().study;
+  openSheet(`<h3>Log a practice score</h3><p>${esc(st.name)}. The trend matters more than any one score.</p>
+    <label class="field">Score (%)<input id="scIn" type="number" min="0" max="100" inputmode="numeric" placeholder="e.g. 78"></label>
+    <div class="btns"><button class="btn agent" id="scSave">Log it</button><button class="btn ghost" id="scNo">Cancel</button></div>`);
+  $('#scSave').onclick=()=>{ const v=numIn('scIn'); if(!(v>=0&&v<=100)){ toast('Enter a score from 0 to 100.'); return; } const prev=st.scores[st.scores.length-1]; st.scores.push({date:TODAY_ISO, v:Math.round(v)}); save(); closeSheet(); renderAll(true); toast(prev&&v>prev.v?`Up ${Math.round(v-prev.v)} points from last time.`:'Logged. Look at which questions cost you points; that’s the next session.'); };
+  $('#scNo').onclick=closeSheet;
+}
+function studyEditSheet(){
+  const st=WK().study;
+  openSheet(`<h3>Exam or skill</h3><div class="form"><label class="field wide"><span>Name</span><input id="seN" maxlength="50" value="${esc(st.name)}"></label>
+    <label class="field wide"><span>Date</span><input id="seD" type="date" value="${st.date}"></label>
+    <label class="field wide"><span>Topics, separated by commas</span><input id="seT" maxlength="200" value="${esc(st.topics.join(', '))}"></label></div>
+    <div class="btns"><button class="btn agent" id="seSave">Save</button><button class="btn ghost" id="seNo">Cancel</button></div>`);
+  $('#seSave').onclick=()=>{ const n=$('#seN').value.trim(), d=$('#seD').value, t=$('#seT').value.split(',').map(x=>x.trim()).filter(Boolean).slice(0,10);
+    if(!n||!d||!t.length){ toast('Add a name, a date and at least one topic.'); return; } if(d<TODAY_ISO){ toast('Pick a date from today on.'); return; }
+    Object.assign(st,{name:n, date:d, topics:t, booked:false}); save(); closeSheet(); renderAll(true); toast('Saved.'); };
+  $('#seNo').onclick=closeSheet;
+}
+function workResetSheet(){
+  const g=workGoal(), other=S.goals.find(x=>x.mode==='Reset' && x!==g);
+  if(other){ openSheet(`<h3>One Reset at a time</h3><p>${esc(areaOf(other).name)} is already in Reset. Needing to recover in several areas at once is a signal to pause goals or talk to someone you trust.</p><div class="btns"><button class="btn" id="wrOk">Okay</button></div>`); $('#wrOk').onclick=closeSheet; return; }
+  openSheet(`<h3>Had a setback?</h3><p>A layoff, a bad review, a failed exam or a run of rejections. Reset pauses targets and asks for one small career step a day, at your pace.</p>
+    <div class="btns"><button class="btn agent" id="wrGo">Switch to Reset</button><button class="btn ghost" id="wrNo">Not now</button></div>`);
+  $('#wrGo').onclick=()=>{ if(g){ Object.assign(g,{prev:{title:g.title, mode:g.mode, style:g.style, state:g.state, points:g.points}, mode:'Reset', title:'One small career step a day', style:'Gentle', state:'reset'}); delete g.points; } log('Switched Work & Study to Reset'); save(); closeSheet(); renderAll(); toast('Switched. Small steps only.'); };
+  $('#wrNo').onclick=closeSheet;
+}
+function endWorkReset(){
+  const g=workGoal(), act=S.goals.filter(x=>x.state==='active').length;
+  if(g && g.prev){ if(act>=3 && ['Find','Build'].includes(g.prev.mode)){ toast('You already have 3 active goals. Pause one in Areas first.'); return; } Object.assign(g, g.prev); delete g.prev; }
+  WK().restep=null; save(); renderAll(); toast('Welcome back. Targets start light for the first week.');
+}
+
+function renderWork(){
+  const W=WK(), g=workGoal(), reset=g&&g.mode==='Reset';
+  let o = `<button class="back" data-act="go-areas">‹ Areas</button>`;
+  // Top 3
+  const t3=W.top3, done3=t3.filter(t=>t.done).length, stale=t3.find(t=>!t.done && t.carried>=3);
+  o += `<div class="section-title">Today’s top 3</div><div class="card">
+    <div class="row" style="justify-content:space-between"><span class="chip"><span class="sw" style="background:var(--a-work)"></span>${g?`Work · ${esc(g.mode)}`:'Work & Study'}</span>${g?`<span class="hint">${esc(g.title)}</span>`:''}</div>
+    <div class="stat" style="margin-top:8px"><span class="big num">${done3}</span><span class="hint num">of ${t3.length} done</span></div>`+
+    (t3.length?t3.map(t=>`<div class="list-item"><button class="check" data-act="wtoggle" data-id="${t.id}" aria-pressed="${t.done}" aria-label="${t.done?'Mark not done':'Mark done'}: ${esc(t.t)}">${t.done?'✓':''}</button><div class="txt"><div style="${t.done?'text-decoration:line-through;color:var(--ink3)':''}">${esc(t.t)}</div>${t.carried?`<div>Carried over ${t.carried} day${t.carried>1?'s':''}</div>`:''}</div>${t.done?'':`<button class="btn small ghost" data-act="wstuck" data-id="${t.id}">I’m stuck</button><button class="btn small" data-act="wfocus" data-id="${t.id}">Focus</button>`}</div>`).join(''):'<div class="hint">Nothing yet. What are the three things that matter today?</div>') +
+    (stale?`<div class="agent-line"><b>Your agent</b>“${esc(stale.t)}” has carried over ${stale.carried} days. Shrink it, or drop it?</div><div class="btns" style="margin-top:0"><button class="btn small agent" data-act="wshrink" data-id="${stale.id}">Shrink it</button><button class="btn small" data-act="wdrop" data-id="${stale.id}">Drop it</button><button class="btn small ghost" data-act="wkeep" data-id="${stale.id}">Keep it</button></div>`:'') +
+    `<div class="btns">${t3.filter(t=>!t.done).length<3?'<button class="btn small" data-act="wadd3">Add a task</button>':''}<button class="btn agent small" data-act="wfocus">Start a focus session</button></div></div>`;
+  if(W.inbox.length) o += `<div class="card"><div style="font-weight:600">Parked thoughts</div><div class="hint">Saved during focus sessions so they didn’t pull you away.</div>`+
+    W.inbox.map(p=>`<div class="list-item"><div class="txt"><div>${esc(p.t)}</div></div><button class="btn small" data-act="wpromote" data-id="${p.id}">To top 3</button><button class="x" data-act="wdismiss" data-id="${p.id}" aria-label="Dismiss">×</button></div>`).join('')+`</div>`;
+
+  if(reset){
+    o += `<div class="section-title">Getting back on track</div><div class="card"><div class="row" style="justify-content:space-between"><span class="chip"><span class="sw" style="background:var(--a-work)"></span>Work · Reset</span><span class="hint">Gentle style</span></div>
+      <div style="font-weight:600;margin-top:10px">One small career step today</div>
+      ${['Update one resume bullet','Message one person you trust','Read one job post, no applying','Rest. Today counts too'].map(r=>`<button class="opt" data-act="wrestep" data-v="${esc(r)}" aria-pressed="${W.restep===r}">${W.restep===r?'✓ ':''}${esc(r)}</button>`).join('')}
+      <div class="btns"><button class="btn small" data-act="wnetwork">Draft a note to my network</button><button class="btn small ghost" data-act="wendreset">I’m ready for targets again</button></div></div>`;
+  }
+
+  // Focus stats
+  const wk=W.sessions.filter(s=>s.day<=TODAY), hrs=r1(wk.reduce((a,s)=>a+s.mins,0)/60), weeks=[...W.pastWeeks, hrs], top=Math.max(...weeks,1);
+  const all=[...W.history, ...W.sessions], rate=xs=>xs.length?Math.round(xs.reduce((a,s)=>a+(s.done==='yes'?1:s.done==='partly'?.5:0),0)/xs.length*100):null;
+  const win=WINDOWS.map(([n,sub,a,b])=>({n, sub, r:rate(all.filter(s=>s.hour>=a&&s.hour<b)), c:all.filter(s=>s.hour>=a&&s.hour<b).length})), best=win.filter(w=>w.c>=3).sort((a,b)=>b.r-a.r)[0];
+  o += `<div class="section-title">Focus this week</div><div class="card">
+    <div class="row" style="gap:16px"><div class="hstat"><b class="num">${hrs}h</b><span>deep work</span></div><div class="hstat"><b class="num">${wk.length}</b><span>sessions</span></div><div class="hstat"><b class="num">${rate(wk)??'—'}${wk.length?'%':''}</b><span>finished what you planned</span></div></div>
+    <div class="bars" aria-hidden="true">${weeks.map((h,i)=>`<div><i style="height:${Math.round(h/top*100)}%;background:${i===weeks.length-1?'var(--a-work)':'var(--line)'}"></i><span class="num">${i===weeks.length-1?'This week':`${weeks.length-1-i}w ago`}</span></div>`).join('')}</div>
+    <div class="hint num">Last 3 weeks: ${W.pastWeeks.join('h, ')}h. A trend, not a score.</div>
+    <div style="font-weight:600;margin-top:14px">When you focus best</div>
+    ${win.map(w=>`<div class="nutr"><div class="row" style="justify-content:space-between"><span>${w.n} <span class="hint">· ${w.sub}</span></span><span class="hint num">${w.r==null?'—':w.r+'% finished'} · ${w.c} sessions</span></div><div class="nbar"><i style="width:${w.r||0}%;background:var(--a-work)"></i></div></div>`).join('')}
+    ${best?`<div class="agent-line"><b>Your agent</b>You finish what you planned most often in the ${best.n.toLowerCase()} (${best.r}%). I keep your hardest work there and protect 9 to 11am from meetings.</div>`:''}</div>`;
+
+  // Time estimates
+  o += `<div class="card"><div style="font-weight:600">How long things really take</div><div class="hint">I learn from what you log and book realistic blocks.</div>`+
+    W.calib.map(c=>{ const a=calAvg(c), x=r1(a/c.est); return `<div class="list-item"><div class="txt"><div>${esc(c.k)}</div><div class="num">You plan ${c.est} min · it takes about ${a}${x>1.1?` (${x}×)`:''}</div></div><span class="chip agent num">Book ${calBook(c)} min</span></div>`; }).join('') + `</div>`;
+
+  // Applications (Find)
+  const open=W.apps.filter(a=>a.stage!=='closed'), closed=W.apps.filter(a=>a.stage==='closed'), sent=W.apps.filter(a=>a.applied).length;
+  const order=k=>STAGES.findIndex(s=>s[0]===k);
+  o += `<div class="section-title">Job search</div><div class="card">
+    <div class="row" style="gap:16px"><div class="hstat"><b class="num">${appsThisWeek()}/${W.weekApps}</b><span>applications this week</span></div><div class="hstat"><b class="num">${followThisWeek()}/${W.weekFollow}</b><span>follow-ups</span></div><div class="hstat"><b class="num">${sent}</b><span>sent in total</span></div></div>
+    <div class="meter" aria-hidden="true">${Array.from({length:W.weekApps},(_,i)=>`<i class="${i<appsThisWeek()?'k':''}"></i>`).join('')}</div>
+    <div class="miles">${STAGES.slice(0,4).map(([k,l])=>`<span class="num">${l} ${W.apps.filter(a=>a.stage===k).length}</span>`).join('')}</div>`+
+    open.sort((a,b)=>order(b.stage)-order(a.stage)).map(a=>{
+      const due=needsFollow(a), sub=a.stage==='interview'?`Interview ${fmtD(dOf(a.interview))}, ${fmt(a.time)}`:a.stage==='applied'?`Applied ${daysSince(a.applied)?`${daysSince(a.applied)} day${daysSince(a.applied)===1?'':'s'} ago`:'today'}${a.followed?' · followed up':due?' · no reply yet':''}`:a.stage==='offer'?'Offer':'Saved · not applied yet';
+      const act=a.stage==='saved'?`<button class="btn small" data-act="wcover" data-id="${a.id}">Draft cover letter</button>`:due?`<button class="btn small agent" data-act="wfollow" data-id="${a.id}">Draft follow-up</button>`:a.stage==='interview'?`<button class="btn small agent" data-act="wbrief" data-id="${a.id}">Prep brief</button>`:a.stage==='offer'?'<span class="status kept">Offer</span>':'';
+      return `<div class="list-item"><button class="txt" style="text-align:left" data-act="wapp" data-id="${a.id}"><div>${esc(a.co)} <span class="hint">· ${esc(a.role)}</span></div><div>${sub}</div></button>${act}</div>`; }).join('') +
+    (closed.length?`<div class="hint" style="margin-top:8px">${closed.length} closed. Each one was practice, and it counts as an application sent.</div>`:'') +
+    `<div class="btns"><button class="btn small" data-act="waddapp">Add a role</button></div>
+    <p class="hint" style="margin:8px 0 0">You choose where to apply and you send each one. I draft and keep track. Tap a role to move it.</p></div>`;
+
+  // Log-off (Sustain)
+  const L=W.logoff, hits=L.hits.filter(Boolean).length+(L.today?1:0), of=L.hits.length+(L.today?1:0);
+  o += `<div class="section-title">Log-off time</div><div class="card">
+    <div class="row" style="justify-content:space-between;gap:12px"><div><div style="font-weight:600">Laptop closed by</div><div class="hint">Stopping on time counts as a win</div></div><label class="field" style="flex:0 0 130px"><input type="time" id="wOff" value="${L.time}" aria-label="Log-off time"></label></div>
+    <label class="switch"><span><b>Log-off reminder</b><br><span class="hint">A heads-up 15 minutes before, then Focus mode turns on.</span></span><input type="checkbox" id="wOffOn" ${L.on?'checked':''}></label>
+    <div class="stat"><span class="big num" style="font-size:22px">${hits} of ${of}</span><span class="hint">workdays logged off on time</span></div>
+    <div class="btns">${L.today?'<span class="status kept" style="align-self:center">Logged off on time today ✓</span>':'<button class="btn small" data-act="wofftoday">I logged off on time today</button>'}<button class="btn small" data-act="wautoreply">${L.autoreply?'Auto-reply is on':'Draft an after-hours auto-reply'}</button></div>
+    ${L.declined?'':`<div class="agent-line"><b>Your agent</b>A project meeting was just set for Thursday at 7:30pm, after your cutoff. Want me to suggest another time?</div><div class="btns" style="margin-top:0"><button class="btn small agent" data-act="wdecline">Draft a reply</button></div>`}</div>`;
+
+  // Study (Build)
+  const st=W.study, dleft=daysSince(st.date)*-1, sc=st.scores, last=sc[sc.length-1];
+  o += `<div class="section-title">Study plan</div><div class="card">
+    <div class="row" style="justify-content:space-between"><div style="font-weight:600">${esc(st.name)}</div><span class="chip num">${dleft>0?`${dleft} days`:dleft===0?'Today':'Done'}</span></div>
+    <div class="hint num">${fmtD(dOf(st.date))} · ${st.topics.map(esc).join(', ')}</div>
+    ${st.booked?'<div class="hint" style="margin-top:8px">Study sessions are on your plan, one topic each evening.</div>':`<div class="agent-line"><b>Your agent</b>${st.topics.length} topics, ${dleft} days. One topic an evening at 7pm leaves time to review before the exam. Book it?</div>`}
+    <div style="font-weight:600;margin-top:10px">Practice scores</div>
+    <div class="bars short" aria-hidden="true">${sc.map(s=>`<div><i style="height:${s.v}%;background:var(--a-work)"></i><span class="num">${s.v}%</span></div>`).join('')}</div>
+    ${sc.length>1?`<div class="hint num">${last.v>=sc[0].v?`Up ${last.v-sc[0].v} points since ${fmtD(dOf(sc[0].date))}.`:'Scores move around. Look at which topics cost points.'}</div>`:''}
+    <div class="btns">${st.booked?'':'<button class="btn small agent" data-act="wbookstudy">Book study sessions</button>'}<button class="btn small" data-act="wscore">Log a score</button><button class="btn small ghost" data-act="wstudyedit">Edit</button></div>
+    <div class="list-item" style="margin-top:8px;border-top:1px solid var(--line)"><div class="avatar" style="background:var(--a-health);width:32px;height:32px;font-size:13px">J</div><div class="txt"><div>Study buddy: Jordan</div><div>${W.buddy?'Your agents booked Thursdays at 5pm together':'Agents co-book study blocks so you both show up'}</div></div>${W.buddy?'<span class="chip">Buddy</span>':'<button class="btn small" data-act="wbuddy">Invite</button>'}</div></div>`;
+
+  if(!reset) o += `<div class="card"><div style="font-weight:600">Had a setback?</div><div class="hint">After a layoff, a bad review or a run of rejections, switch to Reset: one small step a day, no targets.</div><div class="btns"><button class="btn small" data-act="wreset">Switch to Reset</button></div></div>`;
+  $('#s-work').innerHTML=o;
+
+  $('#wOff').onchange=e=>{ const v=e.target.value; if(!v) return; L.time=v; save(); renderWork(); toast(`Log-off at ${fmt(v)}. I’ll nudge you at ${fmt(toHM(mins(v)-15))}.`); };
+  $('#wOffOn').onchange=e=>{ L.on=e.target.checked; save(); toast(L.on?'Reminder on.':'Reminder off.'); };
+}
+
+function workAct(a, id, b){
+  const W=WK(), v=b.dataset.v, t=W.top3.find(x=>x.id===id);
+  if(a==='wtoggle'){ if(!t) return; t.done=!t.done; log(`${t.done?'Finished':'Reopened'} “${t.t}”`); save(); renderAll(); if(t.done) toast(W.top3.every(x=>x.done)?'All three done. Anything else today is a bonus.':'Done.'); }
+  else if(a==='wstuck') stuckSheet(id);
+  else if(a==='wfocus') focusSetup(t?{intention:t.t, topId:t.id}:{});
+  else if(a==='wadd3') top3Sheet();
+  else if(a==='wshrink'){ if(!t) return; const small=/email|message/i.test(t.t)?'Write 2 sentences to Prof. Lee and send them':`Spend 10 minutes on: ${t.t.toLowerCase()}`; t.t=small; t.carried=0; save(); renderAll(); toast('Smaller. That one you can do today.'); }
+  else if(a==='wdrop'){ W.top3=W.top3.filter(x=>x!==t); save(); renderAll(); toast('Dropped. Not everything has to happen.'); }
+  else if(a==='wkeep'){ if(t) t.carried=0; save(); renderAll(); toast('Kept. I won’t ask again this week.'); }
+  else if(a==='wpromote'){ const p=W.inbox.find(x=>x.id===id); if(!p) return; if(W.top3.filter(x=>!x.done).length>=3){ toast('Your top 3 is full. Finish or drop one first.'); return; } W.inbox=W.inbox.filter(x=>x!==p); addTop3(p.t); toast('Added to today’s top 3.'); }
+  else if(a==='wdismiss'){ W.inbox=W.inbox.filter(x=>x.id!==id); save(); renderAll(); }
+  else if(a==='wapp') appSheet(id);
+  else if(a==='waddapp') addAppSheet();
+  else if(a==='wcover') coverDraft(id);
+  else if(a==='wfollow') followDraft(id);
+  else if(a==='wbrief') briefSheet(id);
+  else if(a==='wofftoday'){ W.logoff.today=true; log('Logged off on time'); save(); renderAll(); toast('Logged off on time. That’s a win.'); }
+  else if(a==='wautoreply') autoReplySheet();
+  else if(a==='wdecline') declineSheet();
+  else if(a==='wbookstudy') bookStudy();
+  else if(a==='wscore') scoreSheet();
+  else if(a==='wstudyedit') studyEditSheet();
+  else if(a==='wbuddy'){ W.buddy=true; const g=workGoal(); if(!S.items.some(i=>i.id==='wb-thu')) S.items.push({id:'wb-thu', goal:g?g.id:null, study:true, day:3, time:'17:00', dur:60, title:'Study with Jordan', step:'Meet at the library, 2nd floor. Phones in bags.', status:'planned', buddy:true}); log('Booked study sessions with Jordan'); save(); renderAll(); toast('Jordan’s agent accepted: Thursdays at 5pm.'); }
+  else if(a==='wreset') workResetSheet();
+  else if(a==='wendreset') endWorkReset();
+  else if(a==='wrestep'){ W.restep=v; save(); renderWork(); toast('That counts.'); }
+  else if(a==='wnetwork') draftSheet('Note to your network', 'A few people you trust', 'Hi! Quick update: my internship search hit a wall, and I’m regrouping. If you hear of product roles, or know someone I could talk to for 15 minutes, I’d be really grateful. Thanks for being in my corner.', 'Approve and send', ()=>{ log('Sent a note to my network'); save(); toast('Sent. Asking for help is a career step too.'); });
+  else return false;
+  return true;
+}
+
 /* ---------- Talk ---------- */
 let samplePromise = (window.claude && window.claude.use) ? Promise.resolve(window.claude.use('sample')) : Promise.resolve(null);
 let sampleFn = null; samplePromise.then(s=>{ sampleFn=s; }).catch(()=>{});
@@ -1872,7 +2277,7 @@ function renderChat(){
     S.chat.push({r:'bot', t:'Hi Maya. You have an application block at 9 and a strength session at 6:30. What do you need?'});
   }
   c.innerHTML = S.chat.map(m=> m.r==='task' ? `<div class="task ${m.done?'done':''}">${m.done?'✓':'<span class="spin"></span>'} ${esc(m.t)}</div>` : `<div class="msg ${m.r==='me'?'me':m.r==='sys'?'sys':'bot'}">${esc(m.t)}</div>`).join('') +
-    `<div class="suggest"><button data-say="Move tonight’s workout, I have a late meeting">Move tonight’s workout</button><button data-say="Find me a beginner climbing gym and book a trial Saturday morning">Find a climbing gym</button><button data-say="How did my week go?">How did my week go?</button><button data-say="I just went for a 30 minute run">Log a run</button><button data-say="How did I sleep this week?">How did I sleep?</button><button data-say="I want to buy a new jacket for $90">Tempted to buy</button><button data-say="How much have I saved?">How much have I saved?</button><button data-say="I got a $400 tax refund">Got a refund</button><button data-say="How is my budget looking?">How’s my budget?</button></div>
+    `<div class="suggest"><button data-say="Move tonight’s workout, I have a late meeting">Move tonight’s workout</button><button data-say="Find me a beginner climbing gym and book a trial Saturday morning">Find a climbing gym</button><button data-say="How did my week go?">How did my week go?</button><button data-say="I just went for a 30 minute run">Log a run</button><button data-say="How did I sleep this week?">How did I sleep?</button><button data-say="I want to buy a new jacket for $90">Tempted to buy</button><button data-say="How much have I saved?">How much have I saved?</button><button data-say="I got a $400 tax refund">Got a refund</button><button data-say="How is my budget looking?">How’s my budget?</button><button data-say="I'm stuck on my resume">I’m stuck</button><button data-say="How is my job search going?">Job search</button></div>
      <label class="switch"><span class="hint">Speak replies out loud</span><input type="checkbox" id="speakT" ${speakOn?'checked':''}></label>`;
   $('#speakT').onchange=e=>{ speakOn=e.target.checked; };
   c.querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>send(b.dataset.say));
@@ -1885,6 +2290,8 @@ function stateSummary(){
       return {weeklyWorkoutTarget:st.target, workoutsKept:st.kept, workoutsBooked:st.booked,
         sleepGoal:{bed:H().sleep.bed, wake:H().sleep.wake}, lastNight:ln?{bed:ln.bed, wake:ln.wake}:null,
         foodNumbersHidden:H().food.hide, foodToday:H().food.hide?null:foodTotals(TODAY), foodGoals:H().food.hide?null:H().food.goals}; })(),
+    work:(()=>{ const W=WK(); return {top3:W.top3.map(x=>({task:x.t, done:x.done})), focusHoursThisWeek:r1(W.sessions.filter(x=>x.day<=TODAY).reduce((a,x)=>a+x.mins,0)/60), applicationsThisWeek:appsThisWeek(), applicationTarget:W.weekApps, followUpsThisWeek:followThisWeek(), followUpTarget:W.weekFollow,
+      pipeline:W.apps.map(a=>({company:a.co, role:a.role, stage:a.stage, interview:a.interview||null, followUpDue:needsFollow(a)})), logOffTime:W.logoff.time, study:{name:W.study.name, date:W.study.date, lastScore:(W.study.scores.slice(-1)[0]||{}).v||null}}; })(),
     mind:(()=>{ const g=mindGoal(), c=todayCheck(), M=MD(); return {goal:g?{mode:g.mode, state:g.state, title:g.title}:null, meditationMinutesToday:minsOn(TODAY), dailyTarget:M.target, weekAverage:weekAvg(), onTargetDaysWhileAwake:`${M.onTarget} of ${BACK_TO_AUTO}`, moodToday:c&&c.mood?MOODS[c.mood-1]:null, energyToday:c&&c.energy?ENERGY[c.energy-1]:null, values:M.values, remindersPaused:M.paused, patterns:patterns().lines}; })(),
     money:(()=>{ const M=MN(), pr=projection();
       return {emergencyFund:{saved:savedTotal(), target:M.target, perPayday:perPayday(), planType:M.plan.type, shortWeekMinimum:M.plan.min, reachBy:pr?iso(pr.date):'reached', nextPayday:iso(nextPayday())},
@@ -1907,6 +2314,10 @@ const tools = [
     execute:({amount,kind})=>{ if(!(amount>0)) throw new Error('Amount must be positive');
       const it=kind==='payday' ? S.items.find(i=>i.payday && i.status==='planned') : null; if(it) it.status='kept';
       addDeposit(Math.min(amount,100000), KIND[kind]?kind:'other'); save(); renderAll(true); return {ok:true, saved:savedTotal(), target:MN().target}; }},
+  {name:'add_top_three', description:'Add a task to Maya’s top 3 for today (max 3 unfinished). Use when she names something that matters today.', inputSchema:{type:'object',properties:{task:{type:'string'}},required:['task']},
+    execute:({task})=>{ const t=addTop3(task); if(!t) throw new Error('Her top 3 is full; ask which one to drop'); return {ok:true, top3:WK().top3.map(x=>x.t)}; }},
+  {name:'add_application', description:'Add a role to Maya’s job-search tracker. stage is saved (not applied yet) or applied (she says she already sent it). You never apply or send anything.', inputSchema:{type:'object',properties:{company:{type:'string'},role:{type:'string'},stage:{type:'string',enum:['saved','applied']}},required:['company','role','stage']},
+    execute:({company,role,stage})=>{ const a=addApp(company, role, stage==='applied'?'applied':'saved'); return {ok:true, appsThisWeek:appsThisWeek(), target:WK().weekApps, id:a.id}; }},
   {name:'log_mood_checkin', description:'Record how Maya says she feels right now: mood and energy, each 1 (lowest) to 5. Never scored or judged.', inputSchema:{type:'object',properties:{mood:{type:'integer',minimum:1,maximum:5},energy:{type:'integer',minimum:1,maximum:5}}},
     execute:({mood,energy})=>{ if(mood) setCheck('mood', clamp(Math.round(mood),1,5)); if(energy) setCheck('energy', clamp(Math.round(energy),1,5)); return {ok:true}; }},
   {name:'start_background_task', description:'Start research or admin work that runs while the conversation continues (finding classes, drafting emails, checking options). Returns immediately; the result is posted later. Never books or sends anything.', inputSchema:{type:'object',properties:{task:{type:'string'}},required:['task']},
@@ -1920,6 +2331,7 @@ Rules:
 - For research or admin (finding a gym, drafting an email), call start_background_task, say "On it", and keep talking (for example ask about her week). You never send, book or pay without her approval.
 - If foodNumbersHidden is true, never mention calories or nutrient amounts. Never suggest eating less than her calorie goal.
 - Money: you never move money, pay bills or open accounts. You log what Maya tells you and draft things for her approval. Money answers are general information, not financial advice. If she wants to buy something non-essential, offer the 48-hour wait list (add_to_wait_list). If debtBalancesHidden is true, never mention debt balances. When she asks how to budget or manage money, explain simply using her own budget numbers and the 50/30/20 guide.
+- Work & Study: protect her focus hours (mornings) and her log-off time. When she’s stuck, break the task into tiny steps with a 2-minute first step. Count effort (applications sent), never judge outcomes like rejections. She chooses where to apply and sends everything herself.
 - Mind & Meaning is wellness only (breathing, reflection, rest). Never diagnose or act as a therapist. If she sounds stressed, offer the 60-second breathing exercise in Mind & Meaning. Her journal is private and not shared with you.
 - Never comment on weight or appearance. If she sounds in crisis, stop planning and suggest reaching out to a trusted person or a crisis line.
 Today is Tuesday. Current app state (JSON): `;
@@ -1969,6 +2381,24 @@ function scripted(text){
   }
   if(/budget|50\/30\/20|where does my money|spending/.test(t)){
     return budgetInsight();
+  }
+  const calmFirst=/stress|anxious|anxiety|overwhelm|panic|nervous|can'?t relax/.test(t); // calming beats productivity
+  const stuck=!calmFirst && text.match(/\b(?:i'?m |i am )?stuck (?:on|with) (.+?)[.!?]*$/i);
+  if(stuck){
+    const tk=addTop3(stuck[1]);
+    setTimeout(()=>stuckSheet(tk?tk.id:null, stuck[1]), 400);
+    return `Let’s make “${stuck[1]}” smaller. I’ve broken it into four steps; the first takes about 2 minutes.${tk?' I added it to your top 3.':''}`;
+  }
+  if(!calmFirst && /\b(focus|deep work|pomodoro)\b/.test(t) && !/how|stats|week/.test(t)){
+    setTimeout(()=>focusSetup({}), 400);
+    return 'Let’s do it. Name the one thing you’ll finish, pick a length, and I’ll hold the time.';
+  }
+  if(!calmFirst && /application|follow[- ]?up|job search|recruit|interview/.test(t) && !/move|resched/.test(t)){
+    const W=WK(), due=W.apps.filter(needsFollow), iv=W.apps.find(a=>a.stage==='interview');
+    return `${appsThisWeek()} of ${W.weekApps} applications and ${followThisWeek()} of ${W.weekFollow} follow-ups this week.${due.length?` ${due[0].co} hasn’t replied in ${daysSince(due[0].last)} days, so I drafted a follow-up for you to approve.`:''}${iv?` Your ${iv.co} interview is ${fmtD(dOf(iv.interview))} at ${fmt(iv.time)}; the prep brief is ready.`:''}`;
+  }
+  if(/\b(top 3|top three|today'?s priorities)\b/.test(t)){
+    const W=WK(); return W.top3.length ? `Today’s top 3: ${W.top3.map(x=>(x.done?'✓ ':'')+x.t).join('; ')}.` : 'No top 3 yet. What are the three things that matter today?';
   }
   if(/stress|anxious|anxiety|overwhelm|panic|nervous|can'?t relax/.test(t)){
     setTimeout(()=>practiceSheet('box',60,'calm'), 400);
@@ -2048,7 +2478,7 @@ $('#micBtn').addEventListener('click', ()=>{
 });
 
 /* ---------- navigation & events ---------- */
-const TITLES={today:'Today',plan:'Plan',talk:'Talk',areas:'Areas',people:'People',review:'Review',health:'Health',money:'Money',mind:'Mind & Meaning'};
+const TITLES={today:'Today',plan:'Plan',talk:'Talk',areas:'Areas',people:'People',review:'Review',health:'Health',money:'Money',mind:'Mind & Meaning',work:'Work & Study'};
 let current='today';
 function showTab(name){
   current=name;
@@ -2059,8 +2489,8 @@ function showTab(name){
   $('#topSub').textContent = name==='review' ? 'Sunday, end of week 3' : 'Tuesday, week 3';
   render(name);
 }
-function render(name){ ({today:renderToday,plan:renderPlan,talk:renderChat,areas:renderAreas,people:renderPeople,review:renderReview,health:renderHealth,money:renderMoney,mind:renderMind})[name](); }
-function renderAll(keepTalk){ ['today','plan','areas','people','review','health','money','mind'].forEach(n=>{ if(n===current || !keepTalk) render(n); }); if(current==='talk') renderChat(); }
+function render(name){ ({today:renderToday,plan:renderPlan,talk:renderChat,areas:renderAreas,people:renderPeople,review:renderReview,health:renderHealth,money:renderMoney,mind:renderMind,work:renderWork})[name](); }
+function renderAll(keepTalk){ ['today','plan','areas','people','review','health','money','mind','work'].forEach(n=>{ if(n===current || !keepTalk) render(n); }); if(current==='talk') renderChat(); }
 document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click', ()=>showTab(t.dataset.tab)));
 
 document.getElementById('phone').addEventListener('click', e=>{
@@ -2084,7 +2514,8 @@ document.getElementById('phone').addEventListener('click', e=>{
   else if(a==='health') showTab('health');
   else if(a==='money') showTab('money');
   else if(a==='mind') showTab('mind');
-  else if(moneyAct(a, id, b) || mindAct(a, id, b)) {}
+  else if(a==='work') showTab('work');
+  else if(moneyAct(a, id, b) || mindAct(a, id, b) || workAct(a, id, b)) {}
   else if(a==='tgt') changeTarget(Number(b.dataset.d));
   else if(a==='bookmore') bookMore();
   else if(a==='logwo') logWorkoutSheet();
@@ -2098,7 +2529,7 @@ $('#themeBtn').addEventListener('click', ()=>{
   const r=document.documentElement; const dark = r.dataset.theme ? r.dataset.theme==='dark' : matchMedia('(prefers-color-scheme: dark)').matches;
   r.dataset.theme = dark ? 'light' : 'dark';
 });
-$('#resetBtn').addEventListener('click', ()=>{ stopPractice(); S=seed(); rv={mom:null,tb:null}; pendingMove=null; pendingWindfall=null; save(); showTab('today'); toast('Demo reset.'); });
+$('#resetBtn').addEventListener('click', ()=>{ stopPractice(); if(fx){ clearInterval(fx.timer); fx=null; $('#live').classList.remove('on'); } S=seed(); rv={mom:null,tb:null}; pendingMove=null; pendingWindfall=null; save(); showTab('today'); toast('Demo reset.'); });
 
 showTab('today');
 </script>
