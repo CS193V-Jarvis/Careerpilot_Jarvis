@@ -1,8 +1,8 @@
-# Jarvis — Accountability Agent
+# Career Pilot
 
-A voice-driven **accountability agent** for iPhone. You tell it what you want to change. It books the work on your calendar, helps you start, checks whether you did it, and changes the plan when you don't.
+A voice-driven **career accountability agent** for iPhone. You tell it where you want your career to go. It books the work on your calendar, helps you start, checks whether you did it, and changes the plan when you don't.
 
-> "Jarvis" is our internal codename only. It's Marvel's name, so the product needs a real name before TestFlight (see *Decisions that need you* in the spec).
+> Formerly codenamed "Jarvis". The prototype file keeps its old name, `jarvis-prototype.html`, so links and open branches don't break. The version before the Career Pilot redesign is saved as the git tag `v1-before-homepage-redesign`.
 
 This repo holds the **product spec** and a **clickable web prototype** of the iPhone app. The native SwiftUI app and its agent backend haven't been built yet. The spec describes the plan for them.
 
@@ -31,32 +31,27 @@ The Talk tab uses scripted replies, so it works offline. It switches to a live m
 
 ## What to try
 
-The demo follows Maya, an optimizer in week 3, on a Tuesday. The tour panel lists these steps too:
+The demo follows Maya, a junior looking for a PM internship, on a Tuesday in week 3. The tour panel lists these steps too. The app has five tabs:
 
-1. **Today:** start the 9:00 block and turn on body doubling. Mark it done, tap "Can't today" on the 6:30pm workout, then keep tomorrow's session for a comeback win.
-2. **People:** play Sam's Friday conflict to watch two agents renegotiate date night.
-3. **Areas:** try adding a fourth active goal. The cap is 3.
-4. **Review:** do the weekly review and the time-back question.
-5. **Talk:** "Move tonight's workout, I have a late meeting." or "I want to buy a new jacket for $90."
-6. **Focus-area screens** (opened from Today or Areas):
-   - **Health:** weekly workouts, sleep goal and food log.
-   - **Money:** emergency fund, 48-hour wait list, bills, monthly review, 50/30/20 budget, money basics and a quiz.
-   - **Mind & Meaning:** breathing sessions, check-ins, reflection and patterns.
-   - **Work & Study:** focus sessions, top 3, "I'm stuck", job-search tracker and interview prep.
-   - **Friends, Family & Community:** your circle, birthdays, events and repairing a relationship.
-   - **Partner:** Find (dating), Build (a big step), Sustain (date night and a weekly check-in) and Reset (reconnect after a fight).
+1. **Dashboard** (the flight deck): the destination and pipeline, the next career block, four gauges, today's top 3, Radar (at most two things that need you) and the log-off time. Start the 9:00 application block, check off a top-3 task and draft the Northwind follow-up.
+2. **Profile:** target roles, industries, locations, skills (tap the dots to change a level), strengths and what Maya wants next.
+3. **Resume:** make a weak line stronger, tailor for a role to see missing keywords, and draft cover letters.
+4. **Interview:** the upcoming Orbit Learning interview and its prep brief, practice questions you rate yourself on, and a story bank.
+5. **Jobs:** the application tracker. Filter by stage, tap a role to move it, add a role.
+6. **Ask Career Pilot** (the bar above the tabs): "How's my job search going?" or "I'm stuck on my cover letter."
 7. **Theme** (top right): pick Light, Dark, Sage, Sand, Ocean or Plum, or match your phone.
+
+The earlier life modules (Health, Money, Mind & Meaning, Friends, Family & Community, Partner) and the Plan, Areas, People and Review tabs are still in the file but no longer in the navigation.
 
 ## Status
 
-| Focus area | Prototype screen |
+| Tab | Prototype screen |
 | --- | --- |
-| Work & Study | ✅ |
-| Health | ✅ |
-| Mind & Meaning | ✅ |
-| Friends, Family & Community | ✅ |
-| Money | ✅ |
-| Partner | ✅ |
+| Dashboard | ✅ |
+| Career profile | ✅ |
+| Resume & cover letters | ✅ |
+| Interview prep | ✅ |
+| Job tracker | ✅ |
 
 The next milestones (the SwiftUI client, Hermes Agent, Supabase) are in the spec under *Milestones*.
 
