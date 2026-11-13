@@ -32,9 +32,10 @@ Script sections, top to bottom:
 2. **State loading and migrations** (around `let S;`, see below).
 3. **Helpers:** `$`, `goal`, `esc`, `fmt`, `sorted`, `toast`, `log`, `openSheet`, `closeSheet`.
 4. **Core tabs:** Today, Plan, Areas, People, Review.
-5. **Focus-area modules:** Health, Money, Mind & Meaning, Work & Study, Friends, Family & Community.
-6. **Talk:** chat, the safety pre-check, scripted replies, the LLM tools and system prompt.
-7. **Navigation and events:** `showTab`, `render`, `renderAll`, the single click handler, the theme and reset buttons.
+5. **Focus-area modules:** Health, Money, Mind & Meaning, Work & Study, Friends, Family & Community, Partner.
+6. **Career Pilot:** the Profile, Resume, Interview and Jobs tabs (`seedCareer()`, `CR()`, `renderProfile/Resume/Interview/Jobs`, `careerAct`).
+7. **Talk:** chat, the safety pre-check, scripted replies, the LLM tools and system prompt.
+8. **Navigation and events:** `showTab`, `render`, `renderAll`, the single click handler, the theme and reset buttons.
 
 ## State
 
@@ -46,14 +47,15 @@ S = {
   items: [...],      // Commitments on the week: id, goal, day (0=Mon), time 'HH:MM', dur, title, step, status (planned/kept/missed/moved/…), shared?
   chat: [...], log: [...],   // Talk messages; the agent's action log (last 30)
   misses, comebacks, negotiated, reviewDone, reduction, ...
-  health: {...}, money: {...}, mind: {...}, work: {...}, friends: {...}   // one sub-object per module
+  health: {...}, money: {...}, mind: {...}, work: {...}, friends: {...}, partner: {...},   // one sub-object per module
+  career: {...}      // Career Pilot tabs: profile, resume, stories, practice ratings, filters
 }
 ```
 
 - **The clock is fixed.** The demo is always Tuesday of week 3 (`TODAY = 1`, `TODAY_ISO = '2026-11-10'`). The Review tab shows Sunday. Don't use the real date for anything the demo depends on.
 - **Saving:** call `save()` after every change. It writes `S` to `localStorage` under the key `aa-proto`, and any error is ignored, so the app still works in private windows.
 - **Rendering:** each screen has a `renderX()` that rebuilds its `innerHTML` from `S`. After a change, call `renderAll()` so that Today, Plan and the module screens stay in sync. Inside Talk, use `renderAll(true)`, which leaves the chat as it is.
-- **Each module has a shortcut** to its slice of state: `H()` health, `MN()` money, `MD()` mind, `WK()` work, `FR()` friends.
+- **Each module has a shortcut** to its slice of state: `H()` health, `MN()` money, `MD()` mind, `WK()` work, `FR()` friends, `CR()` career. Job applications live in `WK().apps` and are shared by the Dashboard, Jobs, Resume and Interview tabs.
 
 ### Migrations: don't break saved demos
 
@@ -79,6 +81,12 @@ Core actions are handled in that `if/else` chain. Each module has its own handle
 
 **Sheets** (the bottom dialogs) open with `openSheet(html)` and close with `closeSheet()`, Escape, or a tap on the scrim. **Toasts** use `toast('…')`. Always pass user-entered text through `esc()` before putting it into HTML.
 
+## Navigation: Career Pilot
+
+The tab bar has five tabs: Dashboard (`today`, rendered by `renderToday()` as the career-only flight deck), Profile, Resume, Interview and Jobs. Talk has no tab; sending a message from the dock opens it. Work & Study opens from the Dashboard and highlights the Dashboard tab.
+
+The older life modules and the Plan, Areas, People and Review screens still render and are kept in `renderAll()`, but nothing in the navigation opens them. Career actions use a `c` prefix (`cskill`, `cbullet`, `cpractice`, …) and are handled by `careerAct`.
+
 ## Adding a focus-area module
 
 Each existing module was added in one commit (see `git log`), so you can copy one of those. The steps:
@@ -86,7 +94,7 @@ Each existing module was added in one commit (see `git log`), so you can copy on
 1. **Markup:** add `<main class="screen" id="s-<name>" hidden></main>` next to the others.
 2. **Section:** add `/* ---------- Name ---------- */` before Talk, with `seedName()`, a state shortcut, `renderName()` and `nameAct(a, id, b)`.
 3. **Register it:** `TRACKERS.push('<name>')` (this makes Areas show it and keeps the Areas tab highlighted), add it to `seed()`, add a migration line, and add it to `TITLES`, the `render()` map, the `renderAll()` list and the `moduleAct(...) ||` chain in the click handler.
-4. **Entry points:** add an "open" button with `data-act="<name>"` on Today and Areas.
+4. **Entry points:** add an "open" button with `data-act="<name>"`. The Dashboard is career-only, so a new career screen gets a tab or a Dashboard link; a non-career module currently has no place in the navigation.
 5. **Agent:** add the module's state to `stateSummary()`, add any tools to `tools`, add a rules line to `SYSTEM`, and add the matching phrases to `scripted()`, so it also works without a model.
 6. **Safety:** if the area involves health, mood, relationships or money, follow the spec's *Safety and trust* section, and see below.
 7. **Tour:** add a step to the `.guide` list.
