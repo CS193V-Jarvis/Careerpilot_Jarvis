@@ -76,7 +76,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .tab[aria-current="page"]{background:var(--agent-soft);color:var(--agent)}
 .tab .short{display:none}
 .side-foot{margin-top:auto;display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:0 10px}
-.side-foot button{font-size:13px;color:var(--ink3);text-decoration:underline}
+.side-foot button,.db-foot button{font-size:13px;color:var(--ink3);text-decoration:underline}
+.db-foot{display:none}
 .main{position:relative;display:flex;flex-direction:column;min-width:0;min-height:0}
 .main[data-screen="today"] .dock{display:none}
 .main[data-screen="today"] .top h2{visibility:hidden;height:0}
@@ -84,6 +85,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
   .app{grid-template-columns:minmax(0,1fr)}
   .side{position:absolute;left:0;right:0;bottom:0;z-index:15;flex-direction:row;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));border-right:0;border-top:1px solid var(--line)}
   .brand,.side-foot{display:none}
+  .db-foot{display:flex;justify-content:center;gap:20px;margin:22px 0 4px} /* the sidebar footer is hidden on phones, so the Dashboard carries these */
   .tabs{flex-direction:row;flex:1}
   .tab{flex:1;flex-direction:column;gap:2px;padding:6px 2px;font-size:11px;text-align:center;color:var(--ink3)}
   .tab:hover{background:none}
@@ -571,7 +573,6 @@ document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeSheet(); });
 
 /* ---------- Today ---------- */
 // The Dashboard (screen id "today"): greeting, AI career assistant, three stat cards, then today's career work.
-function nextUp(){ return sorted(S.items).find(i=>i.day===TODAY && i.status==='planned'); }
 const isCareer = i => { const g=workGoal(); return !!(i.study || i.prepFor || (g && i.goal===g.id)); };
 function careerNext(){ return sorted(S.items).find(i=>i.day===TODAY && i.status==='planned' && isCareer(i)); }
 const upcomingInterviews = () => WK().apps.filter(a=>a.stage==='interview' && a.interview>=TODAY_ISO).sort((a,b)=>a.interview.localeCompare(b.interview));
@@ -598,7 +599,7 @@ function renderToday(){
   </div>`;
 
   // Today: next block on the left; what needs you and the top 3 on the right
-  let left='';
+  let left;
   if(n){
     left = `<div class="card next">
       <div class="row" style="justify-content:space-between"><span class="chip"><span class="sw" style="background:var(--a-work)"></span>${n.study?'Study':n.prepFor?'Interview prep':'Next up'}</span></div>
@@ -623,12 +624,9 @@ function renderToday(){
     `<div class="btns"><button class="btn small ghost" data-act="work">Focus sessions and study plan</button></div></div>`;
   h += `<div class="section-title">Today</div><div class="db-grid"><div>${left}</div><div>${right}</div></div>`;
 
+  h += `<div class="db-foot"><button data-act="demotour">Demo tour</button><button data-act="demoreset">Reset the demo</button></div>`;
   $('#s-today').innerHTML = h;
   $('#aiForm').onsubmit = e=>{ e.preventDefault(); const v=$('#aiInput').value.trim(); if(!v){ $('#aiInput').focus(); return; } showTab('talk'); send(v); };
-}
-function listItem(i){
-  const st = i.status==='kept'?'<span class="status kept">Kept</span>':i.status==='missed'?'<span class="status missed">Missed</span>':i.status==='moved'?'<span class="status moved">Moved</span>':'';
-  return `<div class="list-item"><span class="time num">${fmt(i.time)}</span><span class="bar" style="background:${colorOf(i)}"></span><div class="txt"><div>${esc(i.title)}</div><div class="num">${i.dur} min${i.shared?' · with Sam':''}</div></div>${st}</div>`;
 }
 
 function markDone(id){
@@ -769,7 +767,6 @@ function changePoints(id,d){
 
 /* ---------- People ---------- */
 function renderPeople(){
-  const fri = S.items.find(i=>i.shared);
   let h = `<div class="card"><div class="row"><div class="avatar" style="background:var(--a-partner)">S</div><div style="flex:1"><div style="font-weight:600">Sam</div><div class="hint">Partner · linked agents</div></div><span class="chip auto">Standing rule</span></div>
     <div class="agent-line" style="margin-top:12px"><b>Standing rule, approved by both of you</b>Date night ${S.negotiated?'this week moved to Saturday at 7':'Fridays at 7'}, unless one of you has a conflict. Only exceptions need a tap.</div>
     <div class="flow" id="flow"></div>
@@ -2703,7 +2700,7 @@ const prView = () => PT().view || (partnerGoal()||{}).mode || 'Sustain';
 const dateNight = () => S.items.find(i=>i.shared);
 
 function renderPartner(){
-  const P=PT(), g=partnerGoal(), v=prView();
+  const g=partnerGoal(), v=prView();
   let o = `<div class="card"><div class="row" style="justify-content:space-between"><span class="chip"><span class="sw" style="background:var(--a-partner)"></span>${g?`Partner · ${esc(g.mode)}`:'Partner'}</span>${g?`<span class="hint">${esc(g.title)}</span>`:''}</div>
     <div class="seg" style="margin-top:12px" role="group" aria-label="Partner mode">${PR_MODES.map(m=>`<button data-act="prview" data-v="${m}" aria-pressed="${v===m}">${m}</button>`).join('')}</div>
     <p class="hint" style="margin:8px 0 0">${m2line(v)}${g&&g.mode!==v?` You’re in ${esc(g.mode)} mode; this is a preview.`:''}</p></div>`;
@@ -3322,7 +3319,9 @@ document.getElementById('phone').addEventListener('click', e=>{
   else if(a==='work') showTab('work');
   else if(a==='friends') showTab('friends');
   else if(a==='partner') showTab('partner');
-  else if(careerAct(a, id, b) || moneyAct(a, id, b) || mindAct(a, id, b) || workAct(a, id, b) || friendsAct(a, id, b) || partnerAct(a, id, b)) {}
+  else if(a==='demotour') openTour();
+  else if(a==='demoreset') resetDemo();
+  else if(careerAct(a, id, b) || moneyAct(a, id, b) || mindAct(a, id, b) || workAct(a, id, b) || friendsAct(a, id, b) || partnerAct(a, id, b)) { /* a module handled it */ }
   else if(a==='tgt') changeTarget(Number(b.dataset.d));
   else if(a==='bookmore') bookMore();
   else if(a==='logwo') logWorkoutSheet();
@@ -3365,8 +3364,10 @@ const TOUR = `    <ol>
       <li>Ask Career Pilot: “How’s my job search going?” or “I’m stuck on my cover letter.”</li>
       <li><b>Theme</b> (top right): pick a color theme or match your phone.</li>
     </ol>`;
-$('#tourBtn').addEventListener('click', ()=>{ openSheet(`<h3>Demo tour</h3><p>A clickable prototype on demo data for one week. Try these:</p>${TOUR}<div class="btns"><button class="btn agent" id="tourOk">Got it</button></div>`); $('#tourOk').onclick=closeSheet; });
-$('#resetBtn').addEventListener('click', ()=>{ stopPractice(); if(fx){ clearInterval(fx.timer); fx=null; $('#live').classList.remove('on'); } S=seed(); rv={mom:null,tb:null}; pendingMove=null; pendingWindfall=null; save(); showTab('today'); toast('Demo reset.'); });
+function openTour(){ openSheet(`<h3>Demo tour</h3><p>A clickable prototype on demo data for one week. Try these:</p>${TOUR}<div class="btns"><button class="btn agent" id="tourOk">Got it</button></div>`); $('#tourOk').onclick=closeSheet; }
+$('#tourBtn').addEventListener('click', openTour);
+function resetDemo(){ stopPractice(); if(fx){ clearInterval(fx.timer); fx=null; $('#live').classList.remove('on'); } S=seed(); rv={mom:null,tb:null}; pendingMove=null; pendingWindfall=null; save(); showTab('today'); toast('Demo reset.'); }
+$('#resetBtn').addEventListener('click', resetDemo);
 
 showTab('today');
 </script>
