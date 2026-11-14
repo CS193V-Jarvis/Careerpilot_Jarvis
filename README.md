@@ -61,6 +61,27 @@ The next milestones (the SwiftUI client, Hermes Agent, Supabase) are in the spec
 - The whole prototype is **one file**, so merges conflict easily. Read [Merging the prototype](TECHNICAL.md#merging-the-prototype) before you merge `main` into your branch. A bad merge silently deleted the Mind & Meaning module once (#7).
 - Check your change in both light and dark mode and at phone width before you open the PR.
 
+## Running the tests
+
+Browser tests live in `tests/` and use [Playwright](https://playwright.dev). They open `jarvis-prototype.html` with fresh demo data at desktop (1280px) and phone (390px) width, click through every career screen, and fail if the page shows a JavaScript error.
+
+```sh
+npm install      # once, installs @playwright/test
+npm test         # runs all tests
+npx playwright test tests/jobs.spec.js   # one file
+```
+
+| File | Covers |
+| --- | --- |
+| `navigation.spec.js` | The five tabs, sidebar vs. bottom bar, no sideways scrolling |
+| `dashboard.spec.js` | Greeting, stat cards, AI assistant, needs-your-attention, top 3, focus sessions |
+| `profile.spec.js` | Goals, skill levels, adding skills, editing the profile, HTML escaping |
+| `resume.spec.js` | Strengthening lines, keyword tailoring, cover letters |
+| `interview.spec.js` | Upcoming interviews, practice ratings, story bank, prep briefs |
+| `jobs.spec.js` | Stage filters, adding, moving and removing roles |
+| `chat.spec.js` | Scripted chat replies, suggestion chips, the crisis safety reply |
+| `app.spec.js` | Saving, Reset the demo, older saved data, sheets, tour, color themes |
+
 ## Secret scanning
 
 [gitleaks](https://github.com/gitleaks/gitleaks) checks for API keys, tokens and passwords in two places:

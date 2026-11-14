@@ -1,0 +1,16 @@
+{
+  "name": "career-pilot-prototype",
+  "private": true,
+  "description": "Browser tests for the Career Pilot clickable prototype",
+  "scripts": {
+    "test": "playwright test",
+    "lint": "eslint jarvis-prototype.html tests playwright.config.js eslint.config.js"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "1.62.1",
+    "eslint": "^10.15.0",
+    "eslint-plugin-html": "^8.2.1",
+    "globals": "^17.14.0"
+  }
+}
