@@ -82,6 +82,8 @@ npx playwright test tests/jobs.spec.js   # one file
 | `chat.spec.js` | Scripted chat replies, suggestion chips, the crisis safety reply |
 | `app.spec.js` | Saving, Reset the demo, older saved data, sheets, tour, color themes |
 
+GitHub also runs `npm run lint` and `npm test` on every push and pull request (`.github/workflows/checks.yml`). The result shows as the **lint and tests** check on the PR. Running them yourself first is optional, but it catches problems before you push.
+
 ## Secret scanning
 
 [gitleaks](https://github.com/gitleaks/gitleaks) checks for API keys, tokens and passwords in two places:
