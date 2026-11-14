@@ -25,20 +25,20 @@ There is no build step and nothing to install.
 
   Then open <http://localhost:8000/jarvis-prototype.html>.
 
-On a wide screen you'll see a phone on the right and a guided tour on the left. On a phone-width screen the app fills the whole screen. Everything you do is saved in your browser, so a reload picks up where you left off. **Reset the demo**, under the tour, starts over.
+On a wide screen it's a web app with a sidebar on the left (Dashboard, Career Profile, Resume & Cover Letters, Interview Prep, Job Tracker). At phone width the sidebar becomes a tab bar along the bottom. Everything you do is saved in your browser, so a reload picks up where you left off. **Reset the demo**, at the bottom of the sidebar, starts over.
 
 The Talk tab uses scripted replies, so it works offline. It switches to a live model only when the file is hosted as a claude.ai Artifact (see [TECHNICAL.md](TECHNICAL.md#talk-the-agent-chat)).
 
 ## What to try
 
-The demo follows Maya, a junior looking for a PM internship, on a Tuesday in week 3. The tour panel lists these steps too. The app has five tabs:
+The demo follows Talia, a junior looking for a PM internship, on a Tuesday in week 3. **Demo tour**, at the bottom of the sidebar, lists these steps too. The app has five tabs:
 
-1. **Dashboard** (the flight deck): the destination and pipeline, the next career block, four gauges, today's top 3, Radar (at most two things that need you) and the log-off time. Start the 9:00 application block, check off a top-3 task and draft the Northwind follow-up.
-2. **Profile:** target roles, industries, locations, skills (tap the dots to change a level), strengths and what Maya wants next.
+1. **Dashboard:** "Good morning, Talia", the AI career assistant box, and three cards (active applications, upcoming interviews, career goals in progress). Below them: the next block today, what needs your attention and today's top 3. Ask the assistant a question, start the 9:00 application block and draft the Northwind follow-up.
+2. **Profile:** target roles, industries, locations, skills (tap the dots to change a level), strengths and what Talia wants next.
 3. **Resume:** make a weak line stronger, tailor for a role to see missing keywords, and draft cover letters.
 4. **Interview:** the upcoming Orbit Learning interview and its prep brief, practice questions you rate yourself on, and a story bank.
 5. **Jobs:** the application tracker. Filter by stage, tap a role to move it, add a role.
-6. **Ask Career Pilot** (the bar above the tabs): "How's my job search going?" or "I'm stuck on my cover letter."
+6. **Ask Career Pilot** (the assistant box on the Dashboard, or the bar at the bottom of the other pages): "How's my job search going?" or "I'm stuck on my cover letter."
 7. **Theme** (top right): pick Light, Dark, Sage, Sand, Ocean or Plum, or match your phone.
 
 The earlier life modules (Health, Money, Mind & Meaning, Friends, Family & Community, Partner) and the Plan, Areas, People and Review tabs are still in the file but no longer in the navigation.

@@ -23,7 +23,7 @@ Everything is in `jarvis-prototype.html`, in this order:
 | Part | What's there |
 | --- | --- |
 | `<style>` | Design tokens on `:root` (colors, one per focus area: `--a-work`, `--a-health`, …). Dark mode is set twice: under `prefers-color-scheme` and under `[data-theme="dark"]`, so the Theme button can override the system setting. A layout change at `max-width:760px` makes the phone fill the screen |
-| `<body>` markup | The tour panel (`.guide`), the phone frame, one empty `<main class="screen" id="s-<name>">` per screen, the dock (text/mic input and the 6 tabs), the bottom-sheet scrim and the toast |
+| `<body>` markup | The app shell (`.app#phone`): the sidebar (`.side`, with the brand, the 5 tabs, Demo tour and Reset), and `.main` with the header, one empty `<main class="screen" id="s-<name>">` per screen and the dock (text/mic input, hidden on the Dashboard). Then the sheet scrim and the toast. Below 760px the sidebar becomes a bottom tab bar |
 | `<script>` | All logic, split into sections marked `/* ---------- Name ---------- */` |
 
 Script sections, top to bottom:
@@ -83,7 +83,7 @@ Core actions are handled in that `if/else` chain. Each module has its own handle
 
 ## Navigation: Career Pilot
 
-The tab bar has five tabs: Dashboard (`today`, rendered by `renderToday()` as the career-only flight deck), Profile, Resume, Interview and Jobs. Talk has no tab; sending a message from the dock opens it. Work & Study opens from the Dashboard and highlights the Dashboard tab.
+The tab bar has five tabs: Dashboard (`today`, rendered by `renderToday()`: greeting, AI career assistant, three stat cards, then today's work), Profile, Resume, Interview and Jobs. Talk has no tab; sending a message from the dock opens it. Work & Study opens from the Dashboard and highlights the Dashboard tab.
 
 The older life modules and the Plan, Areas, People and Review screens still render and are kept in `renderAll()`, but nothing in the navigation opens them. Career actions use a `c` prefix (`cskill`, `cbullet`, `cpractice`, …) and are handled by `careerAct`.
 
@@ -97,7 +97,7 @@ Each existing module was added in one commit (see `git log`), so you can copy on
 4. **Entry points:** add an "open" button with `data-act="<name>"`. The Dashboard is career-only, so a new career screen gets a tab or a Dashboard link; a non-career module currently has no place in the navigation.
 5. **Agent:** add the module's state to `stateSummary()`, add any tools to `tools`, add a rules line to `SYSTEM`, and add the matching phrases to `scripted()`, so it also works without a model.
 6. **Safety:** if the area involves health, mood, relationships or money, follow the spec's *Safety and trust* section, and see below.
-7. **Tour:** add a step to the `.guide` list.
+7. **Tour:** add a step to the `TOUR` list (shown by the Demo tour button).
 
 ## Talk: the agent chat
 
@@ -110,7 +110,7 @@ Each existing module was added in one commit (see `git log`), so you can copy on
 Rules the tools and the prompt enforce, taken from the spec. Keep them when you add tools:
 
 - Read back every change in one sentence and ask "Confirm?" before acting.
-- The agent never sends, books, buys or moves money. It drafts and logs, and Maya approves.
+- The agent never sends, books, buys or moves money. It drafts and logs, and Talia approves.
 - Shared commitments can't be moved without the other person's agent.
 - No weight or appearance comments; respect `foodNumbersHidden`; no diagnosis in Mind & Meaning; never store details about children.
 
