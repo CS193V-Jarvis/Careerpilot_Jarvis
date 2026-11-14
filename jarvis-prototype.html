@@ -15,7 +15,6 @@
   --awake:#B97D00; --awake-soft:#FBF0D6; --miss:#D2502F; --miss-soft:#FBE7E1;
   --a-work:#3550E6; --a-health:#23875A; --a-mind:#7A5AF0; --a-partner:#C83E68; --a-friends:#D07A00; --a-money:#0F8A8A;
   --shadow:0 1px 0 rgba(27,34,48,.06), 0 8px 24px rgba(27,34,48,.06);
-  --deck:#1B2230; --deck-ink:#F4F5F1; --deck-ink2:#A9B0BE; --deck-line:#333C4F; --deck-accent:#8FA0FF;
   color-scheme:light;
   box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
 }
@@ -26,7 +25,6 @@
     --awake:#E8B63C; --awake-soft:#3A3018; --miss:#F07A5A; --miss-soft:#3D2219;
     --a-work:#7D90FF; --a-health:#4FC489; --a-mind:#A68CFF; --a-partner:#F07399; --a-friends:#F2A33A; --a-money:#3CC6C6;
     --shadow:0 1px 0 rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
-    --deck:#262E45; --deck-line:#39425C;
     color-scheme:dark;
   }
 }
@@ -36,7 +34,6 @@
   --awake:#E8B63C; --awake-soft:#3A3018; --miss:#F07A5A; --miss-soft:#3D2219;
   --a-work:#7D90FF; --a-health:#4FC489; --a-mind:#A68CFF; --a-partner:#F07399; --a-friends:#F2A33A; --a-money:#3CC6C6;
   --shadow:0 1px 0 rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
-  --deck:#262E45; --deck-line:#39425C;
   color-scheme:dark;
 }
 /* extra color themes (issue #15): each one only swaps the surfaces and the agent accent */
@@ -66,23 +63,36 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--agent);outline-offset:2px;border-radius:8px}
 .num{font-variant-numeric:tabular-nums}
 
-/* page layout */
-.stage{min-height:100%;display:flex;gap:40px;align-items:center;justify-content:center;padding:28px}
-.guide{max-width:300px;color:var(--ink2)}
-.guide h1{font-size:26px;line-height:1.15;color:var(--ink);margin:0 0 10px;font-weight:700;letter-spacing:-.01em}
-.guide p{margin:0 0 14px}
-.guide ol{margin:0;padding-left:20px}
-.guide li{margin:0 0 8px}
-.guide .reset{margin-top:14px;font-size:13px;color:var(--ink3);text-decoration:underline}
-.phone{position:relative;width:390px;height:812px;max-height:calc(100vh - 56px);background:var(--paper);border-radius:44px;box-shadow:0 0 0 10px #1B2230,0 30px 60px rgba(0,0,0,.25);overflow:hidden;display:flex;flex-direction:column}
+/* page layout: sidebar + main on desktop, bottom tab bar at phone width */
+.app{position:relative;display:grid;grid-template-columns:252px minmax(0,1fr);height:100vh;height:100dvh;background:var(--paper);overflow:hidden}
+.side{display:flex;flex-direction:column;gap:22px;padding:22px 14px 18px;background:var(--card);border-right:1px solid var(--line);min-height:0}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 10px;font-size:19px;font-weight:800;letter-spacing:-.01em}
+.brand i{width:32px;height:32px;border-radius:10px;background:var(--agent);color:#fff;display:grid;place-items:center}
+.brand i svg{width:18px;height:18px}
+.tabs{display:flex;flex-direction:column;gap:4px}
+.tab{display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px;border-radius:12px;font-size:15px;font-weight:600;color:var(--ink2);text-align:left}
+.tab svg{flex:none;width:22px;height:22px}
+.tab:hover{background:var(--paper)}
+.tab[aria-current="page"]{background:var(--agent-soft);color:var(--agent)}
+.tab .short{display:none}
+.side-foot{margin-top:auto;display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:0 10px}
+.side-foot button{font-size:13px;color:var(--ink3);text-decoration:underline}
+.main{position:relative;display:flex;flex-direction:column;min-width:0;min-height:0}
+.main[data-screen="today"] .dock{display:none}
+.main[data-screen="today"] .top h2{visibility:hidden;height:0}
 @media (max-width:760px){
-  .stage{padding:0;display:block}
-  .guide{display:none}
-  .phone{width:100%;height:100vh;height:100dvh;max-height:none;border-radius:0;box-shadow:none}
+  .app{grid-template-columns:minmax(0,1fr)}
+  .side{position:absolute;left:0;right:0;bottom:0;z-index:15;flex-direction:row;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));border-right:0;border-top:1px solid var(--line)}
+  .brand,.side-foot{display:none}
+  .tabs{flex-direction:row;flex:1}
+  .tab{flex:1;flex-direction:column;gap:2px;padding:6px 2px;font-size:11px;text-align:center;color:var(--ink3)}
+  .tab:hover{background:none}
+  .tab[aria-current="page"]{background:none;color:var(--ink)}
+  .tab .long{display:none} .tab .short{display:inline}
 }
 
 /* header */
-.top{padding:18px 20px 8px;display:flex;align-items:flex-end;justify-content:space-between}
+.top{padding:22px max(20px,calc((100% - 1040px)/2)) 8px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
 .top h2{margin:0;font-size:28px;font-weight:700;letter-spacing:-.015em;line-height:1.1}
 .top .sub{color:var(--ink3);font-size:13px}
 .live{margin:0 16px 6px;display:none;align-items:center;gap:10px;background:var(--ink);color:var(--paper);border-radius:999px;padding:8px 14px;font-size:13px}
@@ -91,7 +101,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .live b{font-weight:600}
 .live .t{margin-left:auto}
 
-.screen{flex:1;overflow-y:auto;padding:4px 16px 150px;scroll-behavior:smooth}
+.screen{flex:1;overflow-y:auto;padding:4px max(16px,calc((100% - 1040px)/2)) 120px;scroll-behavior:smooth}
+@media (max-width:760px){ .screen{padding-bottom:190px} .main[data-screen="today"] .screen{padding-bottom:110px} }
 .screen[hidden]{display:none}
 .section-title{font-size:13px;color:var(--ink3);margin:18px 4px 8px;font-weight:600}
 
@@ -191,7 +202,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .suggest button{font-size:13px;background:var(--card);border-radius:999px;padding:7px 12px;box-shadow:var(--shadow)}
 
 /* dock */
-.dock{position:absolute;left:0;right:0;bottom:0;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:linear-gradient(to top,var(--paper) 72%,transparent)}
+.dock{position:absolute;left:0;right:0;bottom:0;padding:10px max(14px,calc((100% - 1040px)/2)) 14px;background:linear-gradient(to top,var(--paper) 72%,transparent)}
+@media (max-width:760px){ .dock{bottom:62px;padding-bottom:4px} }
 .voice{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:22px;padding:6px 6px 6px 14px;box-shadow:var(--shadow);margin-bottom:8px}
 .voice input{flex:1;min-width:0;border:0;background:transparent;font:inherit;color:var(--ink);height:40px}
 .voice input::placeholder{color:var(--ink3)}
@@ -200,16 +212,14 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .mic.listening::after,.mic.working::after{content:"";position:absolute;inset:-5px;border-radius:20px;border:2px solid var(--agent);animation:pulse 1.4s ease-out infinite}
 @keyframes pulse{from{opacity:.8;transform:scale(.92)}to{opacity:0;transform:scale(1.15)}}
 .send{width:44px;height:44px;border-radius:16px;background:var(--paper);display:grid;place-items:center}
-.tabs{display:flex;justify-content:space-between}
-.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--ink3);padding:4px 0;font-weight:600}
-.tab svg{width:22px;height:22px}
-.tab[aria-current="page"]{color:var(--ink)}
 
 /* sheets & toast */
-.scrim{position:absolute;inset:0;background:rgba(10,14,22,.4);display:none;align-items:flex-end;z-index:20}
+.scrim{position:absolute;inset:0;background:rgba(10,14,22,.4);display:none;align-items:center;justify-content:center;z-index:20;padding:24px}
+@media (max-width:760px){ .scrim{align-items:flex-end;padding:0} }
 .scrim.on{display:flex}
-.sheet{width:100%;background:var(--paper);border-radius:26px 26px 0 0;padding:20px 18px calc(22px + env(safe-area-inset-bottom,0px));max-height:88%;overflow-y:auto}
+.sheet{width:100%;max-width:560px;background:var(--paper);border-radius:24px;padding:20px 18px calc(22px + env(safe-area-inset-bottom,0px));max-height:88%;overflow-y:auto}
 .sheet h3{margin:0 0 4px;font-size:20px}
+@media (max-width:760px){ .sheet{max-width:none;border-radius:26px 26px 0 0} }
 .sheet p{margin:0 0 10px;color:var(--ink2)}
 .toast{position:absolute;left:50%;top:70px;transform:translate(-50%,-20px);opacity:0;background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:14px;font-size:14px;font-weight:500;z-index:30;transition:.25s;pointer-events:none;max-width:86%;text-align:center}
 .toast.on{opacity:1;transform:translate(-50%,0)}
@@ -283,39 +293,33 @@ button.txt{min-width:0}
 .bars div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative}
 .bars i{display:block;width:100%;max-width:48px;border-radius:6px 6px 2px 2px;min-height:4px}
 .bars span{position:absolute;bottom:-18px;font-size:11px;color:var(--ink3);white-space:nowrap}
-/* Career Pilot flight deck (home screen) */
-.cp-dest{background:var(--deck);color:var(--deck-ink);border-radius:22px;padding:18px 18px 16px;margin:4px 0 10px;box-shadow:var(--shadow)}
-.cp-label{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--deck-ink2)}
-.cp-goal{font-size:22px;font-weight:700;letter-spacing:-.01em;line-height:1.2;margin-top:4px}
-.cp-path{position:relative;height:66px;margin:14px 0 6px}
-.cp-line,.cp-flown{position:absolute;top:13px;left:12.5%;height:2px}
-.cp-line{right:12.5%;background:repeating-linear-gradient(90deg,var(--deck-ink2) 0 6px,transparent 6px 11px);opacity:.6}
-.cp-flown{background:var(--deck-accent)}
-.cp-node{position:absolute;top:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;width:25%}
-.cp-node i{width:12px;height:12px;border-radius:50%;margin-top:8px;background:var(--deck);box-shadow:inset 0 0 0 2px var(--deck-ink2)}
-.cp-node.on i{background:var(--deck-accent);box-shadow:none}
-.cp-node b{font-size:15px;margin-top:8px;line-height:1}
-.cp-node span{font-size:11px;color:var(--deck-ink2)}
-.cp-plane{position:absolute;top:2px;transform:translateX(-50%);width:24px;height:24px;color:var(--deck-ink)}
-.cp-plane svg{width:24px;height:24px;display:block;filter:drop-shadow(0 0 0 var(--deck))}
-.cp-eta{font-size:13px;color:var(--deck-ink2);border-top:1px solid var(--deck-line);padding-top:10px}
-.cp-eta b{color:var(--deck-ink);font-weight:600}
-.cp-gauges{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.cp-gauge{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:18px;padding:12px;box-shadow:var(--shadow);text-align:left;min-width:0}
-.cp-gauge svg{flex:none;width:48px;height:48px}
-.cp-gauge .trk,.cp-gauge .val{fill:none;stroke-width:6}
-.cp-gauge .trk{stroke:var(--line)}
-.cp-gauge .val{stroke:var(--a-work);stroke-linecap:round;transform:rotate(-90deg);transform-origin:center;transition:stroke-dasharray .4s}
-.cp-gauge .val.full{stroke:var(--kept)}
-.cp-gv{min-width:0}
-.cp-gv b{display:block;font-size:19px;font-weight:700;line-height:1.1}
-.cp-gv span{display:block;font-size:12px;color:var(--ink3);line-height:1.25}
 .cp-check{flex:none;width:26px;height:26px;border-radius:8px;box-shadow:inset 0 0 0 2px var(--line);font-weight:700;color:#fff;display:flex;align-items:center;justify-content:center}
 .cp-check[aria-pressed="true"]{background:var(--kept);box-shadow:none}
 .cp-done{text-decoration:line-through;color:var(--ink3)}
 .cp-blip{flex:none;width:10px;height:10px;border-radius:50%;background:var(--awake);box-shadow:0 0 0 4px var(--awake-soft)}
-.cp-more{width:100%;margin-top:6px}
-button.cp-dest{display:block;width:100%;text-align:left}
+.db-hello h1{margin:6px 0 4px;font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.15}
+.db-hello p{margin:0 0 18px;color:var(--ink2);font-size:16px}
+.db-ai{padding:18px}
+.db-ai-h{display:flex;align-items:center;gap:8px;font-weight:700;font-size:16px;margin-bottom:10px}
+.db-ai-h svg{width:20px;height:20px;color:var(--agent)}
+.db-ask{display:flex;align-items:center;gap:10px;border:1.5px solid var(--line);border-radius:999px;padding:5px 5px 5px 16px;background:var(--paper)}
+.db-ask:focus-within{border-color:var(--agent)}
+.db-ask>svg{flex:none;width:20px;height:20px;color:var(--ink3)}
+.db-ask input{flex:1;min-width:0;border:0;background:transparent;font:inherit;font-size:16px;color:var(--ink);height:40px;outline:none}
+.db-ask input::placeholder{color:var(--ink3)}
+.db-ask button{flex:none;width:40px;height:40px;border-radius:50%;background:var(--agent);color:#fff;display:grid;place-items:center}
+.db-ask button svg{width:20px;height:20px}
+.db-ai .cp-chips{margin-top:12px}
+.db-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.db-stat{display:flex;flex-direction:column;align-items:flex-start;text-align:left;margin:0;min-width:0;border:1px solid transparent}
+.db-stat:hover{border-color:var(--line)}
+.db-stat span{font-size:14px;font-weight:600;color:var(--ink2)}
+.db-stat b{font-size:40px;font-weight:700;letter-spacing:-.03em;line-height:1.1;margin-top:6px}
+.db-stat small{font-size:12px;color:var(--ink3);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.db-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
+.db-h{font-weight:700;margin-bottom:4px}
+@media (max-width:900px){ .db-grid{grid-template-columns:minmax(0,1fr)} }
+@media (max-width:560px){ .db-stats{gap:8px} .db-stat{padding:12px} .db-stat span{font-size:12px} .db-stat b{font-size:30px} .db-stat small{display:none} .db-hello h1{font-size:26px} }
 .cp-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .cp-chips .chip{font-size:13px;padding:5px 11px}
 .cp-dots{display:flex;gap:4px;padding:8px 4px}
@@ -332,23 +336,19 @@ button.cp-dest{display:block;width:100%;text-align:left}
 </style>
 </head>
 <body>
-<div class="stage">
-  <aside class="guide">
-    <h1>Career Pilot</h1>
-    <p>Maya’s accountability agent, with her career in the pilot’s seat. A clickable prototype of the spec. Everything runs on demo data for one week; try these:</p>
-    <ol>
-      <li><b>Dashboard:</b> start the 9:00 application block (it asks for your one thing) and turn on body doubling. Check off a top-3 task, tap “I’m stuck” on another, and draft the Northwind follow-up from Radar.</li>
-      <li><b>Profile:</b> edit what you’re looking for, tap the dots to change a skill level, and add a skill.</li>
-      <li><b>Resume:</b> make the Learning Lab line stronger, then tailor for each role to see which keywords are missing. Draft the Lumen Labs cover letter.</li>
-      <li><b>Interview:</b> open the Orbit Learning prep brief and book prep time, practice a question and rate yourself, and add a story.</li>
-      <li><b>Jobs:</b> filter by stage, tap a role to move it, and add a new one.</li>
-      <li>Ask Career Pilot: “How’s my job search going?” or “I’m stuck on my cover letter.”</li>
-      <li><b>Theme</b> (top right): pick a color theme or match your phone.</li>
-    </ol>
-    <button class="reset" id="resetBtn">Reset the demo</button>
+<div class="app" id="phone">
+  <aside class="side">
+    <div class="brand"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13l18-8-6 16-3-6.5z"/><path d="M12 14.5L21 5"/></svg></i>Career Pilot</div>
+    <nav class="tabs" aria-label="Main">
+      <button class="tab" data-tab="today" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></svg><span class="long">Dashboard</span><span class="short">Home</span></button>
+      <button class="tab" data-tab="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.9-3.6 3.6-5.5 7-5.5s6.1 1.9 7 5.5"/></svg><span class="long">Career Profile</span><span class="short">Profile</span></button>
+      <button class="tab" data-tab="resume"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg><span class="long">Resume &amp; Cover Letters</span><span class="short">Resume</span></button>
+      <button class="tab" data-tab="interview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg><span class="long">Interview Prep</span><span class="short">Interview</span></button>
+      <button class="tab" data-tab="jobs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="7" width="17" height="12" rx="2.5"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3.5 12.5h17"/></svg><span class="long">Job Tracker</span><span class="short">Jobs</span></button>
+    </nav>
+    <div class="side-foot"><button id="tourBtn">Demo tour</button><button id="resetBtn">Reset the demo</button></div>
   </aside>
-
-  <div class="phone" id="phone">
+  <div class="main" data-screen="today">
     <div class="top"><div><div class="sub" id="topSub">Tuesday, week 3</div><h2 id="topTitle">Today</h2></div><button class="chip agent" id="themeBtn" aria-label="Choose a color theme">Theme</button></div>
     <div class="live" id="live"><span class="dot"></span><b id="liveName">Application block</b><span class="t num" id="liveTime">90:00</span></div>
 
@@ -375,18 +375,11 @@ button.cp-dest{display:block;width:100%;text-align:left}
         <button type="submit" class="send" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
         <button type="button" class="mic" id="micBtn" aria-label="Talk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
       </form>
-      <nav class="tabs" aria-label="Main">
-        <button class="tab" data-tab="today" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/><circle cx="12" cy="17" r="1.2"/></svg>Dashboard</button>
-        <button class="tab" data-tab="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.9-3.6 3.6-5.5 7-5.5s6.1 1.9 7 5.5"/></svg>Profile</button>
-        <button class="tab" data-tab="resume"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg>Resume</button>
-        <button class="tab" data-tab="interview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 16l-1 4 4-2h7a3 3 0 0 0 3-3V8a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v6"/><path d="M9 10h6M9 13h3"/></svg>Interview</button>
-        <button class="tab" data-tab="jobs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="17" height="12" rx="2.5"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3.5 12.5h17"/></svg>Jobs</button>
-      </nav>
     </div>
 
+  </div>
     <div class="scrim" id="scrim"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  </div>
 </div>
 
 <script>
@@ -551,6 +544,7 @@ if(!S.health) S.health = seedHealth(); // older saved demos predate the Health m
 if(!S.friends) S.friends = seedFriends(); // older saved demos predate Friends, Family & Community
 if(!S.work) S.work = seedWork(); // older saved demos predate Work & Study
 if(!S.career) S.career = seedCareer(); // older saved demos predate the Career Pilot tabs
+if(!S.career.profile.name) S.career.profile.name = 'Talia';
 if(!S.mind) S.mind = seedMind(); // older saved demos predate Mind & Meaning
 if(!S.partner) S.partner = seedPartner(); // older saved demos predate Partner
 if(S.money && !S.money.budget){ const f=seedMoney(); S.money.budget=f.budget; S.money.read=[]; S.money.quiz=null; } // saved before the budget existed
@@ -576,93 +570,61 @@ $('#scrim').addEventListener('click', e=>{ if(e.target.id==='scrim') closeSheet(
 document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeSheet(); });
 
 /* ---------- Today ---------- */
-// The home screen is the Career Pilot "flight deck": career only. Other areas live under Areas.
+// The Dashboard (screen id "today"): greeting, AI career assistant, three stat cards, then today's career work.
 function nextUp(){ return sorted(S.items).find(i=>i.day===TODAY && i.status==='planned'); }
 const isCareer = i => { const g=workGoal(); return !!(i.study || i.prepFor || (g && i.goal===g.id)); };
 function careerNext(){ return sorted(S.items).find(i=>i.day===TODAY && i.status==='planned' && isCareer(i)); }
-const PLANE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21 12c0-.8-.7-1.5-1.5-1.5H15L10 3H8l2.5 7.5H6L4.5 8H3l1 4-1 4h1.5L6 13.5h4.5L8 21h2l5-7.5h4.5c.8 0 1.5-.7 1.5-1.5z"/></svg>';
-function gauge(v, max, value, label, act='work'){
-  const p=max?Math.min(1,v/max):0, C=2*Math.PI*22;
-  return `<button class="cp-gauge" data-act="${act}" aria-label="${esc(label)}: ${esc(value)}">
-    <svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="22" class="trk"/><circle cx="28" cy="28" r="22" class="val${p>=1?' full':''}" style="stroke-dasharray:${(p*C).toFixed(1)} ${C.toFixed(1)}"/></svg>
-    <span class="cp-gv"><b class="num">${esc(value)}</b><span>${esc(label)}</span></span></button>`;
-}
+const upcomingInterviews = () => WK().apps.filter(a=>a.stage==='interview' && a.interview>=TODAY_ISO).sort((a,b)=>a.interview.localeCompare(b.interview));
+const ASK_IDEAS = ['How’s my job search going?', 'What are my top 3 today?', 'I’m stuck on my cover letter'];
 function renderToday(){
-  const W=WK(), g=workGoal(), n=careerNext();
-  let h='';
+  const W=WK(), n=careerNext(), ivs=upcomingInterviews(), active=W.apps.filter(a=>a.stage!=='closed');
+  const goals=careerGoals(), inProg=goals.filter(x=>x.v<x.max);
+  let h = `<div class="db-hello"><h1>Good morning, ${esc(CR().profile.name)}</h1><p>Here’s where you stand in your career journey today.</p></div>`;
 
-  // Destination: the career goal and the pipeline as a flight path
-  const path=STAGES.slice(0,4), ord=k=>path.findIndex(s=>s[0]===k);
-  const open=W.apps.filter(a=>a.stage!=='closed'), far=open.length?Math.max(0,...open.map(a=>ord(a.stage))):0;
-  const pos=12.5+far/3*75;
-  const iv=W.apps.filter(a=>a.stage==='interview' && a.interview>=TODAY_ISO).sort((a,b)=>a.interview.localeCompare(b.interview))[0];
-  const ivIn=iv?-daysSince(iv.interview):null;
-  h += `<button class="cp-dest" data-act="jobs" aria-label="Open the job tracker">
-    <div class="cp-label">Destination${g?` · ${esc(g.mode)}`:''}</div>
-    <div class="cp-goal">${g?esc(g.title):'Pick a career destination'}</div>
-    <div class="cp-path" role="img" aria-label="Job pipeline: ${path.map(([k,l])=>`${W.apps.filter(a=>a.stage===k).length} ${l.toLowerCase()}`).join(', ')}">
-      <div class="cp-line"></div><div class="cp-flown" style="width:${pos-12.5}%"></div>
-      ${path.map(([k,l],i)=>`<div class="cp-node${i<=far?' on':''}" style="left:${12.5+i*25}%"><i></i><b class="num">${W.apps.filter(a=>a.stage===k).length}</b><span>${l}</span></div>`).join('')}
-      <span class="cp-plane" style="left:${pos}%">${PLANE}</span>
-    </div>
-    <div class="cp-eta">${iv?`Next stop: <b>${esc(iv.co)} interview</b> · ${fmtD(dOf(iv.interview))}, ${fmt(iv.time)} · ${ivIn===0?'today':ivIn===1?'tomorrow':`in ${ivIn} days`}`:`${open.length} role${open.length===1?'':'s'} in flight. Keep applying.`}</div>
-  </button>`;
+  h += `<div class="card db-ai">
+    <div class="db-ai-h"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg>AI career assistant</div>
+    <form class="db-ask" id="aiForm" autocomplete="off">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>
+      <input id="aiInput" placeholder="What can I help you with?" aria-label="Ask the AI career assistant">
+      <button type="submit" aria-label="Ask"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+    </form>
+    <div class="cp-chips">${ASK_IDEAS.map(q=>`<button class="chip" data-act="cask" data-v="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+  </div>`;
 
-  // Next waypoint: the next career block today
+  h += `<div class="db-stats">
+    <button class="card db-stat" data-act="jobs"><span>Active applications</span><b class="num">${active.length}</b><small>${appsThisWeek()} sent this week</small></button>
+    <button class="card db-stat" data-act="interview"><span>Upcoming interviews</span><b class="num">${ivs.length}</b><small>${ivs.length?`Next: ${esc(ivs[0].co)}, ${fmtD(dOf(ivs[0].interview))}`:'None scheduled yet'}</small></button>
+    <button class="card db-stat" data-act="profile"><span>Career goals in progress</span><b class="num">${inProg.length}</b><small>${inProg.length?esc(inProg[0].t):'All goals reached'}</small></button>
+  </div>`;
+
+  // Today: next block on the left; what needs you and the top 3 on the right
+  let left='';
   if(n){
-    h += `<div class="section-title">Next waypoint</div><div class="card next">
-      <div class="row" style="justify-content:space-between"><span class="chip"><span class="sw" style="background:var(--a-work)"></span>${n.study?'Study':n.prepFor?'Interview prep':g?esc(g.mode):'Career'}</span>${g&&g.state==='awake'?'<span class="chip awake">Awake</span>':''}</div>
+    left = `<div class="card next">
+      <div class="row" style="justify-content:space-between"><span class="chip"><span class="sw" style="background:var(--a-work)"></span>${n.study?'Study':n.prepFor?'Interview prep':'Next up'}</span></div>
       <div class="when num" style="margin-top:12px">${fmt(n.time)}</div>
       <div class="title">${esc(n.title)}</div>
-      <div class="meta num">${n.dur} min${g?` · ${esc(g.style)} style`:''}</div>
+      <div class="meta num">${n.dur} min</div>
       ${n.step?`<div class="first-step"><b>First step, 2 minutes</b>${esc(n.step)}</div>`:''}
       <div class="btns"><button class="btn primary" data-act="start" data-id="${n.id}">Start</button><button class="btn" data-act="done" data-id="${n.id}">Done</button><button class="btn ghost" data-act="miss" data-id="${n.id}">Can’t today</button></div>
     </div>`;
   } else {
-    h += `<div class="section-title">Next waypoint</div><div class="card next"><div class="title">All waypoints cleared today.</div><div class="meta">Nothing else career-wise until tomorrow. Rest counts too.</div><div class="btns"><button class="btn small" data-act="wfocus">Start a focus session anyway</button></div></div>`;
+    left = `<div class="card next"><div class="title">Nothing else on the calendar today.</div><div class="meta">Rest counts too.</div><div class="btns"><button class="btn small" data-act="wfocus">Start a focus session</button></div></div>`;
   }
-
-  // Instruments
-  const wh=r1(W.sessions.filter(x=>x.day<=TODAY).reduce((a,x)=>a+x.mins,0)/60), lastWk=W.pastWeeks[W.pastWeeks.length-1]||1;
-  const done3=W.top3.filter(t=>t.done).length;
-  h += `<div class="section-title">Instruments</div><div class="cp-gauges">
-    ${gauge(appsThisWeek(), W.weekApps, `${appsThisWeek()}/${W.weekApps}`, 'applications this week', 'jobs')}
-    ${gauge(followThisWeek(), W.weekFollow, `${followThisWeek()}/${W.weekFollow}`, 'follow-ups this week', 'jobs')}
-    ${gauge(done3, Math.max(W.top3.length,1), `${done3}/${W.top3.length}`, 'top 3 done today')}
-    ${gauge(wh, lastWk, `${wh}h`, `focus · ${lastWk}h last week`)}
-  </div>`;
-
-  // Today's flight plan: top 3, then the rest of today's career blocks
-  const rest=sorted(S.items).filter(i=>i.day===TODAY && isCareer(i) && i!==n);
-  h += `<div class="section-title">Today’s flight plan</div><div class="card">`+
-    (W.top3.length?W.top3.map(t=>`<div class="list-item"><button class="cp-check" data-act="wtoggle" data-id="${t.id}" aria-pressed="${t.done}" aria-label="${t.done?'Reopen':'Finish'}: ${esc(t.t)}">${t.done?'✓':''}</button><div class="txt"><div${t.done?' class="cp-done"':''}>${esc(t.t)}</div>${!t.done&&t.carried?`<div>Carried over ${t.carried} day${t.carried===1?'':'s'}</div>`:''}</div>${t.done?'':`<button class="btn small ghost" data-act="wstuck" data-id="${t.id}">I’m stuck</button>`}</div>`).join(''):'<div class="hint">No top 3 yet. What are the three things that matter today?</div>')+
-    (W.top3.length<3||W.top3.some(t=>t.done)?'<div class="btns"><button class="btn small" data-act="wadd3">Add to top 3</button></div>':'')+
-    (rest.length?`<div class="hint" style="margin-top:12px">On the calendar</div>`+rest.map(listItem).join(''):'')+
-  `</div>`;
-
-  // Radar: at most two things that need you
-  const radar=[];
+  const radar=[], iv=ivs[0];
   W.apps.filter(needsFollow).forEach(a=>radar.push({t:`${a.co} hasn’t replied in ${daysSince(a.last)} days.`, b:`<button class="btn small agent" data-act="wfollow" data-id="${a.id}">Draft follow-up</button>`}));
-  if(iv && !S.items.some(i=>i.prepFor===iv.id)) radar.push({t:`${iv.co} interview ${ivIn===0?'today':ivIn===1?'tomorrow':`in ${ivIn} days`}. Your prep brief is ready.`, b:`<button class="btn small agent" data-act="wbrief" data-id="${iv.id}">Open brief</button>`});
+  if(iv && !S.items.some(i=>i.prepFor===iv.id)) radar.push({t:`${iv.co} interview ${-daysSince(iv.interview)===1?'tomorrow':`in ${-daysSince(iv.interview)} days`}. Your prep brief is ready.`, b:`<button class="btn small agent" data-act="wbrief" data-id="${iv.id}">Open brief</button>`});
   W.apps.filter(a=>a.stage==='saved').forEach(a=>radar.push({t:`${a.co} is saved but not sent yet.`, b:`<button class="btn small" data-act="wcover" data-id="${a.id}">Draft cover letter</button>`}));
-  if(radar.length){
-    h += `<div class="section-title">Radar</div><div class="card">`+radar.slice(0,2).map(r=>`<div class="list-item"><span class="cp-blip" aria-hidden="true"></span><div class="txt"><div>${esc(r.t)}</div></div>${r.b}</div>`).join('')+
-      `<p class="hint" style="margin:8px 0 0">I draft; you approve and send.</p></div>`;
-  }
+  let right='';
+  if(radar.length) right += `<div class="card"><div class="db-h">Needs your attention</div>`+radar.slice(0,2).map(r=>`<div class="list-item"><span class="cp-blip" aria-hidden="true"></span><div class="txt"><div>${esc(r.t)}</div></div>${r.b}</div>`).join('')+`</div>`;
+  right += `<div class="card"><div class="db-h">Today’s top 3</div>`+
+    (W.top3.length?W.top3.map(t=>`<div class="list-item"><button class="cp-check" data-act="wtoggle" data-id="${t.id}" aria-pressed="${t.done}" aria-label="${t.done?'Reopen':'Finish'}: ${esc(t.t)}">${t.done?'✓':''}</button><div class="txt"><div${t.done?' class="cp-done"':''}>${esc(t.t)}</div></div>${t.done?'':`<button class="btn small ghost" data-act="wstuck" data-id="${t.id}">I’m stuck</button>`}</div>`).join(''):'<div class="hint">No top 3 yet.</div>')+
+    (W.top3.length<3||W.top3.some(t=>t.done)?'<div class="btns"><button class="btn small" data-act="wadd3">Add to top 3</button></div>':'')+
+    `<div class="btns"><button class="btn small ghost" data-act="work">Focus sessions and study plan</button></div></div>`;
+  h += `<div class="section-title">Today</div><div class="db-grid"><div>${left}</div><div>${right}</div></div>`;
 
-  // Time back (from the weekly review) frees time for the career goal
-  if(S.reduction && g){
-    h += `<div class="section-title">Time back</div><div class="card"><div style="font-weight:600">${esc(S.reduction)}</div><div class="hint">Frees time for: ${esc(g.title)}</div></div>`;
-  }
-
-  // Landing: log-off time
-  const L=W.logoff;
-  h += `<div class="section-title">Landing</div><div class="card"><div class="row" style="justify-content:space-between;gap:12px">
-    <div><div style="font-weight:600">Wheels down at ${fmt(L.time)}</div><div class="hint">Laptop closed. Stopping on time counts as a win.</div></div>
-    ${L.today?'<span class="status kept">Landed ✓</span>':'<button class="btn small" data-act="wofftoday">I landed</button>'}</div></div>`;
-
-  h += `<button class="btn cp-more" data-act="work">Focus sessions, top 3 and study plan</button>`;
   $('#s-today').innerHTML = h;
+  $('#aiForm').onsubmit = e=>{ e.preventDefault(); const v=$('#aiInput').value.trim(); if(!v){ $('#aiInput').focus(); return; } showTab('talk'); send(v); };
 }
 function listItem(i){
   const st = i.status==='kept'?'<span class="status kept">Kept</span>':i.status==='missed'?'<span class="status missed">Missed</span>':i.status==='moved'?'<span class="status moved">Moved</span>':'';
@@ -826,7 +788,7 @@ function renderPeople(){
 const flowSteps = [
   {cls:'', who:'Sam’s agent', text:'Sam has a work dinner Friday. Date night conflicts.'},
   {cls:'agent', who:'Sam’s agent → your agent', text:'Proposal: Saturday at 7, same restaurant.'},
-  {cls:'agent', who:'Your agent', text:'Saturday 7pm is free for Maya and doesn’t touch her 10am workout.'},
+  {cls:'agent', who:'Your agent', text:'Saturday 7pm is free for Talia and doesn’t touch her 10am workout.'},
   {cls:'ok', who:'Both of you', text:'Approved with one tap each. Both calendars updated.'}
 ];
 function stepHtml(s){ return `<div class="step ${s.cls}"><div class="who">${esc(s.who)}</div>${esc(s.text)}</div>`; }
@@ -1144,7 +1106,7 @@ function syncBills(){
   want.forEach(w=>{ if(!S.items.some(i=>i.id===w.id)) S.items.push(w); });
 }
 
-// Logging deposits. The agent never moves money; Maya moves it and this records it.
+// Logging deposits. The agent never moves money; Talia moves it and this records it.
 function addDeposit(amount, kind, note){
   const before=savedTotal();
   MN().deposits.push({id:'d'+Date.now(), date:TODAY_ISO, amount:Math.round(amount*100)/100, kind, note});
@@ -1241,10 +1203,10 @@ function waitDecide(id){
   $('#wLater').onclick=closeSheet;
 }
 
-// Subscriptions: the agent drafts, Maya approves (spec: cancellations need one tap)
+// Subscriptions: the agent drafts, Talia approves (spec: cancellations need one tap)
 function subDraft(id){
   const s=MN().subs.find(x=>x.id===id); if(!s) return;
-  const text=`Hi ${s.name} support,\n\nPlease cancel my subscription at the end of the current billing period and confirm by email. I don’t want it to renew.\n\nThanks,\nMaya`;
+  const text=`Hi ${s.name} support,\n\nPlease cancel my subscription at the end of the current billing period and confirm by email. I don’t want it to renew.\n\nThanks,\nTalia`;
   openSheet(`<h3>Cancel ${esc(s.name)}?</h3><p class="num">${usdC(s.cost)} a month · last used ${s.unused} days ago.</p>
     <div class="hint">Draft from your agent</div><div class="draft">${esc(text)}</div>
     <div class="btns"><button class="btn agent" id="sbSend">Approve and send</button><button class="btn" id="sbKeep">Keep it</button><button class="btn ghost" id="sbLater">Later</button></div>`);
@@ -1460,7 +1422,7 @@ function renderMoney(){
     <div class="hint num" style="margin-top:6px">You ${usd(j.me)} · Sam ${usd(j.sam)}. Both agents confirm each deposit.</div>
     <div class="list-item" style="margin-top:8px;border-top:1px solid var(--line)"><span class="time num">${fmtD(dOf(j.date)).split(',')[0]}</span><span class="bar" style="background:var(--a-partner)"></span><div class="txt"><div>Money date with Sam</div><div class="num">${fmtD(dOf(j.date))}, 7pm · booked monthly by both agents</div></div></div>
     <div class="btns"><button class="btn small" data-act="jadd">Add my share</button></div>
-    <label class="switch"><span><b>Share amounts with Sam</b><br><span class="hint">${M.shareAmounts?`Sam sees ${usd(saved)} of ${usd(M.target)} saved.`:'Sam sees “Maya is on track”, never amounts.'}</span></span><input type="checkbox" id="mShare" ${M.shareAmounts?'checked':''}></label></div>`;
+    <label class="switch"><span><b>Share amounts with Sam</b><br><span class="hint">${M.shareAmounts?`Sam sees ${usd(saved)} of ${usd(M.target)} saved.`:'Sam sees “Talia is on track”, never amounts.'}</span></span><input type="checkbox" id="mShare" ${M.shareAmounts?'checked':''}></label></div>`;
 
   // Graduation
   o += `<div class="section-title">Making it automatic</div><div class="card">` + (M.graduated
@@ -1522,7 +1484,7 @@ function budgetSheet(){
   $('#bgCancel').onclick=closeSheet;
 }
 
-// Money basics (issue #6): short lessons that use Maya's own numbers where they can
+// Money basics (issue #6): short lessons that use Talia's own numbers where they can
 function lessons(){
   const M=MN(), card=M.debts.find(d=>d.id==='db1'), sp=budgetSplit();
   const bal=card&&card.balance>0&&!M.hideDebt ? card.balance : 1000, apr=card?card.apr:24.9;
@@ -2029,7 +1991,12 @@ function seedWork(){
       {id:'a3', co:'Kestrel Health', role:'Product Intern', stage:'applied', applied:'2026-11-09', last:'2026-11-09'},
       {id:'a4', co:'Orbit Learning', role:'PM Intern', stage:'interview', applied:'2026-10-21', last:'2026-11-05', interview:'2026-11-13', time:'14:00',
         about:'Makes study tools for high schools. Recently launched a tutoring marketplace and is growing fast in Texas and Florida.'},
-      {id:'a5', co:'Brightpath', role:'APM Intern', stage:'closed', applied:'2026-10-12', last:'2026-10-28'}
+      {id:'a5', co:'Brightpath', role:'APM Intern', stage:'closed', applied:'2026-10-12', last:'2026-10-28'},
+      {id:'a6', co:'Pinecone Health', role:'Product Intern', stage:'applied', applied:'2026-10-27', last:'2026-11-06'},
+      {id:'a7', co:'Fieldnote', role:'APM Intern', stage:'interview', applied:'2026-10-24', last:'2026-11-09', interview:'2026-11-17', time:'11:00',
+        about:'Makes note-taking software for research teams. Just raised a Series A and is hiring its first product interns.'},
+      {id:'a8', co:'Copperline', role:'Product Analyst Intern', stage:'applied', applied:'2026-11-02', last:'2026-11-07'},
+      {id:'a9', co:'Juniper Labs', role:'PM Intern', stage:'saved', added:'2026-11-09'}
     ],
     followups:[], // ISO dates of follow-ups sent
     logoff:{time:'19:00', on:true, hits:[true,true,false,true], today:false, autoreply:false, declined:false},
@@ -2189,12 +2156,12 @@ function draftSheet(title, to, text, cta, onOk){
 }
 function coverDraft(id){
   const a=WK().apps.find(x=>x.id===id); if(!a) return;
-  draftSheet(`Cover letter: ${a.co}`, '', `Dear ${a.co} team,\n\nI’m applying for the ${a.role} role. Last spring I led a 4-person class project that grew a campus study app to 600 weekly users, and I ran the interviews that shaped what we built next. That mix of talking to users and shipping is why ${a.co}’s work stands out to me.\n\n[One line on why this company: a product you use, or a recent launch.]\n\nI’d love to bring that to your team.\n\nBest,\nMaya`,
+  draftSheet(`Cover letter: ${a.co}`, '', `Dear ${a.co} team,\n\nI’m applying for the ${a.role} role. Last spring I led a 4-person class project that grew a campus study app to 600 weekly users, and I ran the interviews that shaped what we built next. That mix of talking to users and shipping is why ${a.co}’s work stands out to me.\n\n[One line on why this company: a product you use, or a recent launch.]\n\nI’d love to bring that to your team.\n\nBest,\nTalia`,
     'I sent it, mark as applied', ()=>setStage(a,'applied'));
 }
 function followDraft(id){
   const a=WK().apps.find(x=>x.id===id); if(!a) return;
-  draftSheet(`Follow up: ${a.co}`, `${a.co} recruiting`, `Hi,\n\nI applied for the ${a.role} role on ${fmtD(dOf(a.applied))} and wanted to check in. I’m still very excited about it, especially the chance to work on [one thing about the team].\n\nIs there anything else I can send to help? Thanks for your time.\n\nBest,\nMaya`,
+  draftSheet(`Follow up: ${a.co}`, `${a.co} recruiting`, `Hi,\n\nI applied for the ${a.role} role on ${fmtD(dOf(a.applied))} and wanted to check in. I’m still very excited about it, especially the chance to work on [one thing about the team].\n\nIs there anything else I can send to help? Thanks for your time.\n\nBest,\nTalia`,
     'Approve and send', ()=>{ const W=WK(); a.followed=true; a.last=TODAY_ISO; W.followups.push(TODAY_ISO); log(`Sent a follow-up to ${a.co}`); save(); renderAll(true); toast(`Sent. ${followThisWeek()} of ${W.weekFollow} follow-ups this week.`); });
 }
 function briefSheet(id){
@@ -2209,7 +2176,7 @@ function briefSheet(id){
     <div class="hint" style="margin-top:10px">Before: have 2 stories ready (situation, task, action, result). After: I’ll draft a thank-you note.</div>
     <div class="btns">${prep||pd<TODAY+1||pd>6?'':`<button class="btn agent" id="brBook">Book 45 min of prep ${DAYS[pd]} 4pm</button>`}<button class="btn" id="brThanks">Draft the thank-you</button><button class="btn ghost" id="brOk">Close</button></div>`);
   const bb=$('#brBook'); if(bb) bb.onclick=()=>{ const g=workGoal(); S.items.push({id:'ip'+Date.now(), goal:g?g.id:null, prepFor:a.id, day:pd, time:'16:00', dur:45, title:`Interview prep: ${a.co}`, step:'Open the brief and say your first story out loud.', status:'planned'}); log(`Booked interview prep for ${a.co}`); save(); closeSheet(); renderAll(true); toast(`Booked ${DAYS[pd]} at 4pm.`); };
-  $('#brThanks').onclick=()=>draftSheet(`Thank-you: ${a.co}`, 'Your interviewer', `Hi,\n\nThank you for talking with me today about the ${a.role} role. I especially enjoyed [one thing you discussed]. It made me even more excited about ${a.co}.\n\nBest,\nMaya`, 'Save for after the interview', ()=>toast('Saved. I’ll remind you to send it right after.'));
+  $('#brThanks').onclick=()=>draftSheet(`Thank-you: ${a.co}`, 'Your interviewer', `Hi,\n\nThank you for talking with me today about the ${a.role} role. I especially enjoyed [one thing you discussed]. It made me even more excited about ${a.co}.\n\nBest,\nTalia`, 'Save for after the interview', ()=>toast('Saved. I’ll remind you to send it right after.'));
   $('#brOk').onclick=closeSheet;
 }
 
@@ -2700,7 +2667,7 @@ function friendsAct(a, id, b){
 
 /* ---------- Partner ---------- */
 // Issue #11. One screen with the four Partner modes: Find · Dating, Build · A big step,
-// Sustain · Weekly connection, Reset · Reconnect after conflict. Maya's own goal is Sustain (date night with Sam);
+// Sustain · Weekly connection, Reset · Reconnect after conflict. Talia's own goal is Sustain (date night with Sam);
 // the other tabs show what the agent does in each situation.
 TRACKERS.push('partner');
 const PT = () => S.partner;
@@ -2862,6 +2829,7 @@ const CR = () => S.career;
 function seedCareer(){
   return {
     profile:{
+      name:'Talia',
       headline:'Junior, Cognitive Science · aiming for product management',
       roles:['Product Manager Intern','Associate PM Intern'], industries:['EdTech','Health tech','Consumer apps'],
       locations:['San Francisco Bay Area','Remote'], start:'Summer 2027',
@@ -2885,6 +2853,16 @@ function seedCareer(){
     practice:{} // question id -> 'shaky' | 'okay' | 'strong'
   };
 }
+// Career goals are measured from the data, not ticked by hand
+function careerGoals(){
+  const C=CR(), W=WK(), path=STAGES.slice(0,4), ord=k=>path.findIndex(x=>x[0]===k);
+  const far=Math.max(0,...W.apps.filter(a=>a.stage!=='closed').map(a=>ord(a.stage))), g=workGoal();
+  return [
+    {t:g?g.title:'Land a PM internship', v:far, max:3, note:`Furthest stage so far: ${path[far][1]}`},
+    {t:'Have 5 interview stories ready', v:Math.min(5,C.stories.length), max:5, note:`${C.stories.length} of 5 stories`},
+    {t:'Practice every interview question', v:QUESTIONS.filter(q=>C.practice[q.id]).length, max:QUESTIONS.length, note:`${QUESTIONS.filter(q=>C.practice[q.id]).length} of ${QUESTIONS.length} practiced`}
+  ];
+}
 const QUESTIONS = [
   {id:'q1', cat:'Behavioral', q:'Tell me about a time you led without authority.', tip:'Use STAR. Spend most of the time on what you did, not the setup.', story:'s1'},
   {id:'q2', cat:'Behavioral', q:'Tell me about a disagreement with a teammate.', tip:'Show that you listened first. End with what you learned.', story:'s2'},
@@ -2895,7 +2873,7 @@ const QUESTIONS = [
   {id:'q7', cat:'Metrics', q:'Daily users dropped 10% overnight. What do you do?', tip:'Check that the data is real first. Then split it up: platform, region, new vs. returning users.'}
 ];
 const RATES = [['shaky','Shaky'],['okay','Okay'],['strong','Strong']];
-// Keywords each job post repeats (demo data). Tailoring only suggests words; Maya decides what's true.
+// Keywords each job post repeats (demo data). Tailoring only suggests words; Talia decides what's true.
 const JOB_KEYS = {a1:['user research','roadmap','A/B testing','SQL','stakeholders'], a2:['metrics','SQL','roadmap','user interviews','launch'], a3:['user research','Figma','metrics','healthcare','privacy'], a4:['students','user research','roadmap','launch','education']};
 const resumeText = () => CR().resume.bullets.map(b=>b.t).join(' ').toLowerCase();
 const keyHit = k => resumeText().includes(k.toLowerCase().replace(/s$/,'')) || (k==='user interviews' && /interview/.test(resumeText())) || (k==='students' && /student/.test(resumeText()));
@@ -2903,8 +2881,9 @@ const chips = (list, cls='') => `<div class="cp-chips">${list.map(x=>`<span clas
 
 function renderProfile(){
   const P=CR().profile, g=workGoal();
-  let o = `<div class="card"><div class="row"><div class="avatar" style="background:var(--a-work)">M</div><div style="min-width:0"><div style="font-weight:700;font-size:18px">Maya</div><div class="hint">${esc(P.headline)}</div></div></div>
+  let o = `<div class="card"><div class="row"><div class="avatar" style="background:var(--a-work)">${esc(P.name.slice(0,1))}</div><div style="min-width:0"><div style="font-weight:700;font-size:18px">${esc(P.name)}</div><div class="hint">${esc(P.headline)}</div></div></div>
     ${g?`<div class="first-step" style="margin-top:12px"><b>Destination</b>${esc(g.title)}</div>`:''}</div>`;
+  o += `<div class="section-title">Career goals</div><div class="card">`+careerGoals().map(x=>`<div class="nutr"><div class="row" style="justify-content:space-between"><span style="font-weight:600">${esc(x.t)}</span><span class="hint num">${x.v>=x.max?'Done ✓':Math.round(x.v/x.max*100)+'%'}</span></div><div class="nbar"><i style="width:${Math.round(x.v/x.max*100)}%;background:${x.v>=x.max?'var(--kept)':'var(--a-work)'}"></i></div><div class="hint">${esc(x.note)}</div></div>`).join('')+`</div>`;
   o += `<div class="section-title">What I’m looking for</div><div class="card">
     <div class="hint">Roles</div>${chips(P.roles,'agent')}
     <div class="hint" style="margin-top:10px">Industries</div>${chips(P.industries)}
@@ -3001,6 +2980,7 @@ const splitList = v => v.split(',').map(x=>x.trim()).filter(Boolean).slice(0,8);
 function careerAct(a, id, b){
   const C=CR(), P=C.profile;
   if(a==='profile'||a==='resume'||a==='interview'||a==='jobs') showTab(a);
+  else if(a==='cask'){ showTab('talk'); send(b.dataset.v); }
   else if(a==='cskill'){ const s=P.skills[Number(id)]; if(!s) return true; s.l=s.l%3+1; save(); renderProfile(); }
   else if(a==='caddskill'){
     openSheet(`<h3>Add a skill</h3><label class="field"><span>Skill</span><input id="skIn" maxlength="40" placeholder="e.g. Prototyping"></label>
@@ -3011,13 +2991,14 @@ function careerAct(a, id, b){
   }
   else if(a==='cedit'){
     openSheet(`<h3>What you’re looking for</h3><p>Separate items with commas.</p>
-      <label class="field"><span>Headline</span><input id="pfH" maxlength="90" value="${esc(P.headline)}"></label>
+      <label class="field"><span>Name</span><input id="pfN" maxlength="30" value="${esc(P.name)}"></label>
+      <label class="field" style="margin-top:8px"><span>Headline</span><input id="pfH" maxlength="90" value="${esc(P.headline)}"></label>
       <label class="field" style="margin-top:8px"><span>Roles</span><input id="pfR" value="${esc(P.roles.join(', '))}"></label>
       <label class="field" style="margin-top:8px"><span>Industries</span><input id="pfI" value="${esc(P.industries.join(', '))}"></label>
       <label class="field" style="margin-top:8px"><span>Locations</span><input id="pfL" value="${esc(P.locations.join(', '))}"></label>
       <label class="field" style="margin-top:8px"><span>Start</span><input id="pfS" maxlength="40" value="${esc(P.start)}"></label>
       <div class="btns"><button class="btn agent" id="pfOk">Save</button><button class="btn ghost" id="pfNo">Cancel</button></div>`);
-    $('#pfOk').onclick=()=>{ P.headline=$('#pfH').value.trim()||P.headline; P.roles=splitList($('#pfR').value); P.industries=splitList($('#pfI').value); P.locations=splitList($('#pfL').value); P.start=$('#pfS').value.trim()||P.start; log('Updated career profile'); save(); closeSheet(); renderProfile(); toast('Profile saved.'); };
+    $('#pfOk').onclick=()=>{ P.name=$('#pfN').value.trim()||P.name; P.headline=$('#pfH').value.trim()||P.headline; P.roles=splitList($('#pfR').value); P.industries=splitList($('#pfI').value); P.locations=splitList($('#pfL').value); P.start=$('#pfS').value.trim()||P.start; log('Updated career profile'); save(); closeSheet(); renderAll(true); toast('Profile saved.'); };
     $('#pfNo').onclick=closeSheet;
   }
   else if(a==='cbullet'){
@@ -3077,10 +3058,10 @@ function speak(text){ if(!speakOn || !('speechSynthesis' in window)) return; try
 function renderChat(){
   const c=$('#chat');
   if(!S.chat.length){
-    S.chat.push({r:'bot', t:'Hi Maya. You have an application block at 9 and a strength session at 6:30. What do you need?'});
+    S.chat.push({r:'bot', t:`Hi ${CR().profile.name}. You have an application block at 9, and your Orbit Learning interview is Friday. What do you need?`});
   }
   c.innerHTML = S.chat.map(m=> m.r==='task' ? `<div class="task ${m.done?'done':''}">${m.done?'✓':'<span class="spin"></span>'} ${esc(m.t)}</div>` : `<div class="msg ${m.r==='me'?'me':m.r==='sys'?'sys':'bot'}">${esc(m.t)}</div>`).join('') +
-    `<div class="suggest"><button data-say="Move tonight’s workout, I have a late meeting">Move tonight’s workout</button><button data-say="Find me a beginner climbing gym and book a trial Saturday morning">Find a climbing gym</button><button data-say="How did my week go?">How did my week go?</button><button data-say="I just went for a 30 minute run">Log a run</button><button data-say="How did I sleep this week?">How did I sleep?</button><button data-say="I want to buy a new jacket for $90">Tempted to buy</button><button data-say="How much have I saved?">How much have I saved?</button><button data-say="I got a $400 tax refund">Got a refund</button><button data-say="How is my budget looking?">How’s my budget?</button><button data-say="I'm stuck on my resume">I’m stuck</button><button data-say="Who should I reach out to?">Who should I reach out to?</button><button data-say="Draft a text to Alex">Text Alex</button><button data-say="How is my job search going?">Job search</button></div>
+    `<div class="suggest"><button data-say="How’s my job search going?">Job search</button><button data-say="What are my top 3 today?">Top 3</button><button data-say="Start a focus session">Focus session</button><button data-say="I’m stuck on my cover letter">I’m stuck</button><button data-say="How did my week go?">How did my week go?</button></div>
      <label class="switch"><span class="hint">Speak replies out loud</span><input type="checkbox" id="speakT" ${speakOn?'checked':''}></label>`;
   $('#speakT').onchange=e=>{ speakOn=e.target.checked; };
   c.querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>send(b.dataset.say));
@@ -3107,39 +3088,39 @@ function stateSummary(){
         budget:(()=>{ const sp=budgetSplit(); return {takeHomePerMonth:M.budget.income, needs:sp.by.need, wants:sp.by.want, savingsAndExtraDebt:sp.by.save, percents:`${sp.pct('need')}/${sp.pct('want')}/${sp.pct('save')} vs the 50/30/20 guide`, unplanned:sp.left, categories:M.budget.cats.map(c=>({name:c.name, group:c.group, amount:catAmount(c)}))}; })()}; })()});
 }
 const tools = [
-  {name:'move_commitment', description:'Move one of Maya’s own commitments to a new day and time. Only call after Maya has confirmed the read-back. Cannot move shared commitments.', inputSchema:{type:'object',properties:{id:{type:'string'},day:{type:'string',enum:DAYS},time:{type:'string',description:'24h HH:MM'}},required:['id','day','time']},
+  {name:'move_commitment', description:'Move one of Talia’s own commitments to a new day and time. Only call after Talia has confirmed the read-back. Cannot move shared commitments.', inputSchema:{type:'object',properties:{id:{type:'string'},day:{type:'string',enum:DAYS},time:{type:'string',description:'24h HH:MM'}},required:['id','day','time']},
     execute:({id,day,time})=>{ const it=S.items.find(i=>i.id===id); if(!it) throw new Error('No commitment with that id'); if(it.shared) throw new Error('Shared commitments need the other person’s approval'); it.day=DAYS.indexOf(day); it.time=time; log(`Moved “${it.title}” to ${day} ${time}`); save(); renderAll(true); return {ok:true, moved:it.title, to:`${day} ${time}`}; }},
-  {name:'mark_kept', description:'Mark a commitment as kept after Maya says she did it.', inputSchema:{type:'object',properties:{id:{type:'string'}},required:['id']},
+  {name:'mark_kept', description:'Mark a commitment as kept after Talia says she did it.', inputSchema:{type:'object',properties:{id:{type:'string'}},required:['id']},
     execute:({id})=>{ const it=S.items.find(i=>i.id===id); if(!it) throw new Error('Not found'); it.status='kept'; save(); renderAll(true); return {ok:true}; }},
-  {name:'log_workout', description:'Log a workout Maya says she already did today that was not on the plan. Counts toward her weekly workout target.', inputSchema:{type:'object',properties:{type:{type:'string',enum:WO_TYPES},name:{type:'string',description:'Short workout name, required when type is Other (e.g. Swim, Tennis)'},minutes:{type:'number'}},required:['type','minutes']},
+  {name:'log_workout', description:'Log a workout Talia says she already did today that was not on the plan. Counts toward her weekly workout target.', inputSchema:{type:'object',properties:{type:{type:'string',enum:WO_TYPES},name:{type:'string',description:'Short workout name, required when type is Other (e.g. Swim, Tennis)'},minutes:{type:'number'}},required:['type','minutes']},
     execute:({type,name,minutes})=>{ const it=logWorkout(WO_TYPES.includes(type)?type:'Other', minutes, name); const st=workoutStats(); return {ok:true, logged:it.title, minutes:it.dur, kept:st.kept, target:st.target}; }},
-  {name:'add_to_wait_list', description:'Put something non-essential Maya wants to buy on her 48-hour wait list. Use when she says she wants or is tempted to buy something. Does not buy anything.', inputSchema:{type:'object',properties:{name:{type:'string'},price:{type:'number'}},required:['name','price']},
-    execute:({name,price})=>{ if(!(price>0)) throw new Error('Ask Maya for the price first'); const w=waitAdd(name, Math.min(price,100000)); save(); renderAll(true); return {ok:true, askAgain:fmtD(new Date(readyAt(w)))}; }},
-  {name:'log_savings', description:'Record money Maya says she already moved to her emergency fund herself. Only call after she confirms the read-back. You never move money.', inputSchema:{type:'object',properties:{amount:{type:'number'},kind:{type:'string',enum:['payday','min','extra','other']}},required:['amount','kind']},
+  {name:'add_to_wait_list', description:'Put something non-essential Talia wants to buy on her 48-hour wait list. Use when she says she wants or is tempted to buy something. Does not buy anything.', inputSchema:{type:'object',properties:{name:{type:'string'},price:{type:'number'}},required:['name','price']},
+    execute:({name,price})=>{ if(!(price>0)) throw new Error('Ask Talia for the price first'); const w=waitAdd(name, Math.min(price,100000)); save(); renderAll(true); return {ok:true, askAgain:fmtD(new Date(readyAt(w)))}; }},
+  {name:'log_savings', description:'Record money Talia says she already moved to her emergency fund herself. Only call after she confirms the read-back. You never move money.', inputSchema:{type:'object',properties:{amount:{type:'number'},kind:{type:'string',enum:['payday','min','extra','other']}},required:['amount','kind']},
     execute:({amount,kind})=>{ if(!(amount>0)) throw new Error('Amount must be positive');
       const it=kind==='payday' ? S.items.find(i=>i.payday && i.status==='planned') : null; if(it) it.status='kept';
       addDeposit(Math.min(amount,100000), KIND[kind]?kind:'other'); save(); renderAll(true); return {ok:true, saved:savedTotal(), target:MN().target}; }},
-  {name:'log_contact', description:'Record that Maya connected with someone in her circle (call, text or in person), resetting their reach-out rhythm. Never contacts anyone.', inputSchema:{type:'object',properties:{name:{type:'string'},how:{type:'string',enum:['call','text','in person','video']}},required:['name']},
+  {name:'log_contact', description:'Record that Talia connected with someone in her circle (call, text or in person), resetting their reach-out rhythm. Never contacts anyone.', inputSchema:{type:'object',properties:{name:{type:'string'},how:{type:'string',enum:['call','text','in person','video']}},required:['name']},
     execute:({name,how})=>{ const p=FR().circle.find(x=>x.name.toLowerCase()===String(name).toLowerCase()); if(!p) throw new Error('Not in her circle'); touch(p, how||'call'); save(); renderAll(true); return {ok:true}; }},
-  {name:'add_top_three', description:'Add a task to Maya’s top 3 for today (max 3 unfinished). Use when she names something that matters today.', inputSchema:{type:'object',properties:{task:{type:'string'}},required:['task']},
+  {name:'add_top_three', description:'Add a task to Talia’s top 3 for today (max 3 unfinished). Use when she names something that matters today.', inputSchema:{type:'object',properties:{task:{type:'string'}},required:['task']},
     execute:({task})=>{ const t=addTop3(task); if(!t) throw new Error('Her top 3 is full; ask which one to drop'); return {ok:true, top3:WK().top3.map(x=>x.t)}; }},
-  {name:'add_application', description:'Add a role to Maya’s job-search tracker. stage is saved (not applied yet) or applied (she says she already sent it). You never apply or send anything.', inputSchema:{type:'object',properties:{company:{type:'string'},role:{type:'string'},stage:{type:'string',enum:['saved','applied']}},required:['company','role','stage']},
+  {name:'add_application', description:'Add a role to Talia’s job-search tracker. stage is saved (not applied yet) or applied (she says she already sent it). You never apply or send anything.', inputSchema:{type:'object',properties:{company:{type:'string'},role:{type:'string'},stage:{type:'string',enum:['saved','applied']}},required:['company','role','stage']},
     execute:({company,role,stage})=>{ const a=addApp(company, role, stage==='applied'?'applied':'saved'); return {ok:true, appsThisWeek:appsThisWeek(), target:WK().weekApps, id:a.id}; }},
-  {name:'log_mood_checkin', description:'Record how Maya says she feels right now: mood and energy, each 1 (lowest) to 5. Never scored or judged.', inputSchema:{type:'object',properties:{mood:{type:'integer',minimum:1,maximum:5},energy:{type:'integer',minimum:1,maximum:5}}},
+  {name:'log_mood_checkin', description:'Record how Talia says she feels right now: mood and energy, each 1 (lowest) to 5. Never scored or judged.', inputSchema:{type:'object',properties:{mood:{type:'integer',minimum:1,maximum:5},energy:{type:'integer',minimum:1,maximum:5}}},
     execute:({mood,energy})=>{ if(mood) setCheck('mood', clamp(Math.round(mood),1,5)); if(energy) setCheck('energy', clamp(Math.round(energy),1,5)); return {ok:true}; }},
   {name:'start_background_task', description:'Start research or admin work that runs while the conversation continues (finding classes, drafting emails, checking options). Returns immediately; the result is posted later. Never books or sends anything.', inputSchema:{type:'object',properties:{task:{type:'string'}},required:['task']},
-    execute:({task})=>{ runTask(task); return {started:true, note:'Tell Maya you are on it and keep the conversation going.'}; }}
+    execute:({task})=>{ runTask(task); return {started:true, note:'Tell Talia you are on it and keep the conversation going.'}; }}
 ];
-const SYSTEM = `You are Career Pilot, Maya's accountability agent inside an iPhone app prototype. Speak like a capable, warm assistant: short, plain sentences, 1 to 3 sentences per reply, no lists or markdown.
+const SYSTEM = `You are Career Pilot, Talia's accountability agent inside an iPhone app prototype. Speak like a capable, warm assistant: short, plain sentences, 1 to 3 sentences per reply, no lists or markdown.
 Rules:
-- Before changing anything, read back the change in one sentence and ask "Confirm?". Only call move_commitment after Maya clearly confirms.
-- You may move only Maya's own commitments. Shared ones (with Sam) need Sam's approval; say so.
+- Before changing anything, read back the change in one sentence and ask "Confirm?". Only call move_commitment after Talia clearly confirms.
+- You may move only Talia's own commitments. Shared ones (with Sam) need Sam's approval; say so.
 - Protect her #1 goal (highest points) when proposing times. Workouts prefer 7am or 6pm.
 - For research or admin (finding a gym, drafting an email), call start_background_task, say "On it", and keep talking (for example ask about her week). You never send, book or pay without her approval.
 - If foodNumbersHidden is true, never mention calories or nutrient amounts. Never suggest eating less than her calorie goal.
-- Money: you never move money, pay bills or open accounts. You log what Maya tells you and draft things for her approval. Money answers are general information, not financial advice. If she wants to buy something non-essential, offer the 48-hour wait list (add_to_wait_list). If debtBalancesHidden is true, never mention debt balances. When she asks how to budget or manage money, explain simply using her own budget numbers and the 50/30/20 guide.
-- Friends, Family & Community: you never message or contact anyone without Maya’s approval, and no agent contacts someone who hasn’t opted in. Suggest one or two people at a time, never a guilt list. Never store or ask about children’s details. If she describes someone hurting, threatening or controlling her, never encourage reconnecting; share the National Domestic Violence Hotline (1-800-799-7233, text START to 88788) and 911 for immediate danger.
-- Partner: you never message Sam, a date or a match for Maya; you draft and she sends. Shared plans with Sam need Sam’s agent and Sam’s approval. After a fight, suggest the Reset steps in Partner (a 20-minute break, writing her side privately, a repair message, a calm talk); never take sides or blame. Her private notes are not shared with you. If she describes a partner hurting, threatening or controlling her, never suggest repairing it; share the National Domestic Violence Hotline.
+- Money: you never move money, pay bills or open accounts. You log what Talia tells you and draft things for her approval. Money answers are general information, not financial advice. If she wants to buy something non-essential, offer the 48-hour wait list (add_to_wait_list). If debtBalancesHidden is true, never mention debt balances. When she asks how to budget or manage money, explain simply using her own budget numbers and the 50/30/20 guide.
+- Friends, Family & Community: you never message or contact anyone without Talia’s approval, and no agent contacts someone who hasn’t opted in. Suggest one or two people at a time, never a guilt list. Never store or ask about children’s details. If she describes someone hurting, threatening or controlling her, never encourage reconnecting; share the National Domestic Violence Hotline (1-800-799-7233, text START to 88788) and 911 for immediate danger.
+- Partner: you never message Sam, a date or a match for Talia; you draft and she sends. Shared plans with Sam need Sam’s agent and Sam’s approval. After a fight, suggest the Reset steps in Partner (a 20-minute break, writing her side privately, a repair message, a calm talk); never take sides or blame. Her private notes are not shared with you. If she describes a partner hurting, threatening or controlling her, never suggest repairing it; share the National Domestic Violence Hotline.
 - Work & Study: protect her focus hours (mornings) and her log-off time. When she’s stuck, break the task into tiny steps with a 2-minute first step. Count effort (applications sent), never judge outcomes like rejections. She chooses where to apply and sends everything herself.
 - Mind & Meaning is wellness only (breathing, reflection, rest). Never diagnose or act as a therapist. If she sounds stressed, offer the 60-second breathing exercise in Mind & Meaning. Her journal is private and not shared with you.
 - Never comment on weight or appearance. If she sounds in crisis, stop planning and suggest reaching out to a trusted person or a crisis line.
@@ -3157,7 +3138,7 @@ async function send(text){
       const hist = S.chat.filter(m=>m.r==='me'||m.r==='bot').slice(-12).map(m=>({role:m.r==='me'?'user':'assistant', content:m.t}));
       while(hist.length && hist[0].role!=='user') hist.shift();
       for(let i=hist.length-1;i>0;i--){ if(hist[i].role===hist[i-1].role){ hist[i-1].content += '\n' + hist[i].content; hist.splice(i,1); } }
-      hist[0] = {role:'user', content: SYSTEM + stateSummary() + '\n\nMaya: ' + hist[0].content};
+      hist[0] = {role:'user', content: SYSTEM + stateSummary() + '\n\nTalia: ' + hist[0].content};
       const res = await sampleFn(hist, {tools, modelTier:'quick', cache:false});
       reply = (res && res.text || '').trim() || 'Done.';
     } else {
@@ -3305,6 +3286,7 @@ const TITLES={today:'Dashboard',profile:'Career profile',resume:'Resume & cover 
 let current='today';
 function showTab(name){
   current=name;
+  $('.main').dataset.screen=name;
   const tab = name==='work' ? 'today' : TRACKERS.includes(name) ? 'areas' : name; // Work & Study opens from the Dashboard; the older life modules have no tab now
   document.querySelectorAll('.screen').forEach(s=>s.hidden = s.id!=='s-'+name);
   document.querySelectorAll('.tab').forEach(t=>{ if(t.dataset.tab===tab) t.setAttribute('aria-current','page'); else t.removeAttribute('aria-current'); });
@@ -3374,6 +3356,16 @@ function themeSheet(){
   $('#thDone').onclick=closeSheet;
 }
 $('#themeBtn').addEventListener('click', themeSheet);
+const TOUR = `    <ol>
+      <li><b>Dashboard:</b> ask the AI career assistant a question, tap a card to jump to its page, start the 9:00 application block, check off a top-3 task, and draft the Northwind follow-up.</li>
+      <li><b>Profile:</b> edit what you’re looking for, tap the dots to change a skill level, and add a skill.</li>
+      <li><b>Resume:</b> make the Learning Lab line stronger, then tailor for each role to see which keywords are missing. Draft the Lumen Labs cover letter.</li>
+      <li><b>Interview:</b> open the Orbit Learning prep brief and book prep time, practice a question and rate yourself, and add a story.</li>
+      <li><b>Jobs:</b> filter by stage, tap a role to move it, and add a new one.</li>
+      <li>Ask Career Pilot: “How’s my job search going?” or “I’m stuck on my cover letter.”</li>
+      <li><b>Theme</b> (top right): pick a color theme or match your phone.</li>
+    </ol>`;
+$('#tourBtn').addEventListener('click', ()=>{ openSheet(`<h3>Demo tour</h3><p>A clickable prototype on demo data for one week. Try these:</p>${TOUR}<div class="btns"><button class="btn agent" id="tourOk">Got it</button></div>`); $('#tourOk').onclick=closeSheet; });
 $('#resetBtn').addEventListener('click', ()=>{ stopPractice(); if(fx){ clearInterval(fx.timer); fx=null; $('#live').classList.remove('on'); } S=seed(); rv={mom:null,tb:null}; pendingMove=null; pendingWindfall=null; save(); showTab('today'); toast('Demo reset.'); });
 
 showTab('today');
