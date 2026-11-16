@@ -51,7 +51,7 @@ extension CareerStore {
         """
         Dear \(app.company) team,
 
-        I’m applying for the \(app.role) role. Last spring I led a 4-person class project that grew a campus study app to 600 weekly users, and I ran the interviews that shaped what we built next. That mix of talking to users and shipping is why \(app.company)’s work stands out to me.
+        I’m applying for the \(app.role) role. \(coverLetterHighlight(for: app))
 
         [One line on why this company: a product you use, or a recent launch.]
 
@@ -60,6 +60,19 @@ extension CareerStore {
         Best,
         \(name)
         """
+    }
+
+    /// The "what I've done" part of a cover letter. The demo account uses Talia's story; everyone
+    /// else gets their strongest resume line, or a blank to fill in.
+    private func coverLetterHighlight(for app: JobApplication) -> String {
+        if isDemoAccount {
+            return "Last spring I led a 4-person class project that grew a campus study app to 600 weekly users, and I ran the interviews that shaped what we built next. That mix of talking to users and shipping is why \(app.company)’s work stands out to me."
+        }
+        if let line = bullets.first(where: \.strong) ?? bullets.first {
+            let text = line.text.hasSuffix(".") ? line.text : line.text + "."
+            return "One thing I’m proud of, from \(line.section): \(text) That’s the kind of work I want to keep doing at \(app.company)."
+        }
+        return "[Two lines on something you did that fits this role, with a number if you have one.]"
     }
 
     func followUpDraft(for app: JobApplication) -> String {
@@ -83,6 +96,22 @@ extension CareerStore {
         guard let i = bullets.firstIndex(where: { $0.id == bulletID }) else { return }
         bullets[i].text = text
         bullets[i].strong = true
+        resumeVersion += 1
+        resumeUpdated = Demo.today
+    }
+
+    /// Adds a line you wrote. It counts as strong if it has a number in it, since a strong line
+    /// says what changed, with a number if you have one.
+    func addBullet(section: String, text: String) {
+        let line = String(text.prefix(160))
+        bullets.append(ResumeBullet(id: "b-\(UUID().uuidString)", section: String(section.prefix(60)),
+                                    text: line, strong: line.contains(where: \.isNumber)))
+        resumeVersion += 1
+        resumeUpdated = Demo.today
+    }
+
+    func removeBullet(_ bulletID: String) {
+        bullets.removeAll { $0.id == bulletID }
         resumeVersion += 1
         resumeUpdated = Demo.today
     }

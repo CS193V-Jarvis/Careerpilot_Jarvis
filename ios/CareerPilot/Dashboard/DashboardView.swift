@@ -12,6 +12,8 @@ enum DashboardSheet: Identifiable {
     case brief(applicationID: String)
     case stuck(taskID: String)
     case coverLetter(applicationID: String)
+    case addTask
+    case addBlock
 
     var id: String {
         switch self {
@@ -21,6 +23,8 @@ enum DashboardSheet: Identifiable {
         case .brief(let id): return "brief-\(id)"
         case .stuck(let id): return "stuck-\(id)"
         case .coverLetter(let id): return "cover-\(id)"
+        case .addTask: return "add-task"
+        case .addBlock: return "add-block"
         }
     }
 }
@@ -45,6 +49,10 @@ struct DashboardView: View {
                 statCards
                 SectionTitle("Today")
                 nextUpCard
+                if store.nextBlock != nil {
+                    Button("Plan another time block") { sheet = .addBlock }
+                        .font(.subheadline)
+                }
                 if !store.attentionItems.isEmpty {
                     attentionCard
                 }
@@ -134,7 +142,8 @@ struct DashboardView: View {
             }
             Button { openTab(.profile) } label: {
                 StatCard(label: "Career goals in progress", number: goals.count,
-                         detail: goals.first?.title ?? "All goals reached")
+                         detail: goals.first?.title
+                            ?? (store.careerGoals.isEmpty ? "Set a goal on your Profile" : "All goals reached"))
             }
         }
         .buttonStyle(.plain)
@@ -181,8 +190,11 @@ struct DashboardView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Nothing else on the calendar today.")
                     .font(.headline)
-                Text("Rest counts too.")
+                Text("Rest counts too. Or plan a block of time for your job search.")
                     .foregroundStyle(Theme.ink2)
+                Button("Plan a time block") { sheet = .addBlock }
+                    .buttonStyle(ChipStyle())
+                    .padding(.top, 6)
             }
             .card()
         }
@@ -234,7 +246,7 @@ struct DashboardView: View {
             Text("Today’s top 3")
                 .font(.headline)
             if store.topThree.isEmpty {
-                Text("No top 3 yet.")
+                Text("No top 3 yet. Pick up to three things to get done today.")
                     .foregroundStyle(Theme.ink2)
             }
             ForEach(store.topThree) { task in
@@ -257,6 +269,22 @@ struct DashboardView: View {
                             .foregroundStyle(Theme.ink2)
                     }
                 }
+                .contextMenu {
+                    Button(role: .destructive) {
+                        withAnimation { store.removeTask(task.id) }
+                    } label: {
+                        Label("Remove", systemImage: "trash")
+                    }
+                }
+            }
+            if store.topThree.count < CareerStore.topTaskLimit {
+                Button("Add a task") { sheet = .addTask }
+                    .buttonStyle(ChipStyle())
+            }
+            if !store.topThree.isEmpty {
+                Text("Press and hold a task to remove it.")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.ink2)
             }
         }
         .card()
@@ -265,18 +293,23 @@ struct DashboardView: View {
     // MARK: Reset
 
     private var resetButton: some View {
-        Button("Reset the demo") { confirmingReset = true }
+        let title = store.isDemoAccount ? "Reset the demo" : "Start over"
+        return Button(title) { confirmingReset = true }
             .font(.subheadline)
             .foregroundStyle(Theme.ink2)
             .frame(maxWidth: .infinity)
             .padding(.top, 12)
-            .confirmationDialog("Start the demo over?", isPresented: $confirmingReset, titleVisibility: .visible) {
-                Button("Reset the demo", role: .destructive) {
-                    store.resetDemo()
-                    show("Demo reset. Everything is back to the start.")
+            .confirmationDialog(store.isDemoAccount ? "Start the demo over?" : "Erase everything and start over?",
+                                isPresented: $confirmingReset, titleVisibility: .visible) {
+                Button(title, role: .destructive) {
+                    store.startOver()
+                    show(store.isDemoAccount ? "Demo reset. Everything is back to the start."
+                                             : "Started over. Everything is empty again.")
                 }
             } message: {
-                Text("This erases your changes on every page and puts back the demo data. Your name stays.")
+                Text(store.isDemoAccount
+                     ? "This erases your changes on every page and puts back Talia’s demo data."
+                     : "This erases everything you’ve added on every page. Your account stays.")
             }
     }
 
@@ -317,6 +350,16 @@ struct DashboardView: View {
         case .stuck(let taskID):
             if let task = store.topThree.first(where: { $0.id == taskID }) {
                 StuckSheet(task: task)
+            }
+        case .addTask:
+            AddTextSheet(title: "Add a task", placeholder: "e.g. Send my resume to Prof. Lee") { title in
+                store.addTask(title)
+                show("Added to today’s top 3.")
+            }
+        case .addBlock:
+            AddBlockSheet { title, start, minutes, firstStep in
+                store.addBlock(title: title, start: start, minutes: minutes, firstStep: firstStep)
+                show("Planned for \(start.formatted(date: .omitted, time: .shortened)).")
             }
         }
     }

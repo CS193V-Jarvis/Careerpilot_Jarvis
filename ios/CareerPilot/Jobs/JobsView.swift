@@ -1,7 +1,8 @@
 import SwiftUI
 
 // The Job Tracker page, rebuilt from the website's renderJobs():
-// this week's progress, filters by stage, a card per application, and adding new roles.
+// this week's progress, roles picked for you from your interests, filters by stage,
+// a card per application, and adding new roles.
 
 /// Which pop-up sheet the Job Tracker has open.
 enum JobsSheet: Identifiable {
@@ -10,6 +11,7 @@ enum JobsSheet: Identifiable {
     case followUp(applicationID: String)
     case brief(applicationID: String)
     case addRole
+    case editInterests
 
     var id: String {
         switch self {
@@ -18,6 +20,7 @@ enum JobsSheet: Identifiable {
         case .followUp(let id): return "follow-\(id)"
         case .brief(let id): return "brief-\(id)"
         case .addRole: return "add-role"
+        case .editInterests: return "edit-interests"
         }
     }
 }
@@ -28,11 +31,14 @@ struct JobsView: View {
     @State private var filter: Stage?
     @State private var sheet: JobsSheet?
     @State private var toast: String?
+    @State private var showingAllSuggestions = false
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 summaryCard
+                pickedForYou
+                SectionTitle("Your applications")
                 filterChips
                 let list = store.jobs(in: filter)
                 if list.isEmpty {
@@ -159,6 +165,78 @@ struct JobsView: View {
         .card()
     }
 
+    // MARK: Picked for you
+
+    private var pickedForYou: some View {
+        let all = store.roleSuggestions
+        let list = showingAllSuggestions ? all : Array(all.prefix(6))
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                SectionTitle("Picked for you")
+                Spacer()
+                Button("Edit interests") { sheet = .editInterests }
+                    .font(.subheadline)
+            }
+            if store.interests.isEmpty {
+                Text("Pick the areas you’re interested in, and I’ll suggest popular roles in them.")
+                    .foregroundStyle(Theme.ink2)
+                    .card()
+            } else if all.isEmpty {
+                Text("You’ve saved every role I had for your interests. Add more interests to see more.")
+                    .foregroundStyle(Theme.ink2)
+                    .card()
+            } else {
+                ChipList(items: store.interestSectors.map(\.name), tint: .agent)
+                ForEach(list) { suggestion in
+                    suggestionCard(suggestion)
+                }
+                if all.count > list.count || showingAllSuggestions {
+                    Button(showingAllSuggestions ? "Show fewer" : "Show \(all.count - list.count) more") {
+                        withAnimation { showingAllSuggestions.toggle() }
+                    }
+                    .font(.subheadline)
+                }
+                Text("Popular roles in your areas, with companies known for hiring them. Check each company’s careers page for open postings.")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.ink2)
+            }
+        }
+    }
+
+    private func suggestionCard(_ suggestion: RoleSuggestion) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label(suggestion.sector.name, systemImage: suggestion.sector.symbol)
+                .font(.caption.bold())
+                .foregroundStyle(Theme.agent)
+            Text(suggestion.role.title)
+                .font(.headline)
+            Text("Companies that hire for this: \(suggestion.role.companies.joined(separator: ", "))")
+                .font(.subheadline)
+                .foregroundStyle(Theme.ink2)
+            Menu {
+                Section("Save it at") {
+                    ForEach(suggestion.role.companies, id: \.self) { company in
+                        Button(company) { save(suggestion.role.title, at: company) }
+                    }
+                }
+            } label: {
+                Label("Save to tracker", systemImage: "plus")
+            }
+            .menuStyle(.button)
+            .buttonStyle(ChipStyle())
+            .padding(.top, 2)
+        }
+        .card()
+    }
+
+    private func save(_ role: String, at company: String) {
+        withAnimation {
+            store.addApplication(company: company, role: role)
+            filter = nil
+        }
+        toast = "Saved \(role) at \(company)."
+    }
+
     // MARK: Sheets
 
     @ViewBuilder
@@ -191,6 +269,11 @@ struct JobsView: View {
         case .brief(let applicationID):
             if let app = store.application(applicationID) {
                 BriefSheet(application: app)
+            }
+        case .editInterests:
+            InterestsPicker(initial: store.interests) { picks in
+                store.interests = picks
+                toast = "Interests saved. Your picks are updated."
             }
         case .addRole:
             AddRoleSheet { company, role in

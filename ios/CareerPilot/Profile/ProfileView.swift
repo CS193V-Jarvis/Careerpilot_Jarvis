@@ -11,6 +11,7 @@ struct ProfileView: View {
     @State private var toast: String?
     @Environment(AuthModel.self) private var auth
     @State private var confirmingSignOut = false
+    @State private var editingInterests = false
 
     var body: some View {
         ScrollView {
@@ -22,6 +23,9 @@ struct ProfileView: View {
 
                 SectionTitle("What I’m looking for")
                 lookingForCard
+
+                SectionTitle("Interests")
+                interestsCard
 
                 SectionTitle("Skills")
                 skillsCard
@@ -52,7 +56,32 @@ struct ProfileView: View {
                 toast = "Added. Tap the dots to set your level."
             }
         }
+        .sheet(isPresented: $editingInterests) {
+            InterestsPicker(initial: store.interests) { picks in
+                store.interests = picks
+                toast = "Interests saved. Your Jobs picks are updated."
+            }
+        }
         .toast($toast)
+    }
+
+    // MARK: Interests
+
+    private var interestsCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if store.interestSectors.isEmpty {
+                Text("No interests picked yet.")
+                    .foregroundStyle(Theme.ink2)
+            } else {
+                ChipList(items: store.interestSectors.map(\.name), tint: .agent)
+            }
+            Text("These pick the roles in “Picked for you” on the Jobs tab.")
+                .font(.footnote)
+                .foregroundStyle(Theme.ink2)
+            Button("Edit interests") { editingInterests = true }
+                .buttonStyle(.bordered)
+        }
+        .card()
     }
 
     // MARK: Account
@@ -66,6 +95,11 @@ struct ProfileView: View {
                         .foregroundStyle(Theme.ink2)
                     Text(user.email)
                 }
+            }
+            if store.isDemoAccount {
+                Text("This is the shared demo account. It starts with Talia’s demo job search, and Reset the demo on the Dashboard puts it back.")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.ink2)
             }
             Button("Sign out", role: .destructive) { confirmingSignOut = true }
                 .confirmationDialog("Sign out of Career Pilot?", isPresented: $confirmingSignOut,
@@ -93,16 +127,22 @@ struct ProfileView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(store.name)
                         .font(.title3.bold())
-                    Text(store.headline)
-                        .font(.subheadline)
-                        .foregroundStyle(Theme.ink2)
+                    if !store.headline.isEmpty {
+                        Text(store.headline)
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.ink2)
+                    }
                 }
             }
             VStack(alignment: .leading, spacing: 4) {
                 Text("Destination")
                     .font(.caption.bold())
                     .foregroundStyle(Theme.agent)
-                Text(store.goalTitle)
+                if store.goalTitle.isEmpty {
+                    Button("Set your career goal") { editing = true }
+                } else {
+                    Text(store.goalTitle)
+                }
             }
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -115,6 +155,14 @@ struct ProfileView: View {
 
     private var goalsCard: some View {
         VStack(alignment: .leading, spacing: 16) {
+            if store.careerGoals.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("No goal yet. Set one, and I’ll track how close you are.")
+                        .foregroundStyle(Theme.ink2)
+                    Button("Set your career goal") { editing = true }
+                        .buttonStyle(.bordered)
+                }
+            }
             ForEach(store.careerGoals) { goal in
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
@@ -205,9 +253,16 @@ struct ProfileView: View {
 
     private func bulletCard(_ items: [String]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
+            if items.isEmpty {
+                Text("Nothing here yet.")
+                    .foregroundStyle(Theme.ink2)
+            }
             ForEach(items, id: \.self) { item in
                 Text(item)
             }
+            Button(items.isEmpty ? "Add" : "Edit") { editing = true }
+                .buttonStyle(.bordered)
+                .padding(.top, 4)
         }
         .card()
     }
@@ -227,7 +282,8 @@ struct ProfileView: View {
 
 // MARK: - Sheets
 
-/// Edit name, headline and what you're looking for. Lists are separated by commas, like the website.
+/// Edit name, headline, career goal, what you're looking for, strengths and what you want.
+/// Short lists are separated by commas, like the website; strengths and wants go one per line.
 struct EditProfileSheet: View {
     let onSave: () -> Void
     @Environment(CareerStore.self) private var store
@@ -239,13 +295,19 @@ struct EditProfileSheet: View {
     @State private var industries = ""
     @State private var locations = ""
     @State private var startDate = ""
+    @State private var goalTitle = ""
+    @State private var strengths = ""
+    @State private var wants = ""
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
                     TextField("Name", text: $name)
-                    TextField("Headline", text: $headline, axis: .vertical)
+                    TextField("Headline, e.g. Junior, Economics", text: $headline, axis: .vertical)
+                }
+                Section("Career goal") {
+                    TextField("e.g. Land a PM internship", text: $goalTitle, axis: .vertical)
                 }
                 Section {
                     TextField("Roles", text: $roles, axis: .vertical)
@@ -256,6 +318,22 @@ struct EditProfileSheet: View {
                     Text("What you’re looking for")
                 } footer: {
                     Text("Separate items with commas.")
+                }
+                Section {
+                    TextField("e.g. Calm in group projects", text: $strengths, axis: .vertical)
+                        .lineLimit(3...8)
+                } header: {
+                    Text("Strengths")
+                } footer: {
+                    Text("One per line.")
+                }
+                Section {
+                    TextField("e.g. Mentorship from a senior PM", text: $wants, axis: .vertical)
+                        .lineLimit(3...8)
+                } header: {
+                    Text("What I want from my next role")
+                } footer: {
+                    Text("One per line.")
                 }
             }
             .navigationTitle("Edit profile")
@@ -283,6 +361,9 @@ struct EditProfileSheet: View {
         industries = store.industries.joined(separator: ", ")
         locations = store.locations.joined(separator: ", ")
         startDate = store.startDate
+        goalTitle = store.goalTitle
+        strengths = store.strengths.joined(separator: "\n")
+        wants = store.wants.joined(separator: "\n")
     }
 
     private func save() {
@@ -291,7 +372,16 @@ struct EditProfileSheet: View {
         store.roles = splitList(roles)
         store.industries = splitList(industries)
         store.locations = splitList(locations)
-        store.startDate = trimmed(startDate) ?? store.startDate
+        store.startDate = trimmed(startDate) ?? ""
+        store.goalTitle = trimmed(goalTitle) ?? ""
+        store.strengths = splitLines(strengths)
+        store.wants = splitLines(wants)
+    }
+
+    private func splitLines(_ text: String) -> [String] {
+        text.split(whereSeparator: \.isNewline)
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
     }
 
     private func trimmed(_ text: String) -> String? {

@@ -32,8 +32,15 @@ struct RootView: View {
             // Each account has its own saved data on the phone, so the next person
             // to sign in on this phone doesn't see the last person's job search.
             if let store, store.ownerID == user.id {
-                ContentView()
-                    .environment(store)
+                if store.needsInterests {
+                    // First time: "What are you interested in?" before the app.
+                    InterestsPicker(initial: store.interests, isFirstTime: true, name: store.name) { picks in
+                        withAnimation { store.interests = picks }
+                    }
+                } else {
+                    ContentView()
+                        .environment(store)
+                }
             } else {
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
