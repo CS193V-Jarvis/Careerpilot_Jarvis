@@ -67,4 +67,5 @@ struct ComingSoonView: View {
 #Preview {
     ContentView()
         .environment(CareerStore())
+        .environment(AuthModel())
 }

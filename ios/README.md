@@ -1,6 +1,6 @@
 # Career Pilot iPhone app
 
-The native iPhone version of Career Pilot, built with SwiftUI in Xcode. It's being rebuilt from the web prototype one screen at a time. All five tabs are built: Dashboard, Career Profile, Resume & Cover Letters, Interview Prep and Job Tracker. Changes are saved on the phone. Still to come: the AI chat.
+The native iPhone version of Career Pilot, built with SwiftUI in Xcode. It's being rebuilt from the web prototype one screen at a time. All five tabs are built: Dashboard, Career Profile, Resume & Cover Letters, Interview Prep and Job Tracker. You sign in with an account, and changes are saved on the phone. Still to come: the AI chat, and saving your data online so it follows your account to another phone.
 
 You can run it on your own iPhone for free with a normal Apple ID. No paid Apple Developer account is needed.
 
@@ -64,7 +64,9 @@ A pretend iPhone opens on your screen and shows the app.
 
 - **The app expires after 7 days.** That's the limit of a free Apple ID. To fix it, plug the phone in and press ▶ again.
 - **At most 3 free apps per phone.** This counts apps you've installed this way, not App Store apps.
-- **Your changes are saved** on the phone after every tap, so they're still there after you close the app. **Reset the demo**, at the bottom of the Dashboard, starts over. Deleting the app also erases its data.
+- **You need an account.** The first screen lets you sign in or tap **Create account** (any email and a password of at least 8 characters). You stay signed in for 7 days after you last open the app. **Sign out** is at the bottom of the **Profile** tab. You need internet to sign in. After that, the app also opens offline.
+- **Accounts are shared by the whole team.** They live in the team's Jarvis-Dev Neon project, so an account made on one phone works on every teammate's build. A new account starts with the demo data, with your name on it.
+- **Your changes are saved** on the phone after every tap, so they're still there after you close the app. Each account has its own saved data, so signing in as someone else on the same phone doesn't show your job search. Your data doesn't follow your account to another phone yet. **Reset the demo**, at the bottom of the Dashboard, starts over. Deleting the app also erases its data, but not your account.
 - **No TestFlight.** Sending the app to people without Xcode needs the paid Apple Developer Program ($99/year).
 
 ## Working on the app together
@@ -80,6 +82,8 @@ A pretend iPhone opens on your screen and shows the app.
 | --- | --- |
 | `CareerPilot/CareerPilotApp.swift` | Where the app starts |
 | `CareerPilot/ContentView.swift` | The tab bar |
+| `CareerPilot/Auth/Auth.swift` | Accounts: signing up, in and out with Neon Auth, and staying signed in |
+| `CareerPilot/Auth/SignInView.swift` | The sign-in and create-account screen |
 | `CareerPilot/Dashboard/` | The Dashboard and its pop-up sheets |
 | `CareerPilot/Profile/` | The Career Profile page and its edit sheets |
 | `CareerPilot/Resume/` | The Resume & Cover Letters page |
@@ -90,7 +94,7 @@ A pretend iPhone opens on your screen and shows the app.
 | `CareerPilot/Shared/CareerStore+Resume.swift` | Resume, tailoring and draft-writing logic |
 | `CareerPilot/Shared/CareerStore+Interview.swift` | Practice questions and story logic |
 | `CareerPilot/Shared/CareerStore+Jobs.swift` | Job stages, filters and status lines |
-| `CareerPilot/Shared/CareerStore+Saving.swift` | Saving to and loading from the phone, and Reset the demo |
+| `CareerPilot/Shared/CareerStore+Saving.swift` | Saving to and loading from the phone (one file per account), and Reset the demo |
 | `CareerPilot/Shared/Theme.swift` | Colors from the website, in light and dark versions |
 
 ## If something goes wrong
