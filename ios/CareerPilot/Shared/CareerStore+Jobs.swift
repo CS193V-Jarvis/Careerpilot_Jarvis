@@ -1,0 +1,89 @@
+import Foundation
+
+// Job Tracker logic, from the website's renderJobs(), setStage(), appSheet() and addApp().
+
+extension CareerStore {
+    var followUpsThisWeek: Int {
+        followUpsSent.filter { $0 >= Demo.weekStart }.count
+    }
+
+    var totalSent: Int {
+        applications.filter { $0.applied != nil }.count
+    }
+
+    /// How many applications are in a stage. `nil` means "Active" (everything not closed).
+    func count(in stage: Stage?) -> Int {
+        guard let stage else { return activeApplications.count }
+        return applications.filter { $0.stage == stage }.count
+    }
+
+    /// The applications to show for a filter, furthest stage first (same order as the website).
+    func jobs(in stage: Stage?) -> [JobApplication] {
+        let list = stage.map { s in applications.filter { $0.stage == s } } ?? activeApplications
+        let order = Stage.allCases
+        return list.sorted { a, b in
+            (order.firstIndex(of: a.stage) ?? 0) > (order.firstIndex(of: b.stage) ?? 0)
+        }
+    }
+
+    /// The grey line under a job: when it was applied, when the interview is, and so on.
+    func statusLine(for app: JobApplication) -> String {
+        switch app.stage {
+        case .interview:
+            let when = app.interview?.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute()) ?? "soon"
+            return "Interview \(when)"
+        case .applied:
+            let days = Demo.days(from: app.applied ?? Demo.today, to: Demo.today)
+            var line = days == 0 ? "Applied today" : "Applied \(days) day\(days == 1 ? "" : "s") ago"
+            if app.followedUp {
+                line += " · followed up"
+            } else if needsFollowUp(app) {
+                line += " · no reply yet"
+            }
+            return line
+        case .offer:
+            return "Offer in hand"
+        case .closed:
+            return "Closed. It still counts."
+        case .saved:
+            return "Saved · not applied yet"
+        }
+    }
+
+    // MARK: Actions
+
+    /// Moves an application to another stage and returns the message to show.
+    @discardableResult
+    func setStage(_ applicationID: String, to stage: Stage) -> String {
+        guard let i = applications.firstIndex(where: { $0.id == applicationID }) else { return "" }
+        applications[i].stage = stage
+        if stage == .applied && applications[i].applied == nil {
+            applications[i].applied = Demo.today
+            applications[i].lastContact = Demo.today
+        }
+        if stage == .interview && applications[i].interview == nil {
+            let nextWeek = Demo.calendar.date(byAdding: .day, value: 7, to: Demo.today) ?? Demo.today
+            applications[i].interview = Demo.calendar.date(bySettingHour: 10, minute: 0, second: 0, of: nextWeek)
+            if applications[i].about.isEmpty {
+                applications[i].about = "Notes will appear here once I’ve read their site and recent news."
+            }
+        }
+        switch stage {
+        case .closed: return "That one’s closed. It still counts: you put yourself out there."
+        case .offer: return "An offer! Take your time deciding; that part is yours."
+        case .interview: return "Interview! I can put together a prep brief."
+        case .applied: return "Applied. \(sentThisWeek) of \(weeklyApplyTarget) this week."
+        case .saved: return "Updated."
+        }
+    }
+
+    func removeApplication(_ applicationID: String) {
+        applications.removeAll { $0.id == applicationID }
+    }
+
+    func addApplication(company: String, role: String) {
+        let id = "a\(Int(Date().timeIntervalSince1970))"
+        applications.append(JobApplication(id: id, company: String(company.prefix(50)),
+                                           role: String(role.prefix(60)), stage: .saved))
+    }
+}

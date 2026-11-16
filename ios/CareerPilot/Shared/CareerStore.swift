@@ -3,13 +3,15 @@ import Observation
 
 // The app's data, starting with the same demo data as the website (Talia's job search).
 // Like the website, the demo clock is fixed: it is always Tuesday, November 10, 2026.
-// Nothing is saved yet, so closing the app resets it. Saving is a later step.
+// Everything is saved to a file on the phone after each change (see CareerStore+Saving.swift).
 
-enum Stage: String {
+enum Stage: String, CaseIterable, Codable {
     case saved, applied, interview, offer, closed
+
+    var name: String { rawValue.capitalized }
 }
 
-struct JobApplication: Identifiable {
+struct JobApplication: Identifiable, Codable {
     let id: String
     let company: String
     let role: String
@@ -21,18 +23,18 @@ struct JobApplication: Identifiable {
     var followedUp = false
 }
 
-struct TopTask: Identifiable {
+struct TopTask: Identifiable, Codable {
     let id: String
     var title: String
     var done = false
 }
 
-enum BlockStatus {
+enum BlockStatus: String, Codable {
     case planned, kept, moved
 }
 
 /// A block of time booked on the calendar, like "Application block, 9:00, 90 min".
-struct CalendarBlock: Identifiable {
+struct CalendarBlock: Identifiable, Codable {
     var id: String
     var start: Date
     var minutes: Int
@@ -41,11 +43,56 @@ struct CalendarBlock: Identifiable {
     var status: BlockStatus = .planned
 }
 
-struct CareerGoal {
+struct CareerGoal: Identifiable {
     let title: String
     let value: Int
     let max: Int
+    let note: String
+    var id: String { title }
     var inProgress: Bool { value < max }
+    var progress: Double { max == 0 ? 1 : Double(value) / Double(max) }
+}
+
+struct Skill: Identifiable, Codable {
+    var id = UUID()
+    var name: String
+    /// 1 = Learning, 2 = Comfortable, 3 = Strong
+    var level: Int
+
+    static let levelNames = ["Learning", "Comfortable", "Strong"]
+    var levelName: String { Skill.levelNames[min(max(level, 1), 3) - 1] }
+}
+
+/// One line on the resume. A weak line has a suggested stronger version.
+struct ResumeBullet: Identifiable, Codable {
+    let id: String
+    let section: String
+    var text: String
+    var strong: Bool
+    var suggestion: String?
+}
+
+struct Story: Identifiable, Codable {
+    let id: String
+    var title: String
+    var tags: [String]
+    var practiced: Int
+    var situation: String
+    var action: String
+    var result: String
+}
+
+struct PracticeQuestion: Identifiable {
+    let id: String
+    let category: String
+    let text: String
+    let tip: String
+    var storyID: String?
+}
+
+enum PracticeRating: String, CaseIterable, Codable {
+    case shaky, okay, strong
+    var name: String { rawValue.capitalized }
 }
 
 /// Something on the Dashboard's "Needs your attention" list.
@@ -83,9 +130,49 @@ enum Demo {
 final class CareerStore {
     var name = "Talia"
     var goalTitle = "Land a PM internship"
-    var storyCount = 3
-    var practicedQuestions = 0
-    let questionCount = 7
+
+    // Career Profile
+    var headline = "Junior, Cognitive Science · aiming for product management"
+    var roles = ["Product Manager Intern", "Associate PM Intern"]
+    var industries = ["EdTech", "Health tech", "Consumer apps"]
+    var locations = ["San Francisco Bay Area", "Remote"]
+    var startDate = "Summer 2027"
+    var skills = [
+        Skill(name: "User research", level: 3),
+        Skill(name: "Writing specs", level: 3),
+        Skill(name: "SQL", level: 2),
+        Skill(name: "Figma", level: 2),
+        Skill(name: "Data analysis", level: 2),
+        Skill(name: "Python", level: 1),
+    ]
+    var strengths = [
+        "Turns messy feedback into a clear plan",
+        "Calm in group projects",
+        "Explains technical ideas simply",
+    ]
+    var wants = [
+        "Mentorship from a senior PM",
+        "Ship something real by August",
+        "Hybrid, 2 to 3 days in the office",
+    ]
+
+    // Interview Prep (see CareerStore+Interview.swift for the questions and logic)
+    var stories: [Story] = [
+        Story(id: "s1", title: "Growing StudyLoop to 600 users", tags: ["Leadership", "Impact"], practiced: 2,
+              situation: "Our class app had 40 users and no plan.",
+              action: "I ran 18 interviews, cut 5 features and focused on shared study rooms.",
+              result: "600 weekly users by finals."),
+        Story(id: "s2", title: "Disagreeing with a teammate on scope", tags: ["Conflict", "Teamwork"], practiced: 1,
+              situation: "Two of us wanted different features for the demo.",
+              action: "I suggested we test both with 5 users each and let the results decide.",
+              result: "We shipped one, and my teammate presented the findings."),
+        Story(id: "s3", title: "Missing a deadline and recovering", tags: ["Failure", "Growth"], practiced: 0,
+              situation: "I underestimated a research write-up by a week.",
+              action: "I told my professor early, split it into parts and sent the first part on time.",
+              result: "Finished 4 days late with her OK. I now pad my estimates by 50%."),
+    ]
+    /// How each practice question felt last time, by question id.
+    var practice: [String: PracticeRating] = [:]
 
     var applications: [JobApplication] = [
         JobApplication(id: "a1", company: "Lumen Labs", role: "Product Manager Intern", stage: .saved),
@@ -122,6 +209,32 @@ final class CareerStore {
                       firstStep: "Open the cover letter draft I wrote and edit the first line."),
     ]
 
+    // Resume & Cover Letters (see CareerStore+Resume.swift for the logic)
+    var resumeVersion = 4
+    var resumeUpdated = Demo.date("2026-11-06")
+    var bullets: [ResumeBullet] = [
+        ResumeBullet(id: "b1", section: "Product Lead, StudyLoop (class project)",
+                     text: "Led a 4-person team that grew a campus study app to 600 weekly users.", strong: true),
+        ResumeBullet(id: "b2", section: "Product Lead, StudyLoop (class project)",
+                     text: "Ran 18 user interviews and turned them into a prioritized roadmap.", strong: true),
+        ResumeBullet(id: "b3", section: "Research Assistant, Learning Lab",
+                     text: "Helped with research on student motivation.", strong: false,
+                     suggestion: "Coded 240 survey responses on student motivation and found 3 themes the lab used in its next study."),
+        ResumeBullet(id: "b4", section: "Barista, Campus Café",
+                     text: "Responsible for customer service.", strong: false,
+                     suggestion: "Served 150+ customers a shift and trained 3 new hires for the morning rush."),
+        ResumeBullet(id: "b5", section: "Skills",
+                     text: "User research · SQL · Figma · Writing specs · Python (basic)", strong: true),
+    ]
+    /// Which application the "Tailor for a role" card is showing.
+    var tailorID = "a1"
+
+    // Job Tracker (see CareerStore+Jobs.swift for the logic)
+    let weeklyApplyTarget = 5
+    let weeklyFollowUpTarget = 3
+    /// The days follow-ups were sent, to count this week's.
+    var followUpsSent: [Date] = []
+
     // MARK: Numbers the Dashboard shows
 
     var activeApplications: [JobApplication] {
@@ -143,9 +256,13 @@ final class CareerStore {
         let path: [Stage] = [.saved, .applied, .interview, .offer]
         let furthest = activeApplications.compactMap { path.firstIndex(of: $0.stage) }.max() ?? 0
         return [
-            CareerGoal(title: goalTitle, value: furthest, max: 3),
-            CareerGoal(title: "Have 5 interview stories ready", value: min(5, storyCount), max: 5),
-            CareerGoal(title: "Practice every interview question", value: practicedQuestions, max: questionCount),
+            CareerGoal(title: goalTitle, value: furthest, max: 3,
+                       note: "Furthest stage so far: \(path[furthest].rawValue.capitalized)"),
+            CareerGoal(title: "Have 5 interview stories ready", value: min(5, stories.count), max: 5,
+                       note: "\(stories.count) of 5 stories"),
+            CareerGoal(title: "Practice every interview question", value: practice.count,
+                       max: CareerStore.questions.count,
+                       note: "\(practice.count) of \(CareerStore.questions.count) practiced"),
         ]
     }
 
@@ -187,6 +304,16 @@ final class CareerStore {
 
     // MARK: Actions
 
+    /// Tapping a skill's dots steps it Learning → Comfortable → Strong → Learning.
+    func cycleSkill(_ skillID: UUID) {
+        guard let i = skills.firstIndex(where: { $0.id == skillID }) else { return }
+        skills[i].level = skills[i].level % 3 + 1
+    }
+
+    func addSkill(_ name: String) {
+        skills.append(Skill(name: String(name.prefix(40)), level: 1))
+    }
+
     func markDone(_ blockID: String) {
         guard let i = blocks.firstIndex(where: { $0.id == blockID }) else { return }
         blocks[i].status = .kept
@@ -213,5 +340,6 @@ final class CareerStore {
         guard let i = applications.firstIndex(where: { $0.id == applicationID }) else { return }
         applications[i].followedUp = true
         applications[i].lastContact = Demo.today
+        followUpsSent.append(Demo.today)
     }
 }

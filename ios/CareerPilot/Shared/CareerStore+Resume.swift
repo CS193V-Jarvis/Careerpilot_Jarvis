@@ -1,0 +1,94 @@
+import Foundation
+
+// Resume and cover letter logic, from the website's renderResume(), keyHit() and coverDraft().
+
+extension CareerStore {
+    /// Keywords each job post repeats (demo data). Tailoring only suggests words; you decide what's true.
+    static let jobKeywords: [String: [String]] = [
+        "a1": ["user research", "roadmap", "A/B testing", "SQL", "stakeholders"],
+        "a2": ["metrics", "SQL", "roadmap", "user interviews", "launch"],
+        "a3": ["user research", "Figma", "metrics", "healthcare", "privacy"],
+        "a4": ["students", "user research", "roadmap", "launch", "education"],
+    ]
+
+    var strongBulletCount: Int {
+        bullets.filter(\.strong).count
+    }
+
+    /// Resume sections in the order they first appear.
+    var resumeSections: [String] {
+        var seen: [String] = []
+        for bullet in bullets where !seen.contains(bullet.section) {
+            seen.append(bullet.section)
+        }
+        return seen
+    }
+
+    /// Open applications that have a job post to tailor against.
+    var tailorableApplications: [JobApplication] {
+        applications.filter { $0.stage != .closed && CareerStore.jobKeywords[$0.id] != nil }
+    }
+
+    /// The application the tailor card shows, falling back to the first one if the chosen one closed.
+    var tailorApplication: JobApplication? {
+        tailorableApplications.first { $0.id == tailorID } ?? tailorableApplications.first
+    }
+
+    /// Whether a keyword already appears on the resume (same rules as the website).
+    func resumeHas(_ keyword: String) -> Bool {
+        let resume = bullets.map(\.text).joined(separator: " ").lowercased()
+        var word = keyword.lowercased()
+        if word.hasSuffix("s") { word.removeLast() }
+        if resume.contains(word) { return true }
+        if keyword == "user interviews" && resume.contains("interview") { return true }
+        if keyword == "students" && resume.contains("student") { return true }
+        return false
+    }
+
+    // MARK: Drafts
+
+    func coverLetterDraft(for app: JobApplication) -> String {
+        """
+        Dear \(app.company) team,
+
+        I’m applying for the \(app.role) role. Last spring I led a 4-person class project that grew a campus study app to 600 weekly users, and I ran the interviews that shaped what we built next. That mix of talking to users and shipping is why \(app.company)’s work stands out to me.
+
+        [One line on why this company: a product you use, or a recent launch.]
+
+        I’d love to bring that to your team.
+
+        Best,
+        \(name)
+        """
+    }
+
+    func followUpDraft(for app: JobApplication) -> String {
+        let applied = app.applied?.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()) ?? "recently"
+        return """
+        Hi,
+
+        I applied for the \(app.role) role on \(applied) and wanted to check in. I’m still very excited about it, especially the chance to work on [one thing about the team].
+
+        Is there anything else I can send to help? Thanks for your time.
+
+        Best,
+        \(name)
+        """
+    }
+
+    // MARK: Actions
+
+    /// Replaces a weak resume line with your version and bumps the resume version.
+    func strengthen(_ bulletID: String, to text: String) {
+        guard let i = bullets.firstIndex(where: { $0.id == bulletID }) else { return }
+        bullets[i].text = text
+        bullets[i].strong = true
+        resumeVersion += 1
+        resumeUpdated = Demo.today
+    }
+
+    /// "I sent it, mark as applied": moves a saved application to Applied.
+    func markApplied(_ applicationID: String) {
+        setStage(applicationID, to: .applied)
+    }
+}

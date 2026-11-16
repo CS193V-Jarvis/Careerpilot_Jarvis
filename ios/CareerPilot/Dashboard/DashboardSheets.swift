@@ -75,59 +75,6 @@ struct FocusSheet: View {
     }
 }
 
-/// A follow-up email the agent drafts. Nothing is actually sent in the demo.
-struct FollowUpSheet: View {
-    let application: JobApplication
-    let name: String
-    let onSend: () -> Void
-    @Environment(\.dismiss) private var dismiss
-    @State private var draft = ""
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section("To") {
-                    Text("\(application.company) recruiting")
-                }
-                Section("Message") {
-                    TextEditor(text: $draft)
-                        .frame(minHeight: 220)
-                }
-            }
-            .navigationTitle("Follow up: \(application.company)")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Approve and send") {
-                        onSend()
-                        dismiss()
-                    }
-                }
-            }
-            .onAppear {
-                if draft.isEmpty { draft = defaultDraft }
-            }
-        }
-    }
-
-    private var defaultDraft: String {
-        let applied = application.applied?.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()) ?? "recently"
-        return """
-        Hi,
-
-        I applied for the \(application.role) role on \(applied) and wanted to check in. I’m still very excited about it, especially the chance to work on [one thing about the team].
-
-        Is there anything else I can send to help? Thanks for your time.
-
-        Best,
-        \(name)
-        """
-    }
-}
-
 /// The interview prep brief.
 struct BriefSheet: View {
     let application: JobApplication

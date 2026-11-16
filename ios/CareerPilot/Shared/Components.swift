@@ -1,0 +1,202 @@
+import SwiftUI
+
+// Small pieces shared by several pages.
+
+/// Lays out views left to right and wraps onto new lines, like chips on the website.
+struct FlowLayout: Layout {
+    var spacing: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let rows = arrange(subviews, width: proposal.width ?? .infinity)
+        let height = rows.map(\.height).reduce(0, +) + spacing * CGFloat(max(rows.count - 1, 0))
+        let width = rows.map(\.width).max() ?? 0
+        return CGSize(width: proposal.width ?? width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for row in arrange(subviews, width: bounds.width) {
+            var x = bounds.minX
+            for index in row.indices {
+                let size = subviews[index].sizeThatFits(.unspecified)
+                subviews[index].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
+                x += size.width + spacing
+            }
+            y += row.height + spacing
+        }
+    }
+
+    private struct Row {
+        var indices: [Int] = []
+        var width: CGFloat = 0
+        var height: CGFloat = 0
+    }
+
+    private func arrange(_ subviews: Subviews, width: CGFloat) -> [Row] {
+        var rows: [Row] = []
+        var current = Row()
+        for index in subviews.indices {
+            let size = subviews[index].sizeThatFits(.unspecified)
+            let needed = current.indices.isEmpty ? size.width : current.width + spacing + size.width
+            if needed > width && !current.indices.isEmpty {
+                rows.append(current)
+                current = Row()
+            }
+            current.width = current.indices.isEmpty ? size.width : current.width + spacing + size.width
+            current.height = max(current.height, size.height)
+            current.indices.append(index)
+        }
+        if !current.indices.isEmpty { rows.append(current) }
+        return rows
+    }
+}
+
+enum ChipTint {
+    case plain, agent, kept
+
+    var background: Color {
+        switch self {
+        case .plain: return Theme.background
+        case .agent: return Theme.agentSoft
+        case .kept: return Theme.keptSoft
+        }
+    }
+
+    var foreground: Color {
+        switch self {
+        case .plain: return Theme.ink
+        case .agent: return Theme.agent
+        case .kept: return Theme.kept
+        }
+    }
+}
+
+/// A row of read-only chips that wraps onto new lines.
+struct ChipList: View {
+    let items: [String]
+    var tint: ChipTint = .plain
+
+    var body: some View {
+        FlowLayout {
+            ForEach(items, id: \.self) { item in
+                Text(item)
+                    .font(.subheadline)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(tint.background, in: Capsule())
+                    .foregroundStyle(tint.foreground)
+            }
+        }
+    }
+}
+
+/// A shaded note from the agent, like the website's `.agent-line`.
+struct AgentNote: View {
+    var title = "Career Pilot"
+    let text: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+                .font(.caption.bold())
+                .foregroundStyle(Theme.agent)
+            Text(text)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.agentSoft, in: RoundedRectangle(cornerRadius: 12))
+    }
+}
+
+/// A message the agent drafted (email, cover letter). You can edit it before confirming.
+/// Nothing is really sent in the demo.
+struct DraftSheet: View {
+    let title: String
+    var to: String?
+    let initialText: String
+    let confirmTitle: String
+    let onConfirm: () -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var text = ""
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                if let to {
+                    Section("To") {
+                        Text(to)
+                    }
+                }
+                Section {
+                    TextEditor(text: $text)
+                        .frame(minHeight: 260)
+                } footer: {
+                    Text("Drafted by your agent. Nothing is sent until you approve it.")
+                }
+                Section {
+                    Button(confirmTitle) {
+                        onConfirm()
+                        dismiss()
+                    }
+                    .fontWeight(.semibold)
+                }
+            }
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Not now") { dismiss() }
+                }
+            }
+            .onAppear {
+                if text.isEmpty { text = initialText }
+            }
+        }
+    }
+}
+
+/// A heading above a group of cards, like the website's `.section-title`.
+struct SectionTitle: View {
+    let text: String
+
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        Text(text)
+            .font(.title3.bold())
+            .padding(.top, 8)
+    }
+}
+
+/// A short message that slides up from the bottom and disappears, like the website's toast.
+struct ToastModifier: ViewModifier {
+    @Binding var message: String?
+
+    func body(content: Content) -> some View {
+        content
+            .overlay(alignment: .bottom) {
+                if let message {
+                    Text(message)
+                        .font(.subheadline.weight(.medium))
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 10)
+                        .background(Theme.ink, in: Capsule())
+                        .foregroundStyle(Theme.card)
+                        .padding(.bottom, 12)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .task(id: message) {
+                guard message != nil else { return }
+                try? await Task.sleep(for: .seconds(2.6))
+                withAnimation { message = nil }
+            }
+    }
+}
+
+extension View {
+    func toast(_ message: Binding<String?>) -> some View {
+        modifier(ToastModifier(message: message))
+    }
+}

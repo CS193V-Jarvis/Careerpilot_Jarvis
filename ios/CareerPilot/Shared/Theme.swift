@@ -11,6 +11,9 @@ enum Theme {
     static let agent = Color(light: 0x3550E6, dark: 0x7D90FF)
     static let agentSoft = Color(light: 0xE6EAFD, dark: 0x252C4A)
     static let kept = Color(light: 0x23875A, dark: 0x4FC489)
+    static let keptSoft = Color(light: 0xE1F2E9, dark: 0x183428)
+    static let awake = Color(light: 0xB97D00, dark: 0xE8B63C)
+    static let awakeSoft = Color(light: 0xFBF0D6, dark: 0x3A3018)
 }
 
 extension Color {

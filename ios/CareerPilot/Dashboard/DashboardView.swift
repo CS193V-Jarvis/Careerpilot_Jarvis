@@ -11,6 +11,7 @@ enum DashboardSheet: Identifiable {
     case followUp(applicationID: String)
     case brief(applicationID: String)
     case stuck(taskID: String)
+    case coverLetter(applicationID: String)
 
     var id: String {
         switch self {
@@ -19,15 +20,20 @@ enum DashboardSheet: Identifiable {
         case .followUp(let id): return "follow-\(id)"
         case .brief(let id): return "brief-\(id)"
         case .stuck(let id): return "stuck-\(id)"
+        case .coverLetter(let id): return "cover-\(id)"
         }
     }
 }
 
 struct DashboardView: View {
-    @State private var store = CareerStore()
+    /// Switches to another tab, for example when a stat card is tapped.
+    var openTab: (AppTab) -> Void = { _ in }
+
+    @Environment(CareerStore.self) private var store
     @State private var sheet: DashboardSheet?
     @State private var question = ""
     @State private var toast: String?
+    @State private var confirmingReset = false
 
     private let askIdeas = ["How’s my job search going?", "What are my top 3 today?", "I’m stuck on my cover letter"]
 
@@ -37,14 +43,13 @@ struct DashboardView: View {
                 greeting
                 assistantCard
                 statCards
-                Text("Today")
-                    .font(.title3.bold())
-                    .padding(.top, 8)
+                SectionTitle("Today")
                 nextUpCard
                 if !store.attentionItems.isEmpty {
                     attentionCard
                 }
                 topThreeCard
+                resetButton
             }
             .padding(16)
         }
@@ -54,12 +59,7 @@ struct DashboardView: View {
         .sheet(item: $sheet) { sheet in
             sheetContent(sheet)
         }
-        .overlay(alignment: .bottom) { toastView }
-        .task(id: toast) {
-            guard toast != nil else { return }
-            try? await Task.sleep(for: .seconds(2.6))
-            withAnimation { toast = nil }
-        }
+        .toast($toast)
     }
 
     // MARK: Greeting
@@ -125,12 +125,19 @@ struct DashboardView: View {
             nextInterview = "Next: \(first.company), \(date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))"
         }
         return VStack(spacing: 10) {
-            StatCard(label: "Active applications", number: store.activeApplications.count,
-                     detail: "\(store.sentThisWeek) sent this week")
-            StatCard(label: "Upcoming interviews", number: interviews.count, detail: nextInterview)
-            StatCard(label: "Career goals in progress", number: goals.count,
-                     detail: goals.first?.title ?? "All goals reached")
+            Button { openTab(.jobs) } label: {
+                StatCard(label: "Active applications", number: store.activeApplications.count,
+                         detail: "\(store.sentThisWeek) sent this week")
+            }
+            Button { openTab(.interview) } label: {
+                StatCard(label: "Upcoming interviews", number: interviews.count, detail: nextInterview)
+            }
+            Button { openTab(.profile) } label: {
+                StatCard(label: "Career goals in progress", number: goals.count,
+                         detail: goals.first?.title ?? "All goals reached")
+            }
         }
+        .buttonStyle(.plain)
     }
 
     // MARK: Next up
@@ -214,7 +221,7 @@ struct DashboardView: View {
             switch item.action {
             case .followUp: sheet = .followUp(applicationID: item.applicationID)
             case .brief: sheet = .brief(applicationID: item.applicationID)
-            case .coverLetter: show("Cover letters arrive with the Resume tab.")
+            case .coverLetter: sheet = .coverLetter(applicationID: item.applicationID)
             }
         }
         .buttonStyle(ChipStyle())
@@ -255,6 +262,24 @@ struct DashboardView: View {
         .card()
     }
 
+    // MARK: Reset
+
+    private var resetButton: some View {
+        Button("Reset the demo") { confirmingReset = true }
+            .font(.subheadline)
+            .foregroundStyle(Theme.ink2)
+            .frame(maxWidth: .infinity)
+            .padding(.top, 12)
+            .confirmationDialog("Start the demo over?", isPresented: $confirmingReset, titleVisibility: .visible) {
+                Button("Reset the demo", role: .destructive) {
+                    store.resetDemo()
+                    show("Demo reset. Everything is back to the start.")
+                }
+            } message: {
+                Text("This erases your changes on every page and puts back Talia’s demo data.")
+            }
+    }
+
     // MARK: Sheets and toast
 
     @ViewBuilder
@@ -271,9 +296,18 @@ struct DashboardView: View {
             }
         case .followUp(let applicationID):
             if let app = store.application(applicationID) {
-                FollowUpSheet(application: app, name: store.name) {
+                DraftSheet(title: "Follow up: \(app.company)", to: "\(app.company) recruiting",
+                           initialText: store.followUpDraft(for: app), confirmTitle: "Approve and send") {
                     store.markFollowUpSent(applicationID)
                     show("Follow-up to \(app.company) marked as sent.")
+                }
+            }
+        case .coverLetter(let applicationID):
+            if let app = store.application(applicationID) {
+                DraftSheet(title: "Cover letter: \(app.company)", initialText: store.coverLetterDraft(for: app),
+                           confirmTitle: "I sent it, mark as applied") {
+                    store.markApplied(applicationID)
+                    show("\(app.company) moved to Applied.")
                 }
             }
         case .brief(let applicationID):
@@ -284,20 +318,6 @@ struct DashboardView: View {
             if let task = store.topThree.first(where: { $0.id == taskID }) {
                 StuckSheet(task: task)
             }
-        }
-    }
-
-    @ViewBuilder
-    private var toastView: some View {
-        if let toast {
-            Text(toast)
-                .font(.subheadline.weight(.medium))
-                .padding(.horizontal, 16)
-                .padding(.vertical, 10)
-                .background(Theme.ink, in: Capsule())
-                .foregroundStyle(Theme.card)
-                .padding(.bottom, 12)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
         }
     }
 
@@ -326,8 +346,12 @@ struct StatCard: View {
             Spacer()
             Text("\(number)")
                 .font(.system(size: 34, weight: .bold, design: .rounded))
+            Image(systemName: "chevron.right")
+                .font(.footnote.bold())
+                .foregroundStyle(Theme.ink2)
         }
         .card()
+        .contentShape(Rectangle())
     }
 }
 
@@ -351,4 +375,5 @@ struct FirstStepBox: View {
     NavigationStack {
         DashboardView()
     }
+    .environment(CareerStore())
 }
