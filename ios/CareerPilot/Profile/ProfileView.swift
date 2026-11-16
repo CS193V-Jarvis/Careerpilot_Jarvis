@@ -9,6 +9,8 @@ struct ProfileView: View {
     @State private var editing = false
     @State private var addingSkill = false
     @State private var toast: String?
+    @Environment(AuthModel.self) private var auth
+    @State private var confirmingSignOut = false
 
     var body: some View {
         ScrollView {
@@ -31,6 +33,9 @@ struct ProfileView: View {
                 bulletCard(store.wants)
 
                 agentNote
+
+                SectionTitle("Account")
+                accountCard
             }
             .padding(16)
         }
@@ -48,6 +53,31 @@ struct ProfileView: View {
             }
         }
         .toast($toast)
+    }
+
+    // MARK: Account
+
+    private var accountCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if let user = auth.user {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Signed in as")
+                        .font(.caption.bold())
+                        .foregroundStyle(Theme.ink2)
+                    Text(user.email)
+                }
+            }
+            Button("Sign out", role: .destructive) { confirmingSignOut = true }
+                .confirmationDialog("Sign out of Career Pilot?", isPresented: $confirmingSignOut,
+                                    titleVisibility: .visible) {
+                    Button("Sign out", role: .destructive) {
+                        Task { await auth.signOut() }
+                    }
+                } message: {
+                    Text("Your data stays saved on this phone for when you sign back in.")
+                }
+        }
+        .card()
     }
 
     // MARK: Header
@@ -319,4 +349,5 @@ struct AddSkillSheet: View {
         ProfileView()
     }
     .environment(CareerStore())
+    .environment(AuthModel())
 }

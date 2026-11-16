@@ -1,8 +1,9 @@
 import Foundation
 import Observation
 
-// Saving: the app writes all its data to one file on the phone (CareerPilot.json in the
-// app's Documents folder) after every change, and reads it back when the app opens.
+// Saving: the app writes all its data to one file on the phone after every change, and reads
+// it back when the app opens. Each account gets its own file (CareerPilot-<account id>.json in
+// the app's Documents folder), so people sharing a phone don't see each other's data.
 // This is the app's version of the website's save() to localStorage.
 //
 // Adding new data later? Add it to `Snapshot`, `snapshot()` and `apply(_:)` below.
@@ -65,16 +66,33 @@ extension CareerStore {
         if let value = saved.followUpsSent { followUpsSent = value }
     }
 
-    private static var saveFile: URL {
+    /// The file from before accounts existed. The first account to sign in on the phone keeps it.
+    private static var oldSaveFile: URL {
         URL.documentsDirectory.appending(path: "CareerPilot.json")
     }
 
-    /// Creates the store, loads the saved file if there is one, and starts saving after every change.
-    static func loadSaved() -> CareerStore {
+    private var saveFile: URL {
+        guard let ownerID else { return CareerStore.oldSaveFile }
+        return URL.documentsDirectory.appending(path: "CareerPilot-\(ownerID).json")
+    }
+
+    /// Creates the store for this account, loads its saved file if there is one,
+    /// and starts saving after every change.
+    static func loadSaved(for user: AuthUser) -> CareerStore {
         let store = CareerStore()
-        if let data = try? Data(contentsOf: saveFile),
+        store.ownerID = user.id
+        let fileManager = FileManager.default
+        if !fileManager.fileExists(atPath: store.saveFile.path()),
+           fileManager.fileExists(atPath: oldSaveFile.path()) {
+            try? fileManager.moveItem(at: oldSaveFile, to: store.saveFile)
+        }
+        if let data = try? Data(contentsOf: store.saveFile),
            let saved = try? JSONDecoder().decode(Snapshot.self, from: data) {
             store.apply(saved)
+        } else {
+            // A new account starts with the demo data, but with their own name on it.
+            let firstName = user.name.split(separator: " ").first.map(String.init) ?? ""
+            if !firstName.isEmpty { store.name = firstName }
         }
         store.saveOnEveryChange()
         return store
@@ -83,12 +101,14 @@ extension CareerStore {
     func save() {
         // If saving fails (it very rarely does), the app keeps working; it just won't remember this change.
         guard let data = try? JSONEncoder().encode(snapshot()) else { return }
-        try? data.write(to: CareerStore.saveFile, options: .atomic)
+        try? data.write(to: saveFile, options: .atomic)
     }
 
-    /// Starts the demo over: puts back all the demo data and saves it.
+    /// Starts the demo over: puts back all the demo data (keeping your name) and saves it.
     func resetDemo() {
+        let keptName = name
         apply(CareerStore().snapshot())
+        name = keptName
         save()
     }
 

@@ -128,6 +128,9 @@ enum Demo {
 
 @Observable
 final class CareerStore {
+    /// The signed-in account this data belongs to (nil in previews). Picks the save file.
+    @ObservationIgnored var ownerID: String?
+
     var name = "Talia"
     var goalTitle = "Land a PM internship"
 

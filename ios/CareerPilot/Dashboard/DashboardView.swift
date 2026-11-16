@@ -276,7 +276,7 @@ struct DashboardView: View {
                     show("Demo reset. Everything is back to the start.")
                 }
             } message: {
-                Text("This erases your changes on every page and puts back Talia’s demo data.")
+                Text("This erases your changes on every page and puts back the demo data. Your name stays.")
             }
     }
 
