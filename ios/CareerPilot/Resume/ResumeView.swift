@@ -8,11 +8,13 @@ import SwiftUI
 enum ResumeSheet: Identifiable {
     case strengthen(bulletID: String)
     case coverLetter(applicationID: String)
+    case addLine
 
     var id: String {
         switch self {
         case .strengthen(let id): return "strengthen-\(id)"
         case .coverLetter(let id): return "cover-\(id)"
+        case .addLine: return "add-line"
         }
     }
 }
@@ -29,6 +31,15 @@ struct ResumeView: View {
                 ForEach(store.resumeSections, id: \.self) { section in
                     SectionTitle(section)
                     sectionCard(section)
+                }
+                HStack {
+                    Button("Add a resume line") { sheet = .addLine }
+                        .buttonStyle(ChipStyle())
+                    if !store.bullets.isEmpty {
+                        Text("Press and hold a line to remove it.")
+                            .font(.footnote)
+                            .foregroundStyle(Theme.ink2)
+                    }
                 }
                 if store.tailorApplication != nil {
                     SectionTitle("Tailor for a role")
@@ -64,20 +75,27 @@ struct ResumeView: View {
                         .foregroundStyle(Theme.ink2)
                 }
                 Spacer()
-                Text("\(strong)/\(total) strong")
-                    .font(.subheadline.weight(.semibold))
-                    .monospacedDigit()
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-                    .background(allStrong ? Theme.keptSoft : Theme.awakeSoft, in: Capsule())
-                    .foregroundStyle(allStrong ? Theme.kept : Theme.awake)
+                if total > 0 {
+                    Text("\(strong)/\(total) strong")
+                        .font(.subheadline.weight(.semibold))
+                        .monospacedDigit()
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                        .background(allStrong ? Theme.keptSoft : Theme.awakeSoft, in: Capsule())
+                        .foregroundStyle(allStrong ? Theme.kept : Theme.awake)
+                }
             }
-            // One segment per line: green when it's strong.
-            HStack(spacing: 4) {
-                ForEach(store.bullets) { bullet in
-                    Capsule()
-                        .fill(bullet.strong ? Theme.kept : Theme.line)
-                        .frame(height: 6)
+            if total == 0 {
+                Text("No resume lines yet.")
+                    .foregroundStyle(Theme.ink2)
+            } else {
+                // One segment per line: green when it's strong.
+                HStack(spacing: 4) {
+                    ForEach(store.bullets) { bullet in
+                        Capsule()
+                            .fill(bullet.strong ? Theme.kept : Theme.line)
+                            .frame(height: 6)
+                    }
                 }
             }
             Text("A strong line says what you did and what changed, with a number if you have one.")
@@ -99,17 +117,25 @@ struct ResumeView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(bullet.text)
                         if !bullet.strong {
-                            Text("Says what you were responsible for, not what changed")
+                            Text(bullet.suggestion != nil
+                                 ? "Says what you were responsible for, not what changed"
+                                 : "Try adding what changed, with a number if you have one")
                                 .font(.footnote)
                                 .foregroundStyle(Theme.ink2)
-                            if bullet.suggestion != nil {
-                                Button("Make it stronger") { sheet = .strengthen(bulletID: bullet.id) }
-                                    .buttonStyle(ChipStyle())
-                            }
+                            Button("Make it stronger") { sheet = .strengthen(bulletID: bullet.id) }
+                                .buttonStyle(ChipStyle())
                         }
                     }
                 }
                 .fixedSize(horizontal: false, vertical: true)
+                .contentShape(Rectangle())
+                .contextMenu {
+                    Button(role: .destructive) {
+                        withAnimation { store.removeBullet(bullet.id) }
+                    } label: {
+                        Label("Remove", systemImage: "trash")
+                    }
+                }
             }
         }
         .card()
@@ -163,6 +189,10 @@ struct ResumeView: View {
 
     private var coverLettersCard: some View {
         VStack(alignment: .leading, spacing: 14) {
+            if store.activeApplications.isEmpty {
+                Text("Add a role on the Jobs tab and it shows up here, ready for a cover letter.")
+                    .foregroundStyle(Theme.ink2)
+            }
             ForEach(store.activeApplications) { app in
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
@@ -213,6 +243,11 @@ struct ResumeView: View {
                     store.markApplied(applicationID)
                     toast = "\(app.company) moved to Applied."
                 }
+            }
+        case .addLine:
+            AddResumeLineSheet(sections: store.resumeSections) { section, text in
+                store.addBullet(section: section, text: text)
+                toast = "Added. Saved as version \(store.resumeVersion)."
             }
         }
     }
