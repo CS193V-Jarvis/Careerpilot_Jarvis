@@ -34,9 +34,9 @@ The Talk tab uses scripted replies, so it works offline. It switches to a live m
 
 The native app runs on your own iPhone for free with a normal Apple ID; no paid Apple Developer account is needed. You need a **Mac**, **Xcode 16 or newer** (free in the Mac App Store), an **iPhone** and a cable that carries data. Full steps and troubleshooting are in [`ios/README.md`](ios/README.md).
 
-1. **Get the code** (`git pull` if you already have the repo), then open `ios/CareerPilot.xcodeproj` in Xcode.
+1. **Get the code on the `ios-app` branch** (the app isn't on `main` yet): `git fetch`, `git checkout ios-app`, `git pull`. In GitHub Desktop, choose **Current Branch → ios-app**. Then open `ios/CareerPilot.xcodeproj` in Xcode.
 2. **Sign in to Xcode once:** Xcode → Settings → Accounts → **+** → Apple ID.
-3. **Choose your Team once:** click the blue **CareerPilot** icon in the sidebar → **Signing & Capabilities** → **Team** → *your name (Personal Team)*. If the Bundle Identifier is "not available", add your initials to the end of it.
+3. **Set up signing once:** click the blue **CareerPilot** icon in the sidebar → under **TARGETS** pick **CareerPilot** → **Signing & Capabilities**. Set **Team** to *your name (Personal Team)*, then change **Bundle Identifier** to end in your initials, for example `edu.cs193v.CareerPilot-ab`. **Everyone has to change it**: the one in the project belongs to the teammate who created it, and each identifier can belong to only one Apple ID.
 4. **Simulator:** pick an iPhone simulator at the top of the window and press **▶**.
 5. **Your iPhone:** plug it in and tap **Trust**. Choose your phone in Xcode and press **▶**. The first try fails; that's expected. Then on the phone go to **Settings → Privacy & Security**, scroll to the bottom, and turn on **Developer Mode**; it only appears after that first try. Restart, then press **▶** again.
 6. If the phone says **"Untrusted Developer"**: **Settings → General → VPN & Device Management** → your Apple ID → **Trust**.
@@ -44,7 +44,7 @@ The native app runs on your own iPhone for free with a normal Apple ID; no paid 
 Good to know:
 
 - **The free version expires after 7 days.** Plug the phone in and press **▶** again.
-- **Don't commit your Team setting.** Choosing a Team changes `ios/CareerPilot.xcodeproj/project.pbxproj`; run `git restore ios/CareerPilot.xcodeproj/project.pbxproj` before committing, or everyone gets merge conflicts.
+- **Keep your signing changes out of commits.** Your Team and Bundle Identifier are saved in `ios/CareerPilot.xcodeproj/project.pbxproj`. If everyone commits their own, every pull ends in a merge conflict. In GitHub Desktop, uncheck that file before committing; in the terminal, `git add` only the files you changed on purpose.
 - **Your data stays on your phone.** Changes are saved after every tap; **Reset the demo**, at the bottom of the Dashboard, starts over.
 
 ## What to try

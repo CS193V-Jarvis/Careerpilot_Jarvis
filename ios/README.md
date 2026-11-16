@@ -12,6 +12,8 @@ You can run it on your own iPhone for free with a normal Apple ID. No paid Apple
 
 ## 1. Get the code
 
+The app is on the **`ios-app` branch**, not `main`. If you don't see an `ios` folder, you're on the wrong branch. In GitHub Desktop, use **Current Branch → ios-app**.
+
 If you don't have the repo yet:
 
 ```sh
@@ -37,10 +39,10 @@ git pull
 ## 3. Open the project and choose your Team (once)
 
 1. In Finder, open the `Jarvis/ios` folder and double-click **CareerPilot.xcodeproj**.
-2. In Xcode's left sidebar, click the blue **CareerPilot** icon at the top.
-3. Click the **Signing & Capabilities** tab.
+2. In Xcode's left sidebar, click the blue **CareerPilot** icon at the top. (No sidebar? Press ⌘1.)
+3. Under **TARGETS**, click **CareerPilot**, then click the **Signing & Capabilities** tab.
 4. Under **Team**, choose **your name (Personal Team)**.
-5. If Xcode says the **Bundle Identifier** is not available, change the end of it to something unique to you, for example `edu.cs193v.CareerPilot-yourinitials`.
+5. Change **Bundle Identifier** to end in your initials, for example `edu.cs193v.CareerPilot-ab`. **Everyone has to do this.** The one in the project belongs to the teammate who created it, and each identifier can belong to only one Apple ID. If yours is taken, add a number (`-ab2`).
 
 ## 4. Run it on the simulator
 
@@ -68,13 +70,7 @@ A pretend iPhone opens on your screen and shows the app.
 ## Working on the app together
 
 - **Run `git pull` before you start** so you're building on everyone's latest changes.
-- **Don't commit your Team setting.** Choosing your Team (step 3) changes `CareerPilot.xcodeproj/project.pbxproj`. If everyone pushes their own Team, git reports a conflict every time. Before committing, leave that file out unless you changed the project on purpose:
-
-  ```sh
-  git restore CareerPilot.xcodeproj/project.pbxproj
-  ```
-
-  You'll need to choose your Team again afterward. A permanent fix for this is planned.
+- **Keep your signing changes out of commits.** Your Team and Bundle Identifier (step 3) are saved in `CareerPilot.xcodeproj/project.pbxproj`. If everyone commits their own, every pull ends in a merge conflict. In GitHub Desktop, uncheck that file before you click Commit. In the terminal, `git add` only the files you changed on purpose instead of `git add .`.
 - **Split the work by screen.** Each tab gets its own folder in `CareerPilot/` (for example `CareerPilot/Dashboard/`), so two people working on different tabs rarely touch the same file.
 - **New files are picked up automatically.** Add a `.swift` file anywhere inside the `CareerPilot/` folder and Xcode includes it in the app.
 
