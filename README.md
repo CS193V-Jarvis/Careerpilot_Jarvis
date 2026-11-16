@@ -4,13 +4,14 @@ A voice-driven **career accountability agent** for iPhone. You tell it where you
 
 > Formerly codenamed "Jarvis". The prototype file keeps its old name, `jarvis-prototype.html`, so links and open branches don't break. The version before the Career Pilot redesign is saved as the git tag `v1-before-homepage-redesign`.
 
-This repo holds the **product spec** and a **clickable web prototype** of the iPhone app. The native SwiftUI app and its agent backend haven't been built yet. The spec describes the plan for them.
+This repo holds the **product spec**, a **clickable web prototype**, and the **native iPhone app** (SwiftUI, in [`ios/`](ios/)), which is being rebuilt from the prototype. The agent backend hasn't been built yet. The spec describes the plan for it.
 
 | File | What it is |
 | --- | --- |
 | [`product-spec.md`](product-spec.md) | The product spec (v0.3): problem, research, the Commit → Schedule → Show up → Check → Adjust loop, the 6 focus areas and 23 modes, requirements (FR-1 to FR-34), architecture, safety, risks and milestones |
 | [`jarvis-prototype.html`](jarvis-prototype.html) | The prototype: one self-contained HTML file with an iPhone-sized UI, demo data for one week, and an optional live AI chat |
 | [`TECHNICAL.md`](TECHNICAL.md) | How the prototype works inside, and how to add to it without breaking other people's work |
+| [`ios/`](ios/) | The native iPhone app: an Xcode project with all five tabs and saving. See [`ios/README.md`](ios/README.md) for full setup steps |
 
 ## Run the prototype
 
@@ -29,6 +30,23 @@ On a wide screen it's a web app with a sidebar on the left (Dashboard, Career Pr
 
 The Talk tab uses scripted replies, so it works offline. It switches to a live model only when the file is hosted as a claude.ai Artifact (see [TECHNICAL.md](TECHNICAL.md#talk-the-agent-chat)).
 
+## Run the iPhone app
+
+The native app runs on your own iPhone for free with a normal Apple ID; no paid Apple Developer account is needed. You need a **Mac**, **Xcode 16 or newer** (free in the Mac App Store), an **iPhone** and a cable that carries data. Full steps and troubleshooting are in [`ios/README.md`](ios/README.md).
+
+1. **Get the code** (`git pull` if you already have the repo), then open `ios/CareerPilot.xcodeproj` in Xcode.
+2. **Sign in to Xcode once:** Xcode → Settings → Accounts → **+** → Apple ID.
+3. **Choose your Team once:** click the blue **CareerPilot** icon in the sidebar → **Signing & Capabilities** → **Team** → *your name (Personal Team)*. If the Bundle Identifier is "not available", add your initials to the end of it.
+4. **Simulator:** pick an iPhone simulator at the top of the window and press **▶**.
+5. **Your iPhone:** plug it in and tap **Trust**. Choose your phone in Xcode and press **▶**. The first try fails; that's expected. Then on the phone go to **Settings → Privacy & Security**, scroll to the bottom, and turn on **Developer Mode**; it only appears after that first try. Restart, then press **▶** again.
+6. If the phone says **"Untrusted Developer"**: **Settings → General → VPN & Device Management** → your Apple ID → **Trust**.
+
+Good to know:
+
+- **The free version expires after 7 days.** Plug the phone in and press **▶** again.
+- **Don't commit your Team setting.** Choosing a Team changes `ios/CareerPilot.xcodeproj/project.pbxproj`; run `git restore ios/CareerPilot.xcodeproj/project.pbxproj` before committing, or everyone gets merge conflicts.
+- **Your data stays on your phone.** Changes are saved after every tap; **Reset the demo**, at the bottom of the Dashboard, starts over.
+
 ## What to try
 
 The demo follows Talia, a junior looking for a PM internship, on a Tuesday in week 3. **Demo tour**, at the bottom of the sidebar, lists these steps too. The app has five tabs:
@@ -45,13 +63,15 @@ The earlier life modules (Health, Money, Mind & Meaning, Friends, Family & Commu
 
 ## Status
 
-| Tab | Prototype screen |
-| --- | --- |
-| Dashboard | ✅ |
-| Career profile | ✅ |
-| Resume & cover letters | ✅ |
-| Interview prep | ✅ |
-| Job tracker | ✅ |
+| Tab | Prototype screen | iPhone app |
+| --- | --- | --- |
+| Dashboard | ✅ | ✅ |
+| Career profile | ✅ | ✅ |
+| Resume & cover letters | ✅ | ✅ |
+| Interview prep | ✅ | ✅ |
+| Job tracker | ✅ | ✅ |
+| AI chat | ✅ (scripted, or live as an Artifact) | Not yet |
+| Saving | ✅ (in the browser) | ✅ (on the phone) |
 
 The next milestones (the SwiftUI client, Hermes Agent, Supabase) are in the spec under *Milestones*.
 
