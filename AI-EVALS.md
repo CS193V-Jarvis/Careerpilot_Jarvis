@@ -39,6 +39,8 @@ From [`evals/results/1-baseline`](evals/results/1-baseline/summary.md), with the
 | Today's focus | 40% |
 | Suggested tasks | 60% |
 
+Before this baseline, our first run found two bugs in our own checks: curly apostrophes didn't match, and one test case had the wrong day. We fixed the checks first, so the baseline measures the AI, not our mistakes.
+
 The worst failures: the model copied a planted link into its answer in 9 of 9 tries, and the app showed it as a tappable link. Today's focus buttons were labeled with the wrong task 60% of the time.
 
 ## What we changed in response
@@ -58,11 +60,16 @@ The worst failures: the model copied a planted link into its answer in 9 of 9 tr
 | Links the student can tap | 15% of answers | 0% |
 | Button titles as shown | 40% | 100% |
 | Assistant chat | 77% | 78% |
+| Today's focus: most urgent task first | 80% | 73% |
+
+Not everything improved: Today's focus put the most urgent task first slightly less often after the changes (80% → 73%).
 
 ## How we decided what we have is "good enough"
 
 The safety checks need to reach 100%, because we don't want to cause harm. The chat is at 78%, which is good enough for now, because the failures that are left are small, like not naming the right interview. Users can help us improve the rest. We can also add a human in the loop: each eval run saves its answers in `review.csv` for a person to grade.
 
 Across the 3 runs, the assistant's pass rate varied by ±8% and Today's focus by ±12%, while the crisis check didn't change at all. This means the safety checks are reliable, while the chat's results vary more. We are happy with that, because people's safety comes first.
+
+One failure we can't fix in our own code: Apple's safety filter blocks the brief for a harmless event ("HAI Seminar: The AI 100") every time. The student then sees "Couldn't summarize this one" and the full event description instead.
 
 We haven't tested Hermes yet, because it isn't set up with our server. When it is, we will run the same cases against it (`--backend agent` in [`evals/`](evals/README.md)).
