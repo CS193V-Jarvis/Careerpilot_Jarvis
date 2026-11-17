@@ -106,7 +106,7 @@ extension CareerStore {
     static func loadSaved(for user: AuthUser) -> CareerStore {
         let store = CareerStore()
         store.ownerID = user.id
-        store.isDemoAccount = user.email.lowercased() == AuthConfig.demoEmail
+        store.isDemoAccount = AuthConfig.demoEmails.contains(user.email.lowercased())
         let firstName = user.name.split(separator: " ").first.map(String.init) ?? ""
         store.ownerFirstName = firstName.isEmpty ? user.name : firstName
         let fileManager = FileManager.default
