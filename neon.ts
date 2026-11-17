@@ -33,6 +33,8 @@ export default defineConfig({
         HERMES_URL: { value: process.env.HERMES_URL, required: false },
         HERMES_API_KEY: { value: process.env.HERMES_API_KEY, required: false },
         HERMES_MODEL: { value: process.env.HERMES_MODEL, required: false },
+        // Agent37's gateway key (sk_live_…), needed when HERMES_URL is an agent37.app address.
+        AGENT37_KEY: { value: process.env.AGENT37_KEY, required: false },
         AGENT_HOURLY_LIMIT: process.env.AGENT_HOURLY_LIMIT ?? "60",
       },
     },
