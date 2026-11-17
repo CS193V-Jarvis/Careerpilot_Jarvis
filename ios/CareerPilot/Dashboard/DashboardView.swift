@@ -57,7 +57,7 @@ struct DashboardView: View {
     @State private var showingAppearance = false
     /// Set by "Got it" on the tip that explains the + button. Remembered on this phone.
     @AppStorage("tips.todayPlus.hidden") private var plusTipHidden = false
-    /// Suggestions and attention items you checked off (by id). They leave the To do list.
+    /// Suggestions and attention items you checked off (by id). They stay on the list, crossed out.
     @State private var checkedOff: Set<String> = []
     /// The change the Undo bar at the bottom can undo, if any.
     @State private var pendingUndo: PendingUndo?
@@ -359,17 +359,21 @@ struct DashboardView: View {
     /// A Focus pick from Apple Intelligence with the action it points to.
     private struct SuggestedToDo: Identifiable {
         let item: FocusItem
-        let candidate: FocusCandidate
+        /// nil once its action is done (for example the follow-up was sent).
+        let candidate: FocusCandidate?
+        let checked: Bool
         var id: String { item.candidateID }
+        var done: Bool { checked || candidate == nil }
+        var title: String { item.title.isEmpty ? (candidate?.text ?? "") : item.title }
     }
 
-    /// Apple Intelligence's picks that still need doing (a done one drops out on its own).
+    /// Apple Intelligence's picks. Done ones stay, crossed out: checked off, or their action was done.
     private var suggestedToDos: [SuggestedToDo] {
         guard case .ready(let daily)? = focus else { return [] }
         let candidates = store.focusCandidates
-        return daily.items.compactMap { item in
-            guard !checkedOff.contains(item.candidateID) else { return nil }
-            return candidates.first { $0.id == item.candidateID }.map { SuggestedToDo(item: item, candidate: $0) }
+        return daily.items.map { item in
+            SuggestedToDo(item: item, candidate: candidates.first { $0.id == item.candidateID },
+                          checked: checkedOff.contains(item.candidateID))
         }
     }
 
@@ -377,7 +381,10 @@ struct DashboardView: View {
     /// then your own tasks.
     private var toDoList: some View {
         let suggested = suggestedToDos
-        let attention = focus == nil ? store.attentionItems.filter { !checkedOff.contains($0.id) } : []
+        let attention = focus == nil ? store.attentionItems : []
+        let total = suggested.count + attention.count + store.topThree.count
+        let doneCount = suggested.filter(\.done).count + attention.filter { checkedOff.contains($0.id) }.count
+            + store.topThreeDoneCount
         let loading = focus == .loading
         let empty = suggested.isEmpty && attention.isEmpty && store.topThree.isEmpty && !loading
         return VStack(alignment: .leading, spacing: 8) {
@@ -387,8 +394,8 @@ struct DashboardView: View {
                     .accessibilityAddTraits(.isHeader)
                 if focus != nil { AILabel() }
                 Spacer()
-                if !store.topThree.isEmpty {
-                    Text("\(store.topThreeDoneCount) of \(store.topThree.count) done")
+                if total > 0 {
+                    Text("\(doneCount) of \(total) done")
                         .font(.subheadline)
                         .foregroundStyle(Theme.ink2)
                         .monospacedDigit()
@@ -439,57 +446,64 @@ struct DashboardView: View {
     /// A suggestion, shown like your own tasks: a circle to check it off, the text, a small
     /// "Suggested" tag (so you know Apple Intelligence picked it), why it matters, and its button.
     private func suggestedRow(_ suggestion: SuggestedToDo) -> some View {
-        let title = suggestion.item.title.isEmpty ? suggestion.candidate.text : suggestion.item.title
-        return toDoRow(id: suggestion.id, title: title, tag: ("Suggested", "sparkles", Theme.agent),
-                       detail: suggestion.item.reason,
-                       button: TodayFocusCard.buttonTitle(suggestion.candidate.action),
-                       buttonLabel: nil) { run(suggestion.candidate.action) }
+        toDoRow(id: suggestion.id, title: suggestion.title, done: suggestion.done,
+                tag: ("Suggested", "sparkles", Theme.agent), detail: suggestion.item.reason,
+                button: suggestion.candidate.map { TodayFocusCard.buttonTitle($0.action) },
+                buttonLabel: nil) {
+            if let candidate = suggestion.candidate { run(candidate.action) }
+        }
     }
 
     /// Without Apple Intelligence: something that needs your attention, shown like your own tasks.
     private func attentionToDoRow(_ item: AttentionItem) -> some View {
-        toDoRow(id: item.id, title: item.text, tag: ("Needs attention", "exclamationmark.circle", Theme.ink2),
+        toDoRow(id: item.id, title: item.text, done: checkedOff.contains(item.id),
+                tag: ("Needs attention", "exclamationmark.circle", Theme.ink2),
                 detail: "", button: item.buttonTitle,
                 buttonLabel: item.spokenTitle(company: store.application(item.applicationID)?.company ?? "")) {
             openAttention(item)
         }
     }
 
-    /// The shared look for suggestions and attention items: the same circle and text as a task.
-    private func toDoRow(id: String, title: String, tag: (String, String, Color), detail: String,
-                         button: String, buttonLabel: String?, action: @escaping () -> Void) -> some View {
+    /// The shared look for suggestions and attention items: the same circle and text as a task,
+    /// crossed out with a filled check when done. Tap the circle to check it off or back on.
+    private func toDoRow(id: String, title: String, done: Bool, tag: (String, String, Color), detail: String,
+                         button: String?, buttonLabel: String?, action: @escaping () -> Void) -> some View {
         HStack(alignment: .top, spacing: 8) {
             Button {
-                withAnimation { _ = checkedOff.insert(id) }
+                withAnimation {
+                    if checkedOff.contains(id) { checkedOff.remove(id) } else { checkedOff.insert(id) }
+                }
             } label: {
-                Image(systemName: "circle")
+                Image(systemName: done ? "checkmark.circle.fill" : "circle")
                     .font(.title2)
-                    .foregroundStyle(Theme.ink2)
+                    .foregroundStyle(done ? Theme.kept : Theme.ink2)
                     .frame(width: 44, height: 44) // tap area
                     .contentShape(Rectangle())
             }
             .accessibilityLabel(title)
-            .accessibilityValue("Not done")
-            .accessibilityHint("Checks it off and removes it from the list")
+            .accessibilityValue(done ? "Done" : "Not done")
             .accessibilityAddTraits(.isToggle)
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
-                    .foregroundStyle(Theme.ink)
+                    .strikethrough(done)
+                    .foregroundStyle(done ? Theme.ink2 : Theme.ink)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityHidden(true)
                 Label(tag.0, systemImage: tag.1)
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(tag.2)
-                if !detail.isEmpty {
+                if !detail.isEmpty && !done {
                     Text(detail)
                         .font(.footnote)
                         .foregroundStyle(Theme.ink2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Button(button, action: action)
-                    .buttonStyle(TapTargetChipStyle())
-                    .accessibilityLabel(buttonLabel ?? button)
+                if let button, !done {
+                    Button(button, action: action)
+                        .buttonStyle(TapTargetChipStyle())
+                        .accessibilityLabel(buttonLabel ?? button)
+                }
             }
             .padding(.top, 11)
             Spacer(minLength: 0)
