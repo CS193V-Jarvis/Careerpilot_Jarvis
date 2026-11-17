@@ -153,7 +153,7 @@ export async function refreshBoards(pool: Pool, budgetMs: number, log = console.
       log(`${board.company}: failed (${message})`);
     }
   }
-  return { refreshed: done.length, of: boards.length };
+  return { refreshed: done.length, of: queue.length };
 }
 
 export type RoleRow = {
