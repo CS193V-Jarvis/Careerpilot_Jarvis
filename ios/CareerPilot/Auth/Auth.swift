@@ -2,18 +2,17 @@ import Foundation
 import Observation
 import Security
 
-// Accounts: sign up, sign in, stay signed in, sign out. Accounts live in Neon Auth,
-// in the team's Jarvis-Dev Neon project (the same one `neon deploy` set up).
+// Accounts: sign up, sign in, stay signed in, sign out. Accounts live in Neon Auth: production's
+// by default, or development's when the app is started with -useDevelopment YES (AppEnvironment).
 //
 // How it works: signing in gives the app a session cookie. The app keeps it in the
 // iPhone Keychain (the phone's safe place for passwords) and sends it with each request,
 // so you stay signed in after closing the app. Sessions last 7 days and renew when used.
 
 enum AuthConfig {
-    /// The Neon Auth address for Jarvis-Dev (the `production` branch). It's the
-    /// NEON_AUTH_BASE_URL that `neon deploy` writes to .env.local. It isn't a secret:
-    /// every app that signs people in has to know it.
-    static let baseURL = URL(string: "https://ep-square-sea-bel63g4s.neonauth.c-9.us-east-2.aws.neon.tech/neondb/auth")!
+    /// The Neon Auth address for this tier (production unless -useDevelopment YES). It isn't a
+    /// secret: every app that signs people in has to know it.
+    static let baseURL = AppEnvironment.current.authBaseURL
 
     /// Neon Auth only accepts sign-ups and sign-outs that say which website they came from
     /// (the "Origin"), and it only accepts web addresses, not app names. An iPhone app has no
@@ -272,10 +271,11 @@ private enum AuthAPI {
 
 /// Keeps the session cookie in the iPhone Keychain.
 private enum Keychain {
+    /// Each tier keeps its own session (AppEnvironment.storageKey).
     static let query: [String: Any] = [
         kSecClass as String: kSecClassGenericPassword,
         kSecAttrService as String: "CareerPilot",
-        kSecAttrAccount as String: "neon-auth-session",
+        kSecAttrAccount as String: AppEnvironment.current.storageKey("neon-auth-session"),
     ]
 
     static func save(_ value: String) {
@@ -303,7 +303,7 @@ private enum Keychain {
 
 /// Remembers who is signed in (name and email, nothing secret), so the app can open offline.
 private enum SavedUser {
-    static let key = "signedInUser"
+    static let key = AppEnvironment.current.storageKey("signedInUser")
 
     static func save(_ user: AuthUser) {
         UserDefaults.standard.set(try? JSONEncoder().encode(user), forKey: key)

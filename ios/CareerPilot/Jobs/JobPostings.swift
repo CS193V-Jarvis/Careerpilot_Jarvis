@@ -12,8 +12,8 @@ import Foundation
 // Adding a company: see server/jobs/src/boards.ts.
 
 enum JobsConfig {
-    /// The jobs function on the `production` branch. `neon functions get jobs` prints it.
-    static let baseURL = URL(string: "https://br-old-salad-bethl439-jobs.compute.c-9.us-east-2.aws.neon.tech")!
+    /// The jobs function for this tier (AppEnvironment).
+    static let baseURL = AppEnvironment.current.jobsBaseURL
 }
 
 struct JobPosting: Identifiable, Hashable {

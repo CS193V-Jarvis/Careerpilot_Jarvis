@@ -39,8 +39,8 @@ func checkStatus(_ response: URLResponse) throws {
 }
 
 enum CloudSave {
-    /// The userdata function on the `production` branch. `neon functions get userdata` prints it.
-    static let url = URL(string: "https://br-old-salad-bethl439-userdata.compute.c-9.us-east-2.aws.neon.tech/data")!
+    /// The userdata function for this tier (AppEnvironment).
+    static let url = AppEnvironment.current.userDataURL
 
     /// The account's copy and when it was saved, or nil if nothing is saved yet.
     static func load() async throws -> (CareerStore.Snapshot, Date)? {

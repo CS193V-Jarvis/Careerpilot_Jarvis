@@ -16,7 +16,8 @@ A Neon Function that collects real student roles (internships, new grad, co-ops,
 
 | Command | What it does |
 | --- | --- |
-| `neon deploy --env .env.local` | Deploys the function and its schedule |
+| `npm run prod:deploy` | Deploys production (`neon deploy --branch production --env .env.local`) |
+| `npm run dev:deploy` | Deploys the development tier (its own Neon project; reads `.env.development`) |
 | `npm run jobs:refresh` | Refreshes every board right now, from your computer (takes about 30 minutes) |
 | `npm run jobs:refresh -- 20 fast` | Same, but skips the slow Workday companies (about 2 minutes) |
 | `npm run jobs:check` | Checks the TypeScript for mistakes |
@@ -31,7 +32,7 @@ Find its board in a job link from its careers page, then add a line to `src/boar
 - `jobs.lever.co/NAME`: Lever, board `NAME`
 - `https://TENANT.wd5.myworkdayjobs.com/SITE/job/...`: Workday, board `TENANT`, `wd: "wd5"`, `site: "SITE"`
 
-Then run `neon deploy --env .env.local`.
+Then run `npm run prod:deploy` (and `npm run dev:deploy` for the development tier).
 
 ## Limits
 
