@@ -341,6 +341,16 @@ final class CareerStore {
         skills.append(Skill(name: String(name.prefix(40)), level: 1))
     }
 
+    /// 1 = Learning, 2 = Comfortable, 3 = Strong.
+    func setSkillLevel(_ skillID: UUID, to level: Int) {
+        guard let i = skills.firstIndex(where: { $0.id == skillID }) else { return }
+        skills[i].level = min(max(level, 1), 3)
+    }
+
+    func removeSkill(_ skillID: UUID) {
+        skills.removeAll { $0.id == skillID }
+    }
+
     func markDone(_ blockID: String) {
         guard let i = blocks.firstIndex(where: { $0.id == blockID }) else { return }
         blocks[i].status = .kept

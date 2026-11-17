@@ -78,6 +78,7 @@ A pretend iPhone opens on your screen and shows the app.
   - **Worth going this week**: the best Stanford event for you in the next 7 days, with why. Tap it for the event, or see all on Discover.
 - **Testing Apple Intelligence in the simulator:** the simulator borrows your Mac's Apple Intelligence, so turn it on in the Mac's System Settings and use a simulator whose iOS version is close to your Mac's macOS version (for example macOS 26.7 with an iOS 26.5 simulator, not iOS 27). A mismatch fails with "ModelManagerError 1026".
 - **To see the demo**, sign in with the shared demo account: email `test@example.com`, password `test1234` (or tap **Try the demo** on the sign-in screen). It starts with Olivia's job search, full of applications, interviews and resume lines. Anyone can sign in to it, so don't put anything real there.
+- **Career Profile is quick to fill in.** "Profile 60% complete" at the top shows the next thing to add. Each card has its own **Edit** button that opens a small editor for just that card. Roles, industries, locations, start term, strengths and what you want are chips you tap, with suggestions based on your interests (Software → "Software Engineer Intern"); you can still type your own. Skills have suggestions too, and a clear Learning / Comfortable / Strong level you change from a menu.
 - **Your changes are saved** on the phone after every tap, so they're still there after you close the app. Each account has its own saved data, so signing in as someone else on the same phone doesn't show your job search. Your data doesn't follow your account to another phone yet. **Start over**, in the **⋯** menu at the top of Home, empties your account again. On the demo account it's called **Reset the demo** and puts Olivia's data back. Deleting the app also erases its data, but not your account.
 - **No TestFlight.** Sending the app to people without Xcode needs the paid Apple Developer Program ($99/year).
 
@@ -101,7 +102,10 @@ A pretend iPhone opens on your screen and shows the app.
 | `CareerPilot/Shared/CareerStore+Interests.swift` | The interest areas you picked, for finding open roles |
 | `CareerPilot/Shared/AddSheets.swift` | Forms for adding a top-3 task, a time block or a resume line |
 | `CareerPilot/Dashboard/` | The Dashboard and its pop-up sheets |
-| `CareerPilot/Profile/` | The Career Profile page and its edit sheets |
+| `CareerPilot/Profile/` | The Career Profile page |
+| `CareerPilot/Profile/ProfileEditors.swift` | The small per-card editors, where you mostly tap suggestions instead of typing |
+| `CareerPilot/Profile/ProfileSuggestions.swift` | Suggested roles and skills for each interest area, and lists of industries, places, terms, strengths and wants |
+| `CareerPilot/Profile/ProfileStrength.swift` | "Profile 60% complete" and the next thing to add |
 | `CareerPilot/Resume/` | The Resume & Cover Letters page (its tab is hidden for now) |
 | `CareerPilot/Interview/` | The Interview Prep page: practice questions and the story bank |
 | `CareerPilot/Jobs/` | The Job Tracker page: stages, filters and adding roles |
