@@ -17,6 +17,7 @@ struct OpenRolesSection: View {
     let onSaved: (JobPosting) -> Void
 
     @Environment(CareerStore.self) private var store
+    @State private var choosingPlace = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -31,6 +32,9 @@ struct OpenRolesSection: View {
                 Spacer()
                 Button("Edit interests", action: onEditInterests)
                     .font(.subheadline)
+            }
+            if !store.interests.isEmpty {
+                NearPlaceButton(place: store.jobsNear) { choosingPlace = true }
             }
 
             if store.interests.isEmpty {
@@ -65,21 +69,30 @@ struct OpenRolesSection: View {
                     .card()
 
                 case .ready(let all):
-                    let nearby = all.filter(\.isInUS)
+                    let place = store.jobsNear
+                    let usingPlace = place?.miles != nil
+                    let near = OpenRolesList.sorted(all.filter { $0.isNear(place) }, near: place)
+                    let preview = usingPlace ? near : (all.filter(\.isInUS).isEmpty ? all : all.filter(\.isInUS))
                     if all.isEmpty {
                         Text("No open student roles in your areas right now. Try adding more interests, or check back in a few days.")
                             .foregroundStyle(Theme.ink2)
                             .card()
                     } else {
-                        ForEach((nearby.isEmpty ? all : nearby).prefix(3)) { posting in
-                            PostingCard(posting: posting, saved: store.hasSaved(posting)) {
+                        if near.isEmpty, let place, let miles = place.miles {
+                            Text("No roles in your areas within \(miles) mi of \(place.name) right now. Try a bigger distance.")
+                                .foregroundStyle(Theme.ink2)
+                                .card()
+                        }
+                        ForEach(preview.prefix(3)) { posting in
+                            PostingCard(posting: posting, place: place, saved: store.hasSaved(posting)) {
                                 onSaved(posting)
                             }
                         }
                         NavigationLink {
                             OpenRolesList(postings: all, picks: store.interestSectors, onSaved: onSaved)
                         } label: {
-                            Label("See all \(all.count) open roles", systemImage: "list.bullet")
+                            Label(usingPlace ? "See all \(near.count) roles near you" : "See all \(all.count) open roles",
+                                  systemImage: "list.bullet")
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.bordered)
@@ -88,12 +101,16 @@ struct OpenRolesSection: View {
                 }
             }
         }
+        .sheet(isPresented: $choosingPlace) {
+            NearPlaceSheet(initial: store.jobsNear) { store.jobsNear = $0 }
+        }
     }
 }
 
 /// One real posting: who, what, where, and buttons to apply or save it.
 struct PostingCard: View {
     let posting: JobPosting
+    var place: NearPlace? = nil
     let saved: Bool
     let onSave: () -> Void
 
@@ -104,7 +121,8 @@ struct PostingCard: View {
                 .font(.headline)
             Text(posting.title)
                 .fixedSize(horizontal: false, vertical: true)
-            Text([posting.location, posting.postedText].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
+            Text([posting.location, posting.distanceText(from: place), posting.postedText]
+                    .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
                 .font(.subheadline)
                 .foregroundStyle(Theme.ink2)
                 .fixedSize(horizontal: false, vertical: true)
@@ -134,7 +152,7 @@ struct PostingCard: View {
     }
 }
 
-/// Every open role, with search, an area filter and a US-only switch.
+/// Every open role, with search, an area filter, and either "near you" or a US-only switch.
 struct OpenRolesList: View {
     let postings: [JobPosting]
     let picks: [InterestSector]
@@ -144,21 +162,40 @@ struct OpenRolesList: View {
     @State private var search = ""
     @State private var area: String?
     @State private var usOnly = true
+    @State private var choosingPlace = false
+
+    private var usingPlace: Bool { store.jobsNear?.miles != nil }
 
     private var shown: [JobPosting] {
-        postings.filter { posting in
-            (!usOnly || posting.isInUS)
+        let place = store.jobsNear
+        let list = postings.filter { posting in
+            posting.isNear(place)
+                && (usingPlace || !usOnly || posting.isInUS)
                 && (area == nil || posting.matches.contains { $0.name == area })
                 && (search.isEmpty || "\(posting.company) \(posting.title) \(posting.location)"
                         .localizedCaseInsensitiveContains(search))
         }
+        return Self.sorted(list, near: place)
+    }
+
+    /// Nearest first when a distance is set (remote roles after), otherwise newest first as sent.
+    static func sorted(_ list: [JobPosting], near place: NearPlace?) -> [JobPosting] {
+        guard let place, place.miles != nil else { return list }
+        let distances = Dictionary(list.map { ($0.id, $0.milesAway(from: place) ?? .infinity) }) { first, _ in first }
+        return list.sorted { (distances[$0.id] ?? .infinity) < (distances[$1.id] ?? .infinity) }
     }
 
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 12) {
-                Toggle("In the US only", isOn: $usOnly)
-                    .card()
+                VStack(alignment: .leading, spacing: 4) {
+                    NearPlaceButton(place: store.jobsNear) { choosingPlace = true }
+                    if !usingPlace {
+                        Toggle("In the US only", isOn: $usOnly)
+                            .frame(minHeight: 44)
+                    }
+                }
+                .card()
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack {
                         Button("All areas") { area = nil }
@@ -173,12 +210,13 @@ struct OpenRolesList: View {
                     .font(.subheadline)
                     .foregroundStyle(Theme.ink2)
                 if shown.isEmpty {
-                    Text("Nothing matches. Try another area, or turn off “In the US only”.")
+                    Text(usingPlace ? "Nothing matches near you. Try another area or a bigger distance."
+                                    : "Nothing matches. Try another area, or turn off “In the US only”.")
                         .foregroundStyle(Theme.ink2)
                         .card()
                 }
                 ForEach(shown) { posting in
-                    PostingCard(posting: posting, saved: store.hasSaved(posting)) {
+                    PostingCard(posting: posting, place: store.jobsNear, saved: store.hasSaved(posting)) {
                         onSaved(posting)
                     }
                 }
@@ -193,5 +231,8 @@ struct OpenRolesList: View {
         .navigationTitle("Open student roles")
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $search, prompt: "Company, role or city")
+        .sheet(isPresented: $choosingPlace) {
+            NearPlaceSheet(initial: store.jobsNear) { store.jobsNear = $0 }
+        }
     }
 }

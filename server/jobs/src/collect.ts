@@ -8,6 +8,7 @@
 
 import type { Board } from "./boards.ts";
 import { areasFor, isInUS, isStudentRole } from "./match.ts";
+import { isRemote, pointsFor, type Point } from "./geo.ts";
 
 export type Posting = {
   id: string;
@@ -18,6 +19,9 @@ export type Posting = {
   postedAt: Date | null;
   areas: string[];
   inUS: boolean;
+  /** Where it is on the map (US places only), for "near you" in the app. */
+  places: Point[];
+  remote: boolean;
 };
 
 type Raw = {
@@ -60,6 +64,7 @@ export async function collect(board: Board): Promise<Posting[]> {
     result.push({
       id: raw.id, title: raw.title, location: raw.location, url: raw.url, postedAt: raw.postedAt,
       company: raw.company ?? board.company, areas, inUS: isInUS(raw.location),
+      places: pointsFor(raw.location), remote: isRemote(raw.location, raw.title),
     });
   }
   return result;

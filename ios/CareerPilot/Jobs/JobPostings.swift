@@ -26,6 +26,9 @@ struct JobPosting: Identifiable, Hashable {
     let matches: [MatchTag]
     /// A rough check made by the server, so you can hide roles abroad.
     let isInUS: Bool
+    /// Where it is on the map (US places only; some roles list several cities).
+    let places: [Coordinate]
+    let isRemote: Bool
 
     /// "Posted 3 days ago", or nil when the careers page doesn't say.
     var postedText: String? {
@@ -77,8 +80,12 @@ enum JobsAPI {
             guard let link = URL(string: role.url) else { return nil }
             let matches = role.areas.compactMap { byID[$0] }.map { MatchTag(name: $0.name, color: $0.field.color) }
             guard !matches.isEmpty else { return nil }
+            let places = (role.places ?? []).compactMap { pair in
+                pair.count == 2 ? Coordinate(latitude: pair[0], longitude: pair[1]) : nil
+            }
             return JobPosting(id: role.id, company: role.company, title: role.title, location: role.location,
-                              url: link, posted: role.posted.flatMap { Self.date(from: $0) }, matches: matches, isInUS: role.inUS)
+                              url: link, posted: role.posted.flatMap { Self.date(from: $0) }, matches: matches,
+                              isInUS: role.inUS, places: places, isRemote: role.remote ?? false)
         }
         await cache.store(roles, for: key)
         return roles
@@ -102,5 +109,7 @@ enum JobsAPI {
         let posted: String?
         let areas: [String]
         let inUS: Bool
+        let places: [[Double]]?
+        let remote: Bool?
     }
 }
