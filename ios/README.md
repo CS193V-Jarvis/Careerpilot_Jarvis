@@ -70,6 +70,7 @@ A pretend iPhone opens on your screen and shows the app.
 - **Discover shows Stanford events for your interests.** It loads the next 3 weeks from Stanford's public events calendar (events.stanford.edu, free, no key) and keeps the ones that match your picks, grouped by day, with filters (All, This week, Free, Online). Tap an event for its page and a link to register. Pull down to refresh.
 - **Apple Intelligence (optional):** on an iPhone with Apple Intelligence turned on (iPhone 15 Pro or newer, iOS 26), Discover adds **Top picks for you**, 3 events with a reason each, and each event page starts with **The short version**: a summary, why it fits you, what you'd get out of it and a question to ask. It runs on the phone, so it's free and private, and it needs **Xcode 26** to build. On other phones those parts don't show and everything else works the same.
 - **The AI career assistant** on Home is a chat with Apple Intelligence (same requirements as above). When a chat starts, the app gives it a short summary of your job search (goal, applications, interviews, follow-ups due, today's top 3, skills and stories), so it can answer questions like "Who should I follow up with?" about your real data. It can't change or send anything; it suggests the next step and which tab does it. It runs on the phone, so nothing is sent anywhere.
+- **Two Home screens.** When Apple Intelligence is available, Home is the Apple Intelligence Home below. When it isn't (an older iPhone, Apple Intelligence off, or still downloading), Home is Talia's standard Home: compact, with visible Start, Done and Can't today buttons, undo, task editing and the full "Needs your attention" list. The app checks again whenever it comes back to the front.
 - **Apple Intelligence on Home** (same requirements):
   - **Today's focus** at the top: a short briefing and up to 3 things to do today (follow-ups due, interviews to prep, cover letters to write), each with a button that opens the right sheet. The app works out the possible actions itself and the AI picks and explains, so every button does something real. When it shows, it replaces "Needs your attention".
   - **Suggest tasks** in Today's top 3: the AI suggests 3 tasks from your data; tick the ones to add.
@@ -99,7 +100,10 @@ A pretend iPhone opens on your screen and shows the app.
 | `CareerPilot/Interests/InterestsPicker.swift` | The "What are you interested in?" screen |
 | `CareerPilot/Shared/CareerStore+Interests.swift` | Builds the Jobs tab's "Picked for you" list from your interests |
 | `CareerPilot/Shared/AddSheets.swift` | Forms for adding a top-3 task, a time block or a resume line |
-| `CareerPilot/Dashboard/` | The Dashboard and its pop-up sheets |
+| `CareerPilot/Dashboard/` | The Dashboard (Home) and its pop-up sheets |
+| `CareerPilot/Dashboard/DashboardView.swift` | Picks the Home screen: the Apple Intelligence one, or Talia's standard one when Apple Intelligence isn't available |
+| `CareerPilot/Dashboard/AIHomeView.swift` | Home with Apple Intelligence: Today's focus, task ideas, I'm stuck steps, an event for you |
+| `CareerPilot/Dashboard/StandardHomeView.swift` | Home without Apple Intelligence: compact, with Start / Done / Can't today buttons, undo and task editing |
 | `CareerPilot/Profile/` | The Career Profile page and its edit sheets |
 | `CareerPilot/Resume/` | The Resume & Cover Letters page |
 | `CareerPilot/Interview/` | The Interview Prep page: practice questions and the story bank |
