@@ -72,6 +72,12 @@ struct SignInView: View {
                             .font(.footnote)
                             .foregroundStyle(Theme.ink2)
                             .textSelection(.enabled)
+                        if AppEnvironment.current == .development {
+                            Label("Development server: test accounts only", systemImage: "hammer")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(Theme.ink2)
+                                .padding(.top, 8)
+                        }
                     }
                     .frame(maxWidth: .infinity)
                 }

@@ -142,6 +142,11 @@ struct ProfileView: View {
                     Text(user.email)
                 }
                 cloudLine
+                if AppEnvironment.current == .development {
+                    Label("Development server: test accounts only, not the real app.", systemImage: "hammer")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.ink2)
+                }
             }
             if store.isDemoAccount {
                 VStack(alignment: .leading, spacing: 4) {

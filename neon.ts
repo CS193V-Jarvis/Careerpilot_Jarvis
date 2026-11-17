@@ -1,5 +1,17 @@
 import { defineConfig } from "@neon/config/v1";
 
+// Two tiers, each its own Neon project, so each has its own database, sign-in (Neon Auth),
+// function URLs and credentials, and nothing is shared between them:
+//   production   project spring-thunder-94368150, branch "production". The real app and users.
+//                Deploy: npm run prod:deploy (reads .env.local)
+//   development  project hidden-cherry-39210811 ("jarvis-development"), branch "main". For trying
+//                changes. It starts empty: no real users or their data. The functions create
+//                their own tables. Deploy: npm run dev:deploy (reads .env.development)
+// Each tier's credentials live in its own gitignored file. .env.example lists the names.
+//
+// neon.ts is read with the tier's env file loaded. .env.development sets JARVIS_TIER=development.
+const isDevelopment = process.env.JARVIS_TIER === "development";
+
 export default defineConfig({
   // Declare your Neon services here
   auth: true,
@@ -12,11 +24,19 @@ export default defineConfig({
     userdata: { name: "user data", source: "server/userdata/src/index.ts" },
   },
   triggers: {
-    // Every 2 hours. Each run refreshes the boards that were refreshed longest ago.
-    "refresh-jobs": { type: "schedule", function: "jobs", cron: "15 */2 * * *", functionPath: "/refresh" },
+    // Production: every 2 hours. Each run refreshes the boards that were refreshed longest ago.
+    // Development: once a day, so it has real roles to test with without doubling the scraping.
+    "refresh-jobs": {
+      type: "schedule", function: "jobs", functionPath: "/refresh",
+      cron: isDevelopment ? "45 9 * * *" : "15 */2 * * *",
+    },
   },
   // Branch policy: per-branch tuning
   branch: (branch) => {
+    if (isDevelopment) {
+      // Capped at 1 CU: testing never needs more, so it can't cost more.
+      return { postgres: { computeSettings: { autoscalingLimitMinCu: 0.25, autoscalingLimitMaxCu: 1 } } };
+    }
     if (branch.isDefault) {
       // Default branch: no overrides, uses project defaults
       return {};
