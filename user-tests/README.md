@@ -5,3 +5,4 @@ Notes from user tests with people outside the team, one file per feature (Checkp
 | # | Feature | File |
 |---|---|---|
 | 1 | Create an account and pick interests | [01-create-account-and-interests.md](01-create-account-and-interests.md) |
+| 2 | First use: exploring Home, Profile, Jobs and Discover | [02-first-use-exploring-the-app.md](02-first-use-exploring-the-app.md) |
