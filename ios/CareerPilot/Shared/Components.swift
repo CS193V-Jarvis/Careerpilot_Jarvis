@@ -108,8 +108,8 @@ struct AgentNote: View {
     }
 }
 
-/// A message the agent drafted (email, cover letter). You can edit it before confirming.
-/// Nothing is really sent in the demo.
+/// A template (follow-up email, cover letter) you can edit, then copy into your own email app.
+/// The app doesn't send email; confirming copies the text and updates the application.
 struct DraftSheet: View {
     let title: String
     var to: String?
@@ -119,6 +119,7 @@ struct DraftSheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var text = ""
+    @State private var copied = false
 
     var body: some View {
         NavigationStack {
@@ -131,15 +132,29 @@ struct DraftSheet: View {
                 Section {
                     TextEditor(text: $text)
                         .frame(minHeight: 260)
+                } header: {
+                    Text("Template")
                 } footer: {
-                    Text("Drafted by your agent. Nothing is sent until you approve it.")
+                    // PLACEHOLDER (labeled): drafts are templates, and the app doesn't send email.
+                    Label("A template to edit. Career Pilot doesn’t send email: copy it into your email app and send it from there.",
+                          systemImage: "info.circle")
                 }
                 Section {
                     Button(confirmTitle) {
+                        UIPasteboard.general.string = text
                         onConfirm()
                         dismiss()
                     }
                     .fontWeight(.semibold)
+                    Button("Copy only") {
+                        UIPasteboard.general.string = text
+                        copied = true
+                    }
+                } footer: {
+                    if copied {
+                        Label("Copied. Paste it into your email.", systemImage: "checkmark.circle")
+                            .foregroundStyle(Theme.kept)
+                    }
                 }
             }
             .navigationTitle(title)

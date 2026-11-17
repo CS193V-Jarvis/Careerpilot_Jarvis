@@ -8,7 +8,7 @@ import SwiftUI
 //
 // MOCK: On the Olivia demo account, everything here is demo data from CareerStore.swift, and the
 // date is fixed at Tuesday, November 10, 2026 (Demo.today). Other accounts use the real date. "About this demo" on the Profile tab says so.
-// Search the Dashboard files for "MOCK:" to find each place that will change with real data.
+// Search for "PLACEHOLDER" and "MOCK:" to find each place that shows sample data; each is labeled on screen.
 
 /// Which pop-up sheet is open, if any.
 enum DashboardSheet: Identifiable {
@@ -78,6 +78,15 @@ struct DashboardView: View {
                 statsRow
                 todayCard
                 EventForYouCard(state: weekEvent) { openTab(.discover) }
+                // PLACEHOLDER (labeled): on the shared demo account, everything is sample data.
+                if store.isDemoAccount {
+                    Label("Demo account: everything here is sample data for a made-up student, Olivia. Its date is fixed at Tuesday, November 10.",
+                          systemImage: "info.circle")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.ink2)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 4)
+                }
             }
             .padding(.horizontal, 16)
             .padding(.top, 4)
@@ -695,22 +704,22 @@ struct DashboardView: View {
                     show(timeUp ? "Time’s up. Stopping on time counts as a win." : "Kept. Nice work.")
                 }
             }
-        // MOCK: the follow-up and cover letter are templates (CareerStore+Resume.swift), and "Approve and
-        // send" / "I sent it" only update the app's data. Nothing is emailed.
+        // MOCK (labeled): the follow-up and cover letter are templates (CareerStore+Resume.swift). The
+        // buttons copy the text and update the application; nothing is emailed. DraftSheet says so.
         case .followUp(let applicationID):
             if let app = store.application(applicationID) {
                 DraftSheet(title: "Follow up: \(app.company)", to: "\(app.company) recruiting",
-                           initialText: store.followUpDraft(for: app), confirmTitle: "Approve and send") {
+                           initialText: store.followUpDraft(for: app), confirmTitle: "Copy, then mark as sent") {
                     store.markFollowUpSent(applicationID)
-                    show("Follow-up to \(app.company) marked as sent.")
+                    show("Copied. Follow-up to \(app.company) marked as sent.")
                 }
             }
         case .coverLetter(let applicationID):
             if let app = store.application(applicationID) {
                 DraftSheet(title: "Cover letter: \(app.company)", initialText: store.coverLetterDraft(for: app),
-                           confirmTitle: "I sent it, mark as applied") {
+                           confirmTitle: "Copy, then mark as applied") {
                     store.markApplied(applicationID)
-                    show("\(app.company) moved to Applied.")
+                    show("Copied. \(app.company) moved to Applied.")
                 }
             }
         case .brief(let applicationID):

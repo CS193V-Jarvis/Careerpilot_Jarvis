@@ -239,7 +239,7 @@ struct ResumeView: View {
             if let app = store.application(applicationID) {
                 DraftSheet(title: "Cover letter: \(app.company)",
                            initialText: store.coverLetterDraft(for: app),
-                           confirmTitle: "I sent it, mark as applied") {
+                           confirmTitle: "Copy, then mark as applied") {
                     store.markApplied(applicationID)
                     toast = "\(app.company) moved to Applied."
                 }

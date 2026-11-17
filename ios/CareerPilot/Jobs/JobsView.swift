@@ -224,16 +224,16 @@ struct JobsView: View {
         case .coverLetter(let applicationID):
             if let app = store.application(applicationID) {
                 DraftSheet(title: "Cover letter: \(app.company)", initialText: store.coverLetterDraft(for: app),
-                           confirmTitle: "I sent it, mark as applied") {
-                    toast = store.setStage(applicationID, to: .applied)
+                           confirmTitle: "Copy, then mark as applied") {
+                    toast = "Copied. " + store.setStage(applicationID, to: .applied)
                 }
             }
         case .followUp(let applicationID):
             if let app = store.application(applicationID) {
                 DraftSheet(title: "Follow up: \(app.company)", to: "\(app.company) recruiting",
-                           initialText: store.followUpDraft(for: app), confirmTitle: "Approve and send") {
+                           initialText: store.followUpDraft(for: app), confirmTitle: "Copy, then mark as sent") {
                     store.markFollowUpSent(applicationID)
-                    toast = "Sent. \(store.followUpsThisWeek) of \(store.weeklyFollowUpTarget) follow-ups this week."
+                    toast = "Copied and marked as sent. \(store.followUpsThisWeek) of \(store.weeklyFollowUpTarget) follow-ups this week."
                 }
             }
         case .brief(let applicationID):
