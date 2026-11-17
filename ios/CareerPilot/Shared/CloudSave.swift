@@ -1,0 +1,138 @@
+import Foundation
+
+// Saving to the account: a copy of the app's data is kept in the team's Neon database by the
+// "userdata" Neon Function (server/userdata), so it follows the account to another phone and comes
+// back after reinstalling the app.
+//
+// How it works:
+// - Every change is still saved on the phone first, so the app works offline.
+// - A couple of seconds after a change, the app sends a copy to the account.
+// - When the app opens (or comes back to the front), it asks for the account's copy and keeps
+//   whichever is newer. A phone that was offline sends its changes when it's back online.
+// - Only you can read or change your copy: the server knows who you are from your sign-in token.
+//
+// Not saved to the account:
+// - The shared demo account. Teammates all use it, so each phone keeps its own demo.
+// - The city you typed for "near me" on Jobs. It stays on the phone.
+
+enum CloudStatus: Equatable {
+    case checking
+    case saving
+    case saved(Date)
+    /// Couldn't reach the account (offline, or the server didn't answer). Saved on the phone.
+    case offline
+    /// The demo account: saved on this phone only.
+    case phoneOnly
+}
+
+enum CloudSave {
+    /// The userdata function on the `production` branch. `neon functions get userdata` prints it.
+    static let url = URL(string: "https://br-old-salad-bethl439-userdata.compute.c-9.us-east-2.aws.neon.tech/data")!
+
+    /// The account's copy and when it was saved, or nil if nothing is saved yet.
+    static func load() async throws -> (CareerStore.Snapshot, Date)? {
+        var request = URLRequest(url: url)
+        let token = try await AuthToken.current()
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.timeoutInterval = 20
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+        let body = try JSONDecoder().decode(Download.self, from: data)
+        guard let snapshot = body.data, let text = body.savedAt, let savedAt = date(text) else { return nil }
+        return (snapshot, savedAt)
+    }
+
+    /// Sends a copy to the account. The server ignores it if it already has a newer one.
+    static func save(_ snapshot: CareerStore.Snapshot, savedAt: Date) async throws {
+        var request = URLRequest(url: url)
+        request.httpMethod = "PUT"
+        let token = try await AuthToken.current()
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.timeoutInterval = 20
+        request.httpBody = try JSONEncoder().encode(Upload(data: snapshot, savedAt: format(savedAt)))
+        let (_, response) = try await URLSession.shared.data(for: request)
+        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+    }
+
+    private struct Upload: Encodable {
+        let data: CareerStore.Snapshot
+        let savedAt: String
+    }
+
+    private struct Download: Decodable {
+        let data: CareerStore.Snapshot?
+        let savedAt: String?
+    }
+
+    private static func format(_ date: Date) -> String {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return formatter.string(from: date)
+    }
+
+    private static func date(_ text: String) -> Date? {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return formatter.date(from: text) ?? ISO8601DateFormatter().date(from: text)
+    }
+}
+
+extension CareerStore {
+    /// Is this account's data saved to the account at all?
+    private var savesToAccount: Bool { !isDemoAccount && ownerID != nil }
+
+    /// Sends a copy a couple of seconds after the last change, so typing doesn't send one per letter.
+    func scheduleUpload() {
+        guard savesToAccount else { return }
+        uploadTask?.cancel()
+        uploadTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(2))
+            guard !Task.isCancelled else { return }
+            await self?.uploadNow()
+        }
+    }
+
+    /// Sends a copy right away (also used when the app goes to the background).
+    func uploadNow() async {
+        guard savesToAccount, savedAt > .distantPast else { return }
+        var copy = snapshot()
+        copy.jobsNear = nil // stays on the phone
+        cloudStatus = .saving
+        do {
+            try await CloudSave.save(copy, savedAt: savedAt)
+            cloudStatus = .saved(.now)
+        } catch {
+            cloudStatus = .offline
+        }
+    }
+
+    /// Gets the account's copy and keeps whichever is newer: the phone's or the account's.
+    func syncWithAccount() async {
+        guard savesToAccount else {
+            cloudStatus = .phoneOnly
+            return
+        }
+        if cloudStatus != .saving { cloudStatus = .checking }
+        do {
+            let found = try await CloudSave.load()
+            if let found, found.1 > savedAt {
+                // The account's copy is newer: use it, keeping this phone's "near me" city.
+                let near = jobsNear
+                ignoreNextChange = true // this isn't a new change to send back
+                apply(found.0)
+                jobsNear = near
+                savedAt = found.1
+                save(markChanged: false)
+                cloudStatus = .saved(.now)
+            } else if savedAt > .distantPast {
+                // This phone's copy is newer (or the account has none yet): send it.
+                await uploadNow()
+            } else {
+                cloudStatus = .saved(.now)
+            }
+        } catch {
+            cloudStatus = .offline
+        }
+    }
+}

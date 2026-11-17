@@ -2,7 +2,8 @@ import Foundation
 import Observation
 
 // Saving: the app writes all its data to one file on the phone after every change, and reads
-// it back when the app opens. Each account gets its own file (CareerPilot-<account id>.json in
+// it back when the app opens. It also saves a copy to the account in Neon (CloudSave.swift), so the
+// data follows the account to another phone. Each account gets its own file (CareerPilot-<account id>.json in
 // the app's Documents folder), so people sharing a phone don't see each other's data.
 //
 // The Olivia demo account (AuthConfig.demoEmail) starts with the demo data below in CareerStore.
@@ -42,6 +43,8 @@ extension CareerStore {
         var jobsNear: NearPlace?
         var roleFilters: RoleFilters?
         var hiddenRoles: [String]?
+        /// When this data was last changed.
+        var savedAt: Date?
     }
 
     func snapshot() -> Snapshot {
@@ -50,7 +53,8 @@ extension CareerStore {
                  stories: stories, practice: practice, applications: applications, topThree: topThree,
                  blocks: blocks, resumeVersion: resumeVersion, resumeUpdated: resumeUpdated, bullets: bullets,
                  tailorID: tailorID, followUpsSent: followUpsSent, startedEmpty: startedEmpty,
-                 interests: interests, jobsNear: jobsNear, roleFilters: roleFilters, hiddenRoles: hiddenRoles)
+                 interests: interests, jobsNear: jobsNear, roleFilters: roleFilters, hiddenRoles: hiddenRoles,
+                 savedAt: savedAt == .distantPast ? nil : savedAt)
     }
 
     func apply(_ saved: Snapshot) {
@@ -80,6 +84,7 @@ extension CareerStore {
         jobsNear = saved.jobsNear
         roleFilters = saved.roleFilters ?? RoleFilters()
         hiddenRoles = saved.hiddenRoles ?? []
+        if let value = saved.savedAt { savedAt = value }
     }
 
     /// Everything empty, for a new account. Only the name is filled in; people add the rest.
@@ -121,24 +126,37 @@ extension CareerStore {
         // address became the demo): throw that away so it starts with the demo data.
         if store.isDemoAccount, saved?.startedEmpty == true {
             saved = nil
-            store.save() // CareerStore() already holds the demo data
+            store.save(markChanged: false) // CareerStore() already holds the demo data
         }
         if let saved, store.isDemoAccount || saved.startedEmpty == true {
             store.apply(saved)
+            if saved.savedAt == nil && !store.isDemoAccount {
+                // Saved before the app saved to accounts: send it up if the account has nothing yet,
+                // but let any copy already saved to the account win.
+                store.savedAt = Date(timeIntervalSince1970: 0)
+            }
         } else if !store.isDemoAccount {
             // A new account starts empty, with just their first name. This also empties, once,
             // an account whose save is from before accounts started empty (it holds the demo data).
             store.apply(fresh(name: store.ownerFirstName))
-            store.save()
+            // Not a change the person made, so it mustn't win over data saved to the account.
+            store.savedAt = .distantPast
+            store.save(markChanged: false)
         }
         store.saveOnEveryChange()
+        // Then get the account's copy, if it's newer (another phone, or after reinstalling).
+        Task { await store.syncWithAccount() }
         return store
     }
 
-    func save() {
+    /// Saves to the phone, and (for a change the person made) to the account a moment later.
+    func save(markChanged: Bool = true) {
+        if markChanged { savedAt = .now }
         // If saving fails (it very rarely does), the app keeps working; it just won't remember this change.
-        guard let data = try? JSONEncoder().encode(snapshot()) else { return }
-        try? data.write(to: saveFile, options: .atomic)
+        if let data = try? JSONEncoder().encode(snapshot()) {
+            try? data.write(to: saveFile, options: .atomic)
+        }
+        if markChanged { scheduleUpload() }
     }
 
     /// Starts over: the demo account gets the demo data back; any other account is emptied,
@@ -159,8 +177,14 @@ extension CareerStore {
         } onChange: { [weak self] in
             // onChange runs just before the change happens, so save on the next turn.
             Task { @MainActor in
-                self?.save()
-                self?.saveOnEveryChange()
+                guard let self else { return }
+                if self.ignoreNextChange {
+                    self.ignoreNextChange = false
+                    self.save(markChanged: false)
+                } else {
+                    self.save()
+                }
+                self.saveOnEveryChange()
             }
         }
     }
