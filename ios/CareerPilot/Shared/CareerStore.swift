@@ -21,6 +21,9 @@ struct JobApplication: Identifiable, Codable {
     var interview: Date?
     var about = ""
     var followedUp = false
+    /// The real posting it came from, when it was saved from "Open roles".
+    var postingURL: URL? = nil
+    var location: String? = nil
 }
 
 struct TopTask: Identifiable, Codable {
