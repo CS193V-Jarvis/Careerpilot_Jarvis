@@ -116,3 +116,7 @@ GitHub also runs `npm run lint` and `npm test` on every push and pull request (`
   ```
 
 If it flags something that isn't a secret, add the fingerprint it prints to `.gitleaksignore`. `.env` files are already ignored by git. Keep keys in them, never in the prototype.
+
+## Security
+
+See [SECURITY-AUDIT.md](SECURITY-AUDIT.md) for the latest security audit: what was checked, what's done well, and the open findings (GitHub issues with the `security` label).
