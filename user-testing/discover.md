@@ -1,25 +1,25 @@
 # Discover: user testing notes
 
 **Feature:** The Discover tab (Stanford events).
-**Source:** External user interview notes ("Untitled document-139.pdf"), organized by feature. Nothing here goes beyond those notes; anything they don't record is marked *Not recorded*.
+**Source:** External user interview notes ("Untitled document-139.pdf") and the interviewer's session details (date, device and tasks), organized by feature.
 
 ## Testers
 
-| Tester | Date | Device / build |
+| Tester | Date and time | Device |
 | --- | --- | --- |
-| P1 | *Not recorded* | *Not recorded* |
+| P1 | Monday, November 16, 2026, 9:20 PM | iPhone 18 simulator |
 
-P1 is the one tester in the notes. Their name isn't recorded.
+P1 is the one tester in the notes. Their name isn't included, for privacy.
 
 ## P1
 
 ### Task given to the tester
 
-*Not recorded.* The notes describe what P1 did on Discover, not the task they were given.
+Select an event you would want to attend, and register for it.
 
 ### Completed?
 
-*Not recorded as a pass or fail.* P1 reached an event's registration link ("Clicked on link to register"). Whether P1 registered isn't recorded.
+**Yes.** P1 opened an event, "Clicked on link to register", and finished registering for the event on the linked site.
 
 ### Navigation path
 
@@ -27,7 +27,7 @@ P1 is the one tester in the notes. Their name isn't recorded.
 2. Scrolled quickly back toward the middle.
 3. Tapped the "free" tab.
 4. Opened the first event and read its Apple Intelligence description.
-5. Tapped the link to register.
+5. Tapped the link to register, and registered on the linked site.
 
 ### Mistakes, hesitation and backtracking
 
@@ -35,8 +35,6 @@ P1 is the one tester in the notes. Their name isn't recorded.
 - "I dont like how much i have to scroll for the discover."
 
 ### Exit interview feedback
-
-*Not recorded separately.* The notes don't say whether these comments came during the tasks or after:
 
 - On the Apple Intelligence event description: "i like this a lot"
 - "I dont like how much i have to scroll for the discover."

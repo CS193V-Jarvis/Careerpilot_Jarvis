@@ -1,29 +1,29 @@
 # Profile: user testing notes
 
 **Feature:** The Profile tab.
-**Source:** External user interview notes ("Untitled document-139.pdf"), organized by feature. Nothing here goes beyond those notes; anything they don't record is marked *Not recorded*.
+**Source:** External user interview notes ("Untitled document-139.pdf") and the interviewer's session details (date, device and tasks), organized by feature.
 
 ## Testers
 
-| Tester | Date | Device / build |
+| Tester | Date and time | Device |
 | --- | --- | --- |
-| P1 | *Not recorded* | *Not recorded* |
+| P1 | Monday, November 16, 2026, 9:40 PM | iPhone 18 simulator |
 
-P1 is the one tester in the notes. Their name isn't recorded.
+P1 is the one tester in the notes. Their name isn't included, for privacy.
 
 ## P1
 
 ### Task given to the tester
 
-*Not recorded.* The notes describe what P1 did on Profile, not the task they were given.
+Fill out your profile section.
 
 ### Completed?
 
-*Not recorded.* The notes record P1's reactions and suggestions, not whether a task was finished.
+**Yes.** P1 finished filling out the profile, and it saved.
 
 ### Navigation path
 
-1. Came from Home (see [home-dashboard.md](home-dashboard.md)) to the Profile section.
+1. Opened the Profile section.
 2. Tried tapping the "Nothing here yet" text under the applications section.
 3. Tapped strengths, which brought up the whole edit form.
 
@@ -35,8 +35,6 @@ The notes don't record the order of steps 2 and 3.
 - **Empty state mistaken for a text box:** "For the nothing here yet under your applications, tried clicking on it, looked like an input text box to her."
 
 ### Exit interview feedback
-
-*Not recorded separately.* The notes don't say whether these comments came during the tasks or after:
 
 - "this is kind of over whelming"
 - Wishes that once a location, role, industry or strength is typed, "it would just appear as a bubble, so i dont have type out each thing with a comma, and keeps it looking more orgnaized." "Like i want this to happen while im typing instead of showing up after to know i entered it right. Same with strengths, and most input on the discover page."

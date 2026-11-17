@@ -1,34 +1,33 @@
 # Home screen: user testing notes
 
 **Feature:** The Home tab, including the AI chat opened from "Ask Career Pilot anything".
-**Source:** External user interview notes ("Untitled document-139.pdf"), organized by feature. Nothing here goes beyond those notes; anything they don't record is marked *Not recorded*.
+**Source:** External user interview notes ("Untitled document-139.pdf") and the interviewer's session details (date, device and tasks), organized by feature.
 
 ## Testers
 
-| Tester | Date | Device / build |
+| Tester | Date and time | Device |
 | --- | --- | --- |
-| P1 | *Not recorded* | *Not recorded* |
+| P1 | Monday, November 16, 2026, 9:00 PM | iPhone 18 simulator |
 
-P1 is the one tester in the notes. Their name isn't recorded.
+P1 is the one tester in the notes. Their name isn't included, for privacy.
 
 ## P1
 
 ### Task given to the tester
 
-*Not recorded.* The notes describe what P1 did on Home, not the task they were given.
+Ask the AI for help with something career-related, and add a time block or a task to the Home page.
 
 ### Completed?
 
-*Not recorded as a pass or fail.* What the notes record:
+**Yes.**
 
-- **AI chat:** P1 typed "i need resume help". "Ai Responded shortly with an accurate response."
-- **Adding a task:** P1 "clicked add task, typed in task". Whether the task was saved isn't recorded.
+- **Ask the AI:** P1 typed "i need resume help". "Ai Responded shortly with an accurate response."
+- **Add a time block or task:** P1 chose a task: "clicked add task, typed in task".
 
 ### Navigation path
 
 1. Home: "Immediately drawn to the ai chat", typed "i need resume help".
 2. Scrolled down, clicked add task, typed in a task.
-3. Went to the Profile section (see [profile.md](profile.md)).
 
 ### Mistakes, hesitation and backtracking
 
@@ -37,8 +36,6 @@ P1 is the one tester in the notes. Their name isn't recorded.
 No mistakes or backtracking are recorded for Home.
 
 ### Exit interview feedback
-
-*Not recorded separately.* The notes don't say whether these comments came during the tasks or after:
 
 - On the AI chat: "Wishes there was a way to save previous chats like the style of chatgpt where conversations are held." (paraphrased in the notes)
 - On time blocks: "i am not sure what time block is so maybe a description of what it does would be nice, like but not overwhelming, only if you click on it or something"
