@@ -137,8 +137,8 @@ struct OpenRolesList: View {
     @State private var detail: JobPosting?
 
     private var shown: [JobPosting] {
-        store.roleFilters.apply(to: postings, near: store.jobsNear, search: search, match: store.profileMatcher,
-                                hidden: Set(store.hiddenRoles), showHidden: showHidden)
+        store.roleFilters.apply(to: postings, near: store.jobsNear, search: search,
+                                hidden: Set(store.hiddenRoles), showHidden: showHidden, match: store.profileMatcher)
     }
 
     var body: some View {
