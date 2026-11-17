@@ -8,3 +8,4 @@ Notes from user tests with people outside the team, one file per feature (Checkp
 | 2 | First use: exploring Home, Profile, Jobs and Discover | [02-first-use-exploring-the-app.md](02-first-use-exploring-the-app.md) |
 | 3 | Prep for an interview (Interview tab) | [03-interview-prep.md](03-interview-prep.md) |
 | 4 | Create an account, second tester (found a data bug, now fixed, and a confusing email error) | [04-sign-up-again.md](04-sign-up-again.md) |
+| 5 | Jobs: add a job to your applications | [05-jobs-add-an-application.md](05-jobs-add-an-application.md) |
