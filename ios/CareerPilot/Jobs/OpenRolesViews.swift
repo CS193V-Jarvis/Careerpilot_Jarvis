@@ -72,7 +72,8 @@ struct OpenRolesSection: View {
                     .card()
 
                 case .ready(let all):
-                    let shown = store.roleFilters.apply(to: all, near: store.jobsNear, hidden: Set(store.hiddenRoles))
+                    let shown = store.roleFilters.apply(to: all, near: store.jobsNear, hidden: Set(store.hiddenRoles),
+                                                           match: store.profileMatcher)
                     VStack(alignment: .leading, spacing: 0) {
                         Label(store.roleFilters.summary(near: store.jobsNear), systemImage: "line.3.horizontal.decrease.circle")
                             .font(.subheadline.weight(.semibold))
@@ -88,7 +89,8 @@ struct OpenRolesSection: View {
                         ForEach(shown.prefix(3)) { posting in
                             Divider()
                             Button { detail = posting } label: {
-                                PostingRow(posting: posting, place: store.jobsNear, saved: store.hasSaved(posting))
+                                PostingRow(posting: posting, place: store.jobsNear, saved: store.hasSaved(posting),
+                                           fit: store.profileMatcher.match(posting).reasons)
                             }
                             .buttonStyle(.plain)
                         }
@@ -129,7 +131,7 @@ struct OpenRolesList: View {
     @State private var detail: JobPosting?
 
     private var shown: [JobPosting] {
-        store.roleFilters.apply(to: postings, near: store.jobsNear, search: search,
+        store.roleFilters.apply(to: postings, near: store.jobsNear, search: search, match: store.profileMatcher,
                                 hidden: Set(store.hiddenRoles), showHidden: showHidden)
     }
 
@@ -215,7 +217,8 @@ struct OpenRolesList: View {
     private func row(_ posting: JobPosting) -> some View {
         let hidden = store.hiddenRoles.contains(posting.id)
         return Button { detail = posting } label: {
-            PostingRow(posting: posting, place: store.jobsNear, saved: store.hasSaved(posting))
+            PostingRow(posting: posting, place: store.jobsNear, saved: store.hasSaved(posting),
+                       fit: store.profileMatcher.match(posting).reasons)
                 .opacity(hidden ? 0.5 : 1)
         }
         .buttonStyle(.plain)
@@ -241,7 +244,7 @@ struct OpenRolesList: View {
             Text(search.isEmpty ? "No roles match these filters." : "No roles match “\(search)” with these filters.")
                 .font(.headline)
             if store.roleFilters.activeCount > 0 {
-                Button("Clear all filters") { store.roleFilters = RoleFilters(sort: store.roleFilters.sort) }
+                Button("Clear all filters") { store.roleFilters = RoleFilters(sort: store.roleFilters.sort, sortPicked: store.roleFilters.sortPicked) }
                     .buttonStyle(.bordered)
             }
         }
@@ -281,7 +284,8 @@ struct CompanyRolesList: View {
     var body: some View {
         List(postings) { posting in
             Button { detail = posting } label: {
-                PostingRow(posting: posting, place: store.jobsNear, saved: store.hasSaved(posting), showCompany: false)
+                PostingRow(posting: posting, place: store.jobsNear, saved: store.hasSaved(posting), showCompany: false,
+                           fit: store.profileMatcher.match(posting).reasons)
             }
             .buttonStyle(.plain)
         }
@@ -311,7 +315,7 @@ struct FilterBar: View {
             HStack(spacing: 8) {
                 if filters.activeCount > 0 {
                     Button {
-                        withAnimation { store.roleFilters = RoleFilters(sort: filters.sort) }
+                        withAnimation { store.roleFilters = RoleFilters(sort: filters.sort, sortPicked: filters.sortPicked) }
                     } label: {
                         Label("Clear \(filters.activeCount)", systemImage: "xmark")
                     }
@@ -330,7 +334,11 @@ struct FilterBar: View {
                 Menu {
                     Picker("Term", selection: $store.roleFilters.term) {
                         Text("Any term").tag(String?.none)
-                        ForEach(terms, id: \.self) { term in
+                        // Your start term from Profile, first, for one tap.
+                        if let start = profileStart {
+                            Text("Your start: \(start) \(count(.term, { $0.terms.contains(start) }))").tag(Optional(start))
+                        }
+                        ForEach(terms.filter { $0 != profileStart }, id: \.self) { term in
                             Text("\(term) \(count(.term, { $0.terms.contains(term) }))").tag(Optional(term))
                         }
                     }
@@ -376,13 +384,16 @@ struct FilterBar: View {
                 } label: { pill(filters.posted == .any ? "Posted" : filters.posted.name, active: filters.posted != .any) }
 
                 Menu {
-                    Picker("Sort", selection: $store.roleFilters.sort) {
+                    Picker("Sort", selection: Binding(
+                        get: { store.roleFilters.effectiveSort },
+                        set: { store.roleFilters.sort = $0; store.roleFilters.sortPicked = true }
+                    )) {
                         ForEach(RoleFilters.Sort.allCases.filter { $0 != .nearest || near != nil }, id: \.self) {
                             Text($0.name).tag($0)
                         }
                     }
                 } label: {
-                    Label(filters.sort.name, systemImage: "arrow.up.arrow.down")
+                    Label(filters.effectiveSort.name, systemImage: "arrow.up.arrow.down")
                         .font(.subheadline)
                         .padding(.horizontal, 12)
                         .frame(minHeight: 36)
@@ -396,6 +407,12 @@ struct FilterBar: View {
             // "Near me" with no city yet: ask for one.
             if place == .near && store.jobsNear == nil { choosePlace() }
         }
+    }
+
+    /// Your start term from Profile, when it's a term roles list (like "Summer 2027").
+    private var profileStart: String? {
+        let start = store.startDate
+        return terms.contains(start) ? start : nil
     }
 
     /// Terms in the data, in date order, most common first within a year.
@@ -462,6 +479,8 @@ struct PostingRow: View {
     let place: NearPlace?
     let saved: Bool
     var showCompany = true
+    /// Why it fits your profile, like ["Product Manager Intern", "Summer 2027"] (ProfileMatch.swift).
+    var fit: [String] = []
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
@@ -479,6 +498,12 @@ struct PostingRow: View {
                     .font(.caption)
                     .foregroundStyle(Theme.ink2)
                     .lineLimit(1)
+                if !fit.isEmpty {
+                    Label("Fits: \(fit.joined(separator: " · "))", systemImage: "checkmark.seal")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Theme.agent)
+                        .lineLimit(1)
+                }
             }
             Spacer(minLength: 0)
             if saved {
@@ -522,6 +547,19 @@ struct PostingDetailSheet: View {
                         MatchTags(tags: posting.matches)
                     }
                     .padding(.vertical, 4)
+                }
+                let fit = store.profileMatcher.match(posting).reasons
+                if !fit.isEmpty {
+                    Section {
+                        ForEach(fit, id: \.self) { reason in
+                            Label(reason, systemImage: "checkmark.seal")
+                                .foregroundStyle(Theme.ink)
+                        }
+                    } header: {
+                        Text("Why it fits your profile")
+                    } footer: {
+                        Text("From the roles, start date, locations and skills on your Career Profile.")
+                    }
                 }
                 Section {
                     LabeledContent("Type", value: posting.kind.single)

@@ -75,10 +75,11 @@ struct RoleFilters: Codable, Equatable {
     }
 
     enum Sort: String, Codable, CaseIterable {
-        case newest, nearest, company
+        case best, newest, nearest, company
 
         var name: String {
             switch self {
+            case .best: return "Best match"
             case .newest: return "Newest first"
             case .nearest: return "Nearest first"
             case .company: return "Company A to Z"
@@ -93,7 +94,13 @@ struct RoleFilters: Codable, Equatable {
     /// An InterestSector name, or nil for all your areas.
     var area: String?
     var posted: Posted = .any
-    var sort: Sort = .newest
+    var sort: Sort = .best
+    /// True once you pick a sort yourself. Until then it's Best match (older saves stored Newest
+    /// as the default). Optional, so saves from before it existed still load.
+    var sortPicked: Bool?
+
+    /// The sort in use: yours if you picked one, otherwise Best match.
+    var effectiveSort: Sort { sortPicked == true ? sort : .best }
 
     /// How many filters differ from the defaults, for the "Clear" button.
     var activeCount: Int {
@@ -149,7 +156,8 @@ struct RoleFilters: Codable, Equatable {
 
     /// The roles to show: filtered, searched, hidden ones left out (unless asked), and sorted.
     func apply(to postings: [JobPosting], near place: NearPlace?, search: String = "",
-               hidden: Set<String> = [], showHidden: Bool = false) -> [JobPosting] {
+               hidden: Set<String> = [], showHidden: Bool = false,
+               match: ProfileMatcher? = nil) -> [JobPosting] {
         let words = search.split(separator: " ").map(String.init)
         let list = postings.filter { posting in
             (showHidden || !hidden.contains(posting.id))
@@ -158,7 +166,12 @@ struct RoleFilters: Codable, Equatable {
                     "\(posting.company) \(posting.title) \(posting.location)".localizedCaseInsensitiveContains(word)
                 }
         }
-        switch sort {
+        switch effectiveSort {
+        case .best:
+            // Best fit with your profile first; equal fits stay newest first (the server's order).
+            guard let match, !match.isEmpty else { return list }
+            let scored = list.enumerated().map { (index: $0.offset, posting: $0.element, score: match.match($0.element).score) }
+            return scored.sorted { $0.score != $1.score ? $0.score > $1.score : $0.index < $1.index }.map(\.posting)
         case .newest:
             return list // the server sends newest first
         case .company:
