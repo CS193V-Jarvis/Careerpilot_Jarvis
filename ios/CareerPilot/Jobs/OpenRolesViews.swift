@@ -23,7 +23,8 @@ struct OpenRolesSection: View {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
                     SectionTitle("Open roles for you")
-                    Text("Live from company careers pages")
+                    Text("Student roles only: internships, co-ops and new grad jobs, live from company careers pages")
+                        .fixedSize(horizontal: false, vertical: true)
                         .font(.footnote)
                         .foregroundStyle(Theme.ink2)
                 }
@@ -168,7 +169,7 @@ struct OpenRolesList: View {
                         }
                     }
                 }
-                Text(shown.count == 1 ? "1 role" : "\(shown.count) roles")
+                Text(shown.count == 1 ? "1 student role" : "\(shown.count) student roles")
                     .font(.subheadline)
                     .foregroundStyle(Theme.ink2)
                 if shown.isEmpty {
@@ -181,7 +182,7 @@ struct OpenRolesList: View {
                         onSaved(posting)
                     }
                 }
-                Text("Postings come straight from each company’s careers page and can close at any time. You always apply on their site.")
+                Text("Only student roles are shown: internships, co-ops, new grad and entry-level jobs, apprenticeships and fellowships. Senior roles are left out. Postings come straight from each company’s careers page and can close at any time. You always apply on their site.")
                     .font(.footnote)
                     .foregroundStyle(Theme.ink2)
             }
@@ -189,7 +190,7 @@ struct OpenRolesList: View {
         }
         .background(Theme.background)
         .foregroundStyle(Theme.ink)
-        .navigationTitle("Open roles")
+        .navigationTitle("Open student roles")
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $search, prompt: "Company, role or city")
     }
