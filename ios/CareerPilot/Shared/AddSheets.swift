@@ -96,7 +96,7 @@ struct AddBlockSheet: View {
         text.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    /// The app's calendar always shows the demo "today", so the block goes on that day.
+    /// The block goes on the app's "today" (the real date, or the demo's fixed Tuesday on the demo).
     private func todayAt(_ time: Date) -> Date {
         let parts = Demo.calendar.dateComponents([.hour, .minute], from: time)
         return Demo.calendar.date(bySettingHour: parts.hour ?? 18, minute: parts.minute ?? 0, second: 0,

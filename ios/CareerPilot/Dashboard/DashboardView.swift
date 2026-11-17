@@ -1,14 +1,13 @@
 import SwiftUI
 
 // The Dashboard (Home tab), rebuilt from the website's renderToday() and kept compact:
-// a greeting with one "Ask Career Pilot" bar, three numbers at a glance, Today's focus
-// (Apple Intelligence; one compact "Needs your attention" row without it), one Today card
-// (the next time block with Start / Done / Can't today, and the top 3, with a single + menu),
-// and an event worth going to. Start over is in the ⋯ menu.
+// a greeting with one "Ask Career Pilot" bar, three numbers at a glance, one Today card (the next time
+// block with Start / Done / Can't today, then one To do list: Apple Intelligence's picks, or what needs
+// your attention without it, followed by your top 3; a single + menu), and an event worth going to. Start over is in the ⋯ menu.
 // The Apple Intelligence parts are in AI/HomeAI.swift and Dashboard/HomeAIViews.swift.
 //
 // MOCK: On the Olivia demo account, everything here is demo data from CareerStore.swift, and the
-// date is fixed at Tuesday, November 10, 2026 (Demo.today). "About this demo" on the Profile tab says so.
+// date is fixed at Tuesday, November 10, 2026 (Demo.today). Other accounts use the real date. "About this demo" on the Profile tab says so.
 // Search the Dashboard files for "MOCK:" to find each place that will change with real data.
 
 /// Which pop-up sheet is open, if any.
@@ -17,7 +16,6 @@ enum DashboardSheet: Identifiable {
     case focus(blockID: String)
     case followUp(applicationID: String)
     case brief(applicationID: String)
-    case stuck(taskID: String)
     case coverLetter(applicationID: String)
     case addTask
     case editTask(taskID: String)
@@ -31,7 +29,6 @@ enum DashboardSheet: Identifiable {
         case .focus(let id): return "focus-\(id)"
         case .followUp(let id): return "follow-\(id)"
         case .brief(let id): return "brief-\(id)"
-        case .stuck(let id): return "stuck-\(id)"
         case .coverLetter(let id): return "cover-\(id)"
         case .addTask: return "add-task"
         case .editTask(let id): return "edit-\(id)"
@@ -58,6 +55,12 @@ struct DashboardView: View {
     @State private var toast: String?
     @State private var confirmingReset = false
     @State private var showingAppearance = false
+    /// Set by "Got it" on the tip that explains the + button. Remembered on this phone.
+    @AppStorage("tips.todayPlus.hidden") private var plusTipHidden = false
+    /// Suggestions and attention items you checked off (by id). They stay on the list, crossed out.
+    @State private var checkedOff: Set<String> = []
+    /// Done suggestions and attention items removed with "Clear completed" (by id).
+    @State private var cleared: Set<String> = []
     /// The change the Undo bar at the bottom can undo, if any.
     @State private var pendingUndo: PendingUndo?
     /// nil when Apple Intelligence isn't available, so the AI cards don't show.
@@ -72,13 +75,6 @@ struct DashboardView: View {
             VStack(alignment: .leading, spacing: 12) {
                 header
                 statsRow
-                if let focus {
-                    TodayFocusCard(state: focus, candidates: store.focusCandidates,
-                                   onAction: run, onRefresh: { Task { await loadFocus() } })
-                } else if let first = store.attentionItems.first {
-                    // Without Apple Intelligence, this covers the same things as Today's focus.
-                    attentionRow(first)
-                }
                 todayCard
                 EventForYouCard(state: weekEvent) { openTab(.discover) }
             }
@@ -193,7 +189,6 @@ struct DashboardView: View {
         case .followUp(let id): sheet = .followUp(applicationID: id)
         case .prepBrief(let id): sheet = .brief(applicationID: id)
         case .coverLetter(let id): sheet = .coverLetter(applicationID: id)
-        case .stuck(let id): sheet = .stuck(taskID: id)
         case .practice: openTab(.interview)
         }
     }
@@ -202,15 +197,24 @@ struct DashboardView: View {
 
     // MARK: Header: greeting and the assistant
 
+    /// "Good morning" on the demo (its fixed day starts in the morning); otherwise by the time of day.
+    private var greeting: String {
+        guard !Demo.isOn else { return "Good morning" }
+        switch Calendar.current.component(.hour, from: .now) {
+        case 5..<12: return "Good morning"
+        case 12..<17: return "Good afternoon"
+        default: return "Good evening"
+        }
+    }
+
     private var header: some View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                // MOCK: the fixed demo date (Demo.today), and always "Good morning" to match it.
-                // Once real dates are used, pick morning / afternoon / evening from the time of day.
+                // Today's date: the real one, or the demo's fixed Tuesday on the demo account.
                 Text(Demo.today.formatted(.dateTime.weekday(.wide).month(.wide).day()).uppercased())
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(Theme.ink2)
-                Text("Good morning, \(store.name)")
+                Text("\(greeting), \(store.name)")
                     .font(.title.bold())
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
@@ -288,45 +292,6 @@ struct DashboardView: View {
 
     // MARK: Needs your attention (without Apple Intelligence)
 
-    /// One compact row with the most important item. Tapping it opens the full list.
-    private func attentionRow(_ item: AttentionItem) -> some View {
-        let more = store.attentionItems.count - 1
-        return Button { sheet = .attention } label: {
-            HStack(spacing: 10) {
-                Image(systemName: "exclamationmark.circle.fill")
-                    .font(.title3)
-                    .foregroundStyle(Theme.awake)
-                Text(item.text)
-                    .font(.subheadline)
-                    .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                if more > 0 {
-                    // Dark text on pale amber: amber text would be too faint (3.09:1).
-                    Text("+\(more)")
-                        .font(.footnote.bold())
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 2)
-                        .background(Theme.awakeSoft, in: Capsule())
-                        .foregroundStyle(Theme.ink)
-                }
-                Image(systemName: "chevron.right")
-                    .font(.footnote.bold())
-                    .foregroundStyle(Theme.ink2)
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
-            .frame(minHeight: 44)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.line))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Needs your attention: \(item.text)\(more > 0 ? " And \(more) more." : "")")
-        .accessibilityHint("Shows what needs your attention")
-        .accessibilityAddTraits(.isButton)
-    }
-
     /// What the attention list's buttons do (the list itself is AttentionSheet).
     private func openAttention(_ item: AttentionItem) {
         switch item.action {
@@ -345,12 +310,6 @@ struct DashboardView: View {
                     Text("Today")
                         .font(.title3.bold())
                         .accessibilityAddTraits(.isHeader)
-                    if !store.topThree.isEmpty {
-                        Text("\(store.topThreeDoneCount) of \(store.topThree.count) done")
-                            .font(.subheadline)
-                            .foregroundStyle(Theme.ink2)
-                            .monospacedDigit()
-                    }
                 }
                 Spacer()
                 addMenu
@@ -359,20 +318,227 @@ struct DashboardView: View {
                 nextBlockSection(block)
                 Divider()
             }
-            if store.topThree.isEmpty {
-                Text(store.nextBlock == nil
-                     ? "Nothing planned yet. Tap + to add a task or plan a time block."
-                     : "No tasks yet. Tap + to add up to three.")
+            toDoList
+            if !plusTipHidden {
+                plusTip
+            }
+        }
+        .card()
+    }
+
+    /// A short tip that explains what the + button adds. "Got it" hides it.
+    private var plusTip: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label("What you can add with +", systemImage: "plus.circle")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Theme.agent)
+            tipLine("Add a task", "It goes on your To do list (up to 3). Tap a task to edit it, or tap its circle when it’s done.")
+            tipLine("Plan a time block", "Set a time to work on something, with a tiny first step. It shows as Next up, with Start, Done and Can’t today.")
+            if aiAvailable {
+                tipLine("Suggest tasks", "Apple Intelligence suggests tasks from your applications and goals. Pick the ones you want.")
+            }
+            Button("Got it") {
+                withAnimation { plusTipHidden = true }
+            }
+            .font(.subheadline.weight(.semibold))
+            .frame(minHeight: 44)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.agentSoft, in: RoundedRectangle(cornerRadius: 12))
+        .accessibilityElement(children: .contain)
+    }
+
+    private func tipLine(_ title: String, _ detail: String) -> some View {
+        (Text(title).fontWeight(.semibold) + Text(": \(detail)"))
+            .font(.footnote)
+            .foregroundStyle(Theme.ink)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    // MARK: To do: one list for today
+
+    /// A Focus pick from Apple Intelligence with the action it points to.
+    private struct SuggestedToDo: Identifiable {
+        let item: FocusItem
+        /// nil once its action is done (for example the follow-up was sent).
+        let candidate: FocusCandidate?
+        let checked: Bool
+        var id: String { item.candidateID }
+        var done: Bool { checked || candidate == nil }
+        var title: String { item.title.isEmpty ? (candidate?.text ?? "") : item.title }
+    }
+
+    /// Apple Intelligence's picks. Done ones stay, crossed out: checked off, or their action was done.
+    private var suggestedToDos: [SuggestedToDo] {
+        guard case .ready(let daily)? = focus else { return [] }
+        let candidates = store.focusCandidates
+        return daily.items.filter { !cleared.contains($0.candidateID) }.map { item in
+            SuggestedToDo(item: item, candidate: candidates.first { $0.id == item.candidateID },
+                          checked: checkedOff.contains(item.candidateID))
+        }
+    }
+
+    /// One to-do list: Apple Intelligence's picks (or, without it, what needs your attention) first,
+    /// then your own tasks.
+    private var toDoList: some View {
+        let suggested = suggestedToDos
+        let attention = focus == nil ? store.attentionItems.filter { !cleared.contains($0.id) } : []
+        let total = suggested.count + attention.count + store.topThree.count
+        let doneCount = suggested.filter(\.done).count + attention.filter { checkedOff.contains($0.id) }.count
+            + store.topThreeDoneCount
+        let loading = focus == .loading
+        let empty = suggested.isEmpty && attention.isEmpty && store.topThree.isEmpty && !loading
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .center, spacing: 8) {
+                Text("To do")
+                    .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
+                if focus != nil { AILabel() }
+                Spacer()
+                if total > 0 {
+                    Text("\(doneCount) of \(total) done")
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.ink2)
+                        .monospacedDigit()
+                }
+                if let focus, focus != .loading {
+                    Button { Task { await loadFocus() } } label: {
+                        Image(systemName: "arrow.clockwise")
+                            .font(.body.weight(.semibold))
+                            .frame(width: 44, height: 44)
+                    }
+                    .accessibilityLabel("Refresh suggestions")
+                }
+            }
+            if loading {
+                Text("Looking at your applications and plan…")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.ink2)
+            } else if case .failed(let reason)? = focus {
+                Text("Couldn’t get suggestions. \(reason)")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else if case .ready(let daily)? = focus, !suggested.isEmpty, !daily.summary.isEmpty {
+                Text(daily.summary)
+                    .font(.subheadline)
                     .foregroundStyle(Theme.ink2)
                     .fixedSize(horizontal: false, vertical: true)
             }
             VStack(alignment: .leading, spacing: 0) {
+                ForEach(suggested) { suggestion in
+                    suggestedRow(suggestion)
+                }
+                ForEach(attention) { item in
+                    attentionToDoRow(item)
+                }
                 ForEach(store.topThree) { task in
                     taskRow(task)
                 }
             }
+            if empty {
+                Text("Nothing to do yet. Tap + to add a task.")
+                    .foregroundStyle(Theme.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if doneCount > 0 {
+                Button {
+                    clearCompleted(suggested: suggested, attention: attention)
+                } label: {
+                    Label(doneCount == 1 ? "Clear 1 completed" : "Clear \(doneCount) completed", systemImage: "trash")
+                        .font(.subheadline.weight(.semibold))
+                }
+                .buttonStyle(TapTargetTextStyle())
+                .foregroundStyle(Theme.agent)
+                .accessibilityHint("Removes checked-off items from the list. You can undo it.")
+            }
         }
-        .card()
+    }
+
+    /// Removes everything checked off: your done tasks and done suggestions, with Undo.
+    private func clearCompleted(suggested: [SuggestedToDo], attention: [AttentionItem]) {
+        let doneTasks = store.topThree.enumerated().filter { $0.element.done }
+        let doneIDs = Set(suggested.filter(\.done).map(\.id) + attention.map(\.id).filter { checkedOff.contains($0) })
+        let count = doneTasks.count + doneIDs.count
+        guard count > 0 else { return }
+        withAnimation {
+            for (_, task) in doneTasks { store.removeTask(task.id) }
+            cleared.formUnion(doneIDs)
+        }
+        offerUndo(count == 1 ? "Cleared 1 completed item." : "Cleared \(count) completed items.") {
+            // Put tasks back in their old places, first to last.
+            for (index, task) in doneTasks { store.restoreTopTask(task, at: index) }
+            cleared.subtract(doneIDs)
+        }
+    }
+
+    /// A suggestion, shown like your own tasks: a circle to check it off, the text, a small
+    /// "Suggested" tag (so you know Apple Intelligence picked it), why it matters, and its button.
+    private func suggestedRow(_ suggestion: SuggestedToDo) -> some View {
+        toDoRow(id: suggestion.id, title: suggestion.title, done: suggestion.done,
+                tag: ("Suggested", "sparkles", Theme.agent), detail: suggestion.item.reason,
+                button: suggestion.candidate.map { TodayFocusCard.buttonTitle($0.action) },
+                buttonLabel: nil) {
+            if let candidate = suggestion.candidate { run(candidate.action) }
+        }
+    }
+
+    /// Without Apple Intelligence: something that needs your attention, shown like your own tasks.
+    private func attentionToDoRow(_ item: AttentionItem) -> some View {
+        toDoRow(id: item.id, title: item.text, done: checkedOff.contains(item.id),
+                tag: ("Needs attention", "exclamationmark.circle", Theme.ink2),
+                detail: "", button: item.buttonTitle,
+                buttonLabel: item.spokenTitle(company: store.application(item.applicationID)?.company ?? "")) {
+            openAttention(item)
+        }
+    }
+
+    /// The shared look for suggestions and attention items: the same circle and text as a task,
+    /// crossed out with a filled check when done. Tap the circle to check it off or back on.
+    private func toDoRow(id: String, title: String, done: Bool, tag: (String, String, Color), detail: String,
+                         button: String?, buttonLabel: String?, action: @escaping () -> Void) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            Button {
+                withAnimation {
+                    if checkedOff.contains(id) { checkedOff.remove(id) } else { checkedOff.insert(id) }
+                }
+            } label: {
+                Image(systemName: done ? "checkmark.circle.fill" : "circle")
+                    .font(.title2)
+                    .foregroundStyle(done ? Theme.kept : Theme.ink2)
+                    .frame(width: 44, height: 44) // tap area
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel(title)
+            .accessibilityValue(done ? "Done" : "Not done")
+            .accessibilityAddTraits(.isToggle)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .strikethrough(done)
+                    .foregroundStyle(done ? Theme.ink2 : Theme.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityHidden(true)
+                Label(tag.0, systemImage: tag.1)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(tag.2)
+                if !detail.isEmpty && !done {
+                    Text(detail)
+                        .font(.footnote)
+                        .foregroundStyle(Theme.ink2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if let button, !done {
+                    Button(button, action: action)
+                        .buttonStyle(TapTargetChipStyle())
+                        .accessibilityLabel(buttonLabel ?? button)
+                }
+            }
+            .padding(.top, 11)
+            Spacer(minLength: 0)
+        }
+        .padding(.bottom, 4)
     }
 
     /// The one place to add things to today.
@@ -452,7 +618,7 @@ struct DashboardView: View {
         }
     }
 
-    /// One checklist row: checkbox, task (tap to edit), and "I'm stuck".
+    /// One checklist row: checkbox and task (tap to edit).
     private func taskRow(_ task: TopTask) -> some View {
         HStack(alignment: typeSize.isAccessibilitySize ? .top : .center, spacing: 8) {
             Button {
@@ -473,29 +639,17 @@ struct DashboardView: View {
             .accessibilityAction(named: "Edit task") { sheet = .editTask(taskID: task.id) }
             .accessibilityAction(named: "Remove task") { removeTask(task) }
 
-            // At the largest text sizes, "I'm stuck" moves under the task name.
-            rowLayout(spacing: 8) {
-                // Tap the task name to edit it, like Reminders. Hidden from VoiceOver (actions above).
-                Button { sheet = .editTask(taskID: task.id) } label: {
-                    Text(task.title)
-                        .strikethrough(task.done)
-                        .foregroundStyle(task.done ? Theme.ink2 : Theme.ink)
-                        .multilineTextAlignment(.leading)
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityHidden(true)
-                if !task.done {
-                    Button("I’m stuck") { sheet = .stuck(taskID: task.id) }
-                        .buttonStyle(TapTargetTextStyle())
-                        .font(.subheadline)
-                        .foregroundStyle(Theme.agent)
-                        // Starts with the visible words, for Voice Control (WCAG 2.5.3).
-                        .accessibilityLabel("I’m stuck on: \(task.title)")
-                        .accessibilityHint("Breaks it into four small steps")
-                }
+            // Tap the task name to edit it, like Reminders. Hidden from VoiceOver (actions above).
+            Button { sheet = .editTask(taskID: task.id) } label: {
+                Text(task.title)
+                    .strikethrough(task.done)
+                    .foregroundStyle(task.done ? Theme.ink2 : Theme.ink)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .accessibilityHidden(true)
         }
         // Long-press a row for Edit and Remove, the usual iPhone shortcut.
         .contextMenu {
@@ -557,10 +711,6 @@ struct DashboardView: View {
         case .brief(let applicationID):
             if let app = store.application(applicationID) {
                 BriefSheet(application: app)
-            }
-        case .stuck(let taskID):
-            if let task = store.topThree.first(where: { $0.id == taskID }) {
-                StuckSheet(task: task, context: store.assistantContext)
             }
         case .suggestTasks:
             SuggestTasksSheet(context: store.assistantContext, existing: store.topThree.map(\.title),
@@ -637,7 +787,7 @@ struct TapTargetChipStyle: ButtonStyle {
     }
 }
 
-/// For text-only buttons like "I'm stuck" and "Can't today": the text looks the same,
+/// For text-only buttons like "Can't today": the text looks the same,
 /// but the tappable area is at least 44×44pt, and it dims while pressed.
 struct TapTargetTextStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {

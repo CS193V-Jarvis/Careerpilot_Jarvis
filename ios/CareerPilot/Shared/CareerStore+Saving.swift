@@ -118,6 +118,8 @@ extension CareerStore {
         let store = CareerStore()
         store.ownerID = user.id
         store.isDemoAccount = user.email.lowercased() == AuthConfig.demoEmail
+        // Before anything uses "today": the demo keeps its fixed Tuesday, real accounts use real dates.
+        Demo.isOn = store.isDemoAccount
         let firstName = user.name.split(separator: " ").first.map(String.init) ?? ""
         store.ownerFirstName = firstName.isEmpty ? user.name : firstName
         let fileManager = FileManager.default
