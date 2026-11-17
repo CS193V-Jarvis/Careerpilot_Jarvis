@@ -1,8 +1,38 @@
 import SwiftUI
 
-// Profile → Appearance: pick a color theme, a text style and Light / Dark / System.
+// Appearance: pick a color theme, a text style and Light / Dark / System.
+// It's on Profile (the Appearance card) and in the ⋯ menu at the top right of Home.
 // Changes show right away everywhere and are remembered on this phone (see AppearanceSettings
 // in Shared/Theme.swift).
+
+/// The Appearance screen, shown as a sheet.
+struct AppearanceSheet: View {
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    AppearanceCard()
+                    Text("Your look is saved on this phone.")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.ink2)
+                }
+                .padding(16)
+            }
+            .background(Theme.background)
+            .foregroundStyle(Theme.ink)
+            .navigationTitle("Appearance")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+        .presentationDetents([.large])
+    }
+}
 
 struct AppearanceCard: View {
     @Bindable private var settings = AppearanceSettings.shared

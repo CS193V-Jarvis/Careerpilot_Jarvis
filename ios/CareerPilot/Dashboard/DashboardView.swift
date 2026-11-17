@@ -57,6 +57,7 @@ struct DashboardView: View {
     @State private var sheet: DashboardSheet?
     @State private var toast: String?
     @State private var confirmingReset = false
+    @State private var showingAppearance = false
     /// The change the Undo bar at the bottom can undo, if any.
     @State private var pendingUndo: PendingUndo?
     /// nil when Apple Intelligence isn't available, so the AI cards don't show.
@@ -92,6 +93,9 @@ struct DashboardView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
+                    ButtonWithIcon("Appearance", systemImage: "paintpalette") {
+                        showingAppearance = true
+                    }
                     ButtonWithIcon(resetTitle, systemImage: "arrow.counterclockwise", role: .destructive) {
                         confirmingReset = true
                     }
@@ -115,6 +119,7 @@ struct DashboardView: View {
         .sheet(item: $sheet) { sheet in
             sheetContent(sheet)
         }
+        .sheet(isPresented: $showingAppearance) { AppearanceSheet() }
         .toast($toast)
         // The Undo bar has no time limit: it stays until Undo, ✕, or the next change replaces it, so
         // everyone has time to reach it (WCAG 2.2.1 Timing Adjustable). It sits in its own space above
