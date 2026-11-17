@@ -110,7 +110,7 @@ struct TodayFocusCard: View {
                         .foregroundStyle(Theme.ink2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Button(buttonTitle(candidate.action)) { onAction(candidate.action) }
+                Button(Self.buttonTitle(candidate.action)) { onAction(candidate.action) }
                     .buttonStyle(ChipStyle())
                     .padding(.top, 2)
             }
@@ -121,7 +121,8 @@ struct TodayFocusCard: View {
         .background(embedded ? Theme.agentSoft : Theme.card, in: RoundedRectangle(cornerRadius: 14))
     }
 
-    private func buttonTitle(_ action: FocusCandidate.Action) -> String {
+    /// The button text for each kind of action (also used by Home's To do list).
+    static func buttonTitle(_ action: FocusCandidate.Action) -> String {
         switch action {
         case .followUp: return "Draft follow-up"
         case .prepBrief: return "Open prep brief"

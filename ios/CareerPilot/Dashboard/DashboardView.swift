@@ -1,9 +1,9 @@
 import SwiftUI
 
 // The Dashboard (Home tab), rebuilt from the website's renderToday() and kept compact:
-// a greeting with one "Ask Career Pilot" bar, three numbers at a glance, one Today card (Focus from
-// Apple Intelligence, or one compact "Needs your attention" row without it; then the next time block
-// with Start / Done / Can't today, and the top 3, with a single + menu), and an event worth going to. Start over is in the ⋯ menu.
+// a greeting with one "Ask Career Pilot" bar, three numbers at a glance, one Today card (the next time
+// block with Start / Done / Can't today, then one To do list: Apple Intelligence's picks, or what needs
+// your attention without it, followed by your top 3; a single + menu), and an event worth going to. Start over is in the ⋯ menu.
 // The Apple Intelligence parts are in AI/HomeAI.swift and Dashboard/HomeAIViews.swift.
 //
 // MOCK: On the Olivia demo account, everything here is demo data from CareerStore.swift, and the
@@ -289,45 +289,6 @@ struct DashboardView: View {
 
     // MARK: Needs your attention (without Apple Intelligence)
 
-    /// One compact row with the most important item. Tapping it opens the full list.
-    private func attentionRow(_ item: AttentionItem) -> some View {
-        let more = store.attentionItems.count - 1
-        return Button { sheet = .attention } label: {
-            HStack(spacing: 10) {
-                Image(systemName: "exclamationmark.circle.fill")
-                    .font(.title3)
-                    .foregroundStyle(Theme.awake)
-                Text(item.text)
-                    .font(.subheadline)
-                    .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                if more > 0 {
-                    // Dark text on pale amber: amber text would be too faint (3.09:1).
-                    Text("+\(more)")
-                        .font(.footnote.bold())
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 2)
-                        .background(Theme.awakeSoft, in: Capsule())
-                        .foregroundStyle(Theme.ink)
-                }
-                Image(systemName: "chevron.right")
-                    .font(.footnote.bold())
-                    .foregroundStyle(Theme.ink2)
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
-            .frame(minHeight: 44)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.line))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Needs your attention: \(item.text)\(more > 0 ? " And \(more) more." : "")")
-        .accessibilityHint("Shows what needs your attention")
-        .accessibilityAddTraits(.isButton)
-    }
-
     /// What the attention list's buttons do (the list itself is AttentionSheet).
     private func openAttention(_ item: AttentionItem) {
         switch item.action {
@@ -350,24 +311,46 @@ struct DashboardView: View {
                 Spacer()
                 addMenu
             }
-            // What to focus on today: Apple Intelligence's picks, or (without it) what needs your attention.
-            if let focus {
-                TodayFocusCard(state: focus, candidates: store.focusCandidates,
-                               onAction: run, onRefresh: { Task { await loadFocus() } }, embedded: true)
-                Divider()
-            } else if let first = store.attentionItems.first {
-                attentionRow(first)
-                Divider()
-            }
             if let block = store.nextBlock {
                 nextBlockSection(block)
                 Divider()
             }
-            // Your own tasks, labeled so they aren't mixed up with Focus (suggestions) above.
-            HStack(alignment: .firstTextBaseline) {
-                Text("Your top 3")
+            toDoList
+        }
+        .card()
+    }
+
+    // MARK: To do: one list for today
+
+    /// A Focus pick from Apple Intelligence with the action it points to.
+    private struct SuggestedToDo: Identifiable {
+        let item: FocusItem
+        let candidate: FocusCandidate
+        var id: String { item.candidateID }
+    }
+
+    /// Apple Intelligence's picks that still need doing (a done one drops out on its own).
+    private var suggestedToDos: [SuggestedToDo] {
+        guard case .ready(let daily)? = focus else { return [] }
+        let candidates = store.focusCandidates
+        return daily.items.compactMap { item in
+            candidates.first { $0.id == item.candidateID }.map { SuggestedToDo(item: item, candidate: $0) }
+        }
+    }
+
+    /// One to-do list: Apple Intelligence's picks (or, without it, what needs your attention) first,
+    /// then your own tasks.
+    private var toDoList: some View {
+        let suggested = suggestedToDos
+        let attention = focus == nil ? store.attentionItems : []
+        let loading = focus == .loading
+        let empty = suggested.isEmpty && attention.isEmpty && store.topThree.isEmpty && !loading
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .center, spacing: 8) {
+                Text("To do")
                     .font(.headline)
                     .accessibilityAddTraits(.isHeader)
+                if focus != nil { AILabel() }
                 Spacer()
                 if !store.topThree.isEmpty {
                     Text("\(store.topThreeDoneCount) of \(store.topThree.count) done")
@@ -375,19 +358,96 @@ struct DashboardView: View {
                         .foregroundStyle(Theme.ink2)
                         .monospacedDigit()
                 }
+                if let focus, focus != .loading {
+                    Button { Task { await loadFocus() } } label: {
+                        Image(systemName: "arrow.clockwise")
+                            .font(.body.weight(.semibold))
+                            .frame(width: 44, height: 44)
+                    }
+                    .accessibilityLabel("Refresh suggestions")
+                }
             }
-            if store.topThree.isEmpty {
-                Text("None yet. Tap + to add a task.")
+            if loading {
+                Text("Looking at your applications and plan…")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.ink2)
+            } else if case .failed(let reason)? = focus {
+                Text("Couldn’t get suggestions. \(reason)")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else if case .ready(let daily)? = focus, !suggested.isEmpty, !daily.summary.isEmpty {
+                Text(daily.summary)
+                    .font(.subheadline)
                     .foregroundStyle(Theme.ink2)
                     .fixedSize(horizontal: false, vertical: true)
             }
             VStack(alignment: .leading, spacing: 0) {
+                ForEach(suggested) { suggestion in
+                    suggestedRow(suggestion)
+                }
+                ForEach(attention) { item in
+                    attentionToDoRow(item)
+                }
                 ForEach(store.topThree) { task in
                     taskRow(task)
                 }
             }
+            if empty {
+                Text("Nothing to do yet. Tap + to add a task.")
+                    .foregroundStyle(Theme.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
-        .card()
+    }
+
+    /// A suggestion: a ✨ instead of a checkbox, why it matters, and the button that does it.
+    private func suggestedRow(_ suggestion: SuggestedToDo) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: "sparkles")
+                .font(.title3)
+                .foregroundStyle(Theme.agent)
+                .frame(width: 44, height: 44)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(suggestion.item.title.isEmpty ? suggestion.candidate.text : suggestion.item.title)
+                    .fixedSize(horizontal: false, vertical: true)
+                if !suggestion.item.reason.isEmpty {
+                    Text(suggestion.item.reason)
+                        .font(.footnote)
+                        .foregroundStyle(Theme.ink2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Button(TodayFocusCard.buttonTitle(suggestion.candidate.action)) { run(suggestion.candidate.action) }
+                    .buttonStyle(TapTargetChipStyle())
+            }
+            .padding(.top, 10)
+            Spacer(minLength: 0)
+        }
+        .padding(.bottom, 4)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Suggested: \(suggestion.item.title.isEmpty ? suggestion.candidate.text : suggestion.item.title)")
+    }
+
+    /// Without Apple Intelligence: something that needs your attention, with the button that does it.
+    private func attentionToDoRow(_ item: AttentionItem) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: "exclamationmark.circle.fill")
+                .font(.title3)
+                .foregroundStyle(Theme.awake)
+                .frame(width: 44, height: 44)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(item.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button(item.buttonTitle) { openAttention(item) }
+                    .buttonStyle(TapTargetChipStyle())
+                    .accessibilityLabel(item.spokenTitle(company: store.application(item.applicationID)?.company ?? ""))
+            }
+            .padding(.top, 10)
+            Spacer(minLength: 0)
+        }
+        .padding(.bottom, 4)
     }
 
     /// The one place to add things to today.
