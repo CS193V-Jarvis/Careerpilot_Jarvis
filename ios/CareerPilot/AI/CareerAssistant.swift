@@ -118,16 +118,23 @@ final class AssistantChat {
             // Start a fresh conversation and try once more.
             session = nil
             messages.append(Message(role: .note, text: "This chat got long, so I started a fresh one."))
-            if let answer = try? await respond(to: question) {
-                messages.append(Message(role: .assistant, text: answer))
-            } else {
-                messages.append(Message(role: .note, text: "Sorry, I couldn’t answer that. Try asking again."))
+            do {
+                messages.append(Message(role: .assistant, text: try await respond(to: question)))
+            } catch {
+                report(error)
             }
         } catch ChatError.blocked {
             messages.append(Message(role: .note, text: "I can’t help with that one. Try asking about your job search."))
         } catch {
-            messages.append(Message(role: .note, text: "Sorry, I couldn’t answer that. Try asking again."))
+            report(error)
         }
+    }
+
+    /// Shows what went wrong in the chat (and in Xcode's console), so the problem can be fixed.
+    private func report(_ error: Error) {
+        let reason = CareerAI.describe(error)
+        print("[CareerAssistant] \(reason) | \(String(reflecting: error))")
+        messages.append(Message(role: .note, text: "Sorry, I couldn’t answer that. Reason: \(reason)"))
     }
 
     /// Clears the conversation and picks up any changes to your data.

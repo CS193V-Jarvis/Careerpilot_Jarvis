@@ -126,7 +126,7 @@ struct TopPicksCard: View {
 enum BriefState: Equatable {
     case loading
     case ready(EventBriefResult)
-    case failed
+    case failed(String)
     case unavailable(String)
 }
 
@@ -179,9 +179,13 @@ struct EventBriefCard: View {
                     .font(.footnote)
                     .foregroundStyle(Theme.ink2)
 
-            case .failed:
+            case .failed(let reason):
                 Text("Couldn’t summarize this one. The full description is below.")
                     .foregroundStyle(Theme.ink2)
+                Text("Reason: \(reason)")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.ink2)
+                    .textSelection(.enabled)
                 Button("Try again", action: onRetry)
                     .buttonStyle(.bordered)
 

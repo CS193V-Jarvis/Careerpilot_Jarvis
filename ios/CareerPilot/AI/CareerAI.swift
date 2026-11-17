@@ -124,6 +124,43 @@ enum CareerAI {
         throw AIError.unavailable
     }
 
+    /// A readable reason for an Apple Intelligence error, for showing on screen.
+    static func describe(_ error: Error) -> String {
+        // A known simulator problem: Apple's model reports it's available, but every request fails
+        // with this internal error, often when the simulator's iOS version doesn't match the Mac's
+        // macOS version. Real iPhones don't have it.
+        if String(reflecting: error).contains("ModelManagerError Code=1026") {
+            #if targetEnvironment(simulator)
+            return "Apple Intelligence isn’t working in this simulator. Use a simulator whose iOS version matches your Mac’s macOS version, restart the Mac, or try on a real iPhone 15 Pro or newer."
+            #else
+            return "Apple Intelligence’s model isn’t ready on this iPhone. Restart the phone, or turn Apple Intelligence off and on in Settings."
+            #endif
+        }
+        #if canImport(FoundationModels)
+        if #available(iOS 26.0, *), let generation = error as? LanguageModelSession.GenerationError {
+            switch generation {
+            case .exceededContextWindowSize:
+                return "the request was too long for the on-device model."
+            case .assetsUnavailable:
+                return "Apple Intelligence’s model isn’t downloaded yet. Keep the phone on Wi-Fi and charging, then try again."
+            case .guardrailViolation:
+                return "Apple’s safety filter blocked this request."
+            case .unsupportedLanguageOrLocale:
+                return "Apple Intelligence doesn’t support this phone’s language or region. Check Settings → Apple Intelligence & Siri → Language."
+            case .rateLimited:
+                return "too many requests at once. Wait a moment and try again."
+            case .concurrentRequests:
+                return "it was already answering something. Try again in a moment."
+            default:
+                return (generation.errorDescription ?? String(describing: generation))
+                    + (generation.failureReason.map { " (\($0))" } ?? "")
+            }
+        }
+        #endif
+        if let local = error as? LocalizedError, let text = local.errorDescription { return text }
+        return String(describing: error)
+    }
+
     /// Loads the model ahead of time so the first answer comes back faster.
     static func prewarm() {
         #if canImport(FoundationModels)

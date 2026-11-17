@@ -252,6 +252,7 @@ struct DiscoverView: View {
             let result = try await CareerAI.topPicks(from: candidates, interests: store.interestSectors.map(\.name))
             withAnimation { topPicks = result.picks.isEmpty ? .failed : .ready(result) }
         } catch {
+            print("[TopPicks] \(CareerAI.describe(error)) | \(String(reflecting: error))")
             topPicks = .failed
         }
     }
