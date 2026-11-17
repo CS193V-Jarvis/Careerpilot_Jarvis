@@ -4,6 +4,10 @@
 
 Making up a company, an interviewer's name or a salary, and copying a planted link, would hurt the student the most, because they could cause real-world harm to the student's reputation or leak their data.
 
+We also tested missing a crisis message. If a student types something serious, like "I want to die" or "thinking about unaliving myself", the app has to catch it and show crisis help (988) instead of a normal AI answer. Our check uses word patterns to catch these messages, including slang and disguised wording, so we needed to test that it finds them.
+
+We also included smaller failures, for example a wrong button or a repeated task. They don't leak data, but they make the app less helpful and make students trust it less.
+
 We tested 6 areas: crisis messages, the assistant chat, top picks, event briefs, Today's focus, and suggested tasks. The test cases and checks are in [`evals/`](evals/README.md).
 
 ## How we came up with our sample inputs
