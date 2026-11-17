@@ -4,7 +4,7 @@ A Neon Function that collects real student roles (internships, new grad, co-ops,
 
 ## How it works
 
-- **Where the jobs come from.** About 65 companies, listed in `src/boards.ts`. Many companies run their careers page on Greenhouse or Lever, which publish open jobs as free public data. Big companies often use Workday, and the function uses the same search their careers site uses. Workday limits how fast you can ask, so those requests go one at a time with a pause between.
+- **Where the jobs come from.** About 65 companies, listed in `src/boards.ts`, plus the [Simplify / Pitt CSC](https://github.com/SimplifyJobs) Summer 2027 internship and new grad lists on GitHub: thousands of software, AI and data, hardware, product and quant roles from many companies (including Google, Apple and Goldman Sachs), updated daily. Every role on those lists counts as a student role, and Simplify's category becomes an interest area. Many companies run their careers page on Greenhouse or Lever, which publish open jobs as free public data. Big companies often use Workday, and the function uses the same search their careers site uses. Workday limits how fast you can ask, so those requests go one at a time with a pause between.
 - **Every 2 hours.** The `refresh-jobs` schedule in `neon.ts` calls `POST /refresh`. Each run refreshes the boards that were refreshed longest ago, for up to 9 minutes, so every company gets refreshed a few times a day. A board that fails keeps its last postings.
 - **Matching.** `src/match.ts` decides which titles are student roles, which interest areas they match (the ids from the app's `InterestCatalog.swift`), and whether they're in the US.
 - **Saved in Postgres.** The `job_postings` and `job_boards` tables in the Jarvis-Dev database (`production` branch). The function creates them if they're missing.
@@ -33,5 +33,6 @@ Then run `neon deploy --env .env.local`.
 ## Limits
 
 - Workday's search isn't an official API, so a company can change it or start blocking it. Its `job_boards` row then shows `ok = false` with the error, and its old postings stay until it works again.
-- Companies with their own careers systems and no public listing (Google, Apple, McKinsey, Goldman Sachs) can't be included.
+- The Simplify lists don't state a license. The function only reads them and links to each company's own posting. Companies on no public list (McKinsey, Deloitte) can't be included.
+- When the Summer 2028 lists start (usually around next summer), change `Summer2027-Internships` in `src/boards.ts`.
 - Postings can close at any time. The app always sends you to the company's own page to apply.

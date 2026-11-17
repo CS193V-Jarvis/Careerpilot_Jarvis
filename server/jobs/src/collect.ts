@@ -1,6 +1,8 @@
 // Downloads one company's open jobs and keeps the student roles.
 //   Greenhouse: https://boards-api.greenhouse.io/v1/boards/{board}/jobs  (public, no key)
 //   Lever:      https://api.lever.co/v0/postings/{board}?mode=json      (public, no key)
+//   Simplify:   https://raw.githubusercontent.com/SimplifyJobs/{list}/dev/.github/scripts/listings.json
+//               (a public list on GitHub; every role on it is a student role)
 //   Workday:    the search the company's own careers site uses. It's not an official API and it
 //               limits how fast you can ask, so requests go one at a time with a pause between.
 
@@ -18,7 +20,13 @@ export type Posting = {
   inUS: boolean;
 };
 
-type Raw = { id: string; title: string; location: string; url: string; postedAt: Date | null };
+type Raw = {
+  id: string; title: string; location: string; url: string; postedAt: Date | null;
+  /** For lists with many companies (Simplify). */
+  company?: string;
+  /** Areas the list itself gives (Simplify's categories), added to the ones from the title. */
+  areas?: string[];
+};
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const headers = { Accept: "application/json", "User-Agent": "CareerPilot student job finder" };
@@ -42,12 +50,17 @@ export async function collect(board: Board): Promise<Posting[]> {
   const raws = await download(board);
   const seen = new Set<string>();
   const result: Posting[] = [];
+  const isList = board.host === "simplify";
   for (const raw of raws) {
-    if (!isStudentRole(raw.title) || seen.has(raw.id)) continue;
+    // Everything on the Simplify lists is already a student role.
+    if (seen.has(raw.id) || (!isList && !isStudentRole(raw.title))) continue;
     seen.add(raw.id);
-    const areas = areasFor(raw.title, board.areas[0]);
+    const areas = [...new Set([...(raw.areas ?? []), ...areasFor(raw.title, isList ? undefined : board.areas[0])])];
     if (areas.length === 0) continue;
-    result.push({ ...raw, company: board.company, areas, inUS: isInUS(raw.location) });
+    result.push({
+      id: raw.id, title: raw.title, location: raw.location, url: raw.url, postedAt: raw.postedAt,
+      company: raw.company ?? board.company, areas, inUS: isInUS(raw.location),
+    });
   }
   return result;
 }
@@ -78,9 +91,41 @@ async function download(board: Board): Promise<Raw[]> {
         postedAt: job.createdAt ? new Date(job.createdAt) : null,
       }));
     }
+    case "simplify":
+      return simplify(board.board);
     case "workday":
       return workday(board);
   }
+}
+
+/** Simplify's categories, as the app's interest areas. */
+const simplifyAreas: Record<string, string[]> = {
+  "Software": ["software"],
+  "Software Engineering": ["software"],
+  "AI/ML/Data": ["data"],
+  "Data Science, AI & Machine Learning": ["data"],
+  "Hardware": ["electrical"],
+  "Product": ["product"],
+  "Product Management": ["product"],
+  "Quant": ["finance"],
+};
+
+async function simplify(list: string): Promise<Raw[]> {
+  const entries = (await getJSON(
+    `https://raw.githubusercontent.com/SimplifyJobs/${list}/dev/.github/scripts/listings.json`)) as {
+    id: string; company_name: string; title: string; url: string; locations?: string[];
+    date_posted?: number; active?: boolean; is_visible?: boolean; category?: string }[];
+  return entries
+    .filter((e) => e.active && e.is_visible !== false && e.url && e.company_name && e.title)
+    .map((e) => ({
+      id: `sp-${e.id}`,
+      company: e.company_name.trim(),
+      title: e.title.trim(),
+      location: (e.locations ?? []).join("; "),
+      url: e.url,
+      postedAt: e.date_posted ? new Date(e.date_posted * 1000) : null,
+      areas: simplifyAreas[e.category ?? ""] ?? [],
+    }));
 }
 
 /** Workday has no "list everything", so search a few student words, a few pages each. */

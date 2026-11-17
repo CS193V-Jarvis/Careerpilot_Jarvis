@@ -8,10 +8,16 @@
 //               use tenant TENANT, host "wd5" and site SITE.
 
 export type Board =
-  | { company: string; host: "greenhouse" | "lever"; board: string; areas: string[] }
+  | { company: string; host: "greenhouse" | "lever" | "simplify"; board: string; areas: string[] }
   | { company: string; host: "workday"; board: string; wd: string; site: string; areas: string[] };
 
 export const boards: Board[] = [
+  // The Simplify / Pitt CSC lists on GitHub (github.com/SimplifyJobs): thousands of internships and
+  // new grad roles from many companies, updated daily, including Google, Apple and Goldman Sachs.
+  // They cover software, AI and data, hardware, product and quant roles. "company" is just a label
+  // here; each role keeps its own company.
+  { company: "Simplify internships list", host: "simplify", board: "Summer2027-Internships", areas: ["software", "data", "electrical", "product", "finance"] },
+  { company: "Simplify new grad list", host: "simplify", board: "New-Grad-Positions", areas: ["software", "data", "electrical", "product", "finance"] },
   { company: "SpaceX", host: "greenhouse", board: "spacex", areas: ["aerospace", "mechanical", "electrical", "software", "materials"] },
   { company: "Rocket Lab", host: "greenhouse", board: "rocketlab", areas: ["aerospace", "mechanical", "electrical", "operations"] },
   { company: "Astranis", host: "greenhouse", board: "astranis", areas: ["aerospace", "electrical", "software"] },

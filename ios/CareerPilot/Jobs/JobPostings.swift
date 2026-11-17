@@ -3,8 +3,9 @@ import Foundation
 // Real, open student roles from company careers pages, for "Open roles for you" on Jobs.
 //
 // The team's "jobs" Neon Function (server/jobs in this repo) does the collecting: every 2 hours
-// it reads about 65 companies' careers pages (Greenhouse, Lever and Workday), keeps the student
-// roles (internships, new grad, co-ops and so on), labels each with the interest areas it
+// it reads about 65 companies' careers pages (Greenhouse, Lever and Workday) and the Simplify /
+// Pitt CSC internship and new grad lists on GitHub (thousands of roles, including Google and
+// Apple), keeps the student roles (internships, new grad, co-ops and so on), labels each with the interest areas it
 // matches, and saves them in the Jarvis-Dev database. The app asks it for the roles in your
 // areas, so it loads one small list instead of 65 big ones. "Apply" opens the company's own posting.
 //
