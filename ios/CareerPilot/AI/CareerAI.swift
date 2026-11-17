@@ -3,13 +3,15 @@ import Foundation
 import FoundationModels
 #endif
 
-// Apple Intelligence, through Apple's Foundation Models framework.
+// The app's AI: Career Pilot's cloud AI (the team's Hermes Agent, HermesAgent.swift) when the
+// student has turned it on, and Apple Intelligence on the phone otherwise, or whenever the cloud
+// AI fails.
 //
-// The AI model runs on the iPhone itself: free, private (nothing leaves the phone) and it works
-// offline. It needs iOS 26 and a phone with Apple Intelligence turned on (iPhone 15 Pro or newer).
-// On other phones `availability` says why, and the app just leaves the AI parts out.
+// Apple Intelligence runs on the iPhone itself: free, private (nothing leaves the phone) and it
+// works offline. It needs iOS 26 and a phone with Apple Intelligence turned on (iPhone 15 Pro or
+// newer). With neither, `availability` says why, and the app just leaves the AI parts out.
 //
-// The app uses it in two places:
+// This file covers two features:
 //   1. Top picks: picks 3 of the matching events for you, with a one-line reason each.
 //   2. Event briefs: turns a long event description into a short summary, why it fits you,
 //      what you'd get out of going, and a question to ask.
@@ -40,7 +42,12 @@ struct TopPicksResult: Equatable {
 }
 
 enum CareerAI {
+    /// Whether the AI parts can show: the cloud AI is on, or Apple Intelligence works here.
     static var availability: AIAvailability {
+        HermesAgent.isOn ? .available : appleAvailability
+    }
+
+    static var appleAvailability: AIAvailability {
         #if canImport(FoundationModels)
         if #available(iOS 26.0, *) {
             switch SystemLanguageModel.default.availability {
@@ -63,39 +70,59 @@ enum CareerAI {
         return .unavailable("AI picks and summaries need iOS 26 and Apple Intelligence.")
     }
 
-    private static let instructions = """
-        You help a college student find campus events that fit their career interests, and get \
-        the most out of going. Be specific to the events you are given. Never invent facts that \
-        aren't in the text, such as names, times, places or prices. Use plain, friendly language \
-        and keep every answer short.
-        """
+    private static let instructions = AIPrompts.eventInstructions
+
+    /// Runs `cloud` when the cloud AI is on. If it fails and Apple Intelligence works here, falls
+    /// back to `onPhone`; otherwise the cloud error is shown.
+    static func withFallback<T>(_ feature: String, cloud: () async throws -> T,
+                                onPhone: () async throws -> T) async throws -> T {
+        if HermesAgent.isOn {
+            do {
+                return try await cloud()
+            } catch where appleAvailability == .available {
+                print("[CareerAI] \(feature): cloud AI failed, using Apple Intelligence. \(error.localizedDescription)")
+            }
+        }
+        return try await onPhone()
+    }
 
     /// Picks the 3 events that fit best, from up to 15 candidates.
     static func topPicks(from candidates: [MatchedEvent], interests: [String]) async throws -> TopPicksResult {
-        #if canImport(FoundationModels)
-        if #available(iOS 26.0, *) {
-            let list = Array(candidates.prefix(15))
-            let lines = list.enumerated().map { index, match in
-                let event = match.event
-                let about = [event.kind, event.subjects.first].compactMap { $0 }.joined(separator: ", ")
-                return "\(index + 1). \(event.title) (\(event.whenText); \(about))"
-            }
-            let prompt = """
-                The student is interested in: \(interests.joined(separator: ", ")).
-                Upcoming events that match:
-                \(lines.joined(separator: "\n"))
-                Pick the 3 events that would help this student most with their interests.
-                """
-            let session = LanguageModelSession(instructions: instructions)
-            let answer = try await session.respond(to: prompt, generating: GeneratedTopPicks.self).content
-            // Keep only numbers that exist, once each, in case the model repeats one.
+        let list = Array(candidates.prefix(15))
+        let lines = list.map { match in
+            let event = match.event
+            let about = [event.kind, event.subjects.first].compactMap { $0 }.joined(separator: ", ")
+            return AIPrompts.EventLine(title: event.title, whenText: event.whenText, about: about)
+        }
+        /// Keep only numbers that exist, once each, in case the model repeats one.
+        func picks(_ raw: [(number: Int, reason: String)]) -> [TopPick] {
             var used = Set<Int>()
-            let picks = answer.picks.compactMap { pick -> TopPick? in
+            return raw.compactMap { pick in
                 let index = pick.number - 1
                 guard list.indices.contains(index), used.insert(index).inserted else { return nil }
-                return TopPick(eventID: list[index].event.id, reason: pick.reason)
+                return TopPick(eventID: list[index].event.id, reason: AIDisplay.clean(pick.reason))
             }
-            return TopPicksResult(headline: answer.headline, picks: picks)
+        }
+        return try await withFallback("Top picks", cloud: {
+            let answer = try await HermesAgent.topPicks(interests: interests, events: lines.map {
+                HermesAgent.EventLine(title: $0.title, whenText: $0.whenText, about: $0.about)
+            })
+            return TopPicksResult(headline: AIDisplay.clean(answer.headline),
+                                  picks: picks(answer.picks.map { ($0.number, $0.reason) }))
+        }, onPhone: {
+            try await appleTopPicks(lines: lines, interests: interests, picks: picks)
+        })
+    }
+
+    private static func appleTopPicks(lines: [AIPrompts.EventLine], interests: [String],
+                                      picks: ([(number: Int, reason: String)]) -> [TopPick]) async throws -> TopPicksResult {
+        #if canImport(FoundationModels)
+        if #available(iOS 26.0, *) {
+            let prompt = AIPrompts.topPicksPrompt(interests: interests, events: lines)
+            let session = LanguageModelSession(instructions: instructions)
+            let answer = try await session.respond(to: prompt, generating: GeneratedTopPicks.self).content
+            return TopPicksResult(headline: AIDisplay.clean(answer.headline),
+                                  picks: picks(answer.picks.map { ($0.number, $0.reason) }))
         }
         #endif
         throw AIError.unavailable
@@ -103,22 +130,30 @@ enum CareerAI {
 
     /// A short briefing for one event.
     static func brief(for event: CampusEvent, interests: [String]) async throws -> EventBriefResult {
+        try await withFallback("Event brief", cloud: {
+            let answer = try await HermesAgent.brief(interests: interests, event: HermesAgent.BriefEvent(
+                title: event.title, whenText: event.whenText, place: event.place, format: event.format.rawValue,
+                types: event.types, details: String(event.details.prefix(AIPrompts.maxDetails))))
+            return EventBriefResult(summary: AIDisplay.clean(answer.summary), whyForYou: AIDisplay.clean(answer.whyForYou),
+                                    takeaways: answer.takeaways.map(AIDisplay.clean),
+                                    questionToAsk: AIDisplay.clean(answer.questionToAsk))
+        }, onPhone: {
+            try await appleBrief(for: event, interests: interests)
+        })
+    }
+
+    private static func appleBrief(for event: CampusEvent, interests: [String]) async throws -> EventBriefResult {
         #if canImport(FoundationModels)
         if #available(iOS 26.0, *) {
-            // The on-device model reads about 4,000 tokens at once, so long descriptions are cut short.
-            let details = String(event.details.prefix(1500))
-            let prompt = """
-                The student is interested in: \(interests.joined(separator: ", ")).
-                Event: \(event.title)
-                When: \(event.whenText)
-                Where: \(event.place) (\(event.format.rawValue))
-                Type: \(event.types.joined(separator: ", "))
-                Description: \(details.isEmpty ? "No description given." : details)
-                """
+            let prompt = AIPrompts.briefPrompt(interests: interests, title: event.title, whenText: event.whenText,
+                                               place: event.place, format: event.format.rawValue,
+                                               types: event.types, details: event.details)
             let session = LanguageModelSession(instructions: instructions)
             let answer = try await session.respond(to: prompt, generating: GeneratedBrief.self).content
-            return EventBriefResult(summary: answer.summary, whyForYou: answer.whyForYou,
-                                    takeaways: answer.takeaways, questionToAsk: answer.questionToAsk)
+            // No AI text the app shows may contain a working link (AIDisplay.swift).
+            return EventBriefResult(summary: AIDisplay.clean(answer.summary), whyForYou: AIDisplay.clean(answer.whyForYou),
+                                    takeaways: answer.takeaways.map(AIDisplay.clean),
+                                    questionToAsk: AIDisplay.clean(answer.questionToAsk))
         }
         #endif
         throw AIError.unavailable
@@ -164,7 +199,7 @@ enum CareerAI {
     /// Loads the model ahead of time so the first answer comes back faster.
     static func prewarm() {
         #if canImport(FoundationModels)
-        if #available(iOS 26.0, *), case .available = availability {
+        if #available(iOS 26.0, *), case .available = appleAvailability {
             LanguageModelSession(instructions: instructions).prewarm()
         }
         #endif
@@ -176,42 +211,4 @@ enum AIError: LocalizedError {
     var errorDescription: String? { "Apple Intelligence isn’t available on this iPhone." }
 }
 
-// MARK: - What the model fills in
-
-#if canImport(FoundationModels)
-@available(iOS 26.0, *)
-@Generable
-private struct GeneratedTopPicks {
-    @Guide(description: "A short, friendly line about the student's week of events, under 12 words")
-    var headline: String
-
-    @Guide(description: "The 3 best events for this student", .count(3))
-    var picks: [GeneratedPick]
-}
-
-@available(iOS 26.0, *)
-@Generable
-private struct GeneratedPick {
-    @Guide(description: "The event's number from the list", .range(1...15))
-    var number: Int
-
-    @Guide(description: "Why this event fits the student's interests, under 15 words")
-    var reason: String
-}
-
-@available(iOS 26.0, *)
-@Generable
-private struct GeneratedBrief {
-    @Guide(description: "What happens at this event, in one or two plain sentences")
-    var summary: String
-
-    @Guide(description: "One sentence on why it fits the student, naming one of their interests")
-    var whyForYou: String
-
-    @Guide(description: "Three things the student could get out of going, under 10 words each", .count(3))
-    var takeaways: [String]
-
-    @Guide(description: "One thoughtful question the student could ask the speaker or organizers")
-    var questionToAsk: String
-}
-#endif
+// The shapes the model fills in (GeneratedTopPicks, GeneratedBrief) are in AIPrompts.swift.

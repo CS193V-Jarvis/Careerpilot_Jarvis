@@ -15,7 +15,7 @@ struct HelpSheet: View {
 
     private let tabs: [Topic] = [
         Topic(title: "Home", symbol: "house", points: [
-            "Today shows your next time block and one To do list: Apple Intelligence’s suggestions, then your own top 3.",
+            "Today shows your next time block and one To do list: the AI’s suggestions, then your own top 3.",
             "Tap + to add a task, plan a time block, or get suggested tasks.",
             "Tap a circle to check something off. Clear completed removes checked items (you can undo it).",
             "Ask Career Pilot at the top answers questions about your job search.",
@@ -51,8 +51,10 @@ struct HelpSheet: View {
     private let questions: [Question] = [
         Question("Is my data saved?",
          "Yes. Every change is saved on your phone and to your account, so it follows you to another phone. Profile shows whether it’s saved to your account."),
-        Question("Why don’t I see Apple Intelligence suggestions?",
-         "They need an iPhone 15 Pro or newer with Apple Intelligence turned on in Settings. Without it, the app shows what needs your attention instead."),
+        Question("Why don’t I see AI suggestions?",
+         "Turn on Career Pilot’s cloud AI in Profile → Where your AI runs, or use an iPhone 15 Pro or newer with Apple Intelligence turned on in Settings. Without either, the app shows what needs your attention instead."),
+        Question("Where does my data go when I use the AI?",
+         "With Apple Intelligence, nowhere: it runs on your iPhone. With Career Pilot’s cloud AI, the details a feature needs (your goal, applications, skills, tasks, or the event you opened) go to our server and our Hermes Agent to write the answer. Your name isn’t sent. Profile → Where your AI runs has the details, and you can turn it off any time."),
         Question("Can I undo something?",
          "On Home, an Undo bar appears after you remove or clear things. Most editors also have Cancel, and nothing is saved until you tap Save."),
         Question("How do I change how the app looks?",

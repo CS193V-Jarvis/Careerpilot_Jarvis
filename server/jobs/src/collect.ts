@@ -9,6 +9,7 @@
 import type { Board } from "./boards.ts";
 import { areasFor, degreesFor, isInUS, isStudentRole, kindFor, termsFor, type Degree, type Kind } from "./match.ts";
 import { isRemote, pointsFor, type Point } from "./geo.ts";
+import { cleanText, cleanURL, limits } from "./clean.ts";
 
 export type Posting = {
   id: string;
@@ -61,7 +62,16 @@ export async function collect(board: Board): Promise<Posting[]> {
   const seen = new Set<string>();
   const result: Posting[] = [];
   const isList = board.host === "simplify";
-  for (const raw of raws) {
+  for (const original of raws) {
+    // Careers-page text is untrusted: it can reach the app's AI assistant (see clean.ts).
+    const raw = {
+      ...original,
+      title: cleanText(original.title, limits.title),
+      location: cleanText(original.location, limits.location),
+      url: cleanURL(original.url),
+      company: original.company === undefined ? undefined : cleanText(original.company, limits.company),
+    };
+    if (!raw.title || !raw.url) continue;
     // Everything on the Simplify lists is already a student role.
     if (seen.has(raw.id) || (!isList && !isStudentRole(raw.title))) continue;
     seen.add(raw.id);

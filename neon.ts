@@ -10,6 +10,9 @@ export default defineConfig({
     // Saves each account's app data, so it follows the account to another phone.
     // Code: server/userdata. URL: run `neon functions get userdata`.
     userdata: { name: "user data", source: "server/userdata/src/index.ts" },
+    // The app's AI features, answered by the team's Hermes Agent. Needs HERMES_URL and
+    // HERMES_API_KEY in .env.local. Code: server/agent. URL: run `neon functions get agent`.
+    agent: { name: "AI agent", source: "server/agent/src/index.ts" },
   },
   triggers: {
     // Every 2 hours. Each run refreshes the boards that were refreshed longest ago.

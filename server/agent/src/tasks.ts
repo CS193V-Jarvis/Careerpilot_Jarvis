@@ -1,0 +1,96 @@
+// The five things the app can ask for. Each one checks the request, builds the prompt on the
+// server (the app never sends instructions), asks Hermes, and checks the answer's shape before
+// anything goes back to the phone. Every string in an answer goes through noLinks().
+
+import { complete, HermesError, parseObject, type Message } from "./hermes.ts";
+import * as P from "./prompts.ts";
+import { crisisReply, isCrisis, line, noLinks, plain, withoutName } from "./safety.ts";
+
+export class BadRequest extends Error {}
+
+// Limits. The app's own data is far smaller; these stop abuse and long-prompt tricks.
+const max = { context: 6000, question: 1000, history: 12, item: 300, details: 1500, list: 15, interests: 20 };
+
+const str = (v: unknown) => (typeof v === "string" ? v : "");
+const arr = (v: unknown) => (Array.isArray(v) ? v : []);
+const strings = (v: unknown, limit: number, each = max.item) =>
+  arr(v).slice(0, limit).map((x) => line(x, each)).filter(Boolean);
+const text = (v: unknown) => noLinks(str(v).trim());
+const int = (v: unknown) => (typeof v === "number" && Number.isInteger(v) ? v : typeof v === "string" ? parseInt(v, 10) : NaN);
+
+function ask(instructions: string, prompt: string) {
+  return complete([{ role: "system", content: instructions }, { role: "user", content: prompt }]);
+}
+
+/** Keeps picks whose number is on the list, once each, like the app does. */
+function validPicks(raw: unknown, count: number, limit: number) {
+  const used = new Set<number>();
+  return arr(raw).flatMap((p) => {
+    const pick = (p ?? {}) as Record<string, unknown>;
+    const n = int(pick.number);
+    if (!(n >= 1 && n <= count) || used.has(n)) return [];
+    used.add(n);
+    return [{ number: n, title: text(pick.title), reason: text(pick.reason) }];
+  }).slice(0, limit);
+}
+
+export async function run(task: string, body: Record<string, unknown>): Promise<unknown> {
+  switch (task) {
+    case "assistant": {
+      const context = withoutName(plain(body.context, max.context));
+      const history: Message[] = arr(body.messages).slice(-max.history).flatMap((m) => {
+        const msg = (m ?? {}) as Record<string, unknown>;
+        const role = msg.role === "assistant" ? "assistant" : msg.role === "user" ? "user" : null;
+        const content = plain(msg.content, max.question);
+        return role && content ? [{ role, content }] : [];
+      });
+      const last = history.at(-1);
+      if (!last || last.role !== "user") throw new BadRequest("Send messages ending with the student's question.");
+      // A crisis message gets the fixed reply and never reaches the model (same as the app).
+      if (isCrisis(last.content)) return { text: crisisReply, crisis: true };
+      const answer = await complete([{ role: "system", content: P.assistantInstructions(context) }, ...history]);
+      return { text: noLinks(answer) };
+    }
+
+    case "top_picks": {
+      const interests = strings(body.interests, max.interests, 60);
+      const events = arr(body.events).slice(0, max.list).map((e) => {
+        const ev = (e ?? {}) as Record<string, unknown>;
+        return { title: line(ev.title, 200), whenText: line(ev.whenText, 60), about: line(ev.about, 100) };
+      });
+      if (events.length === 0) throw new BadRequest("Send at least one event.");
+      const out = parseObject(await ask(P.eventInstructions, P.topPicksPrompt(interests, events)));
+      return { headline: text(out.headline), picks: validPicks(out.picks, events.length, 3).map(({ number, reason }) => ({ number, reason })) };
+    }
+
+    case "brief": {
+      const e = (body.event ?? {}) as Record<string, unknown>;
+      const event = {
+        title: line(e.title, 200), whenText: line(e.whenText, 60), place: line(e.place, 160),
+        format: line(e.format, 40), types: strings(e.types, 6, 60), details: plain(e.details, max.details),
+      };
+      if (!event.title) throw new BadRequest("Send an event.");
+      const out = parseObject(await ask(P.eventInstructions, P.briefPrompt(strings(body.interests, max.interests, 60), event)));
+      const takeaways = arr(out.takeaways).map(text).filter(Boolean).slice(0, 3);
+      if (!str(out.summary)) throw new HermesError("Hermes left out the summary.");
+      return { summary: text(out.summary), whyForYou: text(out.whyForYou), takeaways, questionToAsk: text(out.questionToAsk) };
+    }
+
+    case "daily_focus": {
+      const candidates = strings(body.candidates, 12);
+      if (candidates.length === 0) return { summary: "", picks: [] };
+      const context = withoutName(plain(body.context, max.context));
+      const out = parseObject(await ask(P.coachInstructions, P.dailyFocusPrompt(context, candidates)));
+      return { summary: text(out.summary), picks: validPicks(out.picks, candidates.length, 3) };
+    }
+
+    case "suggest_tasks": {
+      const context = withoutName(plain(body.context, max.context));
+      const out = parseObject(await ask(P.coachInstructions, P.suggestTasksPrompt(context, strings(body.existing, 10))));
+      return { tasks: arr(out.tasks).map(text).map((t) => t.slice(0, 120)).filter(Boolean).slice(0, 3) };
+    }
+
+    default:
+      throw new BadRequest("Unknown task.");
+  }
+}

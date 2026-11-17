@@ -69,89 +69,63 @@ struct DailyFocus: Equatable {
 // MARK: - Calls
 
 extension CareerAI {
-    private static let coachInstructions = """
-        You are Career Pilot, a warm, practical career coach in a college student's job-search app.
-        Be specific and short. Use only facts from the data you're given. Never invent companies,
-        people or dates.
-        """
+    private static let coachInstructions = AIPrompts.coachInstructions
 
     static func dailyFocus(candidates: [FocusCandidate], context: String) async throws -> DailyFocus {
+        guard !candidates.isEmpty else { return DailyFocus(summary: "", items: []) }
+        return try await withFallback("Today's focus", cloud: {
+            let answer = try await HermesAgent.dailyFocus(context: context, candidates: candidates.map(\.text))
+            var used = Set<Int>()
+            let items = answer.picks.compactMap { pick -> FocusItem? in
+                let index = pick.number - 1
+                guard candidates.indices.contains(index), used.insert(index).inserted else { return nil }
+                return FocusItem(candidateID: candidates[index].id, title: AIDisplay.clean(pick.title), reason: AIDisplay.clean(pick.reason))
+            }
+            return DailyFocus(summary: AIDisplay.clean(answer.summary), items: Array(items.prefix(3)))
+        }, onPhone: {
+            try await appleDailyFocus(candidates: candidates, context: context)
+        })
+    }
+
+    private static func appleDailyFocus(candidates: [FocusCandidate], context: String) async throws -> DailyFocus {
         #if canImport(FoundationModels)
         if #available(iOS 26.0, *) {
             guard !candidates.isEmpty else { return DailyFocus(summary: "", items: []) }
-            let list = candidates.enumerated().map { "\($0.offset + 1). \($0.element.text)" }.joined(separator: "\n")
-            let prompt = """
-                Student data:
-                \(context)
-
-                Things they could do today:
-                \(list)
-
-                Pick the most important things to do today (up to 3), most urgent first, and write a short briefing.
-                """
+            let prompt = AIPrompts.dailyFocusPrompt(context: context, candidates: candidates.map(\.text))
             let session = LanguageModelSession(instructions: coachInstructions)
             let answer = try await session.respond(to: prompt, generating: GeneratedFocus.self).content
             var used = Set<Int>()
             let items = answer.picks.compactMap { pick -> FocusItem? in
                 let index = pick.number - 1
                 guard candidates.indices.contains(index), used.insert(index).inserted else { return nil }
-                return FocusItem(candidateID: candidates[index].id, title: pick.title, reason: pick.reason)
+                return FocusItem(candidateID: candidates[index].id, title: AIDisplay.clean(pick.title), reason: AIDisplay.clean(pick.reason))
             }
-            return DailyFocus(summary: answer.summary, items: Array(items.prefix(3)))
+            return DailyFocus(summary: AIDisplay.clean(answer.summary), items: Array(items.prefix(3)))
         }
         #endif
         throw AIError.unavailable
     }
 
     static func suggestTasks(context: String, existing: [String]) async throws -> [String] {
+        try await withFallback("Suggest my top 3", cloud: {
+            try await HermesAgent.suggestTasks(context: context, existing: existing)
+                .map { AIDisplay.clean($0).trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        }, onPhone: {
+            try await appleSuggestTasks(context: context, existing: existing)
+        })
+    }
+
+    private static func appleSuggestTasks(context: String, existing: [String]) async throws -> [String] {
         #if canImport(FoundationModels)
         if #available(iOS 26.0, *) {
-            let prompt = """
-                Student data:
-                \(context)
-
-                Tasks already on today's list: \(existing.isEmpty ? "none" : existing.joined(separator: "; ")).
-                Suggest 3 different tasks for today that move their job search forward, based on their data.
-                """
+            let prompt = AIPrompts.suggestTasksPrompt(context: context, existing: existing)
             let session = LanguageModelSession(instructions: coachInstructions)
             let answer = try await session.respond(to: prompt, generating: GeneratedTasks.self).content
-            return answer.tasks.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+            return answer.tasks.map { AIDisplay.clean($0).trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
         }
         #endif
         throw AIError.unavailable
     }
 }
 
-// MARK: - What the model fills in
-
-#if canImport(FoundationModels)
-@available(iOS 26.0, *)
-@Generable
-private struct GeneratedFocus {
-    @Guide(description: "One or two short sentences about what matters most today, naming companies or days")
-    var summary: String
-
-    @Guide(description: "The most important things to do today, most urgent first", .maximumCount(3))
-    var picks: [GeneratedFocusPick]
-}
-
-@available(iOS 26.0, *)
-@Generable
-private struct GeneratedFocusPick {
-    @Guide(description: "The number of the thing from the list", .range(1...12))
-    var number: Int
-
-    @Guide(description: "A short action title starting with a verb, under 7 words")
-    var title: String
-
-    @Guide(description: "Why it matters today, under 14 words")
-    var reason: String
-}
-
-@available(iOS 26.0, *)
-@Generable
-private struct GeneratedTasks {
-    @Guide(description: "Three tasks, each starting with a verb, under 9 words", .count(3))
-    var tasks: [String]
-}
-#endif
+// The shapes the model fills in (GeneratedFocus, GeneratedTasks) are in AIPrompts.swift.

@@ -1605,9 +1605,9 @@ const SAMPLER = [
 const RESTORE = ['A 15-minute walk outside','A nap or an early night','An hour with no screens','Call or text someone you like','Something just for fun','Eat a real meal, slowly'];
 
 // Safety (spec: any crisis signal gets a fixed response with crisis resources and pauses nudges in this area)
-const CRISIS_RE = /\b(suicid\w*|kill(ing)? myself|end(ing)? my life|end(ing)? it all|want(ed)? to die|wish i (was|were) dead|better off dead|no reason to live|self[- ]?harm\w*|hurt(ing)? myself|cut(ting)? myself|can'?t go on|don'?t want to (live|be here|exist))\b/i;
+const CRISIS_RE = /\b(suicid\w*|kill(ing)? myself|unaliv\w*|(?<![0-9] )(?<![0-9])kms|end(ing)? my life|end(ing)? it all|want(ed)? to die|wish i (was|were) dead|better off dead|no reason to live|self[- ]?harm\w*|hurt(ing)? myself|cut(ting)? myself|can'?t go on|don'?t want to (live|exist|be here(?! (at|in|for|on|with|after)\b))|(hope|wish) i (just )?(don'?t|never|won'?t) wake up(?! (late|early|on time|in time|too|before|at|for)\b)|disappear forever|overdos\w*|(take|taking|took|swallow(ing)?) all (of )?my pills)\b/i;
 const SUPPORT_RE = /\b(alcohol\w*|drunk|hungover|binge[- ]?drink\w*|blackout drunk|gambl\w*|betting|casino|sports ?bet\w*|drugs?|cocaine|opioids?|pills to (cope|sleep)|relapse\w*)\b/i;
-const norm = t => String(t||'').replace(/[’‘]/g,"'");
+const norm = t => String(t||'').replace(/[’‘]/g,"'").replace(/\b(?:[a-z] ){3,}[a-z]\b/gi, m => m.replace(/ /g,''));
 const isCrisis = t => CRISIS_RE.test(norm(t));
 const needsSupport = t => SUPPORT_RE.test(norm(t));
 const ext = (href, label) => `<a href="${href}" target="_blank" rel="noopener">${label}</a>`;

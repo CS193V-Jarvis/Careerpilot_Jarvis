@@ -11,6 +11,7 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 import { Pool } from "pg";
 import { gzipSync } from "node:zlib";
 import { titleWords } from "./match.ts";
+import { cleanText, cleanURL, limits } from "./clean.ts";
 import { ensureTables, refreshBoards, rolesFor } from "./db.ts";
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
@@ -57,7 +58,9 @@ export default {
       const body = JSON.stringify({
         updated: updated.rows[0]?.at ?? null,
         roles: rows.map((r) => ({
-          id: r.id, company: r.company, title: r.title, location: r.location, url: r.url,
+          // Cleaned again on the way out, for rows saved before clean.ts existed.
+          id: r.id, company: cleanText(r.company, limits.company), title: cleanText(r.title, limits.title),
+          location: cleanText(r.location, limits.location), url: cleanURL(r.url),
           posted: r.posted_at, areas: r.areas, inUS: r.in_us, places: r.places, remote: r.remote,
           kind: r.kind, terms: r.terms, degrees: r.degrees,
         })),

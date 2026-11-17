@@ -8,7 +8,8 @@
     "jobs:refresh": "node --env-file=.env.local server/jobs/scripts/refresh.ts",
     "jobs:check": "tsc -p server/jobs",
     "userdata:check": "tsc -p server/userdata",
-    "contrast": "python3 ios/scripts/check_contrast.py"
+    "contrast": "python3 ios/scripts/check_contrast.py",
+    "agent:check": "tsc -p server/agent"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

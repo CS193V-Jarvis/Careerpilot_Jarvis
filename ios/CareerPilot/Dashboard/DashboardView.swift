@@ -340,7 +340,7 @@ struct DashboardView: View {
             tipLine("Add a task", "It goes on your To do list (up to 3). Tap a task to edit it, tap its circle when it’s done, or press and hold it to remove it.")
             tipLine("Plan a time block", "Set a time to work on something, with a tiny first step. It shows as Next up, with Start, Done and Can’t today.")
             if aiAvailable {
-                tipLine("Suggest tasks", "Apple Intelligence suggests tasks from your applications and goals. Pick the ones you want.")
+                tipLine("Suggest tasks", "The AI suggests tasks from your applications and goals. Pick the ones you want.")
             }
             Button("Got it") {
                 withAnimation { plusTipHidden = true }

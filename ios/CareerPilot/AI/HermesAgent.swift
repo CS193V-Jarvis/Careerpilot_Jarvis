@@ -1,0 +1,101 @@
+import Foundation
+
+// Career Pilot's cloud AI: the team's Hermes Agent, reached through the "agent" Neon Function
+// (server/agent). The phone sends only the data a feature needs (never a prompt or instructions)
+// with the signed-in account's token. The function builds the prompt, asks Hermes, checks the
+// answer and removes any links.
+//
+// It's off until the student turns it on in Profile → "Where your AI runs" (AIPrivacyCard.swift),
+// because it sends their job-search data off the phone. When it's off, or a request fails, the
+// app uses Apple Intelligence on the phone instead (CareerAI.swift).
+
+enum HermesAgent {
+    /// The agent function on the `production` branch. `neon functions get agent` prints it;
+    /// check it matches after the first `neon deploy`.
+    static let baseURL = URL(string: "https://br-old-salad-bethl439-agent.compute.c-9.us-east-2.aws.neon.tech")!
+
+    /// The student's choice, saved on this phone (UserDefaults). Off unless they turn it on.
+    static let consentKey = "cloudAIConsent"
+    static var isOn: Bool { UserDefaults.standard.bool(forKey: consentKey) }
+
+    /// Who writes the AI's answers, for labels. If the cloud AI can't be reached, Apple Intelligence
+    /// answers instead, so the cloud label says so.
+    static var sourceName: String { isOn ? "Career Pilot cloud AI" : "Apple Intelligence" }
+
+    struct Failure: LocalizedError {
+        let message: String
+        var errorDescription: String? { message }
+    }
+
+    // MARK: Requests and answers (the shapes server/agent/src/tasks.ts uses)
+
+    struct ChatMessage: Codable { let role: String; let content: String }
+    struct EventLine: Codable { let title: String; let whenText: String; let about: String }
+    struct BriefEvent: Codable {
+        let title: String, whenText: String, place: String, format: String
+        let types: [String], details: String
+    }
+
+    struct ChatAnswer: Decodable { let text: String }
+    struct PicksAnswer: Decodable {
+        struct Pick: Decodable { let number: Int; let reason: String }
+        let headline: String
+        let picks: [Pick]
+    }
+    struct BriefAnswer: Decodable { let summary: String, whyForYou: String, takeaways: [String], questionToAsk: String }
+    struct FocusAnswer: Decodable {
+        struct Pick: Decodable { let number: Int; let title: String; let reason: String }
+        let summary: String
+        let picks: [Pick]
+    }
+    struct TasksAnswer: Decodable { let tasks: [String] }
+
+    private struct Assistant: Encodable { let context: String; let messages: [ChatMessage] }
+    private struct TopPicks: Encodable { let interests: [String]; let events: [EventLine] }
+    private struct Brief: Encodable { let interests: [String]; let event: BriefEvent }
+    private struct Focus: Encodable { let context: String; let candidates: [String] }
+    private struct Tasks: Encodable { let context: String; let existing: [String] }
+
+    /// The student's data without their name: coaching doesn't need it, so it never leaves the
+    /// phone. (The server removes it again, in case an older app version sends it.)
+    static func minimized(_ context: String) -> String {
+        context.replacingOccurrences(of: #"(?m)^Name: .*$"#, with: "Name: the student.", options: .regularExpression)
+    }
+
+    static func assistant(context: String, messages: [ChatMessage]) async throws -> String {
+        try await call("assistant", Assistant(context: minimized(context), messages: messages), as: ChatAnswer.self).text
+    }
+    static func topPicks(interests: [String], events: [EventLine]) async throws -> PicksAnswer {
+        try await call("top_picks", TopPicks(interests: interests, events: events), as: PicksAnswer.self)
+    }
+    static func brief(interests: [String], event: BriefEvent) async throws -> BriefAnswer {
+        try await call("brief", Brief(interests: interests, event: event), as: BriefAnswer.self)
+    }
+    static func dailyFocus(context: String, candidates: [String]) async throws -> FocusAnswer {
+        try await call("daily_focus", Focus(context: minimized(context), candidates: candidates), as: FocusAnswer.self)
+    }
+    static func suggestTasks(context: String, existing: [String]) async throws -> [String] {
+        try await call("suggest_tasks", Tasks(context: minimized(context), existing: existing), as: TasksAnswer.self).tasks
+    }
+
+    // MARK: Calling the function
+
+    private struct ErrorBody: Decodable { let error: String }
+
+    private static func call<Body: Encodable, Answer: Decodable>(_ task: String, _ body: Body, as: Answer.Type) async throws -> Answer {
+        let token = try await AuthToken.current()
+        var request = URLRequest(url: baseURL.appending(path: "ai/\(task)"))
+        request.httpMethod = "POST"
+        request.timeoutInterval = 50
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONEncoder().encode(body)
+        let (data, response) = try await URLSession.shared.data(for: request)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard status == 200 else {
+            let message = (try? JSONDecoder().decode(ErrorBody.self, from: data))?.error
+            throw Failure(message: message ?? "Career Pilot's cloud AI isn't answering (\(status)).")
+        }
+        return try JSONDecoder().decode(Answer.self, from: data)
+    }
+}

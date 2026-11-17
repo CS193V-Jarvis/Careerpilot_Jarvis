@@ -1,0 +1,98 @@
+// The "agent" Neon Function: the iPhone app's AI features, answered by the team's Hermes Agent.
+//
+//   POST /ai/<task>   Signed-in users only (a Neon Auth token). <task> is one of
+//                     assistant, top_picks, brief, daily_focus, suggest_tasks.
+//                     The body is that task's data (see tasks.ts); the answer is JSON.
+//   GET  /            Whether Hermes is set up, for checking it's working.
+//
+// The app never sends instructions or prompts, only data; the prompts live in prompts.ts. When
+// this function fails or isn't set up, the app uses Apple Intelligence on the phone instead.
+
+import { attachDatabasePool } from "@neon/functions";
+import { createRemoteJWKSet, jwtVerify } from "jose";
+import { Pool } from "pg";
+import { configured, HermesError } from "./hermes.ts";
+import { BadRequest, run } from "./tasks.ts";
+
+const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
+attachDatabasePool(pool);
+
+const jwks = createRemoteJWKSet(new URL(process.env.NEON_AUTH_JWKS_URL!));
+const issuer = new URL(process.env.NEON_AUTH_BASE_URL!).origin;
+
+/** Each account's requests per hour. Plenty for one student; stops a stolen token running up costs. */
+const hourlyLimit = Number(process.env.AGENT_HOURLY_LIMIT || 60);
+const maxBodyBytes = 64 * 1024;
+
+async function userID(request: Request): Promise<string | null> {
+  const auth = request.headers.get("authorization");
+  if (!auth?.toLowerCase().startsWith("bearer ")) return null;
+  try {
+    const { payload } = await jwtVerify(auth.slice(7), jwks, { issuer });
+    return typeof payload.sub === "string" && payload.sub ? payload.sub : null;
+  } catch {
+    return null;
+  }
+}
+
+let tableReady: Promise<unknown> | null = null;
+function ensureTable() {
+  // Counts only: which account, which hour, how many requests. No prompts or answers are stored.
+  tableReady ??= pool.query(`
+    create table if not exists agent_usage (
+      user_id text not null,
+      hour timestamptz not null,
+      requests int not null default 0,
+      primary key (user_id, hour)
+    )
+  `).catch((error) => { tableReady = null; throw error; });
+  return tableReady;
+}
+
+/** Counts this request; false if the account is over its hourly limit. */
+async function allowed(user: string): Promise<boolean> {
+  await ensureTable();
+  const { rows } = await pool.query<{ requests: number }>(
+    `insert into agent_usage (user_id, hour, requests) values ($1, date_trunc('hour', now()), 1)
+     on conflict (user_id, hour) do update set requests = agent_usage.requests + 1
+     returning requests`, [user]);
+  return (rows[0]?.requests ?? 0) <= hourlyLimit;
+}
+
+const json = (body: unknown, status = 200) => Response.json(body, { status });
+
+export default {
+  async fetch(request: Request): Promise<Response> {
+    const url = new URL(request.url);
+
+    if (request.method === "GET" && url.pathname === "/") return json({ hermes: configured() });
+
+    const task = url.pathname.match(/^\/ai\/([a-z_]+)$/)?.[1];
+    if (!task) return json({ error: "Not found." }, 404);
+    if (request.method !== "POST") return json({ error: "Use POST." }, 405);
+
+    const user = await userID(request);
+    if (!user) return json({ error: "Sign in first." }, 401);
+    if (!(await allowed(user))) return json({ error: "Too many AI requests this hour. Try again later." }, 429);
+
+    const raw = await request.text();
+    if (raw.length > maxBodyBytes) return json({ error: "Too much data." }, 413);
+    let body: Record<string, unknown>;
+    try {
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error();
+      body = parsed;
+    } catch {
+      return json({ error: "Not valid JSON." }, 400);
+    }
+
+    try {
+      return json(await run(task, body));
+    } catch (error) {
+      if (error instanceof BadRequest) return json({ error: error.message }, 400);
+      if (error instanceof HermesError) return json({ error: error.message }, error.status);
+      console.error("agent", task, error);
+      return json({ error: "Something went wrong." }, 500);
+    }
+  },
+};
