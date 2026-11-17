@@ -72,7 +72,7 @@ struct DiscoverView: View {
                 store.interests = picks
             }
         }
-        .refreshable { await loadEvents() }
+        .refreshable { await loadEvents(refresh: true) }
         .task {
             CareerAI.prewarm()
             if events.isEmpty { await loadEvents() }
@@ -221,10 +221,10 @@ struct DiscoverView: View {
 
     // MARK: Loading
 
-    private func loadEvents() async {
+    private func loadEvents(refresh: Bool = false) async {
         if events.isEmpty { phase = .loading }
         do {
-            events = try await EventsAPI.upcoming()
+            events = try await EventsAPI.upcoming(refresh: refresh)
             phase = .loaded
             rematch()
         } catch {

@@ -70,6 +70,12 @@ A pretend iPhone opens on your screen and shows the app.
 - **Discover shows Stanford events for your interests.** It loads the next 3 weeks from Stanford's public events calendar (events.stanford.edu, free, no key) and keeps the ones that match your picks, grouped by day, with filters (All, This week, Free, Online). Tap an event for its page and a link to register. Pull down to refresh.
 - **Apple Intelligence (optional):** on an iPhone with Apple Intelligence turned on (iPhone 15 Pro or newer, iOS 26), Discover adds **Top picks for you**, 3 events with a reason each, and each event page starts with **The short version**: a summary, why it fits you, what you'd get out of it and a question to ask. It runs on the phone, so it's free and private, and it needs **Xcode 26** to build. On other phones those parts don't show and everything else works the same.
 - **The AI career assistant** on Home is a chat with Apple Intelligence (same requirements as above). When a chat starts, the app gives it a short summary of your job search (goal, applications, interviews, follow-ups due, today's top 3, skills and stories), so it can answer questions like "Who should I follow up with?" about your real data. It can't change or send anything; it suggests the next step and which tab does it. It runs on the phone, so nothing is sent anywhere.
+- **Apple Intelligence on Home** (same requirements):
+  - **Today's focus** at the top: a short briefing and up to 3 things to do today (follow-ups due, interviews to prep, cover letters to write), each with a button that opens the right sheet. The app works out the possible actions itself and the AI picks and explains, so every button does something real. When it shows, it replaces "Needs your attention".
+  - **Suggest tasks** in Today's top 3: the AI suggests 3 tasks from your data; tick the ones to add.
+  - **I'm stuck** writes 4 small first steps for that exact task (the old fixed steps show until it's done, or without Apple Intelligence).
+  - **Worth going this week**: the best Stanford event for you in the next 7 days, with why. Tap it for the event, or see all on Discover.
+- **Testing Apple Intelligence in the simulator:** the simulator borrows your Mac's Apple Intelligence, so turn it on in the Mac's System Settings and use a simulator whose iOS version is close to your Mac's macOS version (for example macOS 26.7 with an iOS 26.5 simulator, not iOS 27). A mismatch fails with "ModelManagerError 1026".
 - **To see the demo**, sign in with the shared demo account, `talia.demo@example.com`. It starts with Talia's job search, full of applications, interviews and resume lines. Ask a teammate for the password (it's not kept in the code).
 - **Your changes are saved** on the phone after every tap, so they're still there after you close the app. Each account has its own saved data, so signing in as someone else on the same phone doesn't show your job search. Your data doesn't follow your account to another phone yet. **Start over**, at the bottom of the Dashboard, empties your account again. On the demo account it's called **Reset the demo** and puts Talia's data back. Deleting the app also erases its data, but not your account.
 - **No TestFlight.** Sending the app to people without Xcode needs the paid Apple Developer Program ($99/year).
@@ -103,6 +109,8 @@ A pretend iPhone opens on your screen and shows the app.
 | `CareerPilot/Events/InterestEvents.swift` | The words and Stanford subjects each interest area looks for in events |
 | `CareerPilot/AI/CareerAI.swift` | Everything that talks to Apple Intelligence (top picks, event summaries) |
 | `CareerPilot/AI/CareerAssistant.swift` | The AI career assistant chat on Home, and the summary of your data it reads |
+| `CareerPilot/AI/HomeAI.swift` | Apple Intelligence on Home: Today's focus, suggested tasks, I'm stuck steps |
+| `CareerPilot/Dashboard/HomeAIViews.swift` | How those look: Today's focus card, Suggest tasks sheet, Worth going this week |
 | `CareerPilot/AI/AIViews.swift` | How AI results look on screen |
 | `CareerPilot/Shared/Components.swift` | Pieces several pages use: chips, section titles, agent notes, draft sheets, the pop-up message |
 | `CareerPilot/Shared/CareerStore.swift` | The app's data, starting with the same demo data as the website |

@@ -57,8 +57,27 @@ enum EventsAPI {
     private static let studentAudiences: Set<String> = ["Everyone", "Students", "Students - Undergraduates",
                                                         "Students - Graduates", "General Public", "Alumni"]
 
+    /// Keeps the last download for 15 minutes, so Home and Discover share it.
+    private actor Cache {
+        var events: [CampusEvent] = []
+        var loadedAt = Date.distantPast
+        func store(_ list: [CampusEvent]) { events = list; loadedAt = .now }
+    }
+    private static let cache = Cache()
+
+    /// The next 3 weeks of events. Uses the last download if it's recent, unless `refresh` is true.
+    static func upcoming(refresh: Bool = false) async throws -> [CampusEvent] {
+        if !refresh {
+            let (events, loadedAt) = await (cache.events, cache.loadedAt)
+            if !events.isEmpty, Date.now.timeIntervalSince(loadedAt) < 15 * 60 { return events }
+        }
+        let events = try await download()
+        await cache.store(events)
+        return events
+    }
+
     /// The next `days` days of events, up to `pages` × 100 of them.
-    static func upcoming(days: Int = 21, pages: Int = 3) async throws -> [CampusEvent] {
+    private static func download(days: Int = 21, pages: Int = 3) async throws -> [CampusEvent] {
         try await withThrowingTaskGroup(of: [CampusEvent].self) { group in
             for page in 1...pages {
                 group.addTask { try await fetch(days: days, page: page) }
