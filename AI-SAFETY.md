@@ -2,9 +2,9 @@
 
 ## Each use of an LLM
 
-AI work almost like your personal assistant that help on your schedule and event briefing.
+The AI works almost like a personal assistant that helps with your schedule and event briefings.
 
-The AI runs on Hermes server agent 37 if the student turns on the cloud AI. If they don't or Hermes failed, the answer will come from Apple Intelligence.
+The AI runs on a Hermes server hosted by Agent37 if the student turns on the cloud AI. If they don't, or if Hermes fails, the answer comes from Apple Intelligence.
 
 The places it's used:
 
@@ -17,9 +17,9 @@ The places it's used:
 
 ## Why no use has all three parts of the Lethal Trifecta
 
-We can't block job posts and event pages from the AI. Then the data would not access to our app if we do so. Then it's not really working because we need to know about the job application details.
+We can't block job posts and event pages from the AI. If we did, our app wouldn't have access to that data, and it wouldn't really work, because we need to know the job application details.
 
-So instead we removed link because it might be the way data leak. The prompt is not reliable enough, so we did that in code.
+So instead, we removed links, because they could be the way data leaks. The prompt is not reliable enough, so we did that in code.
 
 ## Software controls that enforce this
 
