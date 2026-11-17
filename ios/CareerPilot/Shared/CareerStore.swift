@@ -143,6 +143,15 @@ final class CareerStore {
     /// True once this account's data was started empty. Saves from before new accounts started
     /// empty don't have it, so those get emptied once (see loadSaved).
     @ObservationIgnored var startedEmpty = false
+    /// When this data was last changed (distantPast until the first real change). Decides which
+    /// copy wins, the phone's or the account's, when they differ (see CloudSave.swift).
+    @ObservationIgnored var savedAt = Date.distantPast
+    /// The save waiting to go to the account, a couple of seconds after the last change.
+    @ObservationIgnored var uploadTask: Task<Void, Never>?
+    /// Set while the account's copy is being applied, so it isn't counted as a new change.
+    @ObservationIgnored var ignoreNextChange = false
+    /// Whether this data is saved to the account, for the Profile tab.
+    var cloudStatus: CloudStatus = .checking
 
     var name = "Olivia"
     var goalTitle = "Land a PM internship"

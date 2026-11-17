@@ -1,0 +1,91 @@
+// The "userdata" Neon Function: keeps each account's app data in the Jarvis-Dev database, so it
+// follows the account to another phone and comes back after reinstalling the app.
+//
+//   GET /data   Your saved data: { data, savedAt }, or { data: null } if nothing is saved yet.
+//   PUT /data   Saves your data. Body: { data, savedAt }. An older save never replaces a newer one.
+//
+// Who you are comes only from your Neon Auth token (the app sends it as "Authorization: Bearer").
+// Nobody can read or change another account's data, whatever they put in the request.
+
+import { attachDatabasePool } from "@neon/functions";
+import { createRemoteJWKSet, jwtVerify } from "jose";
+import { Pool } from "pg";
+
+const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
+attachDatabasePool(pool);
+
+const jwks = createRemoteJWKSet(new URL(process.env.NEON_AUTH_JWKS_URL!));
+const issuer = new URL(process.env.NEON_AUTH_BASE_URL!).origin;
+
+/** The app's data is a few KB; this leaves lots of room and stops abuse. */
+const maxBytes = 512 * 1024;
+
+let tableReady: Promise<unknown> | null = null;
+function ensureTable() {
+  tableReady ??= pool.query(`
+    create table if not exists user_data (
+      user_id text primary key,
+      data jsonb not null,
+      saved_at timestamptz not null,
+      updated_at timestamptz not null default now()
+    )
+  `).catch((error) => { tableReady = null; throw error; });
+  return tableReady;
+}
+
+/** The signed-in account's id, or null. */
+async function userID(request: Request): Promise<string | null> {
+  const auth = request.headers.get("authorization");
+  if (!auth?.toLowerCase().startsWith("bearer ")) return null;
+  try {
+    const { payload } = await jwtVerify(auth.slice(7), jwks, { issuer });
+    return typeof payload.sub === "string" && payload.sub ? payload.sub : null;
+  } catch {
+    return null;
+  }
+}
+
+const json = (body: unknown, status = 200) => Response.json(body, { status });
+
+export default {
+  async fetch(request: Request): Promise<Response> {
+    const url = new URL(request.url);
+    if (url.pathname !== "/data") return json({ error: "Not found." }, 404);
+
+    const user = await userID(request);
+    if (!user) return json({ error: "Sign in first." }, 401);
+    await ensureTable();
+
+    if (request.method === "GET") {
+      const { rows } = await pool.query<{ data: unknown; saved_at: Date }>(
+        "select data, saved_at from user_data where user_id = $1", [user]);
+      const row = rows[0];
+      return json(row ? { data: row.data, savedAt: row.saved_at.toISOString() } : { data: null });
+    }
+
+    if (request.method === "PUT") {
+      const text = await request.text();
+      if (text.length > maxBytes) return json({ error: "Too much data." }, 413);
+      let body: { data?: unknown; savedAt?: string };
+      try {
+        body = JSON.parse(text);
+      } catch {
+        return json({ error: "Not valid JSON." }, 400);
+      }
+      const savedAt = new Date(body.savedAt ?? "");
+      if (!body.data || typeof body.data !== "object" || Number.isNaN(savedAt.getTime())) {
+        return json({ error: "Send { data, savedAt }." }, 400);
+      }
+      // Keep whichever save is newer, so a phone that was offline can't wipe out newer changes.
+      const { rows } = await pool.query<{ saved_at: Date }>(
+        `insert into user_data (user_id, data, saved_at) values ($1, $2, $3)
+         on conflict (user_id) do update set data = excluded.data, saved_at = excluded.saved_at, updated_at = now()
+           where user_data.saved_at < excluded.saved_at
+         returning saved_at`,
+        [user, JSON.stringify(body.data), savedAt]);
+      return json({ saved: rows.length > 0 });
+    }
+
+    return json({ error: "Use GET or PUT." }, 405);
+  },
+};

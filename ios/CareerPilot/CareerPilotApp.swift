@@ -18,6 +18,7 @@ struct CareerPilotApp: App {
 /// Picks the screen: a spinner while checking, sign-in, or the app.
 struct RootView: View {
     @Environment(AuthModel.self) private var auth
+    @Environment(\.scenePhase) private var scenePhase
     @State private var store: CareerStore?
 
     var body: some View {
@@ -32,7 +33,12 @@ struct RootView: View {
             // Each account has its own saved data on the phone, so the next person
             // to sign in on this phone doesn't see the last person's job search.
             if let store, store.ownerID == user.id {
-                if store.needsInterests {
+                if store.needsInterests && store.cloudStatus == .checking {
+                    // A new phone: the account may already have interests saved. Wait for it.
+                    ProgressView("Getting your data…")
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(Theme.background)
+                } else if store.needsInterests {
                     // First time: "What are you interested in?" before the app.
                     InterestsPicker(initial: store.interests, isFirstTime: true, name: store.name) { picks in
                         withAnimation { store.interests = picks }
@@ -40,6 +46,19 @@ struct RootView: View {
                 } else {
                     ContentView()
                         .environment(store)
+                        .onChange(of: scenePhase) { _, phase in
+                            switch phase {
+                            // Back to the front: pick up changes made on another phone.
+                            case .active: Task { await store.syncWithAccount() }
+                            // Leaving: send a waiting change now instead of in 2 seconds.
+                            case .background:
+                                if store.uploadTask != nil {
+                                    store.uploadTask?.cancel()
+                                    Task { await store.uploadNow() }
+                                }
+                            default: break
+                            }
+                        }
                 }
             } else {
                 ProgressView()

@@ -87,6 +87,21 @@ struct ProfileView: View {
 
     // MARK: Account
 
+    /// Whether your data is saved to your account (see CloudSave.swift).
+    private var cloudLine: some View {
+        let (text, symbol, color): (String, String, Color) = switch store.cloudStatus {
+        case .checking: ("Checking your account…", "arrow.triangle.2.circlepath", Theme.ink2)
+        case .saving: ("Saving to your account…", "arrow.triangle.2.circlepath", Theme.ink2)
+        case .saved: ("Saved to your account, so it’s on any phone you sign in on.", "checkmark.icloud", Theme.kept)
+        case .offline: ("Saved on this phone. It’ll save to your account when you’re back online.", "icloud.slash", Theme.ink2)
+        case .phoneOnly: ("The demo account is saved on this phone only.", "iphone", Theme.ink2)
+        }
+        return Label(text, systemImage: symbol)
+            .font(.footnote)
+            .foregroundStyle(color)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
     private var accountCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             if let user = auth.user {
@@ -96,6 +111,7 @@ struct ProfileView: View {
                         .foregroundStyle(Theme.ink2)
                     Text(user.email)
                 }
+                cloudLine
             }
             if store.isDemoAccount {
                 VStack(alignment: .leading, spacing: 4) {

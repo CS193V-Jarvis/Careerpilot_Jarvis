@@ -1,6 +1,6 @@
 # Career Pilot iPhone app
 
-The native iPhone version of Career Pilot, built with SwiftUI in Xcode. It's being rebuilt from the web prototype one screen at a time. It has five tabs: Home, Discover, Career Profile, Interview Prep and Job Tracker. The Resume & Cover Letters tab is hidden for now (its page is still in `CareerPilot/Resume/`; see `ContentView.swift` to bring it back). You sign in with an account, and changes are saved on the phone. Still to come: the AI chat, and saving your data online so it follows your account to another phone.
+The native iPhone version of Career Pilot, built with SwiftUI in Xcode. It's being rebuilt from the web prototype one screen at a time. It has five tabs: Home, Discover, Career Profile, Interview Prep and Job Tracker. The Resume & Cover Letters tab is hidden for now (its page is still in `CareerPilot/Resume/`; see `ContentView.swift` to bring it back). You sign in with an account, and your changes are saved on the phone and to your account, so they follow you to another phone.
 
 You can run it on your own iPhone for free with a normal Apple ID. No paid Apple Developer account is needed.
 
@@ -78,7 +78,7 @@ A pretend iPhone opens on your screen and shows the app.
   - **Worth going this week**: the best Stanford event for you in the next 7 days, with why. Tap it for the event, or see all on Discover.
 - **Testing Apple Intelligence in the simulator:** the simulator borrows your Mac's Apple Intelligence, so turn it on in the Mac's System Settings and use a simulator whose iOS version is close to your Mac's macOS version (for example macOS 26.7 with an iOS 26.5 simulator, not iOS 27). A mismatch fails with "ModelManagerError 1026".
 - **To see the demo**, sign in with the shared demo account: email `test@example.com`, password `test1234` (or tap **Try the demo** on the sign-in screen). It starts with Olivia's job search, full of applications, interviews and resume lines. Anyone can sign in to it, so don't put anything real there.
-- **Your changes are saved** on the phone after every tap, so they're still there after you close the app. Each account has its own saved data, so signing in as someone else on the same phone doesn't show your job search. Your data doesn't follow your account to another phone yet. **Start over**, in the **⋯** menu at the top of Home, empties your account again. On the demo account it's called **Reset the demo** and puts Olivia's data back. Deleting the app also erases its data, but not your account.
+- **Your changes are saved** on the phone after every tap, and to your account a couple of seconds later (the team's `userdata` Neon Function; see `server/userdata/README.md`). Sign in on another phone, or reinstall the app, and your data comes back. Offline, it's saved on the phone and goes to your account when you're back online; when the phone's copy and the account's differ, the newer one wins. Profile shows whether it's saved to your account. Two things stay on the phone only: the shared demo account (so teammates don't overwrite each other's demo) and the city you typed for "near me" on Jobs.
 - **No TestFlight.** Sending the app to people without Xcode needs the paid Apple Developer Program ($99/year).
 
 ## Working on the app together
@@ -121,6 +121,7 @@ A pretend iPhone opens on your screen and shows the app.
 | `CareerPilot/Shared/CareerStore.swift` | The app's data, starting with the same demo data as the website |
 | `CareerPilot/Shared/CareerStore+Resume.swift` | Resume, tailoring and draft-writing logic |
 | `CareerPilot/Shared/CareerStore+Interview.swift` | Practice questions and story logic |
+| `CareerPilot/Shared/CloudSave.swift` | Saving to your account (the `userdata` Neon Function), and keeping the newer copy |
 | `CareerPilot/Shared/CareerStore+Jobs.swift` | Job stages, filters and status lines |
 | `CareerPilot/Shared/CareerStore+Saving.swift` | Saving to and loading from the phone (one file per account), and Reset the demo |
 | `CareerPilot/Shared/Theme.swift` | Colors from the website, in light and dark versions |
