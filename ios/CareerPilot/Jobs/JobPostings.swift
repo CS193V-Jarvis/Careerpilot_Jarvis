@@ -29,16 +29,20 @@ struct JobPosting: Identifiable, Hashable {
     /// Where it is on the map (US places only; some roles list several cities).
     let places: [Coordinate]
     let isRemote: Bool
+    let kind: RoleKind
+    /// Terms like "Summer 2027", when the posting says.
+    let terms: [String]
+    /// Degrees it asks for ("bachelors", "masters", "phd", "mba"). Empty means it doesn't say.
+    let degrees: [String]
 
-    /// "Posted 3 days ago", or nil when the careers page doesn't say.
-    var postedText: String? {
-        guard let posted else { return nil }
-        let days = Calendar.current.dateComponents([.day], from: posted, to: .now).day ?? 0
+    /// "today", "yesterday", "3 days ago", or "Mar 2026" for older ones.
+    static func ago(_ date: Date) -> String? {
+        let days = Calendar.current.dateComponents([.day], from: date, to: .now).day ?? 0
         switch days {
-        case ..<1: return "Posted today"
-        case 1: return "Posted yesterday"
-        case 2..<60: return "Posted \(days) days ago"
-        default: return "Posted \(posted.formatted(.dateTime.month(.abbreviated).year()))"
+        case ..<1: return "today"
+        case 1: return "yesterday"
+        case 2..<60: return "\(days) days ago"
+        default: return date.formatted(.dateTime.month(.abbreviated).year())
         }
     }
 }
@@ -85,7 +89,9 @@ enum JobsAPI {
             }
             return JobPosting(id: role.id, company: role.company, title: role.title, location: role.location,
                               url: link, posted: role.posted.flatMap { Self.date(from: $0) }, matches: matches,
-                              isInUS: role.inUS, places: places, isRemote: role.remote ?? false)
+                              isInUS: role.inUS, places: places, isRemote: role.remote ?? false,
+                              kind: RoleKind(rawValue: role.kind ?? "") ?? .other,
+                              terms: role.terms ?? [], degrees: role.degrees ?? [])
         }
         await cache.store(roles, for: key)
         return roles
@@ -111,5 +117,8 @@ enum JobsAPI {
         let inUS: Bool
         let places: [[Double]]?
         let remote: Bool?
+        let kind: String?
+        let terms: [String]?
+        let degrees: [String]?
     }
 }

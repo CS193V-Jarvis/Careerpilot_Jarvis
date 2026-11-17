@@ -1,7 +1,13 @@
 import SwiftUI
 
-// "Open roles for you" on the Jobs tab: real student postings from company careers pages
-// (see JobPostings.swift), with a full list you can search and filter.
+// "Open roles for you" on the Jobs tab, and the full "Open student roles" list.
+//
+// Thousands of roles are too many to scroll, so the list is built to narrow down fast:
+// - A filter bar pinned at the top: Type, Term, Where, Degree, Area, Posted, Sort. Each menu shows
+//   how many roles each choice has. Filters are saved with your account.
+// - Short rows instead of big cards. Tap one for the details, Apply and Save.
+// - Swipe right to save to your tracker, left to hide a role you're not interested in.
+// - "Companies" groups the roles by company, so you can scan names instead of titles.
 
 enum OpenRolesState: Equatable {
     case loading
@@ -9,7 +15,9 @@ enum OpenRolesState: Equatable {
     case failed
 }
 
-/// The few newest roles, with a link to all of them.
+// MARK: - On the Jobs tab
+
+/// A few roles that match your filters, and the way into the full list.
 struct OpenRolesSection: View {
     let state: OpenRolesState
     let onRetry: () -> Void
@@ -17,7 +25,7 @@ struct OpenRolesSection: View {
     let onSaved: (JobPosting) -> Void
 
     @Environment(CareerStore.self) private var store
-    @State private var choosingPlace = false
+    @State private var detail: JobPosting?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -33,9 +41,6 @@ struct OpenRolesSection: View {
                 Button("Edit interests", action: onEditInterests)
                     .font(.subheadline)
             }
-            if !store.interests.isEmpty {
-                NearPlaceButton(place: store.jobsNear) { choosingPlace = true }
-            }
 
             if store.interests.isEmpty {
                 Text("Pick the areas you’re interested in, and I’ll find open internships and new grad roles in them.")
@@ -44,17 +49,15 @@ struct OpenRolesSection: View {
             } else {
                 switch state {
                 case .loading:
-                    ForEach(0..<2, id: \.self) { _ in
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text("Company name")
-                                .font(.headline)
-                            Text("Software Engineering Intern, Summer 2027\nCity, State · Posted 3 days ago")
+                    VStack(alignment: .leading, spacing: 12) {
+                        ForEach(0..<3, id: \.self) { _ in
+                            Text("Software Engineering Intern, Summer 2027\nCompany · City, State · 3 days ago")
                                 .font(.subheadline)
+                                .redacted(reason: .placeholder)
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .redacted(reason: .placeholder)
-                        .card()
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .card()
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Loading open roles")
 
@@ -69,170 +72,517 @@ struct OpenRolesSection: View {
                     .card()
 
                 case .ready(let all):
-                    let place = store.jobsNear
-                    let usingPlace = place?.miles != nil
-                    let near = OpenRolesList.sorted(all.filter { $0.isNear(place) }, near: place)
-                    let preview = usingPlace ? near : (all.filter(\.isInUS).isEmpty ? all : all.filter(\.isInUS))
-                    if all.isEmpty {
-                        Text("No open student roles in your areas right now. Try adding more interests, or check back in a few days.")
-                            .foregroundStyle(Theme.ink2)
-                            .card()
-                    } else {
-                        if near.isEmpty, let place, let miles = place.miles {
-                            Text("No roles in your areas within \(miles) mi of \(place.name) right now. Try a bigger distance.")
+                    let shown = store.roleFilters.apply(to: all, near: store.jobsNear, hidden: Set(store.hiddenRoles))
+                    VStack(alignment: .leading, spacing: 0) {
+                        Label(store.roleFilters.summary(near: store.jobsNear), systemImage: "line.3.horizontal.decrease.circle")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Theme.agent)
+                            .padding(.bottom, 6)
+                        if shown.isEmpty {
+                            Text(all.isEmpty
+                                 ? "No open student roles in your areas right now. Try adding more interests, or check back in a few days."
+                                 : "No roles match your filters. Open the list to change them.")
                                 .foregroundStyle(Theme.ink2)
-                                .card()
+                                .padding(.vertical, 8)
                         }
-                        ForEach(preview.prefix(3)) { posting in
-                            PostingCard(posting: posting, place: place, saved: store.hasSaved(posting)) {
-                                onSaved(posting)
+                        ForEach(shown.prefix(3)) { posting in
+                            Divider()
+                            Button { detail = posting } label: {
+                                PostingRow(posting: posting, place: store.jobsNear, saved: store.hasSaved(posting))
                             }
+                            .buttonStyle(.plain)
                         }
-                        NavigationLink {
-                            OpenRolesList(postings: all, picks: store.interestSectors, onSaved: onSaved)
-                        } label: {
-                            Label(usingPlace ? "See all \(near.count) roles near you" : "See all \(all.count) open roles",
-                                  systemImage: "list.bullet")
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.bordered)
-                        .controlSize(.large)
                     }
-                }
-            }
-        }
-        .sheet(isPresented: $choosingPlace) {
-            NearPlaceSheet(initial: store.jobsNear) { store.jobsNear = $0 }
-        }
-    }
-}
+                    .card()
 
-/// One real posting: who, what, where, and buttons to apply or save it.
-struct PostingCard: View {
-    let posting: JobPosting
-    var place: NearPlace? = nil
-    let saved: Bool
-    let onSave: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            MatchTags(tags: posting.matches)
-            Text(posting.company)
-                .font(.headline)
-            Text(posting.title)
-                .fixedSize(horizontal: false, vertical: true)
-            Text([posting.location, posting.distanceText(from: place), posting.postedText]
-                    .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
-                .font(.subheadline)
-                .foregroundStyle(Theme.ink2)
-                .fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: 10) {
-                Link(destination: posting.url) {
-                    Label("Apply", systemImage: "arrow.up.right.square")
-                }
-                .buttonStyle(.borderedProminent)
-                .accessibilityHint("Opens the posting on \(posting.company)’s careers page")
-
-                if saved {
-                    Label("Saved", systemImage: "checkmark")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Theme.kept)
-                        .frame(minHeight: 44)
-                } else {
-                    Button(action: onSave) {
-                        Label("Save to tracker", systemImage: "plus")
+                    NavigationLink {
+                        OpenRolesList(postings: all, onSaved: onSaved)
+                    } label: {
+                        Label(shown.isEmpty ? "Change filters" : "See all \(shown.count.formatted()) roles",
+                              systemImage: "list.bullet")
+                            .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.bordered)
+                    .controlSize(.large)
                 }
             }
-            .padding(.top, 2)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .card()
+        .sheet(item: $detail) { posting in
+            PostingDetailSheet(posting: posting, onSaved: onSaved)
+        }
     }
 }
 
-/// Every open role, with search, an area filter, and either "near you" or a US-only switch.
+// MARK: - The full list
+
 struct OpenRolesList: View {
     let postings: [JobPosting]
-    let picks: [InterestSector]
     let onSaved: (JobPosting) -> Void
+
+    enum Mode: String, CaseIterable { case roles = "Roles", companies = "Companies" }
 
     @Environment(CareerStore.self) private var store
     @State private var search = ""
-    @State private var area: String?
-    @State private var usOnly = true
+    @State private var mode = Mode.roles
+    @State private var showHidden = false
     @State private var choosingPlace = false
-
-    private var usingPlace: Bool { store.jobsNear?.miles != nil }
+    @State private var detail: JobPosting?
 
     private var shown: [JobPosting] {
-        let place = store.jobsNear
-        let list = postings.filter { posting in
-            posting.isNear(place)
-                && (usingPlace || !usOnly || posting.isInUS)
-                && (area == nil || posting.matches.contains { $0.name == area })
-                && (search.isEmpty || "\(posting.company) \(posting.title) \(posting.location)"
-                        .localizedCaseInsensitiveContains(search))
-        }
-        return Self.sorted(list, near: place)
-    }
-
-    /// Nearest first when a distance is set (remote roles after), otherwise newest first as sent.
-    static func sorted(_ list: [JobPosting], near place: NearPlace?) -> [JobPosting] {
-        guard let place, place.miles != nil else { return list }
-        let distances = Dictionary(list.map { ($0.id, $0.milesAway(from: place) ?? .infinity) }) { first, _ in first }
-        return list.sorted { (distances[$0.id] ?? .infinity) < (distances[$1.id] ?? .infinity) }
+        store.roleFilters.apply(to: postings, near: store.jobsNear, search: search,
+                                hidden: Set(store.hiddenRoles), showHidden: showHidden)
     }
 
     var body: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 12) {
-                VStack(alignment: .leading, spacing: 4) {
-                    NearPlaceButton(place: store.jobsNear) { choosingPlace = true }
-                    if !usingPlace {
-                        Toggle("In the US only", isOn: $usOnly)
-                            .frame(minHeight: 44)
+        let list = shown
+        List {
+            Section {
+                if list.isEmpty {
+                    emptyState
+                } else if mode == .roles {
+                    ForEach(list) { posting in
+                        row(posting)
                     }
-                }
-                .card()
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack {
-                        Button("All areas") { area = nil }
-                            .buttonStyle(SelectableChipStyle(selected: area == nil))
-                        ForEach(picks) { pick in
-                            Button(pick.name) { area = pick.name }
-                                .buttonStyle(SelectableChipStyle(selected: area == pick.name))
+                } else {
+                    ForEach(companies(in: list)) { group in
+                        NavigationLink {
+                            CompanyRolesList(company: group.name, postings: group.roles, onSaved: onSaved)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(group.name)
+                                    .font(.headline)
+                                Text(companyLine(group.roles))
+                                    .font(.subheadline)
+                                    .foregroundStyle(Theme.ink2)
+                            }
+                            .padding(.vertical, 2)
                         }
                     }
                 }
-                Text(shown.count == 1 ? "1 student role" : "\(shown.count) student roles")
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.ink2)
-                if shown.isEmpty {
-                    Text(usingPlace ? "Nothing matches near you. Try another area or a bigger distance."
-                                    : "Nothing matches. Try another area, or turn off “In the US only”.")
-                        .foregroundStyle(Theme.ink2)
-                        .card()
-                }
-                ForEach(shown) { posting in
-                    PostingCard(posting: posting, place: store.jobsNear, saved: store.hasSaved(posting)) {
-                        onSaved(posting)
-                    }
-                }
-                Text("Only student roles are shown: internships, co-ops, new grad and entry-level jobs, apprenticeships and fellowships. Senior roles are left out. Roles come from company careers pages and from the Simplify and Pitt CSC internship and new grad lists on GitHub. Postings can close at any time. You always apply on the company’s site.")
-                    .font(.footnote)
-                    .foregroundStyle(Theme.ink2)
+            } header: {
+                header(count: list.count)
+            } footer: {
+                Text("Only student roles: internships, co-ops, new grad and entry-level jobs, apprenticeships and fellowships. From company careers pages and the Simplify and Pitt CSC lists on GitHub. Postings can close at any time; you always apply on the company’s site.")
             }
-            .padding(16)
         }
-        .background(Theme.background)
-        .foregroundStyle(Theme.ink)
+        .listStyle(.plain)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            FilterBar(postings: postings, choosePlace: { choosingPlace = true })
+        }
         .navigationTitle("Open student roles")
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $search, prompt: "Company, role or city")
         .sheet(isPresented: $choosingPlace) {
-            NearPlaceSheet(initial: store.jobsNear) { store.jobsNear = $0 }
+            NearPlaceSheet(initial: store.jobsNear) { place in
+                store.jobsNear = place
+                store.roleFilters.place = place == nil ? .us : .near
+                if place == nil && store.roleFilters.sort == .nearest { store.roleFilters.sort = .newest }
+            }
         }
+        .sheet(item: $detail) { posting in
+            PostingDetailSheet(posting: posting, onSaved: onSaved)
+        }
+    }
+
+    private func header(count: Int) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Picker("Show", selection: $mode) {
+                ForEach(Mode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            HStack {
+                Text(count == 1 ? "1 role" : "\(count.formatted()) roles")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.ink)
+                Spacer()
+                if !store.hiddenRoles.isEmpty {
+                    Button(showHidden ? "Hide hidden" : "Show \(store.hiddenRoles.count) hidden") {
+                        showHidden.toggle()
+                    }
+                    .font(.subheadline)
+                }
+            }
+            if mode == .roles && count > 0 {
+                Text("Swipe right to save, left to hide.")
+                    .font(.caption)
+                    .foregroundStyle(Theme.ink2)
+            }
+        }
+        .textCase(nil)
+        .padding(.vertical, 4)
+    }
+
+    private func row(_ posting: JobPosting) -> some View {
+        let hidden = store.hiddenRoles.contains(posting.id)
+        return Button { detail = posting } label: {
+            PostingRow(posting: posting, place: store.jobsNear, saved: store.hasSaved(posting))
+                .opacity(hidden ? 0.5 : 1)
+        }
+        .buttonStyle(.plain)
+        .swipeActions(edge: .leading) {
+            if !store.hasSaved(posting) {
+                Button { onSaved(posting) } label: { Label("Save", systemImage: "bookmark") }
+                    .tint(Theme.kept)
+            }
+        }
+        .swipeActions(edge: .trailing) {
+            if hidden {
+                Button { store.unhide(posting) } label: { Label("Unhide", systemImage: "eye") }
+                    .tint(Theme.agent)
+            } else {
+                Button { withAnimation { store.hide(posting) } } label: { Label("Hide", systemImage: "eye.slash") }
+                    .tint(.gray)
+            }
+        }
+    }
+
+    @ViewBuilder private var emptyState: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(search.isEmpty ? "No roles match these filters." : "No roles match “\(search)” with these filters.")
+                .font(.headline)
+            if store.roleFilters.activeCount > 0 {
+                Button("Clear all filters") { store.roleFilters = RoleFilters(sort: store.roleFilters.sort) }
+                    .buttonStyle(.bordered)
+            }
+        }
+        .padding(.vertical, 12)
+    }
+
+    struct CompanyGroup: Identifiable {
+        let name: String
+        let roles: [JobPosting]
+        var id: String { name }
+    }
+
+    private func companies(in list: [JobPosting]) -> [CompanyGroup] {
+        Dictionary(grouping: list) { $0.company }
+            .map { CompanyGroup(name: $0.key, roles: $0.value) }
+            .sorted { $0.roles.count != $1.roles.count ? $0.roles.count > $1.roles.count
+                                                        : $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    }
+
+    private func companyLine(_ roles: [JobPosting]) -> String {
+        var parts = [roles.count == 1 ? "1 role" : "\(roles.count) roles"]
+        if let newest = roles.compactMap({ $0.posted }).max(),
+           let text = JobPosting.ago(newest) { parts.append("newest \(text)") }
+        return parts.joined(separator: " · ")
+    }
+}
+
+/// One company's roles, from the Companies view.
+struct CompanyRolesList: View {
+    let company: String
+    let postings: [JobPosting]
+    let onSaved: (JobPosting) -> Void
+
+    @Environment(CareerStore.self) private var store
+    @State private var detail: JobPosting?
+
+    var body: some View {
+        List(postings) { posting in
+            Button { detail = posting } label: {
+                PostingRow(posting: posting, place: store.jobsNear, saved: store.hasSaved(posting), showCompany: false)
+            }
+            .buttonStyle(.plain)
+        }
+        .listStyle(.plain)
+        .navigationTitle(company)
+        .navigationBarTitleDisplayMode(.inline)
+        .sheet(item: $detail) { posting in
+            PostingDetailSheet(posting: posting, onSaved: onSaved)
+        }
+    }
+}
+
+// MARK: - Filter bar
+
+/// The row of filter menus pinned above the list.
+struct FilterBar: View {
+    let postings: [JobPosting]
+    let choosePlace: () -> Void
+
+    @Environment(CareerStore.self) private var store
+
+    var body: some View {
+        @Bindable var store = store
+        let filters = store.roleFilters
+        let near = store.jobsNear
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                if filters.activeCount > 0 {
+                    Button {
+                        withAnimation { store.roleFilters = RoleFilters(sort: filters.sort) }
+                    } label: {
+                        Label("Clear \(filters.activeCount)", systemImage: "xmark")
+                    }
+                    .buttonStyle(FilterPillStyle(active: true))
+                }
+
+                Menu {
+                    Picker("Type", selection: $store.roleFilters.kind) {
+                        Text("All types \(count(.kind, { _ in true }))").tag(RoleKind?.none)
+                        ForEach(RoleKind.allCases, id: \.self) { kind in
+                            Text("\(kind.name) \(count(.kind, { $0.kind == kind }))").tag(Optional(kind))
+                        }
+                    }
+                } label: { pill(filters.kind?.name ?? "Type", active: filters.kind != nil) }
+
+                Menu {
+                    Picker("Term", selection: $store.roleFilters.term) {
+                        Text("Any term").tag(String?.none)
+                        ForEach(terms, id: \.self) { term in
+                            Text("\(term) \(count(.term, { $0.terms.contains(term) }))").tag(Optional(term))
+                        }
+                    }
+                } label: { pill(filters.term ?? "Term", active: filters.term != nil) }
+
+                Menu {
+                    Picker("Where", selection: $store.roleFilters.place) {
+                        ForEach([RoleFilters.Place.anywhere, .us, .remote], id: \.self) { place in
+                            Text(place.name).tag(place)
+                        }
+                        if near != nil {
+                            Text("Within \(near?.miles ?? 25) mi of \(near?.name ?? "")").tag(RoleFilters.Place.near)
+                        }
+                    }
+                    Button(near == nil ? "Near a city or ZIP…" : "Change city or distance…", action: choosePlace)
+                } label: {
+                    pill(filters.place == .near ? "Within \(near?.miles ?? 25) mi" : filters.place.name,
+                         active: filters.place != RoleFilters().place)
+                }
+
+                Menu {
+                    Picker("Your degree", selection: $store.roleFilters.degree) {
+                        ForEach(RoleFilters.Degree.allCases, id: \.self) { Text($0.name).tag($0) }
+                    }
+                } label: { pill(filters.degree == .any ? "Degree" : filters.degree.name, active: filters.degree != .any) }
+
+                if store.interestSectors.count > 1 {
+                    Menu {
+                        Picker("Area", selection: $store.roleFilters.area) {
+                            Text("All your areas").tag(String?.none)
+                            ForEach(store.interestSectors) { sector in
+                                Text("\(sector.name) \(count(.area, { posting in posting.matches.contains { tag in tag.name == sector.name } }))")
+                                    .tag(Optional(sector.name))
+                            }
+                        }
+                    } label: { pill(filters.area ?? "Area", active: filters.area != nil) }
+                }
+
+                Menu {
+                    Picker("Posted", selection: $store.roleFilters.posted) {
+                        ForEach(RoleFilters.Posted.allCases, id: \.self) { Text($0.name).tag($0) }
+                    }
+                } label: { pill(filters.posted == .any ? "Posted" : filters.posted.name, active: filters.posted != .any) }
+
+                Menu {
+                    Picker("Sort", selection: $store.roleFilters.sort) {
+                        ForEach(RoleFilters.Sort.allCases.filter { $0 != .nearest || near != nil }, id: \.self) {
+                            Text($0.name).tag($0)
+                        }
+                    }
+                } label: {
+                    Label(filters.sort.name, systemImage: "arrow.up.arrow.down")
+                        .font(.subheadline)
+                        .padding(.horizontal, 12)
+                        .frame(minHeight: 36)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+        }
+        .background(.bar)
+        .onChange(of: store.roleFilters.place) { _, place in
+            // "Near me" with no city yet: ask for one.
+            if place == .near && store.jobsNear == nil { choosePlace() }
+        }
+    }
+
+    /// Terms in the data, in date order, most common first within a year.
+    private var terms: [String] {
+        var counts: [String: Int] = [:]
+        for posting in postings { for term in posting.terms { counts[term, default: 0] += 1 } }
+        let seasons = ["Winter": 0, "Spring": 1, "Summer": 2, "Fall": 3]
+        func order(_ term: String) -> Int {
+            let parts = term.split(separator: " ")
+            return (Int(parts.last ?? "") ?? 0) * 10 + (seasons[String(parts.first ?? "")] ?? 0)
+        }
+        return counts.filter { $0.value >= 3 }.keys.sorted { order($0) < order($1) }
+    }
+
+    /// "(1,204)": how many roles a choice would show, keeping your other filters.
+    private func count(_ part: RoleFilters.Part, _ test: (JobPosting) -> Bool) -> String {
+        let hidden = Set(store.hiddenRoles)
+        let n = postings.filter { !hidden.contains($0.id) && test($0)
+            && store.roleFilters.allows($0, near: store.jobsNear, ignoring: part) }.count
+        return "(\(n.formatted()))"
+    }
+
+    private func pill(_ text: String, active: Bool) -> some View {
+        HStack(spacing: 4) {
+            Text(text)
+                .lineLimit(1)
+            Image(systemName: "chevron.down")
+                .font(.caption2.weight(.bold))
+        }
+        .modifier(FilterPillLook(active: active))
+    }
+}
+
+private struct FilterPillLook: ViewModifier {
+    let active: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .font(.subheadline.weight(active ? .semibold : .regular))
+            .padding(.horizontal, 12)
+            .frame(minHeight: 36)
+            .foregroundStyle(active ? Color.white : Theme.ink)
+            .background(active ? Theme.agent : Theme.card, in: Capsule())
+            .overlay(Capsule().strokeBorder(active ? Color.clear : Theme.line))
+            .contentShape(Capsule())
+    }
+}
+
+private struct FilterPillStyle: ButtonStyle {
+    let active: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .modifier(FilterPillLook(active: active))
+            .opacity(configuration.isPressed ? 0.7 : 1)
+    }
+}
+
+// MARK: - Rows and details
+
+/// A short row: title, company and place, and what kind of role it is.
+struct PostingRow: View {
+    let posting: JobPosting
+    let place: NearPlace?
+    let saved: Bool
+    var showCompany = true
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(posting.title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.ink)
+                    .lineLimit(2)
+                Text([showCompany ? posting.company : nil, posting.location.isEmpty ? nil : posting.location]
+                        .compactMap { $0 }.joined(separator: " · "))
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.ink2)
+                    .lineLimit(1)
+                Text(meta)
+                    .font(.caption)
+                    .foregroundStyle(Theme.ink2)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 0)
+            if saved {
+                Image(systemName: "bookmark.fill")
+                    .foregroundStyle(Theme.kept)
+                    .accessibilityLabel("Saved")
+            }
+        }
+        .padding(.vertical, 6)
+        .contentShape(Rectangle())
+    }
+
+    /// "Internship · Summer 2027 · 12 mi away · 3 days ago"
+    private var meta: String {
+        var parts = [posting.kind.single]
+        if let term = posting.terms.first { parts.append(term) }
+        if let distance = posting.distanceText(from: place) { parts.append(distance) }
+        if let posted = posting.posted, let text = JobPosting.ago(posted) { parts.append(text) }
+        return parts.joined(separator: " · ")
+    }
+}
+
+/// Everything about one role, with Apply, Save and Hide.
+struct PostingDetailSheet: View {
+    let posting: JobPosting
+    let onSaved: (JobPosting) -> Void
+
+    @Environment(CareerStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(posting.title)
+                            .font(.title3.bold())
+                        Text(posting.company)
+                            .font(.headline)
+                            .foregroundStyle(Theme.ink2)
+                        MatchTags(tags: posting.matches)
+                    }
+                    .padding(.vertical, 4)
+                }
+                Section {
+                    LabeledContent("Type", value: posting.kind.single)
+                    if !posting.terms.isEmpty {
+                        LabeledContent("Term", value: posting.terms.joined(separator: ", "))
+                    }
+                    LabeledContent("Location", value: posting.location.isEmpty ? "Not listed" : posting.location)
+                    if let distance = posting.distanceText(from: store.jobsNear) {
+                        LabeledContent("Distance", value: distance)
+                    }
+                    if !posting.degrees.isEmpty {
+                        LabeledContent("Degrees", value: posting.degrees.map { Self.degreeName($0) }.joined(separator: ", "))
+                    }
+                    if let posted = posting.posted {
+                        LabeledContent("Posted", value: posted.formatted(date: .abbreviated, time: .omitted))
+                    }
+                }
+                Section {
+                    Link(destination: posting.url) {
+                        Label("Apply on \(posting.company)’s site", systemImage: "arrow.up.right.square")
+                    }
+                    if store.hasSaved(posting) {
+                        Label("Saved to your tracker", systemImage: "bookmark.fill")
+                            .foregroundStyle(Theme.kept)
+                    } else {
+                        Button {
+                            onSaved(posting)
+                        } label: {
+                            Label("Save to tracker", systemImage: "bookmark")
+                        }
+                    }
+                    if store.hiddenRoles.contains(posting.id) {
+                        Button {
+                            store.unhide(posting)
+                        } label: {
+                            Label("Show this role again", systemImage: "eye")
+                        }
+                    } else {
+                        Button(role: .destructive) {
+                            store.hide(posting)
+                            dismiss()
+                        } label: {
+                            Label("Not interested, hide it", systemImage: "eye.slash")
+                        }
+                    }
+                } footer: {
+                    Text("Postings can close at any time. You always apply on the company’s own site.")
+                }
+            }
+            .navigationTitle("Role")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    private static func degreeName(_ id: String) -> String {
+        RoleFilters.Degree(rawValue: id)?.name ?? id
     }
 }
