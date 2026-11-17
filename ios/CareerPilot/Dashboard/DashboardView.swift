@@ -1,8 +1,9 @@
 import SwiftUI
 
 // The Dashboard, rebuilt from the website's renderToday():
-// greeting, AI career assistant, three stat cards, then today's next block,
-// "Needs your attention" and today's top 3.
+// greeting, Today's focus (Apple Intelligence), AI career assistant, three stat cards,
+// then today's next block, "Needs your attention", today's top 3 and an event worth going to.
+// The Apple Intelligence parts are in AI/HomeAI.swift and Dashboard/HomeAIViews.swift.
 
 /// Which pop-up sheet is open, if any.
 enum DashboardSheet: Identifiable {
@@ -14,6 +15,7 @@ enum DashboardSheet: Identifiable {
     case coverLetter(applicationID: String)
     case addTask
     case addBlock
+    case suggestTasks
 
     var id: String {
         switch self {
@@ -25,6 +27,7 @@ enum DashboardSheet: Identifiable {
         case .coverLetter(let id): return "cover-\(id)"
         case .addTask: return "add-task"
         case .addBlock: return "add-block"
+        case .suggestTasks: return "suggest-tasks"
         }
     }
 }
@@ -38,6 +41,10 @@ struct DashboardView: View {
     @State private var question = ""
     @State private var toast: String?
     @State private var confirmingReset = false
+    /// nil when Apple Intelligence isn't available, so the AI cards don't show.
+    @State private var focus: TodayFocusState?
+    @State private var weekEvent: WeekEventState = .none
+    private let aiAvailable = CareerAI.availability == .available
 
     private let askIdeas = ["How’s my job search going?", "What are my top 3 today?", "I’m stuck on my cover letter"]
 
@@ -45,6 +52,10 @@ struct DashboardView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 greeting
+                if let focus {
+                    TodayFocusCard(state: focus, candidates: store.focusCandidates,
+                                   onAction: run, onRefresh: { Task { await loadFocus() } })
+                }
                 assistantCard
                 statCards
                 SectionTitle("Today")
@@ -53,10 +64,12 @@ struct DashboardView: View {
                     Button("Plan another time block") { sheet = .addBlock }
                         .font(.subheadline)
                 }
-                if !store.attentionItems.isEmpty {
+                // Today's focus covers the same things, so this only shows without it.
+                if focus == nil && !store.attentionItems.isEmpty {
                     attentionCard
                 }
                 topThreeCard
+                EventForYouCard(state: weekEvent) { openTab(.discover) }
                 resetButton
             }
             .padding(16)
@@ -68,6 +81,64 @@ struct DashboardView: View {
             sheetContent(sheet)
         }
         .toast($toast)
+        .task {
+            guard aiAvailable, focus == nil else { return }
+            CareerAI.prewarm()
+            await loadFocus()
+            await loadWeekEvent()
+        }
+    }
+
+    // MARK: Apple Intelligence
+
+    private func loadFocus() async {
+        guard aiAvailable else { return }
+        let candidates = store.focusCandidates
+        guard !candidates.isEmpty else {
+            focus = .ready(DailyFocus(summary: "", items: []))
+            return
+        }
+        focus = .loading
+        do {
+            let result = try await CareerAI.dailyFocus(candidates: candidates, context: store.assistantContext)
+            withAnimation { focus = .ready(result) }
+        } catch {
+            focus = .failed(CareerAI.describe(error))
+        }
+    }
+
+    /// Picks the best matching Stanford event in the next 7 days.
+    private func loadWeekEvent() async {
+        guard aiAvailable, !store.interestSectors.isEmpty else { return }
+        weekEvent = .loading
+        do {
+            let events = try await EventsAPI.upcoming()
+            let weekOut = Calendar.current.date(byAdding: .day, value: 7, to: .now) ?? .now
+            let candidates = EventMatcher.match(events, to: store.interestSectors)
+                .filter { $0.event.start < weekOut }
+                .sorted { $0.score == $1.score ? $0.event.start < $1.event.start : $0.score > $1.score }
+            guard !candidates.isEmpty else { weekEvent = .none; return }
+            let picks = try await CareerAI.topPicks(from: candidates, interests: store.interestSectors.map(\.name))
+            if let first = picks.picks.first, let match = candidates.first(where: { $0.id == first.eventID }) {
+                withAnimation { weekEvent = .ready(match, reason: first.reason) }
+            } else {
+                weekEvent = .none
+            }
+        } catch {
+            print("[WeekEvent] \(CareerAI.describe(error))")
+            weekEvent = .none
+        }
+    }
+
+    /// Does what a Today's focus button says.
+    private func run(_ action: FocusCandidate.Action) {
+        switch action {
+        case .followUp(let id): sheet = .followUp(applicationID: id)
+        case .prepBrief(let id): sheet = .brief(applicationID: id)
+        case .coverLetter(let id): sheet = .coverLetter(applicationID: id)
+        case .stuck(let id): sheet = .stuck(taskID: id)
+        case .practice: openTab(.interview)
+        }
     }
 
     // MARK: Greeting
@@ -283,8 +354,18 @@ struct DashboardView: View {
                 }
             }
             if store.topThree.count < CareerStore.topTaskLimit {
-                Button("Add a task") { sheet = .addTask }
-                    .buttonStyle(ChipStyle())
+                HStack(spacing: 8) {
+                    Button("Add a task") { sheet = .addTask }
+                        .buttonStyle(ChipStyle())
+                    if aiAvailable {
+                        Button {
+                            sheet = .suggestTasks
+                        } label: {
+                            Label("Suggest tasks", systemImage: "sparkles")
+                        }
+                        .buttonStyle(ChipStyle())
+                    }
+                }
             }
             if !store.topThree.isEmpty {
                 Text("Press and hold a task to remove it.")
@@ -355,7 +436,13 @@ struct DashboardView: View {
             }
         case .stuck(let taskID):
             if let task = store.topThree.first(where: { $0.id == taskID }) {
-                StuckSheet(task: task)
+                StuckSheet(task: task, context: store.assistantContext)
+            }
+        case .suggestTasks:
+            SuggestTasksSheet(context: store.assistantContext, existing: store.topThree.map(\.title),
+                              room: CareerStore.topTaskLimit - store.topThree.count) { tasks in
+                for task in tasks { store.addTask(task) }
+                show(tasks.count == 1 ? "Added to today’s top 3." : "Added \(tasks.count) tasks to today’s top 3.")
             }
         case .addTask:
             AddTextSheet(title: "Add a task", placeholder: "e.g. Send my resume to Prof. Lee") { title in

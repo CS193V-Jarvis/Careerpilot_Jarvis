@@ -104,7 +104,12 @@ struct BriefSheet: View {
 /// "I'm stuck": breaks a top-3 task into four small steps.
 struct StuckSheet: View {
     let task: TopTask
+    /// Your job search, for Apple Intelligence to write steps for this exact task.
+    var context = ""
     @Environment(\.dismiss) private var dismiss
+    /// Steps from Apple Intelligence, when it's available. Until then (or without it), the fixed steps show.
+    @State private var aiSteps: [String]?
+    @State private var thinking = false
 
     // Same rules as the website's STUCK_STEPS: the first pattern that matches the task wins.
     private static let rules: [(pattern: String, steps: [String])] = [
@@ -116,8 +121,16 @@ struct StuckSheet: View {
     private static let fallback = ["Write one line: what does “done” look like?", "Open whatever you need to start.", "Do just the first 2 minutes.", "Decide the next small step, then keep going or stop."]
 
     private var steps: [String] {
+        if let aiSteps, !aiSteps.isEmpty { return aiSteps }
         let match = Self.rules.first(where: { task.title.range(of: $0.pattern, options: [.regularExpression, .caseInsensitive]) != nil })
         return match?.steps ?? Self.fallback
+    }
+
+    private func loadAISteps() async {
+        guard aiSteps == nil, case .available = CareerAI.availability else { return }
+        thinking = true
+        aiSteps = try? await CareerAI.stuckSteps(for: task.title, context: context)
+        thinking = false
     }
 
     var body: some View {
@@ -143,8 +156,19 @@ struct StuckSheet: View {
                             }
                         }
                     }
+                } header: {
+                    if thinking {
+                        HStack(spacing: 8) {
+                            ProgressView()
+                            Text("Writing steps for this task…")
+                        }
+                    } else if aiSteps != nil {
+                        AILabel(text: "Steps by Apple Intelligence")
+                    }
                 }
             }
+            .animation(.default, value: aiSteps)
+            .task { await loadAISteps() }
             .navigationTitle("Let’s make it smaller")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
