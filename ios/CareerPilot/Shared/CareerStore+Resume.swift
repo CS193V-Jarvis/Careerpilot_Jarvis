@@ -62,7 +62,7 @@ extension CareerStore {
         """
     }
 
-    /// The "what I've done" part of a cover letter. The demo account uses Talia's story; everyone
+    /// The "what I've done" part of a cover letter. The demo account uses Olivia's story; everyone
     /// else gets their strongest resume line, or a blank to fill in.
     private func coverLetterHighlight(for app: JobApplication) -> String {
         if isDemoAccount {

@@ -110,7 +110,7 @@ Each existing module was added in one commit (see `git log`), so you can copy on
 Rules the tools and the prompt enforce, taken from the spec. Keep them when you add tools:
 
 - Read back every change in one sentence and ask "Confirm?" before acting.
-- The agent never sends, books, buys or moves money. It drafts and logs, and Talia approves.
+- The agent never sends, books, buys or moves money. It drafts and logs, and Olivia approves.
 - Shared commitments can't be moved without the other person's agent.
 - No weight or appearance comments; respect `foodNumbersHidden`; no diagnosis in Mind & Meaning; never store details about children.
 

@@ -289,7 +289,7 @@ extension AttentionItem {
     }
 }
 
-/// "About this demo", opened from the Dashboard's "Demo data" badge (Talia demo account only):
+/// "About this demo", opened from the Dashboard's "Demo data" badge (Olivia demo account only):
 /// says plainly what is sample data. Reset the demo is in the ⋯ menu.
 struct AboutDemoSheet: View {
     @Environment(\.dismiss) private var dismiss
@@ -298,7 +298,7 @@ struct AboutDemoSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    Label("Everything in this account is sample data for a demo student, Talia.",
+                    Label("Everything in this account is sample data for a demo student, Olivia.",
                           systemImage: "person.crop.circle")
                     Label("The date is fixed at Tuesday, November 10, 2026.", systemImage: "calendar")
                     Label("Drafts are never really sent, and nothing is connected to a real calendar or email.",

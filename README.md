@@ -49,10 +49,10 @@ Good to know:
 
 ## What to try
 
-The demo follows Talia, a junior looking for a PM internship, on a Tuesday in week 3. **Demo tour**, at the bottom of the sidebar, lists these steps too. The app has five tabs:
+The demo follows Olivia, a junior looking for a PM internship, on a Tuesday in week 3. **Demo tour**, at the bottom of the sidebar, lists these steps too. The app has five tabs:
 
-1. **Dashboard:** "Good morning, Talia", the AI career assistant box, and three cards (active applications, upcoming interviews, career goals in progress). Below them: the next block today, what needs your attention and today's top 3. Ask the assistant a question, start the 9:00 application block and draft the Northwind follow-up.
-2. **Profile:** target roles, industries, locations, skills (tap the dots to change a level), strengths and what Talia wants next.
+1. **Dashboard:** "Good morning, Olivia", the AI career assistant box, and three cards (active applications, upcoming interviews, career goals in progress). Below them: the next block today, what needs your attention and today's top 3. Ask the assistant a question, start the 9:00 application block and draft the Northwind follow-up.
+2. **Profile:** target roles, industries, locations, skills (tap the dots to change a level), strengths and what Olivia wants next.
 3. **Resume:** make a weak line stronger, tailor for a role to see missing keywords, and draft cover letters.
 4. **Interview:** the upcoming Orbit Learning interview and its prep brief, practice questions you rate yourself on, and a story bank.
 5. **Jobs:** the application tracker. Filter by stage, tap a role to move it, add a role.

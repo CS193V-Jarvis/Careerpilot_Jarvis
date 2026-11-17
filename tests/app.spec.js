@@ -32,11 +32,11 @@ test.describe('Saving, reset and old data', () => {
       localStorage.setItem('aa-proto', JSON.stringify(s));
     });
     await app.reload();
-    await expect(app.page.locator('.db-hello h1')).toHaveText('Good morning, Talia');
+    await expect(app.page.locator('.db-hello h1')).toHaveText('Good morning, Olivia');
     for (const t of ['profile', 'resume', 'interview', 'jobs']) await app.go(t);
   });
 
-  test('a profile saved without a name falls back to Talia', async ({ app }) => {
+  test('a profile saved without a name falls back to Olivia', async ({ app }) => {
     await app.page.evaluate(() => {
       save();
       const s = JSON.parse(localStorage.getItem('aa-proto'));
@@ -44,7 +44,7 @@ test.describe('Saving, reset and old data', () => {
       localStorage.setItem('aa-proto', JSON.stringify(s));
     });
     await app.reload();
-    await expect(app.page.locator('.db-hello h1')).toHaveText('Good morning, Talia');
+    await expect(app.page.locator('.db-hello h1')).toHaveText('Good morning, Olivia');
   });
 
   test('broken saved data falls back to the demo', async ({ app }) => {

@@ -3,9 +3,9 @@ const { test, expect } = require('./fixtures');
 test.describe('Career profile', () => {
   test.beforeEach(async ({ app }) => { await app.go('profile'); });
 
-  test('shows Talia, goals, preferences, skills, strengths', async ({ app }) => {
+  test('shows Olivia, goals, preferences, skills, strengths', async ({ app }) => {
     const s = app.screen('profile');
-    await expect(s).toContainText('Talia');
+    await expect(s).toContainText('Olivia');
     await expect(s).toContainText('Junior, Cognitive Science');
     await expect(s.locator('.nutr')).toHaveCount(3);
     await expect(s).toContainText('3 of 5 stories');
@@ -47,7 +47,7 @@ test.describe('Career profile', () => {
 
   test('edit profile updates the name everywhere and splits lists', async ({ app }) => {
     await app.screen('profile').locator('[data-act="cedit"]').click();
-    await expect(app.page.locator('#pfN')).toHaveValue('Talia');
+    await expect(app.page.locator('#pfN')).toHaveValue('Olivia');
     await app.page.locator('#pfN').fill('Esther');
     await app.page.locator('#pfR').fill('Data Analyst Intern,  UX Researcher , ');
     await app.page.locator('#pfOk').click();
@@ -63,7 +63,7 @@ test.describe('Career profile', () => {
     await app.screen('profile').locator('[data-act="cedit"]').click();
     await app.page.locator('#pfN').fill('   ');
     await app.page.locator('#pfOk').click();
-    await expect(app.screen('profile')).toContainText('Talia');
+    await expect(app.screen('profile')).toContainText('Olivia');
   });
 
   test('typed HTML is shown as text, never run', async ({ app }) => {

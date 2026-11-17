@@ -5,7 +5,7 @@ import Observation
 // it back when the app opens. Each account gets its own file (CareerPilot-<account id>.json in
 // the app's Documents folder), so people sharing a phone don't see each other's data.
 //
-// The Talia demo account (AuthConfig.demoEmail) starts with the demo data below in CareerStore.
+// The Olivia demo account (AuthConfig.demoEmail) starts with the demo data below in CareerStore.
 // Every other account starts empty (see `fresh(name:)`).
 // This is the app's version of the website's save() to localStorage.
 //
@@ -106,7 +106,7 @@ extension CareerStore {
     static func loadSaved(for user: AuthUser) -> CareerStore {
         let store = CareerStore()
         store.ownerID = user.id
-        store.isDemoAccount = AuthConfig.demoEmails.contains(user.email.lowercased())
+        store.isDemoAccount = user.email.lowercased() == AuthConfig.demoEmail
         let firstName = user.name.split(separator: " ").first.map(String.init) ?? ""
         store.ownerFirstName = firstName.isEmpty ? user.name : firstName
         let fileManager = FileManager.default

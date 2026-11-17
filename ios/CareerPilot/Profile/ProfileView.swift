@@ -97,7 +97,7 @@ struct ProfileView: View {
                 }
             }
             if store.isDemoAccount {
-                Text("This is the shared demo account. It starts with Talia’s demo job search, and Reset the demo on the Dashboard puts it back.")
+                Text("This is the shared demo account. It starts with Olivia’s demo job search, and Reset the demo on the Dashboard puts it back.")
                     .font(.footnote)
                     .foregroundStyle(Theme.ink2)
             }
