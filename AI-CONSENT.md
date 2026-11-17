@@ -17,3 +17,5 @@
 Before turning on the cloud AI, the student sees what's sent, what's never sent, and where it goes. This is because if people see what's sent and what's never sent, they know what they are consenting to. Normally, a checkbox is usually ignored.
 
 Other than that, it's off by default, so nothing leaves the phone unless the user is happy with it, and they can switch it back whenever they want. Each answer is labeled with which AI wrote it, and the student's name is removed on the phone before anything is sent.
+
+When we add memory, the dashboard will show each user what's remembered about them and let them delete it, and the consent sheet will say what's remembered and for how long.

@@ -46,3 +46,22 @@ Crisis messages never reach any AI: the app replies with crisis help (988) itsel
 - `server/agent/src/tasks.ts`: the app sends only data, never prompts.
 - `ios/CareerPilot/AI/CrisisSafety.swift`: crisis messages get a fixed reply and never reach the AI.
 - `server/jobs/src/clean.ts`: cleans scraped job titles and company names.
+
+## Planned: memory and tools
+
+Right now Hermes has no memory and no tools. We plan to add both, with these safeguards:
+
+**Memory**
+- Each user has separate memory. We're going to host it on Agent37, so one user's memory can never show up in another user's answers.
+- Users should be able to see and delete what's remembered. We're going to build a dashboard around that.
+- Text from websites and emails is never saved into memory, only what the student said or confirmed.
+
+**Tools**
+- The student approves every outgoing action. Nothing is sent without their approval.
+- Only the tools that are needed are allowed, and they show on the dashboard.
+- Email access is read-only and rate-limited. The AI can read emails but can't send them.
+- Drafts are created as Google Docs, and the user is the one who sends them out. The drafts stay private to the student and are never shared automatically.
+- Emails are untrusted input too, because anyone can send one. So email text gets the same protection as job posts: it's marked as data in the prompt, and links are removed from answers.
+
+With these safeguards, a use that has untrusted input and sensitive data still can't send data out on its own, because the student is the only one who can send.
+
