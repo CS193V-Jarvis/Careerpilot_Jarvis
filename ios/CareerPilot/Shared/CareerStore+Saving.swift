@@ -39,6 +39,7 @@ extension CareerStore {
         /// Set on accounts that started empty (see CareerStore.startedEmpty).
         var startedEmpty: Bool?
         var interests: [String]?
+        var jobsNear: NearPlace?
     }
 
     func snapshot() -> Snapshot {
@@ -47,7 +48,7 @@ extension CareerStore {
                  stories: stories, practice: practice, applications: applications, topThree: topThree,
                  blocks: blocks, resumeVersion: resumeVersion, resumeUpdated: resumeUpdated, bullets: bullets,
                  tailorID: tailorID, followUpsSent: followUpsSent, startedEmpty: startedEmpty,
-                 interests: interests)
+                 interests: interests, jobsNear: jobsNear)
     }
 
     func apply(_ saved: Snapshot) {
@@ -73,6 +74,8 @@ extension CareerStore {
         if let value = saved.followUpsSent { followUpsSent = value }
         startedEmpty = saved.startedEmpty ?? false
         if let value = saved.interests { interests = value }
+        // Not "if let": starting over clears it.
+        jobsNear = saved.jobsNear
     }
 
     /// Everything empty, for a new account. Only the name is filled in; people add the rest.

@@ -9,6 +9,7 @@ import { attachDatabasePool } from "@neon/functions";
 import { parseTriggerDelivery } from "@neon/functions/triggers";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { Pool } from "pg";
+import { gzipSync } from "node:zlib";
 import { titleWords } from "./match.ts";
 import { ensureTables, refreshBoards, rolesFor } from "./db.ts";
 
@@ -51,13 +52,19 @@ export default {
         rolesFor(pool, areas),
         pool.query<{ at: Date | null }>("select max(refreshed_at) as at from job_boards where ok"),
       ]);
-      return Response.json({
+      // Every role in your areas, so the phone can work out which are near you without
+      // sending us your location. Compressed: thousands of roles shrink to a few hundred KB.
+      const body = JSON.stringify({
         updated: updated.rows[0]?.at ?? null,
         roles: rows.map((r) => ({
           id: r.id, company: r.company, title: r.title, location: r.location, url: r.url,
-          posted: r.posted_at, areas: r.areas, inUS: r.in_us,
+          posted: r.posted_at, areas: r.areas, inUS: r.in_us, places: r.places, remote: r.remote,
         })),
       });
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (!/\bgzip\b/.test(request.headers.get("accept-encoding") ?? "")) return new Response(body, { headers });
+      headers["Content-Encoding"] = "gzip";
+      return new Response(gzipSync(body), { headers });
     }
 
     if (request.method === "GET" && url.pathname === "/") {

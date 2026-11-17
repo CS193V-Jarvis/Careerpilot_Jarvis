@@ -7,6 +7,7 @@ A Neon Function that collects real student roles (internships, new grad, co-ops,
 - **Where the jobs come from.** About 65 companies, listed in `src/boards.ts`, plus the [Simplify / Pitt CSC](https://github.com/SimplifyJobs) Summer 2027 internship and new grad lists on GitHub: thousands of software, AI and data, hardware, product and quant roles from many companies (including Google, Apple and Goldman Sachs), updated daily. Every role on those lists counts as a student role, and Simplify's category becomes an interest area. Many companies run their careers page on Greenhouse or Lever, which publish open jobs as free public data. Big companies often use Workday, and the function uses the same search their careers site uses. Workday limits how fast you can ask, so those requests go one at a time with a pause between.
 - **Every 2 hours.** The `refresh-jobs` schedule in `neon.ts` calls `POST /refresh`. Each run refreshes the boards that were refreshed longest ago, for up to 9 minutes, so every company gets refreshed a few times a day. A board that fails keeps its last postings.
 - **Matching.** `src/match.ts` decides which titles are student roles, which interest areas they match (the ids from the app's `InterestCatalog.swift`), and whether they're in the US.
+- **Map locations.** `src/geo.ts` turns each role's location text ("Hawthorne, CA", "CA-Los Angeles", "San Francisco, CA; Seattle, WA") into map points, using the US Census Bureau's list of US places in `src/places.ts` (public domain; rebuild it with `scripts/make-places.py`). About 93% of US roles get a point; the rest say only "Remote" or a state. The app uses these for "Roles near you", working out distances on the phone so the user's city is never sent to the server.
 - **Saved in Postgres.** The `job_postings` and `job_boards` tables in the Jarvis-Dev database (`production` branch). The function creates them if they're missing.
 - **The app reads `GET /roles?areas=software,data`.** Signed-in users only: the app sends a Neon Auth token. `GET /` shows how many roles and boards there are, for checking it's working.
 
@@ -16,6 +17,7 @@ A Neon Function that collects real student roles (internships, new grad, co-ops,
 | --- | --- |
 | `neon deploy --env .env.local` | Deploys the function and its schedule |
 | `npm run jobs:refresh` | Refreshes every board right now, from your computer (takes about 30 minutes) |
+| `npm run jobs:refresh -- 20 fast` | Same, but skips the slow Workday companies (about 2 minutes) |
 | `npm run jobs:check` | Checks the TypeScript for mistakes |
 | `neon functions get jobs` | Prints the function's URL |
 | `neon logs query --source function --since 2h` | Shows what the last runs did |
