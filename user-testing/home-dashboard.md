@@ -1,70 +1,81 @@
-# Home dashboard: user testing notes
+# Home screen: user testing notes
 
-**Feature:** The Home tab: greeting, "Ask Career Pilot anything", the three numbers (Applications, Interviews, Goals), Today's focus or Needs your attention, the Today card (next time block and top 3), the event card, the Demo data badge and the ⋯ menu.
-**Branch / build:** `feature/careerpilot-development` @ `2ce7060`
+**Feature:** The Home tab, including the AI chat opened from "Ask Career Pilot anything".
+**Source:** External user interview notes ("Untitled document-139.pdf"), organized by feature. Nothing here goes beyond those notes; anything they don't record is marked *Not recorded*.
 
-## What we want to learn
+## Testers
 
-- Do testers find **Done** and **Can't today**, and do they notice and use **Undo**?
-- Do they understand that the three numbers can be tapped, and where each one goes?
-- Can they add, rename and remove a top-3 task without help?
-- Is **I'm stuck** clear, and are the steps it gives useful?
-- Do they notice the **Demo data** badge and understand what it means?
-- Does Home work with VoiceOver and with the largest text size?
+| Tester | Date | Device / build |
+| --- | --- | --- |
+| P1 | *Not recorded* | *Not recorded* |
 
-## Before each session
+P1 is the one tester in the notes. Their name isn't recorded.
 
-1. Sign in with the Talia demo account (`talia.demo@example.com`).
-2. **⋯ → Reset the demo**, so every tester starts with the same data: the 9:00 AM Application block and three tasks.
-3. Note the device, iOS version and settings in the session section below.
+## P1
 
-## Tasks given to testers
+### Task given to the tester
 
-Read each task aloud as written. Don't name or point to the buttons.
+*Not recorded.* The notes describe what P1 did on Home, not the task they were given.
 
-1. "How many job applications do you have going? Show me the full list."
-2. "You can't get to your 9:00 block today. Put it off." Then: "Actually, you can do it after all. Change it back."
-3. "Start working on your 9:00 block." Then: "Something came up. Stop the session without saying you finished."
-4. "You've emailed Professor Lee. Mark that as finished."
-5. "You don't need to prep interview stories today. Take it off your list." Then: "Put 'Update my LinkedIn headline' on today's list instead."
-6. "Change 'Edit the Lumen Labs cover letter' to say 'Finish the Lumen Labs cover letter'."
-7. "You're stuck on the cover letter. Get some help breaking it down."
-8. "Ask the app how your job search is going."
-9. "Is the information on this screen real? How can you tell?"
-10. "Start the whole demo over from the beginning."
+### Completed?
 
-**Accessibility sessions:** repeat tasks 2, 4, 5 and 7 with VoiceOver on (real iPhone only), then again with the text size at its largest (Settings → Accessibility → Display & Text Size → Larger Text).
+*Not recorded as a pass or fail.* What the notes record:
 
-## Session P1
+- **AI chat:** P1 typed "i need resume help". "Ai Responded shortly with an accurate response."
+- **Adding a task:** P1 "clicked add task, typed in task". Whether the task was saved isn't recorded.
 
-- **Date:** YYYY-MM-DD
-- **Device:** [iPhone model or simulator] · iOS [version]
-- **Settings:** [Text size, light or dark mode, VoiceOver or other assistive tech, if any]
-- **Account:** Talia demo account
+### Navigation path
 
-| Task | Completed? | Time | Where they hesitated or went wrong | What they said |
-| --- | --- | --- | --- | --- |
-| 1. Applications list | Yes / With help / No | | | |
-| 2. Can't today, then Undo | | | | |
-| 3. Start, then stop without finishing | | | | |
-| 4. Mark a task finished | | | | |
-| 5. Remove a task, then add one | | | | |
-| 6. Rename a task | | | | |
-| 7. I'm stuck | | | | |
-| 8. Ask the assistant | | | | |
-| 9. Is the data real? | | | | |
-| 10. Reset the demo | | | | |
+1. Home: "Immediately drawn to the ai chat", typed "i need resume help".
+2. Scrolled down, clicked add task, typed in a task.
+3. Went to the Profile section (see [profile.md](profile.md)).
 
-**Other observations:**
+### Mistakes, hesitation and backtracking
 
--
+- **Time block:** "Confusion Unclear what a time block is."
 
-## Findings
+No mistakes or backtracking are recorded for Home.
 
-| # | Finding | Sessions | Severity (0–4) | Nielsen heuristic / WCAG criterion | Issue |
-| --- | --- | --- | --- | --- | --- |
-| 1 | | P1 | | | #… |
+### Exit interview feedback
 
-## Changes made after testing
+*Not recorded separately.* The notes don't say whether these comments came during the tasks or after:
 
-- [What changed, with the commit or PR]
+- On the AI chat: "Wishes there was a way to save previous chats like the style of chatgpt where conversations are held." (paraphrased in the notes)
+- On time blocks: "i am not sure what time block is so maybe a description of what it does would be nice, like but not overwhelming, only if you click on it or something"
+
+### What worked
+
+- P1 was "immediately drawn to the ai chat" and got a quick, accurate answer.
+
+### Usability problems identified
+
+| # | Problem | Evidence from the notes | Severity (0–4) |
+| --- | --- | --- | --- |
+| 1 | "Time block" isn't understood | "Confusion Unclear what a time block is"; "i am not sure what time block is" | *Not rated* |
+| 2 | P1 wanted to save previous AI chats and come back to them | "Wishes there was a way to save previous chats like the style of chatgpt" | *Not rated* |
+
+### Recommended changes
+
+| # | Change | Suggested by | Status |
+| --- | --- | --- | --- |
+| 1 | A short description of what a time block is, shown only when tapped, so it isn't overwhelming | Tester (P1) | Not started |
+| 2 | Save previous AI chats in a list to go back to, like ChatGPT | Tester (P1) | Not started |
+
+### Related GitHub issues
+
+- **None found for either problem** (searched open and closed issues on 2026-11-17).
+- Possibly related: **#99 (open)** "Home doesn't make the first step clear", found in a different user test. A time-block explanation could fit the same first-use help.
+- Context: **#37 (closed)** "Connect the AI career assistant on Home to Apple Intelligence". The chat keeps the conversation for follow-up questions, but doesn't save past chats.
+
+## Original notes
+
+> Home screen:
+>
+> Feature : home screen:
+> Confusion Unclear what a time block is
+> Immediately drawn to the ai chat, started typing in "i need resume help"
+> - Ai Responded shortly with an accurate response.
+> - Wishes there was a way to save previous chats like the style of chatgpt where conversations are held.
+>
+> Scrolled down, clicked add task, typed in task
+> " i am not sure what time block is so maybe a description of what it does would be nice, like but not overwhelming, only if you click on it or something"

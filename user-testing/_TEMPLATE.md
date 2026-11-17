@@ -1,41 +1,54 @@
 # [Feature name]: user testing notes
 
-**Feature:** [What it is and where it lives in the app, for example "Home tab: greeting, numbers, Today card"]
-**Branch / build:** [Branch name and commit, for example `feature/careerpilot-development` @ `2ce7060`]
+**Feature:** [What it is and where it lives in the app]
+**Source:** [Where the notes came from, for example "interview notes, 2026-11-17"]
 
-## What we want to learn
+Write only what the notes record. If something wasn't recorded, write *Not recorded*.
 
-- [The question this testing answers, for example "Can students find Done and Can't today?"]
+## Testers
 
-## Tasks given to testers
+| Tester | Date | Device / build |
+| --- | --- | --- |
+| P1 | YYYY-MM-DD or *Not recorded* | [iPhone model or simulator, branch @ commit] or *Not recorded* |
 
-1. [Task in the tester's words, without naming the button, for example "You can't do your 9:00 block today. Put it off."]
-2. [Task]
-3. [Task]
+## P1
 
-## Session P1
+### Task given to the tester
 
-- **Date:** YYYY-MM-DD
-- **Device:** [iPhone model or simulator] · iOS [version]
-- **Settings:** [Text size, light or dark mode, VoiceOver or other assistive tech, if any]
-- **Account:** [Talia demo account or a new account]
+[The task as it was read to the tester.]
 
-| Task | Completed? | Time | Where they hesitated or went wrong | What they said |
-| --- | --- | --- | --- | --- |
-| 1 | Yes / With help / No | | | |
-| 2 | | | | |
-| 3 | | | | |
+### Completed?
 
-**Other observations:**
+[Yes / With help / No, and what happened.]
 
--
+### Navigation path
 
-## Findings
+1. [Each screen or control the tester went to, in order.]
 
-| # | Finding | Sessions | Severity (0–4) | Nielsen heuristic / WCAG criterion | Issue |
-| --- | --- | --- | --- | --- | --- |
-| 1 | | P1 | | | #… |
+### Mistakes, hesitation and backtracking
 
-## Changes made after testing
+- [Where they got confused, paused, went the wrong way or went back.]
 
-- [What changed, with the commit or PR]
+### Exit interview feedback
+
+- [What the tester said when asked about the feature after the tasks.]
+
+### Usability problems identified
+
+| # | Problem | Evidence from the notes | Severity (0–4) |
+| --- | --- | --- | --- |
+| 1 | | | |
+
+### Recommended changes
+
+| # | Change | Suggested by | Status |
+| --- | --- | --- | --- |
+| 1 | | Tester / team | Not started |
+
+### Related GitHub issues
+
+- [#number: title, and how it relates. Or "None found".]
+
+## Original notes
+
+> [The notes for this feature, copied exactly.]

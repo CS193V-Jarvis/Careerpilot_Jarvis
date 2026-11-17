@@ -5,8 +5,9 @@ One Markdown file per frontend feature, holding the notes from every user testin
 ## Adding notes
 
 1. Copy [`_TEMPLATE.md`](_TEMPLATE.md) and name the copy after the feature, in lowercase with dashes. For example: `home-dashboard.md`, `ai-assistant.md`, `discover.md`, `profile.md`, `resume.md`, `interview-prep.md`, `jobs.md`, `accounts-sign-in.md`.
-2. Add one **Session** section per tester. When you test the same feature again later, add a new session to the same file rather than starting a new file.
-3. Turn anything that needs fixing into a GitHub issue, and link it in the file's **Findings** table.
+2. Add one section per tester (**P1**, **P2**…). When more testers try the same feature, add their sections to the same file rather than starting a new one.
+3. Write only what the notes record. If something wasn't recorded, write *Not recorded*, and keep the original notes word for word at the end of the file.
+4. Turn anything that needs fixing into a GitHub issue, and link it under **Related GitHub issues**. Mark a recommended change as done only once it's actually in the app.
 
 ## Privacy
 
