@@ -121,7 +121,8 @@ struct EventDetailView: View {
         do {
             brief = .ready(try await CareerAI.brief(for: event, interests: store.interestSectors.map(\.name)))
         } catch {
-            brief = .failed
+            print("[EventBrief] \(CareerAI.describe(error)) | \(String(reflecting: error))")
+            brief = .failed(CareerAI.describe(error))
         }
     }
 }
