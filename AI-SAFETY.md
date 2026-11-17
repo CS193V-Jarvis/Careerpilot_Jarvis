@@ -4,8 +4,7 @@
 
 AI work almost like your personal assistant that help on your schedule and event briefing.
 
-<!-- TODO (your words): one sentence on where the AI runs: Career Pilot cloud AI (Hermes)
-     if the student turns it on, Apple Intelligence on the iPhone if not. -->
+The AI runs on Hermes server agent 37 if the student turns on the cloud AI. If they don't or Hermes failed, the answer will come from Apple Intelligence.
 
 The places it's used:
 
@@ -18,8 +17,7 @@ The places it's used:
 
 ## Why no use has all three parts of the Lethal Trifecta
 
-<!-- TODO: the next sentence is the wording from our Q&A, not yours. Reword it in your own words. -->
-We can't stop untrusted text from reaching the model, because the whole point is summarizing job posts and events.
+We can't block job posts and event pages from the AI. Then the data would not access to our app if we do so. Then it's not really working because we need to know about the job application details.
 
 So instead we removed link because it might be the way data leak. The prompt is not reliable enough, so we did that in code.
 
