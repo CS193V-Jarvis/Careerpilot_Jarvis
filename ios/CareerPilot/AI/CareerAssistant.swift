@@ -109,6 +109,11 @@ final class AssistantChat {
         let question = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !question.isEmpty, !isThinking else { return }
         messages.append(Message(role: .user, text: question))
+        // A crisis message gets the fixed safety reply and never reaches the model (see CrisisSafety.swift).
+        if CrisisSafety.isCrisis(question) {
+            messages.append(Message(role: .assistant, text: CrisisSafety.reply))
+            return
+        }
         isThinking = true
         defer { isThinking = false }
         do {
