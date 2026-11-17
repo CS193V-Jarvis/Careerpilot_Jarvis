@@ -8,7 +8,7 @@ import SwiftUI
 // The Apple Intelligence parts are in AI/HomeAI.swift and Dashboard/HomeAIViews.swift.
 //
 // MOCK: On the Olivia demo account, everything here is demo data from CareerStore.swift, and the
-// date is fixed at Tuesday, November 10, 2026 (Demo.today). The "Demo account · sample data" tag by the date says so.
+// date is fixed at Tuesday, November 10, 2026 (Demo.today). "About this demo" on the Profile tab says so.
 // Search the Dashboard files for "MOCK:" to find each place that will change with real data.
 
 /// Which pop-up sheet is open, if any.
@@ -24,7 +24,6 @@ enum DashboardSheet: Identifiable {
     case addBlock
     case suggestTasks
     case attention
-    case aboutDemo
 
     var id: String {
         switch self {
@@ -39,7 +38,6 @@ enum DashboardSheet: Identifiable {
         case .addBlock: return "add-block"
         case .suggestTasks: return "suggest-tasks"
         case .attention: return "attention"
-        case .aboutDemo: return "about-demo"
         }
     }
 }
@@ -197,30 +195,6 @@ struct DashboardView: View {
 
     // MARK: Demo label
 
-    /// Shown only on the Olivia demo account, next to the date: says the page is sample data and opens
-    /// "About this demo". It's on the page, not in the top bar, where iOS 26 shrinks it to a lone icon.
-    /// Dark text on pale amber: 14:1 in light mode, 11:1 in dark mode.
-    private var demoBadge: some View {
-        Button { sheet = .aboutDemo } label: {
-            HStack(spacing: 4) {
-                Text("Demo account · sample data")
-                Image(systemName: "chevron.right")
-                    .font(.caption2.weight(.bold))
-            }
-            .font(.caption.weight(.semibold))
-            .lineLimit(1)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 5)
-            .background(Theme.awakeSoft, in: Capsule())
-            .foregroundStyle(Theme.ink)
-            .frame(minHeight: 44) // tap area
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Demo account with sample data")
-        .accessibilityHint("Explains the sample data in this demo")
-    }
-
     // MARK: Header: greeting and the assistant
 
     private var header: some View {
@@ -228,15 +202,9 @@ struct DashboardView: View {
             VStack(alignment: .leading, spacing: 2) {
                 // MOCK: the fixed demo date (Demo.today), and always "Good morning" to match it.
                 // Once real dates are used, pick morning / afternoon / evening from the time of day.
-                HStack(alignment: .center, spacing: 8) {
-                    Text(Demo.today.formatted(.dateTime.weekday(.wide).month(.wide).day()).uppercased())
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(Theme.ink2)
-                    Spacer(minLength: 0)
-                    if store.isDemoAccount {
-                        demoBadge
-                    }
-                }
+                Text(Demo.today.formatted(.dateTime.weekday(.wide).month(.wide).day()).uppercased())
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Theme.ink2)
                 Text("Good morning, \(store.name)")
                     .font(.title.bold())
                     .fixedSize(horizontal: false, vertical: true)
@@ -613,8 +581,6 @@ struct DashboardView: View {
             }
         case .attention:
             AttentionSheet(onAction: openAttention)
-        case .aboutDemo:
-            AboutDemoSheet()
         }
     }
 
