@@ -115,8 +115,14 @@ extension CareerStore {
            fileManager.fileExists(atPath: oldSaveFile.path()) {
             try? fileManager.moveItem(at: oldSaveFile, to: store.saveFile)
         }
-        let saved = (try? Data(contentsOf: store.saveFile))
+        var saved = (try? Data(contentsOf: store.saveFile))
             .flatMap { try? JSONDecoder().decode(Snapshot.self, from: $0) }
+        // The demo account saved as an ordinary empty account (signed in on a build from before this
+        // address became the demo): throw that away so it starts with the demo data.
+        if store.isDemoAccount, saved?.startedEmpty == true {
+            saved = nil
+            store.save() // CareerStore() already holds the demo data
+        }
         if let saved, store.isDemoAccount || saved.startedEmpty == true {
             store.apply(saved)
         } else if !store.isDemoAccount {
