@@ -374,9 +374,9 @@ struct AIHomeView: View {
                 .environment(store)
         case .focus(let blockID):
             if let block = store.blocks.first(where: { $0.id == blockID }) {
-                FocusSheet(block: block) {
+                FocusSheet(block: block) { timeUp in
                     store.markDone(blockID)
-                    show("Kept. Nice work.")
+                    show(timeUp ? "Time’s up. Stopping on time counts as a win." : "Kept. Nice work.")
                 }
             }
         case .followUp(let applicationID):
