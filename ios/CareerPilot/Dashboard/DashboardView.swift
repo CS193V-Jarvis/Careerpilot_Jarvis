@@ -1,8 +1,9 @@
 import SwiftUI
 
 // The Dashboard, rebuilt from the website's renderToday():
-// greeting, Today's focus (Apple Intelligence), AI career assistant, three stat cards,
-// then today's next block, "Needs your attention", today's top 3 and an event worth going to.
+// a greeting with one "Ask Career Pilot" bar, three numbers at a glance, Today's focus
+// (Apple Intelligence; "Needs your attention" without it), one Today card (next time block and
+// top 3, with a single + menu), and an event worth going to. Start over is in the ⋯ menu.
 // The Apple Intelligence parts are in AI/HomeAI.swift and Dashboard/HomeAIViews.swift.
 
 /// Which pop-up sheet is open, if any.
@@ -38,7 +39,6 @@ struct DashboardView: View {
 
     @Environment(CareerStore.self) private var store
     @State private var sheet: DashboardSheet?
-    @State private var question = ""
     @State private var toast: String?
     @State private var confirmingReset = false
     /// nil when Apple Intelligence isn't available, so the AI cards don't show.
@@ -46,37 +46,51 @@ struct DashboardView: View {
     @State private var weekEvent: WeekEventState = .none
     private let aiAvailable = CareerAI.availability == .available
 
-    private let askIdeas = ["How’s my job search going?", "What are my top 3 today?", "I’m stuck on my cover letter"]
-
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                greeting
+            VStack(alignment: .leading, spacing: 24) {
+                header
+                statsRow
                 if let focus {
                     TodayFocusCard(state: focus, candidates: store.focusCandidates,
                                    onAction: run, onRefresh: { Task { await loadFocus() } })
-                }
-                assistantCard
-                statCards
-                SectionTitle("Today")
-                nextUpCard
-                if store.nextBlock != nil {
-                    Button("Plan another time block") { sheet = .addBlock }
-                        .font(.subheadline)
-                }
-                // Today's focus covers the same things, so this only shows without it.
-                if focus == nil && !store.attentionItems.isEmpty {
+                } else if !store.attentionItems.isEmpty {
+                    // Without Apple Intelligence, this covers the same things as Today's focus.
                     attentionCard
                 }
-                topThreeCard
+                todayCard
                 EventForYouCard(state: weekEvent) { openTab(.discover) }
-                resetButton
             }
-            .padding(16)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 8)
         }
         .background(Theme.background)
         .foregroundStyle(Theme.ink)
-        .navigationTitle("Dashboard")
+        .navigationTitle("Home")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    ButtonWithIcon(resetTitle, systemImage: "arrow.counterclockwise", role: .destructive) {
+                        confirmingReset = true
+                    }
+                } label: {
+                    Label("More", systemImage: "ellipsis.circle")
+                }
+            }
+        }
+        .confirmationDialog(store.isDemoAccount ? "Start the demo over?" : "Erase everything and start over?",
+                            isPresented: $confirmingReset, titleVisibility: .visible) {
+            Button(resetTitle, role: .destructive) {
+                store.startOver()
+                show(store.isDemoAccount ? "Demo reset. Everything is back to the start."
+                                         : "Started over. Everything is empty again.")
+            }
+        } message: {
+            Text(store.isDemoAccount
+                 ? "This erases your changes on every page and puts back Talia’s demo data."
+                 : "This erases everything you’ve added on every page. Your account stays.")
+        }
         .sheet(item: $sheet) { sheet in
             sheetContent(sheet)
         }
@@ -141,138 +155,195 @@ struct DashboardView: View {
         }
     }
 
-    // MARK: Greeting
+    // MARK: Header: greeting and the assistant
 
-    private var greeting: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("Good morning, \(store.name)")
-                .font(.title.bold())
-            Text("Here’s where you stand in your career journey today.")
-                .foregroundStyle(Theme.ink2)
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(Demo.today.formatted(.dateTime.weekday(.wide).month(.wide).day()).uppercased())
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Theme.ink2)
+                Text("Good morning, \(store.name)")
+                    .font(.largeTitle.bold())
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            // One tap opens the assistant chat, which has its own suggested questions.
+            Button {
+                sheet = .ask("")
+            } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: "sparkles")
+                        .foregroundStyle(Theme.agent)
+                    Text("Ask Career Pilot anything")
+                        .foregroundStyle(Theme.ink2)
+                    Spacer()
+                }
+                .padding(.horizontal, 16)
+                .frame(minHeight: 50)
+                .background(Theme.card, in: Capsule())
+                .overlay(Capsule().stroke(Theme.line))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Ask the AI career assistant")
         }
+        .padding(.top, 8)
     }
 
-    // MARK: AI career assistant
+    // MARK: Numbers at a glance
 
-    private var assistantCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Label("AI career assistant", systemImage: "sparkles")
-                    .font(.headline)
-                    .foregroundStyle(Theme.agent)
-                Text("Apple Intelligence, on your iPhone. It knows your applications and plan.")
+    private var statsRow: some View {
+        let goals = store.careerGoals.filter(\.inProgress)
+        return HStack(spacing: 0) {
+            stat(store.activeApplications.count, "Applications") { openTab(.jobs) }
+            Divider().frame(height: 36)
+            stat(store.upcomingInterviews.count, "Interviews") { openTab(.interview) }
+            Divider().frame(height: 36)
+            stat(goals.count, "Goals") { openTab(.profile) }
+        }
+        .padding(.vertical, 12)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(Theme.line))
+    }
+
+    private func stat(_ number: Int, _ label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 2) {
+                Text("\(number)")
+                    .font(.title2.bold())
+                    .monospacedDigit()
+                Text(label)
                     .font(.footnote)
                     .foregroundStyle(Theme.ink2)
             }
-
-            HStack {
-                Image(systemName: "magnifyingglass")
-                    .foregroundStyle(Theme.ink2)
-                TextField("Ask about your job search", text: $question)
-                    .submitLabel(.send)
-                    .onSubmit(ask)
-                Button(action: ask) {
-                    Image(systemName: "arrow.right.circle.fill")
-                        .font(.title2)
-                }
-                .accessibilityLabel("Ask")
-            }
-            .padding(10)
-            .background(Theme.background, in: RoundedRectangle(cornerRadius: 12))
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack {
-                    ForEach(askIdeas, id: \.self) { idea in
-                        Button(idea) { sheet = .ask(idea) }
-                            .buttonStyle(ChipStyle())
-                    }
-                }
-            }
-        }
-        .card()
-    }
-
-    private func ask() {
-        let text = question.trimmingCharacters(in: .whitespaces)
-        guard !text.isEmpty else { return }
-        sheet = .ask(text)
-        question = ""
-    }
-
-    // MARK: Stat cards
-
-    private var statCards: some View {
-        let interviews = store.upcomingInterviews
-        let goals = store.careerGoals.filter(\.inProgress)
-        var nextInterview = "None scheduled yet"
-        if let first = interviews.first, let date = first.interview {
-            nextInterview = "Next: \(first.company), \(date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))"
-        }
-        return VStack(spacing: 10) {
-            Button { openTab(.jobs) } label: {
-                StatCard(label: "Active applications", number: store.activeApplications.count,
-                         detail: "\(store.sentThisWeek) sent this week")
-            }
-            Button { openTab(.interview) } label: {
-                StatCard(label: "Upcoming interviews", number: interviews.count, detail: nextInterview)
-            }
-            Button { openTab(.profile) } label: {
-                StatCard(label: "Career goals in progress", number: goals.count,
-                         detail: goals.first?.title
-                            ?? (store.careerGoals.isEmpty ? "Set a goal on your Profile" : "All goals reached"))
-            }
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("\(number) \(label)")
     }
 
-    // MARK: Next up
+    // MARK: Today: next time block and top 3, in one card
 
-    @ViewBuilder
-    private var nextUpCard: some View {
-        if let block = store.nextBlock {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Next up")
-                    .font(.caption.bold())
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-                    .background(Theme.agentSoft, in: Capsule())
-                    .foregroundStyle(Theme.agent)
+    private var todayCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Text("Today")
+                    .font(.title3.bold())
+                Spacer()
+                addMenu
+            }
+            if let block = store.nextBlock {
+                nextBlockRow(block)
+                Divider()
+            }
+            if store.topThree.isEmpty {
+                Text(store.nextBlock == nil
+                     ? "Nothing planned yet. Tap + to add a task or plan a time block."
+                     : "No tasks yet. Tap + to add up to three.")
+                    .foregroundStyle(Theme.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            ForEach(store.topThree) { task in
+                taskRow(task)
+            }
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 20))
+        .overlay(RoundedRectangle(cornerRadius: 20).stroke(Theme.line))
+    }
+
+    /// The one place to add things to today.
+    private var addMenu: some View {
+        Menu {
+            if store.topThree.count < CareerStore.topTaskLimit {
+                ButtonWithIcon("Add a task", systemImage: "checklist") { sheet = .addTask }
+                if aiAvailable {
+                    ButtonWithIcon("Suggest tasks", systemImage: "sparkles") { sheet = .suggestTasks }
+                }
+            }
+            ButtonWithIcon("Plan a time block", systemImage: "calendar.badge.plus") { sheet = .addBlock }
+        } label: {
+            Image(systemName: "plus")
+                .font(.body.weight(.semibold))
+                .frame(width: 44, height: 44)
+                .background(Theme.agentSoft, in: Circle())
+                .foregroundStyle(Theme.agent)
+        }
+        .accessibilityLabel("Add to today")
+    }
+
+    private func nextBlockRow(_ block: CalendarBlock) -> some View {
+        HStack(alignment: .center, spacing: 14) {
+            VStack(spacing: 0) {
                 Text(block.start.formatted(date: .omitted, time: .shortened))
-                    .font(.system(size: 34, weight: .bold, design: .rounded))
+                    .font(.headline)
                     .monospacedDigit()
+                Text("\(block.minutes) min")
+                    .font(.caption)
+                    .foregroundStyle(Theme.ink2)
+            }
+            .frame(minWidth: 72)
+            VStack(alignment: .leading, spacing: 2) {
                 Text(block.title)
                     .font(.headline)
-                Text("\(block.minutes) min")
+                Text("First step: \(block.firstStep)")
+                    .font(.subheadline)
                     .foregroundStyle(Theme.ink2)
-                FirstStepBox(text: block.firstStep)
-                HStack {
-                    Button("Start") { sheet = .focus(blockID: block.id) }
-                        .buttonStyle(.borderedProminent)
-                    Button("Done") {
-                        store.markDone(block.id)
-                        show("Kept. Nice work.")
-                    }
-                    .buttonStyle(.bordered)
-                    Button("Can’t today") {
-                        store.moveToTomorrow(block.id)
-                        show("Moved to tomorrow at 6pm.")
-                    }
-                    .foregroundStyle(Theme.ink2)
+                    .lineLimit(2)
+            }
+            Spacer(minLength: 0)
+            Menu {
+                ButtonWithIcon("Start", systemImage: "play.fill") { sheet = .focus(blockID: block.id) }
+                ButtonWithIcon("Done", systemImage: "checkmark") {
+                    store.markDone(block.id)
+                    show("Kept. Nice work.")
                 }
-                .padding(.top, 4)
+                ButtonWithIcon("Can’t today", systemImage: "arrow.uturn.forward") {
+                    store.moveToTomorrow(block.id)
+                    show("Moved to tomorrow at 6pm.")
+                }
+            } label: {
+                Text("Start")
+                    .font(.subheadline.weight(.semibold))
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 36)
+                    .background(Color(light: 0x3550E6, dark: 0x3550E6), in: Capsule())
+                    .foregroundStyle(.white)
+            } primaryAction: {
+                sheet = .focus(blockID: block.id)
             }
-            .card()
-        } else {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Nothing else on the calendar today.")
-                    .font(.headline)
-                Text("Rest counts too. Or plan a block of time for your job search.")
-                    .foregroundStyle(Theme.ink2)
-                Button("Plan a time block") { sheet = .addBlock }
-                    .buttonStyle(ChipStyle())
-                    .padding(.top, 6)
+            .accessibilityHint("Press and hold for Done or Can’t today")
+        }
+    }
+
+    private func taskRow(_ task: TopTask) -> some View {
+        HStack(spacing: 12) {
+            Button {
+                withAnimation { store.toggle(task.id) }
+            } label: {
+                Image(systemName: task.done ? "checkmark.circle.fill" : "circle")
+                    .font(.title2)
+                    .foregroundStyle(task.done ? Theme.kept : Theme.ink2)
+                    .frame(width: 44, height: 44)
             }
-            .card()
+            .accessibilityLabel(task.done ? "Reopen: \(task.title)" : "Finish: \(task.title)")
+            Text(task.title)
+                .strikethrough(task.done)
+                .foregroundStyle(task.done ? Theme.ink2 : Theme.ink)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if !task.done {
+                Button("I’m stuck") { sheet = .stuck(taskID: task.id) }
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.agent)
+            }
+        }
+        .contextMenu {
+            Button(role: .destructive) {
+                withAnimation { store.removeTask(task.id) }
+            } label: {
+                Label("Remove", systemImage: "trash")
+            }
         }
     }
 
@@ -315,88 +386,8 @@ struct DashboardView: View {
         .buttonStyle(ChipStyle())
     }
 
-    // MARK: Today's top 3
-
-    private var topThreeCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Today’s top 3")
-                .font(.headline)
-            if store.topThree.isEmpty {
-                Text("No top 3 yet. Pick up to three things to get done today.")
-                    .foregroundStyle(Theme.ink2)
-            }
-            ForEach(store.topThree) { task in
-                HStack(spacing: 10) {
-                    Button {
-                        withAnimation { store.toggle(task.id) }
-                    } label: {
-                        Image(systemName: task.done ? "checkmark.circle.fill" : "circle")
-                            .font(.title2)
-                            .foregroundStyle(task.done ? Theme.kept : Theme.ink2)
-                    }
-                    .accessibilityLabel(task.done ? "Reopen: \(task.title)" : "Finish: \(task.title)")
-                    Text(task.title)
-                        .strikethrough(task.done)
-                        .foregroundStyle(task.done ? Theme.ink2 : Theme.ink)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    if !task.done {
-                        Button("I’m stuck") { sheet = .stuck(taskID: task.id) }
-                            .font(.subheadline)
-                            .foregroundStyle(Theme.ink2)
-                    }
-                }
-                .contextMenu {
-                    Button(role: .destructive) {
-                        withAnimation { store.removeTask(task.id) }
-                    } label: {
-                        Label("Remove", systemImage: "trash")
-                    }
-                }
-            }
-            if store.topThree.count < CareerStore.topTaskLimit {
-                HStack(spacing: 8) {
-                    Button("Add a task") { sheet = .addTask }
-                        .buttonStyle(ChipStyle())
-                    if aiAvailable {
-                        Button {
-                            sheet = .suggestTasks
-                        } label: {
-                            Label("Suggest tasks", systemImage: "sparkles")
-                        }
-                        .buttonStyle(ChipStyle())
-                    }
-                }
-            }
-            if !store.topThree.isEmpty {
-                Text("Press and hold a task to remove it.")
-                    .font(.footnote)
-                    .foregroundStyle(Theme.ink2)
-            }
-        }
-        .card()
-    }
-
-    // MARK: Reset
-
-    private var resetButton: some View {
-        let title = store.isDemoAccount ? "Reset the demo" : "Start over"
-        return Button(title) { confirmingReset = true }
-            .font(.subheadline)
-            .foregroundStyle(Theme.ink2)
-            .frame(maxWidth: .infinity)
-            .padding(.top, 12)
-            .confirmationDialog(store.isDemoAccount ? "Start the demo over?" : "Erase everything and start over?",
-                                isPresented: $confirmingReset, titleVisibility: .visible) {
-                Button(title, role: .destructive) {
-                    store.startOver()
-                    show(store.isDemoAccount ? "Demo reset. Everything is back to the start."
-                                             : "Started over. Everything is empty again.")
-                }
-            } message: {
-                Text(store.isDemoAccount
-                     ? "This erases your changes on every page and puts back Talia’s demo data."
-                     : "This erases everything you’ve added on every page. Your account stays.")
-            }
+    private var resetTitle: String {
+        store.isDemoAccount ? "Reset the demo" : "Start over"
     }
 
     // MARK: Sheets and toast
@@ -464,33 +455,6 @@ struct DashboardView: View {
 
 // MARK: - Small pieces
 
-struct StatCard: View {
-    let label: String
-    let number: Int
-    let detail: String
-
-    var body: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(label)
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.ink2)
-                Text(detail)
-                    .font(.footnote)
-                    .foregroundStyle(Theme.ink2)
-            }
-            Spacer()
-            Text("\(number)")
-                .font(.system(size: 34, weight: .bold, design: .rounded))
-            Image(systemName: "chevron.right")
-                .font(.footnote.bold())
-                .foregroundStyle(Theme.ink2)
-        }
-        .card()
-        .contentShape(Rectangle())
-    }
-}
-
 struct FirstStepBox: View {
     let text: String
 
@@ -512,4 +476,25 @@ struct FirstStepBox: View {
         DashboardView()
     }
     .environment(CareerStore())
+}
+
+/// A menu button with a title and an icon (works the same on every supported iOS version).
+private struct ButtonWithIcon: View {
+    let title: String
+    let systemImage: String
+    var role: ButtonRole?
+    let action: () -> Void
+
+    init(_ title: String, systemImage: String, role: ButtonRole? = nil, action: @escaping () -> Void) {
+        self.title = title
+        self.systemImage = systemImage
+        self.role = role
+        self.action = action
+    }
+
+    var body: some View {
+        Button(role: role, action: action) {
+            Label(title, systemImage: systemImage)
+        }
+    }
 }
