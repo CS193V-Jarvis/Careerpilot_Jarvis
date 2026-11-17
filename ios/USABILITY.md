@@ -70,7 +70,7 @@ The iPhone app is checked against Jakob Nielsen's [10 usability heuristics](http
 
 ## Text contrast and size
 
-**Contrast.** Every text color is checked against every background it sits on, in all 6 themes, in light and dark mode, plus white text on every interest tile color: 284 pairs, all at least **4.5:1** (WCAG 2.2 AA, 1.4.3). Run it with `npm run contrast` (or `python3 ios/scripts/check_contrast.py`); it reads the colors from the Swift files, and GitHub runs it on every push and pull request, so a color that fails can't slip in.
+**Contrast.** Every text color is checked against every background it sits on, in all 6 themes, in light and dark mode, plus white text on every interest tile color: 284 pairs, all at least **4.5:1** (WCAG 2.2 AA, 1.4.3). Run it with `npm run contrast` (or `python3 ios/scripts/check_contrast.py`); it reads the colors from the Swift files, so run it whenever you change a color. (It can also run in GitHub's checks: add `python3 ios/scripts/check_contrast.py` as a step in `.github/workflows/checks.yml`.)
 
 Fixed in this check:
 - The "done" green and "needs attention" amber were too light as text in light mode (as low as 3.6:1 and 2.8:1). Now `0x1A6B45` and `0x825600`: 5.2:1 and 5.1:1 or more on every light background.
