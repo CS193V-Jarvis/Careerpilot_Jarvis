@@ -86,6 +86,8 @@ struct JobsView: View {
         do {
             openRoles = .ready(try await JobsAPI.openRoles(for: picks, refresh: refresh))
         } catch is CancellationError {
+        } catch is TooManyRequests {
+            openRoles = .busy
         } catch {
             openRoles = .failed
         }
