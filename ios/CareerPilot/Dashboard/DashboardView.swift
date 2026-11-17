@@ -1,10 +1,9 @@
 import SwiftUI
 
 // The Dashboard (Home tab), rebuilt from the website's renderToday() and kept compact:
-// a greeting with one "Ask Career Pilot" bar, three numbers at a glance, Today's focus
-// (Apple Intelligence; one compact "Needs your attention" row without it), one Today card
-// (the next time block with Start / Done / Can't today, and the top 3, with a single + menu),
-// and an event worth going to. Start over is in the ⋯ menu.
+// a greeting with one "Ask Career Pilot" bar, three numbers at a glance, one Today card (Focus from
+// Apple Intelligence, or one compact "Needs your attention" row without it; then the next time block
+// with Start / Done / Can't today, and the top 3, with a single + menu), and an event worth going to. Start over is in the ⋯ menu.
 // The Apple Intelligence parts are in AI/HomeAI.swift and Dashboard/HomeAIViews.swift.
 //
 // MOCK: On the Olivia demo account, everything here is demo data from CareerStore.swift, and the
@@ -72,13 +71,6 @@ struct DashboardView: View {
             VStack(alignment: .leading, spacing: 12) {
                 header
                 statsRow
-                if let focus {
-                    TodayFocusCard(state: focus, candidates: store.focusCandidates,
-                                   onAction: run, onRefresh: { Task { await loadFocus() } })
-                } else if let first = store.attentionItems.first {
-                    // Without Apple Intelligence, this covers the same things as Today's focus.
-                    attentionRow(first)
-                }
                 todayCard
                 EventForYouCard(state: weekEvent) { openTab(.discover) }
             }
@@ -354,6 +346,15 @@ struct DashboardView: View {
                 }
                 Spacer()
                 addMenu
+            }
+            // What to focus on today: Apple Intelligence's picks, or (without it) what needs your attention.
+            if let focus {
+                TodayFocusCard(state: focus, candidates: store.focusCandidates,
+                               onAction: run, onRefresh: { Task { await loadFocus() } }, embedded: true)
+                Divider()
+            } else if let first = store.attentionItems.first {
+                attentionRow(first)
+                Divider()
             }
             if let block = store.nextBlock {
                 nextBlockSection(block)

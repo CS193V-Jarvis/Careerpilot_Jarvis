@@ -12,20 +12,30 @@ enum TodayFocusState: Equatable {
 }
 
 /// Up to 3 things that matter today, each with a button that does it.
+/// `embedded` puts it inside Home's Today card: a small "Focus" heading and no card of its own.
 struct TodayFocusCard: View {
     let state: TodayFocusState
     /// The current possible actions; items whose action is already done drop out.
     let candidates: [FocusCandidate]
     let onAction: (FocusCandidate.Action) -> Void
     let onRefresh: () -> Void
+    var embedded = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Today’s focus")
-                        .font(.title3.bold())
-                    AILabel()
+        VStack(alignment: .leading, spacing: embedded ? 10 : 14) {
+            HStack(alignment: embedded ? .center : .top) {
+                if embedded {
+                    HStack(spacing: 8) {
+                        Text("Focus")
+                            .font(.headline)
+                        AILabel()
+                    }
+                } else {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Today’s focus")
+                            .font(.title3.bold())
+                        AILabel()
+                    }
                 }
                 Spacer()
                 if state != .loading {
@@ -47,7 +57,7 @@ struct TodayFocusCard: View {
                         Text("A focus item title\nWhy it matters today, briefly")
                             .padding(12)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(Theme.card, in: RoundedRectangle(cornerRadius: 14))
+                            .background(embedded ? Theme.agentSoft : Theme.card, in: RoundedRectangle(cornerRadius: 14))
                             .redacted(reason: .placeholder)
                     }
                 }
@@ -77,9 +87,9 @@ struct TodayFocusCard: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(18)
+        .padding(embedded ? 0 : 18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.agentSoft, in: RoundedRectangle(cornerRadius: 20))
+        .background(embedded ? Color.clear : Theme.agentSoft, in: RoundedRectangle(cornerRadius: 20))
     }
 
     private func row(number: Int, item: FocusItem, candidate: FocusCandidate) -> some View {
@@ -107,7 +117,8 @@ struct TodayFocusCard: View {
             Spacer(minLength: 0)
         }
         .padding(12)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 14))
+        // Inside the Today card (which is already a card), rows get a soft tint instead.
+        .background(embedded ? Theme.agentSoft : Theme.card, in: RoundedRectangle(cornerRadius: 14))
     }
 
     private func buttonTitle(_ action: FocusCandidate.Action) -> String {
