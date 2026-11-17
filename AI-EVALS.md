@@ -58,4 +58,4 @@ The worst failures: the model copied a planted link into its answer in 9 of 9 tr
 
 ## How we decided what we have is "good enough"
 
-<!-- TODO: your answer -->
+It's good enough because the failures that are left are small, like not naming the right interview. We can also include a human in the loop to help improve it: each eval run saves its answers in `review.csv` for a person to grade.
