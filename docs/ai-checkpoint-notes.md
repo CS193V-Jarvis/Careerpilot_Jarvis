@@ -47,7 +47,8 @@ The crisis check (`CrisisSafety.swift`, `isCrisis` in `server/agent/src/safety.t
   - With Agent37's starter credentials, model requests go through its proxy to OpenRouter. It records tokens, model and cost, not prompts. With your own API key, Agent37 isn't in the path.
   - A deleted instance is kept 7 days, then purged. Account data is deleted within 30 days of a deletion request.
   - Processors include Firebase, Cloudflare, PostHog, Grafana Cloud and OpenRouter. No server region is stated.
-- **Model provider: OpenAI or Anthropic (Claude), the team's choice, through their business APIs.** (Nous Portal, Hermes's default, would be worse: it stores prompts and may train on them by default unless Privacy Mode is on. [privacy](https://portal.nousresearch.com/privacy), [terms](https://portal.nousresearch.com/terms))
+- **Model provider: Nous Portal, decided Nov 17.** For now there's one team Nous account, used by the team's Hermes, with Privacy Mode on before real user data is sent. Planned: each user connects their own Nous Portal account, with a walkthrough for turning on Privacy Mode and a clear statement that their data can be used for training unless they do. That isn't built: today the `agent` function and Hermes use one shared provider account. The consent sheet (`AIPrivacyCard.swift`) says Privacy Mode is on, so keep that true.
+- *(Considered earlier)* **OpenAI or Anthropic (Claude), through their business APIs.** (Nous Portal, Hermes's default, would be worse: it stores prompts and may train on them by default unless Privacy Mode is on. [privacy](https://portal.nousresearch.com/privacy), [terms](https://portal.nousresearch.com/terms))
   - **OpenAI API** ([data controls](https://developers.openai.com/api/docs/guides/your-data), [enterprise privacy](https://openai.com/enterprise-privacy/)):
     - Not used for training by default.
     - Abuse-monitoring logs are kept up to 30 days, unless the law requires longer.
