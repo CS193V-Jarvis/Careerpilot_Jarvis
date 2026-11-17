@@ -69,7 +69,7 @@ struct AddBlockSheet: View {
                 } footer: {
                     if isInPast {
                         Label("That time has already passed today. Pick a later time.", systemImage: "exclamationmark.circle")
-                            .foregroundStyle(.red)
+                            .foregroundStyle(Theme.error)
                     }
                 }
                 Section {

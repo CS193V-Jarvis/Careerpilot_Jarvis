@@ -50,6 +50,7 @@ on_accent = (0xFFFFFF, 0x0E1118)  # ThemeColors.onAccent
 kept, kept_soft = pair("kept"), pair("keptSoft")
 awake, awake_soft = pair("awake"), pair("awakeSoft")
 border = pair("border")
+error = pair("error")
 CONTROL_MINIMUM = 3.0
 
 failures = []
@@ -68,7 +69,8 @@ themes = list(palettes())
 for theme, p in themes:
     for i, mode in enumerate(("light", "dark")):
         surfaces = {name: p[name][i] for name in ("background", "card", "agentSoft")}
-        texts = {"ink": ink[i], "ink2": ink2[i], "agent": p["agent"][i], "kept": kept[i], "awake": awake[i]}
+        texts = {"ink": ink[i], "ink2": ink2[i], "agent": p["agent"][i], "kept": kept[i], "awake": awake[i],
+                 "error": error[i]}
         for text_name, text in texts.items():
             for surface_name, surface in surfaces.items():
                 check(f"{theme}/{mode} {text_name} on {surface_name}", text, surface)
