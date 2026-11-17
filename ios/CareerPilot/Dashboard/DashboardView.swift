@@ -1,10 +1,15 @@
 import SwiftUI
 
-// The Dashboard, rebuilt from the website's renderToday():
+// The Dashboard (Home tab), rebuilt from the website's renderToday() and kept compact:
 // a greeting with one "Ask Career Pilot" bar, three numbers at a glance, Today's focus
-// (Apple Intelligence; "Needs your attention" without it), one Today card (next time block and
-// top 3, with a single + menu), and an event worth going to. Start over is in the ⋯ menu.
+// (Apple Intelligence; one compact "Needs your attention" row without it), one Today card
+// (the next time block with Start / Done / Can't today, and the top 3, with a single + menu),
+// and an event worth going to. Start over is in the ⋯ menu.
 // The Apple Intelligence parts are in AI/HomeAI.swift and Dashboard/HomeAIViews.swift.
+//
+// MOCK: On the Talia demo account, everything here is demo data from CareerStore.swift, and the
+// date is fixed at Tuesday, November 10, 2026 (Demo.today). The "Demo data" badge says so.
+// Search the Dashboard files for "MOCK:" to find each place that will change with real data.
 
 /// Which pop-up sheet is open, if any.
 enum DashboardSheet: Identifiable {
@@ -15,8 +20,11 @@ enum DashboardSheet: Identifiable {
     case stuck(taskID: String)
     case coverLetter(applicationID: String)
     case addTask
+    case editTask(taskID: String)
     case addBlock
     case suggestTasks
+    case attention
+    case aboutDemo
 
     var id: String {
         switch self {
@@ -27,48 +35,68 @@ enum DashboardSheet: Identifiable {
         case .stuck(let id): return "stuck-\(id)"
         case .coverLetter(let id): return "cover-\(id)"
         case .addTask: return "add-task"
+        case .editTask(let id): return "edit-\(id)"
         case .addBlock: return "add-block"
         case .suggestTasks: return "suggest-tasks"
+        case .attention: return "attention"
+        case .aboutDemo: return "about-demo"
         }
     }
 }
 
+/// Something that was just changed and can be undone from the Undo bar.
+struct PendingUndo: Identifiable {
+    let id = UUID()
+    let message: String
+    let undo: () -> Void
+}
+
 struct DashboardView: View {
-    /// Switches to another tab, for example when a stat card is tapped.
+    /// Switches to another tab, for example when a number at the top is tapped.
     var openTab: (AppTab) -> Void = { _ in }
 
     @Environment(CareerStore.self) private var store
     @State private var sheet: DashboardSheet?
     @State private var toast: String?
     @State private var confirmingReset = false
+    /// The change the Undo bar at the bottom can undo, if any.
+    @State private var pendingUndo: PendingUndo?
     /// nil when Apple Intelligence isn't available, so the AI cards don't show.
     @State private var focus: TodayFocusState?
     @State private var weekEvent: WeekEventState = .none
+    /// The text size chosen in Settings, so rows can stack at the largest sizes.
+    @Environment(\.dynamicTypeSize) private var typeSize
     private let aiAvailable = CareerAI.availability == .available
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: 12) {
                 header
                 statsRow
                 if let focus {
                     TodayFocusCard(state: focus, candidates: store.focusCandidates,
                                    onAction: run, onRefresh: { Task { await loadFocus() } })
-                } else if !store.attentionItems.isEmpty {
+                } else if let first = store.attentionItems.first {
                     // Without Apple Intelligence, this covers the same things as Today's focus.
-                    attentionCard
+                    attentionRow(first)
                 }
                 todayCard
                 EventForYouCard(state: weekEvent) { openTab(.discover) }
             }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 8)
+            .padding(.horizontal, 16)
+            .padding(.top, 4)
+            .padding(.bottom, 16)
         }
         .background(Theme.background)
         .foregroundStyle(Theme.ink)
         .navigationTitle("Home")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            if store.isDemoAccount {
+                ToolbarItem(placement: .topBarLeading) {
+                    demoBadge
+                }
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     ButtonWithIcon(resetTitle, systemImage: "arrow.counterclockwise", role: .destructive) {
@@ -95,6 +123,23 @@ struct DashboardView: View {
             sheetContent(sheet)
         }
         .toast($toast)
+        // The Undo bar has no time limit: it stays until Undo, ✕, or the next change replaces it, so
+        // everyone has time to reach it (WCAG 2.2.1 Timing Adjustable). It sits in its own space above
+        // the tab bar, so the page scrolls above it instead of being covered.
+        .safeAreaInset(edge: .bottom) {
+            if let pendingUndo {
+                UndoBar(message: pendingUndo.message) {
+                    pendingUndo.undo()
+                    self.pendingUndo = nil
+                    show("Undone.")
+                } onClose: {
+                    withAnimation { self.pendingUndo = nil }
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 8)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
         .task {
             guard aiAvailable, focus == nil else { return }
             CareerAI.prewarm()
@@ -155,17 +200,41 @@ struct DashboardView: View {
         }
     }
 
+    // MARK: Demo label
+
+    /// Shown only on the Talia demo account: labels the page as sample data and opens "About this demo".
+    /// Dark text on pale amber: 14:1 in light mode, 11:1 in dark mode.
+    private var demoBadge: some View {
+        Button { sheet = .aboutDemo } label: {
+            Label("Demo data", systemImage: "info.circle")
+                .labelStyle(.titleAndIcon)
+                .font(.caption.bold())
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(Theme.awakeSoft, in: Capsule())
+                .foregroundStyle(Theme.ink)
+                .frame(minHeight: 44) // tap area
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Demo data")
+        .accessibilityHint("Explains the sample data in this demo")
+    }
+
     // MARK: Header: greeting and the assistant
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
+                // MOCK: the fixed demo date (Demo.today), and always "Good morning" to match it.
+                // Once real dates are used, pick morning / afternoon / evening from the time of day.
                 Text(Demo.today.formatted(.dateTime.weekday(.wide).month(.wide).day()).uppercased())
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(Theme.ink2)
                 Text("Good morning, \(store.name)")
-                    .font(.largeTitle.bold())
+                    .font(.title.bold())
                     .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
             }
             // One tap opens the assistant chat, which has its own suggested questions.
             Button {
@@ -174,38 +243,53 @@ struct DashboardView: View {
                 HStack(spacing: 10) {
                     Image(systemName: "sparkles")
                         .foregroundStyle(Theme.agent)
+                        .accessibilityHidden(true) // decorative
                     Text("Ask Career Pilot anything")
                         .foregroundStyle(Theme.ink2)
-                    Spacer()
+                    Spacer(minLength: 0)
                 }
                 .padding(.horizontal, 16)
-                .frame(minHeight: 50)
-                .background(Theme.card, in: Capsule())
-                .overlay(Capsule().stroke(Theme.line))
+                .padding(.vertical, 12)
+                .frame(minHeight: 48)
+                .background(Theme.card, in: RoundedRectangle(cornerRadius: 14))
+                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.line))
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Ask the AI career assistant")
+            // Same words as on screen, so Voice Control users can say what they see (WCAG 2.5.3).
+            .accessibilityLabel("Ask Career Pilot anything")
+            .accessibilityHint("Opens a chat with your AI career assistant")
         }
-        .padding(.top, 8)
     }
 
     // MARK: Numbers at a glance
 
+    /// Three numbers in one row; one above another at the largest text sizes.
     private var statsRow: some View {
         let goals = store.careerGoals.filter(\.inProgress)
-        return HStack(spacing: 0) {
-            stat(store.activeApplications.count, "Applications") { openTab(.jobs) }
-            Divider().frame(height: 36)
-            stat(store.upcomingInterviews.count, "Interviews") { openTab(.interview) }
-            Divider().frame(height: 36)
-            stat(goals.count, "Goals") { openTab(.profile) }
+        return rowLayout(spacing: 0) {
+            stat(store.activeApplications.count, "Applications", tabName: "Jobs") { openTab(.jobs) }
+            statDivider
+            stat(store.upcomingInterviews.count, "Interviews", tabName: "Interview") { openTab(.interview) }
+            statDivider
+            stat(goals.count, "Goals", tabName: "Profile") { openTab(.profile) }
         }
-        .padding(.vertical, 12)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 18))
-        .overlay(RoundedRectangle(cornerRadius: 18).stroke(Theme.line))
+        .padding(.vertical, 8)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Theme.line))
     }
 
-    private func stat(_ number: Int, _ label: String, action: @escaping () -> Void) -> some View {
+    @ViewBuilder
+    private var statDivider: some View {
+        if typeSize.isAccessibilitySize {
+            Divider().padding(.horizontal, 16)
+        } else {
+            Divider().frame(height: 36)
+        }
+    }
+
+    private func stat(_ number: Int, _ label: String, tabName: String,
+                      action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(spacing: 2) {
                 Text("\(number)")
@@ -220,20 +304,80 @@ struct DashboardView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(number) \(label)")
+        .accessibilityHint("Opens the \(tabName) tab")
+    }
+
+    // MARK: Needs your attention (without Apple Intelligence)
+
+    /// One compact row with the most important item. Tapping it opens the full list.
+    private func attentionRow(_ item: AttentionItem) -> some View {
+        let more = store.attentionItems.count - 1
+        return Button { sheet = .attention } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "exclamationmark.circle.fill")
+                    .font(.title3)
+                    .foregroundStyle(Theme.awake)
+                Text(item.text)
+                    .font(.subheadline)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if more > 0 {
+                    // Dark text on pale amber: amber text would be too faint (3.09:1).
+                    Text("+\(more)")
+                        .font(.footnote.bold())
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 2)
+                        .background(Theme.awakeSoft, in: Capsule())
+                        .foregroundStyle(Theme.ink)
+                }
+                Image(systemName: "chevron.right")
+                    .font(.footnote.bold())
+                    .foregroundStyle(Theme.ink2)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .frame(minHeight: 44)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 14))
+            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.line))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Needs your attention: \(item.text)\(more > 0 ? " And \(more) more." : "")")
+        .accessibilityHint("Shows what needs your attention")
+        .accessibilityAddTraits(.isButton)
+    }
+
+    /// What the attention list's buttons do (the list itself is AttentionSheet).
+    private func openAttention(_ item: AttentionItem) {
+        switch item.action {
+        case .followUp: sheet = .followUp(applicationID: item.applicationID)
+        case .brief: sheet = .brief(applicationID: item.applicationID)
+        case .coverLetter: sheet = .coverLetter(applicationID: item.applicationID)
+        }
     }
 
     // MARK: Today: next time block and top 3, in one card
 
     private var todayCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                Text("Today")
-                    .font(.title3.bold())
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .center) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Today")
+                        .font(.title3.bold())
+                        .accessibilityAddTraits(.isHeader)
+                    if !store.topThree.isEmpty {
+                        Text("\(store.topThreeDoneCount) of \(store.topThree.count) done")
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.ink2)
+                            .monospacedDigit()
+                    }
+                }
                 Spacer()
                 addMenu
             }
             if let block = store.nextBlock {
-                nextBlockRow(block)
+                nextBlockSection(block)
                 Divider()
             }
             if store.topThree.isEmpty {
@@ -243,14 +387,13 @@ struct DashboardView: View {
                     .foregroundStyle(Theme.ink2)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            ForEach(store.topThree) { task in
-                taskRow(task)
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(store.topThree) { task in
+                    taskRow(task)
+                }
             }
         }
-        .padding(18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 20))
-        .overlay(RoundedRectangle(cornerRadius: 20).stroke(Theme.line))
+        .card()
     }
 
     /// The one place to add things to today.
@@ -273,124 +416,133 @@ struct DashboardView: View {
         .accessibilityLabel("Add to today")
     }
 
-    private func nextBlockRow(_ block: CalendarBlock) -> some View {
-        HStack(alignment: .center, spacing: 14) {
-            VStack(spacing: 0) {
-                Text(block.start.formatted(date: .omitted, time: .shortened))
-                    .font(.headline)
-                    .monospacedDigit()
-                Text("\(block.minutes) min")
-                    .font(.caption)
-                    .foregroundStyle(Theme.ink2)
+    /// The next time block: when, what, its first step, and Start / Done / Can't today.
+    private func nextBlockSection(_ block: CalendarBlock) -> some View {
+        let time = block.start.formatted(date: .omitted, time: .shortened)
+        let large = typeSize.isAccessibilitySize
+        return VStack(alignment: .leading, spacing: 10) {
+            // VoiceOver reads this part as one item:
+            // "Next up: Application block, 9:00 AM, 90 minutes. First step: …"
+            rowLayout(spacing: 14) {
+                VStack(alignment: large ? .leading : .center, spacing: 0) {
+                    Text(time)
+                        .font(.headline)
+                        .monospacedDigit()
+                    Text("\(block.minutes) min")
+                        .font(.caption)
+                        .foregroundStyle(Theme.ink2)
+                }
+                .frame(minWidth: large ? nil : 72)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(block.title)
+                        .font(.headline)
+                    Text("First step: \(block.firstStep)")
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.ink2)
+                        // Two lines normally; the whole step at large text sizes.
+                        .lineLimit(large ? nil : 2)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(minWidth: 72)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(block.title)
-                    .font(.headline)
-                Text("First step: \(block.firstStep)")
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.ink2)
-                    .lineLimit(2)
-            }
-            Spacer(minLength: 0)
-            Menu {
-                ButtonWithIcon("Start", systemImage: "play.fill") { sheet = .focus(blockID: block.id) }
-                ButtonWithIcon("Done", systemImage: "checkmark") {
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Next up: \(block.title), \(time), \(block.minutes) minutes. First step: \(block.firstStep)")
+
+            // Visible buttons rather than a press-and-hold menu, so they're easy to find
+            // (Nielsen: recognition rather than recall).
+            rowLayout(spacing: 8) {
+                Button("Start") { sheet = .focus(blockID: block.id) }
+                    .buttonStyle(.borderedProminent)
+                    .foregroundStyle(Theme.onAccent)
+                    .accessibilityHint("Opens a \(block.minutes)-minute focus timer")
+                Button("Done") {
                     store.markDone(block.id)
                     show("Kept. Nice work.")
                 }
-                ButtonWithIcon("Can’t today", systemImage: "arrow.uturn.forward") {
-                    store.moveToTomorrow(block.id)
-                    show("Moved to tomorrow at 6pm.")
+                .buttonStyle(.bordered)
+                Button("Can’t today") {
+                    let blockID = block.id
+                    store.moveToTomorrow(blockID)
+                    offerUndo("Moved to tomorrow at 6pm.") {
+                        store.undoMoveToTomorrow(blockID)
+                    }
                 }
-            } label: {
-                Text("Start")
-                    .font(.subheadline.weight(.semibold))
-                    .padding(.horizontal, 14)
-                    .frame(minHeight: 36)
-                    .background(Color(light: 0x3550E6, dark: 0x3550E6), in: Capsule())
-                    .foregroundStyle(.white)
-            } primaryAction: {
-                sheet = .focus(blockID: block.id)
+                .buttonStyle(TapTargetTextStyle())
+                .foregroundStyle(Theme.ink2)
+                .accessibilityHint("Moves it to tomorrow at 6pm")
             }
-            .accessibilityHint("Press and hold for Done or Can’t today")
         }
     }
 
+    /// One checklist row: checkbox, task (tap to edit), and "I'm stuck".
     private func taskRow(_ task: TopTask) -> some View {
-        HStack(spacing: 12) {
+        HStack(alignment: typeSize.isAccessibilitySize ? .top : .center, spacing: 8) {
             Button {
                 withAnimation { store.toggle(task.id) }
             } label: {
                 Image(systemName: task.done ? "checkmark.circle.fill" : "circle")
                     .font(.title2)
                     .foregroundStyle(task.done ? Theme.kept : Theme.ink2)
-                    .frame(width: 44, height: 44)
+                    .frame(width: 44, height: 44) // tap area
+                    .contentShape(Rectangle())
             }
-            .accessibilityLabel(task.done ? "Reopen: \(task.title)" : "Finish: \(task.title)")
-            Text(task.title)
-                .strikethrough(task.done)
-                .foregroundStyle(task.done ? Theme.ink2 : Theme.ink)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            if !task.done {
-                Button("I’m stuck") { sheet = .stuck(taskID: task.id) }
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.agent)
+            // VoiceOver reads the circle as a checkbox: "Edit the Lumen Labs cover letter.
+            // Not done. Toggle button." The task name next to it is hidden so it isn't read twice.
+            .accessibilityLabel(task.title)
+            .accessibilityValue(task.done ? "Done" : "Not done")
+            .accessibilityAddTraits(.isToggle)
+            // VoiceOver users edit or remove from the Actions rotor (swipe up or down on the checkbox).
+            .accessibilityAction(named: "Edit task") { sheet = .editTask(taskID: task.id) }
+            .accessibilityAction(named: "Remove task") { removeTask(task) }
+
+            // At the largest text sizes, "I'm stuck" moves under the task name.
+            rowLayout(spacing: 8) {
+                // Tap the task name to edit it, like Reminders. Hidden from VoiceOver (actions above).
+                Button { sheet = .editTask(taskID: task.id) } label: {
+                    Text(task.title)
+                        .strikethrough(task.done)
+                        .foregroundStyle(task.done ? Theme.ink2 : Theme.ink)
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHidden(true)
+                if !task.done {
+                    Button("I’m stuck") { sheet = .stuck(taskID: task.id) }
+                        .buttonStyle(TapTargetTextStyle())
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.agent)
+                        // Starts with the visible words, for Voice Control (WCAG 2.5.3).
+                        .accessibilityLabel("I’m stuck on: \(task.title)")
+                        .accessibilityHint("Breaks it into four small steps")
+                }
             }
         }
+        // Long-press a row for Edit and Remove, the usual iPhone shortcut.
         .contextMenu {
-            Button(role: .destructive) {
-                withAnimation { store.removeTask(task.id) }
-            } label: {
+            Button { sheet = .editTask(taskID: task.id) } label: {
+                Label("Edit", systemImage: "pencil")
+            }
+            Button(role: .destructive) { removeTask(task) } label: {
                 Label("Remove", systemImage: "trash")
             }
         }
     }
 
-    // MARK: Needs your attention
-
-    private var attentionCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Needs your attention")
-                .font(.headline)
-            ForEach(store.attentionItems) { item in
-                HStack(alignment: .top, spacing: 10) {
-                    Circle()
-                        .fill(Theme.agent)
-                        .frame(width: 8, height: 8)
-                        .padding(.top, 6)
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(item.text)
-                        attentionButton(for: item)
-                    }
-                }
-            }
+    /// Removes a task, with Undo.
+    private func removeTask(_ task: TopTask) {
+        guard let index = store.topThree.firstIndex(where: { $0.id == task.id }) else { return }
+        withAnimation { store.removeTask(task.id) }
+        offerUndo("Removed “\(task.title)”.") {
+            store.restoreTopTask(task, at: index)
         }
-        .card()
-    }
-
-    private func attentionButton(for item: AttentionItem) -> some View {
-        let title: String
-        switch item.action {
-        case .followUp: title = "Draft follow-up"
-        case .brief: title = "Open brief"
-        case .coverLetter: title = "Draft cover letter"
-        }
-        return Button(title) {
-            switch item.action {
-            case .followUp: sheet = .followUp(applicationID: item.applicationID)
-            case .brief: sheet = .brief(applicationID: item.applicationID)
-            case .coverLetter: sheet = .coverLetter(applicationID: item.applicationID)
-            }
-        }
-        .buttonStyle(ChipStyle())
     }
 
     private var resetTitle: String {
         store.isDemoAccount ? "Reset the demo" : "Start over"
     }
 
-    // MARK: Sheets and toast
+    // MARK: Sheets and messages
 
     @ViewBuilder
     private func sheetContent(_ sheet: DashboardSheet) -> some View {
@@ -400,11 +552,13 @@ struct DashboardView: View {
                 .environment(store)
         case .focus(let blockID):
             if let block = store.blocks.first(where: { $0.id == blockID }) {
-                FocusSheet(block: block) {
+                FocusSheet(block: block) { timeUp in
                     store.markDone(blockID)
-                    show("Kept. Nice work.")
+                    show(timeUp ? "Time’s up. Stopping on time counts as a win." : "Kept. Nice work.")
                 }
             }
+        // MOCK: the follow-up and cover letter are templates (CareerStore+Resume.swift), and "Approve and
+        // send" / "I sent it" only update the app's data. Nothing is emailed.
         case .followUp(let applicationID):
             if let app = store.application(applicationID) {
                 DraftSheet(title: "Follow up: \(app.company)", to: "\(app.company) recruiting",
@@ -436,24 +590,127 @@ struct DashboardView: View {
                 show(tasks.count == 1 ? "Added to today’s top 3." : "Added \(tasks.count) tasks to today’s top 3.")
             }
         case .addTask:
-            AddTextSheet(title: "Add a task", placeholder: "e.g. Send my resume to Prof. Lee") { title in
+            TopTaskSheet(task: nil, onSave: { title in
                 store.addTask(title)
                 show("Added to today’s top 3.")
+            })
+        case .editTask(let taskID):
+            if let task = store.topThree.first(where: { $0.id == taskID }) {
+                TopTaskSheet(task: task,
+                             onSave: { store.renameTopTask(taskID, to: $0) },
+                             onRemove: { removeTask(task) })
             }
         case .addBlock:
             AddBlockSheet { title, start, minutes, firstStep in
                 store.addBlock(title: title, start: start, minutes: minutes, firstStep: firstStep)
                 show("Planned for \(start.formatted(date: .omitted, time: .shortened)).")
             }
+        case .attention:
+            AttentionSheet(onAction: openAttention)
+        case .aboutDemo:
+            AboutDemoSheet()
         }
     }
 
+    /// Lays out `content` side by side normally, and one above another at the largest text sizes,
+    /// so nothing gets squashed (WCAG 1.4.4 Resize Text). Use it like an HStack: `rowLayout { … }`.
+    private func rowLayout<Content: View>(spacing: CGFloat? = nil,
+                                          @ViewBuilder _ content: () -> Content) -> some View {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: spacing))
+            : AnyLayout(HStackLayout(spacing: spacing))
+        return layout(content)
+    }
+
+    /// Shows a short message at the bottom and has VoiceOver read it aloud (WCAG 4.1.3 Status Messages).
     private func show(_ message: String) {
         withAnimation { toast = message }
+        announce(message)
+    }
+
+    /// Shows the Undo bar for a change that just happened (Nielsen: user control and freedom).
+    private func offerUndo(_ message: String, undo: @escaping () -> Void) {
+        toast = nil
+        withAnimation { pendingUndo = PendingUndo(message: message, undo: undo) }
+        announce("\(message) Undo is available at the bottom of the screen.")
+    }
+
+    /// Has VoiceOver read a message aloud. Without VoiceOver on, this does nothing.
+    private func announce(_ message: String) {
+        Task { @MainActor in
+            // Most messages appear as a sheet or dialog closes. VoiceOver can cut off an announcement
+            // while it moves focus back to the page, so wait a moment first.
+            try? await Task.sleep(for: .milliseconds(500))
+            AccessibilityNotification.Announcement(message).post()
+        }
     }
 }
 
 // MARK: - Small pieces
+
+extension Theme {
+    /// Text on filled blue buttons (.borderedProminent). SwiftUI uses white, which is only 2.87:1 on the
+    /// lighter dark-mode blue. This is white in light mode (6.10:1) and near-black in dark mode (6.57:1),
+    /// so both pass WCAG 1.4.3 Contrast (4.5:1). Kept here so Theme.swift stays unchanged.
+    static let onAccent = Color(light: 0xFFFFFF, dark: 0x0E1118)
+}
+
+// Tap areas: Apple asks for at least 44×44pt; WCAG 2.5.8 asks for at least 24×24pt.
+
+/// Looks exactly like ChipStyle (the blue pill), but the tappable area is at least 44pt tall.
+/// A separate style so the shared ChipStyle, used on other pages, stays unchanged.
+struct TapTargetChipStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        ChipStyle().makeBody(configuration: configuration)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+    }
+}
+
+/// For text-only buttons like "I'm stuck" and "Can't today": the text looks the same,
+/// but the tappable area is at least 44×44pt, and it dims while pressed.
+struct TapTargetTextStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
+            .opacity(configuration.isPressed ? 0.5 : 1)
+    }
+}
+
+/// The bar at the bottom after "Can't today" or removing a task: what happened, Undo, and close.
+/// Same dark look as the toast. Light text on dark: 15.9:1 in light mode, 14:1 in dark mode.
+struct UndoBar: View {
+    let message: String
+    let onUndo: () -> Void
+    let onClose: () -> Void
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Text(message)
+                .font(.subheadline.weight(.medium))
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button("Undo", action: onUndo)
+                .font(.subheadline.bold())
+                .buttonStyle(TapTargetTextStyle())
+                .padding(.horizontal, 8)
+            Button(action: onClose) {
+                Image(systemName: "xmark")
+                    .font(.footnote.bold())
+                    .frame(width: 44, height: 44) // tap area
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Dismiss")
+        }
+        .padding(.leading, 16)
+        .padding(.trailing, 4)
+        .padding(.vertical, 2)
+        .background(Theme.ink, in: RoundedRectangle(cornerRadius: 22))
+        .foregroundStyle(Theme.card)
+        .shadow(color: .black.opacity(0.15), radius: 8, y: 2)
+    }
+}
 
 struct FirstStepBox: View {
     let text: String
@@ -468,6 +725,8 @@ struct FirstStepBox: View {
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.agentSoft, in: RoundedRectangle(cornerRadius: 12))
+        // Read as one item: "First step, 2 minutes. Open the cover letter draft…"
+        .accessibilityElement(children: .combine)
     }
 }
 
