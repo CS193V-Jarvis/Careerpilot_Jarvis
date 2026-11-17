@@ -1,6 +1,6 @@
 import Foundation
 
-// How the interests you picked (InterestCatalog: STEM and Business areas) find Stanford events.
+// How the interests you picked (InterestCatalog) find Stanford events.
 //
 // - Each field matches some of Stanford's event subjects (events.stanford.edu uses subjects like
 //   "Engineering/Technology" or "Business").
@@ -13,15 +13,18 @@ extension InterestField {
         switch self {
         case .stem: return ["Engineering/Technology", "Science"]
         case .business: return ["Business", "Career Development"]
+        case .health: return ["Medicine", "Health/Wellness"]
+        case .design: return ["Arts/Media", "Music"]
+        case .media: return ["Arts/Media", "Humanities"]
+        case .law: return ["Law/Public Policy/Politics", "Public Service/Government", "International Affairs"]
+        case .education: return ["Education"]
+        case .impact: return ["Social Justice/Human Rights", "Environment/Sustainability", "Diversity/Identity"]
         }
     }
 
-    /// Tile and tag color (hex), matching the interests screen.
+    /// Tag color (hex): the field's first tile color, so tags match the interests screen.
     var color: UInt32 {
-        switch self {
-        case .stem: return 0x3550E6
-        case .business: return 0x1F7A50
-        }
+        self == .business ? 0x1F7A50 : tileColors[0]
     }
 }
 
@@ -56,6 +59,43 @@ extension InterestSector {
         "accounting": ["accounting", "audit", "tax"],
         "sales": ["sales", "business development", "partnerships"],
         "analytics": ["analytics", "data analysis", "business intelligence"],
+        // Health & Medicine
+        "medicine": ["medicine", "medical", "pre-med", "premed", "physician", "clinical", "doctor", "MCAT"],
+        "publichealth": ["public health", "epidemiology", "health policy", "health equity", "population health"],
+        "healthtech": ["health tech", "digital health", "health care innovation", "medtech", "health informatics"],
+        "pharma": ["biotech", "biotechnology", "pharmaceutical", "drug discovery", "pharma"],
+        "mentalhealth": ["mental health", "psychology", "wellbeing", "well-being", "counseling", "mindfulness"],
+        "nursing": ["nursing", "nurse", "patient care"],
+        "globalhealth": ["global health"],
+        // Design & Arts
+        "uxdesign": ["UX", "user experience", "product design", "interaction design", "design thinking", "HCI"],
+        "graphic": ["graphic design", "visual design", "illustration", "typography"],
+        "architecture": ["architecture", "architectural", "interior design", "built environment"],
+        "film": ["film", "cinema", "documentary", "filmmaking", "screening", "video"],
+        "music": ["music", "concert", "audio", "composer", "orchestra", "jazz"],
+        "gamedesign": ["game design", "video game", "video games", "gaming"],
+        "fashion": ["fashion", "apparel", "textile"],
+        // Media & Writing
+        "journalism": ["journalism", "journalist", "news", "reporting", "newsroom"],
+        "pr": ["public relations", "communications", "storytelling"],
+        "content": ["social media", "content creator", "creator", "podcast", "YouTube"],
+        "writing": ["writing", "writer", "publishing", "poetry", "fiction", "author"],
+        // Law, Policy & Government
+        "law": ["law", "legal", "lawyer", "attorney", "court", "law school"],
+        "policy": ["policy", "public policy", "regulation", "legislation"],
+        "government": ["government", "public service", "civic", "democracy", "election", "elections"],
+        "international": ["international affairs", "foreign policy", "diplomacy", "geopolitics", "international relations"],
+        "urban": ["urban planning", "cities", "housing", "transportation", "urban"],
+        // Education & Research
+        "teaching": ["teaching", "teacher", "tutoring", "classroom", "pedagogy"],
+        "edtech": ["edtech", "education technology", "online learning", "learning sciences"],
+        "research": ["research", "undergraduate research", "lab", "symposium", "fellowship"],
+        "youth": ["youth", "k-12", "mentoring", "mentorship", "high school"],
+        // Social Impact
+        "nonprofit": ["nonprofit", "non-profit", "philanthropy", "fundraising", "foundation"],
+        "socialjustice": ["social justice", "human rights", "civil rights", "racial justice", "equity", "inclusion"],
+        "sustainability": ["sustainability", "climate", "environmental", "conservation", "environment"],
+        "community": ["community", "organizing", "volunteer", "volunteering", "activism"],
     ]
 }
 

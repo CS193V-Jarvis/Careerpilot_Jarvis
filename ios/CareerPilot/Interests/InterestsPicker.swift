@@ -1,8 +1,15 @@
 import SwiftUI
 
-// "What are you interested in?": a grid of tiles, like the first screen of a music app.
-// Tapping a tile picks it and opens related areas next to it. Pick at least
-// InterestCatalog.minimumPicks to continue. The Jobs tab's "Picked for you" is built from the picks.
+// "What are you interested in?": colorful tiles, like the first screen of a music app.
+//
+// Built so everything is easy to find:
+// - Every area is on screen: one row per field (STEM, Business, Health & Medicine, …) that scrolls
+//   sideways. Nothing is hidden behind "Show all".
+// - "Because you picked …" at the top updates the moment you pick something, with related areas
+//   from any field.
+// - Search finds an area by name or topic ("design", "law", "climate").
+// - Your picks show as chips at the top; tap one to remove it.
+// Pick at least InterestCatalog.minimumPicks to continue. Jobs and Discover are built from the picks.
 // New accounts see it right after signing up; anyone can change it later from Jobs or Profile.
 
 struct InterestsPicker: View {
@@ -14,29 +21,34 @@ struct InterestsPicker: View {
     let onDone: ([String]) -> Void
 
     @Environment(\.dismiss) private var dismiss
-    /// Picked area ids, in the order they were picked (the feed follows this order).
+    @Environment(\.dynamicTypeSize) private var typeSize
+    /// Picked area ids, in the order they were picked.
     @State private var picked: [String] = []
-    /// Area ids showing on screen: the starters, plus related areas opened by picks.
-    @State private var shown: Set<String> = []
-    /// Fields where "Show all" was tapped.
-    @State private var showingAll: Set<InterestField> = []
+    /// The last area picked, for "Because you picked …".
+    @State private var lastPicked: String?
+    @State private var search = ""
     @State private var loaded = false
-
-    private let columns = [GridItem(.adaptive(minimum: 104), spacing: 12)]
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
                     header
-                    ForEach(InterestField.allCases) { field in
-                        fieldSection(field)
+                    if !search.trimmingCharacters(in: .whitespaces).isEmpty {
+                        searchResults
+                    } else {
+                        if !picked.isEmpty { pickedChips }
+                        if !suggestions.isEmpty { suggestionsRow }
+                        ForEach(InterestField.allCases) { field in
+                            fieldRow(field)
+                        }
                     }
                 }
-                .padding(16)
+                .padding(.vertical, 16)
             }
             .background(Theme.background)
             .foregroundStyle(Theme.ink)
+            .searchable(text: $search, prompt: "Search, like “design”, “law” or “climate”")
             .safeAreaInset(edge: .bottom) { continueBar }
             .toolbar {
                 if !isFirstTime {
@@ -49,41 +61,163 @@ struct InterestsPicker: View {
         }
     }
 
+    // MARK: Sections
+
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(isFirstTime && !name.isEmpty ? "Hi \(name). What are you interested in?" : "What are you interested in?")
                 .font(.title.bold())
-            Text("Pick at least \(InterestCatalog.minimumPicks). Tap one and we’ll show related areas. Your Jobs feed is built from what you pick.")
+            Text("Pick at least \(InterestCatalog.minimumPicks). Scroll each row sideways to see every area. Your Jobs and Discover tabs are built from what you pick.")
                 .foregroundStyle(Theme.ink2)
         }
-        .padding(.top, isFirstTime ? 24 : 0)
+        .padding(.horizontal, 16)
+        .padding(.top, isFirstTime ? 16 : 0)
     }
 
-    private func fieldSection(_ field: InterestField) -> some View {
-        let all = InterestCatalog.sectors(in: field)
-        let visible = showingAll.contains(field) ? all : all.filter { shown.contains($0.id) }
-        return VStack(alignment: .leading, spacing: 12) {
-            HStack {
+    /// Your picks as chips. Tap one to remove it.
+    private var pickedChips: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Your picks")
+                .font(.headline)
+            FlowLayout(spacing: 8) {
+                ForEach(picked, id: \.self) { id in
+                    if let sector = InterestCatalog.sector(id) {
+                        Button {
+                            toggle(sector)
+                        } label: {
+                            HStack(spacing: 4) {
+                                Text(sector.name)
+                                Image(systemName: "xmark")
+                                    .font(.caption2.weight(.bold))
+                            }
+                            .font(.subheadline.weight(.semibold))
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 7)
+                            .foregroundStyle(.white)
+                            .background(tileColor(sector), in: Capsule())
+                            .frame(minHeight: 44)
+                            .contentShape(Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Remove \(sector.name)")
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, 16)
+    }
+
+    /// Related areas, from the latest pick first. Updates as soon as you pick something.
+    private var suggestions: [InterestSector] {
+        var order = picked.reversed().map { $0 }
+        if let lastPicked, let i = order.firstIndex(of: lastPicked) {
+            order.remove(at: i)
+            order.insert(lastPicked, at: 0)
+        }
+        var seen = Set(picked)
+        var result: [InterestSector] = []
+        for id in order {
+            for related in InterestCatalog.sector(id)?.related ?? [] where !seen.contains(related) {
+                seen.insert(related)
+                if let sector = InterestCatalog.sector(related) { result.append(sector) }
+            }
+        }
+        return Array(result.prefix(12))
+    }
+
+    private var suggestionsRow: some View {
+        let title = lastPicked.flatMap { InterestCatalog.sector($0) }.map { "Because you picked \($0.name)" }
+            ?? "Suggested for you"
+        return VStack(alignment: .leading, spacing: 10) {
+            Label(title, systemImage: "sparkles")
+                .font(.headline)
+                .foregroundStyle(Theme.agent)
+                .padding(.horizontal, 16)
+                .animation(nil, value: title)
+            tiles(suggestions)
+        }
+    }
+
+    private func fieldRow(_ field: InterestField) -> some View {
+        let sectors = InterestCatalog.sectors(in: field)
+        let count = sectors.filter { picked.contains($0.id) }.count
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
                 Label(field.name, systemImage: field.symbol)
                     .font(.title3.bold())
                 Spacer()
-                if visible.count < all.count {
-                    Button("Show all") { withAnimation { _ = showingAll.insert(field) } }
-                        .font(.subheadline)
+                Text(count > 0 ? "\(count) picked" : "\(sectors.count) areas")
+                    .font(.subheadline)
+                    .foregroundStyle(count > 0 ? Theme.kept : Theme.ink2)
+            }
+            .padding(.horizontal, 16)
+            tiles(sectors)
+        }
+    }
+
+    private var searchResults: some View {
+        let query = search.trimmingCharacters(in: .whitespaces)
+        let found = InterestCatalog.sectors.filter { sector in
+            sector.name.localizedCaseInsensitiveContains(query)
+                || sector.field.name.localizedCaseInsensitiveContains(query)
+                || sector.keywords.contains { $0.localizedCaseInsensitiveContains(query) }
+        }
+        return VStack(alignment: .leading, spacing: 12) {
+            Text(found.isEmpty ? "No areas match “\(query)”. Try another word, like “health” or “art”."
+                               : found.count == 1 ? "1 area" : "\(found.count) areas")
+                .font(.subheadline)
+                .foregroundStyle(Theme.ink2)
+                .padding(.horizontal, 16)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 240 : 132), spacing: 12)],
+                      spacing: 12) {
+                ForEach(found) { sector in
+                    tile(sector)
                 }
             }
-            LazyVGrid(columns: columns, spacing: 12) {
-                ForEach(visible) { sector in
-                    // Color by place in the full list, so colors don't shift as new tiles appear.
-                    let colorIndex = all.firstIndex { $0.id == sector.id } ?? 0
-                    InterestTile(sector: sector, colorIndex: colorIndex, selected: picked.contains(sector.id)) {
-                        toggle(sector)
+            .padding(.horizontal, 16)
+        }
+    }
+
+    // MARK: Tiles
+
+    /// A row of tiles that scrolls sideways, or a grid at the largest text sizes.
+    @ViewBuilder
+    private func tiles(_ sectors: [InterestSector]) -> some View {
+        if typeSize.isAccessibilitySize {
+            LazyVGrid(columns: [GridItem(.flexible())], spacing: 12) {
+                ForEach(sectors) { tile($0) }
+            }
+            .padding(.horizontal, 16)
+        } else {
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(spacing: 12) {
+                    ForEach(sectors) { sector in
+                        tile(sector)
+                            .frame(width: 136)
                     }
-                    .transition(.scale(scale: 0.8).combined(with: .opacity))
                 }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 4)
             }
         }
     }
+
+    private func tile(_ sector: InterestSector) -> some View {
+        InterestTile(sector: sector, color: tileColor(sector), selected: picked.contains(sector.id)) {
+            toggle(sector)
+        }
+    }
+
+    /// Colors by place in the field, so a tile keeps its color wherever it shows.
+    private func tileColor(_ sector: InterestSector) -> Color {
+        let all = InterestCatalog.sectors(in: sector.field)
+        let index = all.firstIndex { $0.id == sector.id } ?? 0
+        let palette = sector.field.tileColors
+        let hex = palette[index % palette.count]
+        return Color(light: hex, dark: hex)
+    }
+
+    // MARK: Bottom bar
 
     private var continueBar: some View {
         let count = picked.count
@@ -113,46 +247,34 @@ struct InterestsPicker: View {
         .background(.bar)
     }
 
+    // MARK: Actions
+
     private func load() {
         guard !loaded else { return }
         loaded = true
         picked = initial.filter { InterestCatalog.sector($0) != nil }
-        shown = InterestCatalog.starters
-        for id in picked {
-            shown.insert(id)
-            shown.formUnion(InterestCatalog.sector(id)?.related ?? [])
-        }
+        lastPicked = picked.last
     }
 
     private func toggle(_ sector: InterestSector) {
-        withAnimation(.spring(duration: 0.35)) {
+        withAnimation(.spring(duration: 0.3)) {
             if let index = picked.firstIndex(of: sector.id) {
                 picked.remove(at: index)
+                if lastPicked == sector.id { lastPicked = picked.last }
             } else {
                 picked.append(sector.id)
-                // Like "similar artists": open the areas related to this one.
-                shown.formUnion(sector.related)
+                lastPicked = sector.id
             }
         }
     }
 }
 
-/// One square tile: an icon and the area's name on a colored background, with a check when picked.
+/// One tile: an icon and the area's name on a colored background, with a check when picked.
 struct InterestTile: View {
     let sector: InterestSector
-    let colorIndex: Int
+    let color: Color
     let selected: Bool
     let action: () -> Void
-
-    /// Deep colors that keep white text readable in light and dark mode.
-    private static let stemColors: [UInt32] = [0x3550E6, 0x0E7C86, 0x5B3FD1, 0x1F6FB2]
-    private static let businessColors: [UInt32] = [0x23875A, 0xB4532A, 0x8A3FA0, 0x8A6200]
-
-    private var color: Color {
-        let palette = sector.field == .stem ? InterestTile.stemColors : InterestTile.businessColors
-        let hex = palette[colorIndex % palette.count]
-        return Color(light: hex, dark: hex)
-    }
 
     var body: some View {
         Button(action: action) {

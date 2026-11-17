@@ -69,6 +69,43 @@ export const titleWords: Record<string, string[]> = {
   sales: ["sales", "account executive", "account manager", "business development", "partnerships",
     "solutions engineer", "customer success"],
   analytics: ["analyst", "analytics", "insights", "business intelligence"],
+  // Health & Medicine
+  medicine: ["medical", "clinical", "physician", "patient", "hospital", "clinic", "pre-med", "healthcare", "health care"],
+  publichealth: ["public health", "epidemiology", "epidemiologist", "health policy", "population health", "community health"],
+  healthtech: ["health tech", "digital health", "health informatics", "telehealth", "healthcare technology", "medtech"],
+  pharma: ["pharmaceutical", "pharma", "biotech", "biotechnology", "drug", "pharmacology", "regulatory affairs", "clinical trial"],
+  mentalhealth: ["mental health", "psychology", "psychologist", "behavioral health", "counseling", "counselor", "therapist"],
+  nursing: ["nurse", "nursing", "rn", "patient care"],
+  globalhealth: ["global health"],
+  // Design & Arts
+  uxdesign: ["ux", "ui", "user experience", "product design", "product designer", "interaction design", "user research", "designer"],
+  graphic: ["graphic design", "graphic designer", "visual design", "visual designer", "brand design", "illustrator", "illustration", "motion design", "motion graphics"],
+  architecture: ["architectural", "interior design", "urban design", "landscape architecture", "architecture firm"],
+  film: ["film", "video", "videographer", "production assistant", "post-production", "cinematography", "documentary", "animation", "animator"],
+  music: ["music", "audio", "sound design", "recording"],
+  gamedesign: ["game design", "game designer", "gameplay", "level design", "games", "gaming"],
+  fashion: ["fashion", "apparel", "merchandising", "merchandiser", "textile", "footwear", "retail"],
+  // Media & Writing
+  journalism: ["journalism", "journalist", "reporter", "newsroom", "editorial", "news", "fact-check", "fact checker"],
+  pr: ["public relations", "pr", "communications", "comms", "press", "media relations"],
+  content: ["content creator", "social media", "video producer", "community manager", "creator", "content"],
+  writing: ["writer", "writing", "copywriter", "copywriting", "publishing", "editor"],
+  // Law, Policy & Government
+  law: ["legal", "law", "paralegal", "attorney", "counsel", "compliance", "litigation", "law clerk"],
+  policy: ["policy", "public policy", "government affairs", "regulatory", "legislative", "advocacy"],
+  government: ["government", "federal", "public sector", "public service", "civic", "municipal"],
+  international: ["international affairs", "international relations", "foreign policy", "diplomacy", "global affairs"],
+  urban: ["urban planning", "urban planner", "city planning", "transportation planning", "housing"],
+  // Education & Research
+  teaching: ["teacher", "teaching", "tutor", "tutoring", "instructor", "classroom", "curriculum"],
+  edtech: ["edtech", "education technology", "instructional design", "learning experience", "education"],
+  research: ["research assistant", "research associate", "lab assistant", "laboratory", "undergraduate research", "research intern"],
+  youth: ["youth", "camp counselor", "after-school", "after school", "mentor", "mentoring", "student services"],
+  // Social Impact
+  nonprofit: ["nonprofit", "non-profit", "ngo", "fundraising", "philanthropy", "grant", "development associate"],
+  socialjustice: ["social justice", "human rights", "civil rights", "equity", "dei", "diversity", "inclusion"],
+  sustainability: ["sustainability", "climate", "environmental", "esg", "conservation", "carbon", "decarbonization"],
+  community: ["community organizing", "community outreach", "community engagement", "outreach", "volunteer"],
 };
 
 const scienceWords = ["engineer", "engineering", "technician", "scientist", "research", "researcher"];
