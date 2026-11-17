@@ -12,6 +12,9 @@ struct SignInView: View {
     @State private var password = ""
     @State private var working = false
     @State private var error: String?
+    /// Turned on when Create account / Sign in is tapped with something missing, so every field
+    /// that needs fixing says so (not only the one being typed in).
+    @State private var showProblems = false
 
     private enum Field { case name, email, password }
     @FocusState private var focus: Field?
@@ -26,14 +29,14 @@ struct SignInView: View {
                     Text("Create account").tag(Mode.signUp)
                 }
                 .pickerStyle(.segmented)
-                .onChange(of: mode) { error = nil }
+                .onChange(of: mode) { error = nil; showProblems = false }
 
                 fields
 
                 if let error {
                     Label(error, systemImage: "exclamationmark.circle")
                         .font(.subheadline)
-                        .foregroundStyle(.red)
+                        .foregroundStyle(Theme.error)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
 
@@ -48,10 +51,11 @@ struct SignInView: View {
                     .fontWeight(.semibold)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 14)
-                    .background(Theme.agent.opacity(canSubmit ? 1 : 0.4), in: RoundedRectangle(cornerRadius: 12))
+                    .background(Theme.agent, in: RoundedRectangle(cornerRadius: 12))
                     .foregroundStyle(Theme.onAccent)
                 }
-                .disabled(!canSubmit || working)
+                // Stays tappable: if something's missing, tapping says what (see submit()).
+                .disabled(working)
 
                 if mode == .signIn {
                     VStack(spacing: 4) {
@@ -94,46 +98,108 @@ struct SignInView: View {
     private var fields: some View {
         VStack(spacing: 12) {
             if mode == .signUp {
-                TextField("Your name", text: $name)
-                    .textContentType(.name)
-                    .submitLabel(.next)
-                    .focused($focus, equals: .name)
-                    .onSubmit { focus = .email }
-                    .fieldStyle()
+                VStack(alignment: .leading, spacing: 6) {
+                    TextField("Your name", text: $name)
+                        .textContentType(.name)
+                        .submitLabel(.next)
+                        .focused($focus, equals: .name)
+                        .onSubmit { focus = .email }
+                        .fieldStyle()
+                    if showProblems && !nameOK {
+                        problem("Add your name.")
+                    }
+                }
             }
-            TextField("Email", text: $email)
-                .textContentType(.emailAddress)
-                .keyboardType(.emailAddress)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .submitLabel(.next)
-                .focused($focus, equals: .email)
-                .onSubmit { focus = .password }
-                .fieldStyle()
+            VStack(alignment: .leading, spacing: 6) {
+                TextField("Email", text: $email)
+                    .textContentType(.emailAddress)
+                    .keyboardType(.emailAddress)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .submitLabel(.next)
+                    .focused($focus, equals: .email)
+                    .onSubmit { focus = .password }
+                    .fieldStyle()
+                // Said as soon as you move on from the email, or when you tap the button,
+                // so a bad email never looks like a password problem.
+                if !emailOK && (showProblems || (!trimmedEmail.isEmpty && focus != .email)) {
+                    problem("Enter an email address like name@stanford.edu.")
+                }
+            }
             VStack(alignment: .leading, spacing: 6) {
                 SecureField("Password", text: $password)
                     // .newPassword lets the iPhone suggest a strong password and save it.
                     .textContentType(mode == .signUp ? .newPassword : .password)
                     .submitLabel(.go)
                     .focused($focus, equals: .password)
-                    .onSubmit { if canSubmit { submit() } }
+                    .onSubmit { submit() }
                     .fieldStyle()
                 if mode == .signUp {
-                    Text("At least \(AuthConfig.minimumPasswordLength) characters.")
-                        .font(.caption)
-                        .foregroundStyle(Theme.ink2)
+                    passwordRule
+                } else if showProblems && password.isEmpty {
+                    problem("Enter your password.")
                 }
             }
         }
     }
 
-    private var canSubmit: Bool {
-        let emailOK = email.contains("@") && email.contains(".")
-        let passwordOK = mode == .signIn
-            ? !password.isEmpty
-            : password.count >= AuthConfig.minimumPasswordLength
-        let nameOK = mode == .signIn || !name.trimmingCharacters(in: .whitespaces).isEmpty
-        return emailOK && passwordOK && nameOK
+    // MARK: Checking the fields
+
+    private var trimmedEmail: String { email.trimmingCharacters(in: .whitespaces) }
+
+    /// Something like name@school.edu: text, one @, and a dot in the part after it.
+    private var emailOK: Bool {
+        let parts = trimmedEmail.split(separator: "@", omittingEmptySubsequences: false)
+        guard parts.count == 2, !parts[0].isEmpty, !trimmedEmail.contains(" ") else { return false }
+        let domain = parts[1]
+        return domain.contains(".") && !domain.hasPrefix(".") && !domain.hasSuffix(".")
+    }
+
+    private var passwordOK: Bool {
+        mode == .signIn ? !password.isEmpty : password.count >= AuthConfig.minimumPasswordLength
+    }
+
+    private var nameOK: Bool {
+        mode == .signIn || !name.trimmingCharacters(in: .whitespaces).isEmpty
+    }
+
+    private var canSubmit: Bool { emailOK && passwordOK && nameOK }
+
+    /// "5 of 8 characters" while too short (red once you've tried to continue), then a green check.
+    private var passwordRule: some View {
+        let needed = AuthConfig.minimumPasswordLength
+        return Group {
+            if password.count >= needed {
+                Label("At least \(needed) characters", systemImage: "checkmark.circle.fill")
+                    .foregroundStyle(Theme.kept)
+            } else if showProblems {
+                Label("\(password.count) of \(needed) characters. Add \(needed - password.count) more.",
+                      systemImage: "exclamationmark.circle")
+                    .foregroundStyle(Theme.error)
+            } else {
+                Text(password.isEmpty ? "At least \(needed) characters." : "\(password.count) of \(needed) characters")
+                    .foregroundStyle(Theme.ink2)
+            }
+        }
+        .font(.footnote)
+    }
+
+    /// A message under a field that says what to fix.
+    private func problem(_ text: String) -> some View {
+        Label(text, systemImage: "exclamationmark.circle")
+            .font(.footnote)
+            .foregroundStyle(Theme.error)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// What to fix first, read aloud by VoiceOver when the button is tapped too early.
+    private var firstProblem: String {
+        if !nameOK { return "Add your name." }
+        if !emailOK { return "Enter an email address like name@stanford.edu." }
+        if mode == .signUp {
+            return "Your password needs at least \(AuthConfig.minimumPasswordLength) characters."
+        }
+        return "Enter your password."
     }
 
     /// Fills in the shared demo account (Olivia's job search) and signs in.
@@ -144,7 +210,14 @@ struct SignInView: View {
     }
 
     private func submit() {
-        guard canSubmit, !working else { return }
+        guard !working else { return }
+        guard canSubmit else {
+            // Say what's missing, and move to the first field that needs fixing (VoiceOver goes there too).
+            showProblems = true
+            if !nameOK { focus = .name } else if !emailOK { focus = .email } else { focus = .password }
+            AccessibilityNotification.Announcement(firstProblem).post()
+            return
+        }
         focus = nil
         error = nil
         working = true

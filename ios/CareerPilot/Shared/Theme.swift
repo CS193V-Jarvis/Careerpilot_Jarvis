@@ -34,6 +34,9 @@ enum Theme {
     static let keptSoft = Color(light: 0xE1F2E9, dark: 0x183428)
     static let awake = Color(light: 0x825600, dark: 0xE8B63C)
     static let awakeSoft = Color(light: 0xFBF0D6, dark: 0x3A3018)
+    /// Error text. iOS's system red is too light to read as text on white (about 3.6:1); this one
+    /// is 4.5:1 or more on every theme's backgrounds (checked by `npm run contrast`).
+    static let error = Color(light: 0xB3261E, dark: 0xFF8A80)
 
     /// The edge of things you type in or tap (text boxes, outlined chips, filter pills).
     /// WCAG 1.4.11 asks for 3:1 against what's around them (page, card and agentSoft, in every
