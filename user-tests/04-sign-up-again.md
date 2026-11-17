@@ -34,3 +34,4 @@ _(Fill in.)_
 
 ## Changes made because of this test
 - **Fixed in [#108](https://github.com/CS193V-Jarvis/Jarvis/pull/108) (merged):** this tester's session exposed a serious bug. The sign-in token is now tied to the session it came from and cleared on sign-out, and the app only loads or saves account data for whoever is signed in right now, so a new account starts empty and gets the interests screen. A reinstalled app also starts signed out.
+- **Clear sign-up errors, in [#115](https://github.com/CS193V-Jarvis/Jarvis/pull/115):** because this tester thought their password was the problem when it was the email, sign-up now says what's wrong under each field ("Enter an email address like name@stanford.edu", "5 of 8 characters"). The Create account button stays tappable and points to the first thing to fix (also read aloud by VoiceOver).
