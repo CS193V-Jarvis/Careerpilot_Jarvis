@@ -60,6 +60,7 @@ struct JobsView: View {
                     Label("Add a role", systemImage: "plus")
                 }
                 .buttonStyle(.borderedProminent)
+                .foregroundStyle(Theme.onAccent)
                 Text("Tap a role to move it to another stage. After \(Demo.followUpAfterDays) days with no reply, I draft a follow-up for you to approve.")
                     .font(.footnote)
                     .foregroundStyle(Theme.ink2)

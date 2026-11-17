@@ -255,7 +255,8 @@ struct InterestsPicker: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 14)
                     .background(Theme.agent.opacity(ready ? 1 : 0.4), in: RoundedRectangle(cornerRadius: 12))
-                    .foregroundStyle(.white)
+                    // White would be too faint on the lighter dark-mode theme colors.
+                    .foregroundStyle(Theme.onAccent)
             }
             .disabled(!ready)
         }

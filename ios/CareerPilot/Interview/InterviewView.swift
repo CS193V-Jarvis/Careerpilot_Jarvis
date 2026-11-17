@@ -78,6 +78,7 @@ struct InterviewView: View {
                         .foregroundStyle(Theme.ink2)
                     Button("Open the prep brief") { sheet = .brief(applicationID: app.id) }
                         .buttonStyle(.borderedProminent)
+                        .foregroundStyle(Theme.onAccent)
                         .padding(.top, 4)
                 }
                 .card()
