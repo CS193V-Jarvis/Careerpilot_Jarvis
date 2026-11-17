@@ -1,0 +1,73 @@
+// The "jobs" Neon Function: collects student roles from company careers pages a few times a day
+// and gives the iPhone app the ones that fit your interests.
+//
+//   POST /refresh  Called by the schedule in neon.ts. Refreshes the stalest boards.
+//   GET  /roles?areas=software,data   Signed-in users only (a Neon Auth token).
+//   GET  /         How many roles and boards there are, for checking it's working.
+
+import { attachDatabasePool } from "@neon/functions";
+import { parseTriggerDelivery } from "@neon/functions/triggers";
+import { createRemoteJWKSet, jwtVerify } from "jose";
+import { Pool } from "pg";
+import { titleWords } from "./match.ts";
+import { ensureTables, refreshBoards, rolesFor } from "./db.ts";
+
+const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
+attachDatabasePool(pool);
+
+const jwks = createRemoteJWKSet(new URL(process.env.NEON_AUTH_JWKS_URL!));
+const issuer = new URL(process.env.NEON_AUTH_BASE_URL!).origin;
+const knownAreas = new Set(Object.keys(titleWords));
+
+async function signedIn(request: Request): Promise<boolean> {
+  const auth = request.headers.get("authorization");
+  if (!auth?.toLowerCase().startsWith("bearer ")) return false;
+  try {
+    const { payload } = await jwtVerify(auth.slice(7), jwks, { issuer });
+    return Boolean(payload.sub);
+  } catch {
+    return false;
+  }
+}
+
+export default {
+  async fetch(request: Request): Promise<Response> {
+    const url = new URL(request.url);
+
+    if (request.method === "POST" && url.pathname === "/refresh") {
+      const parsed = await parseTriggerDelivery(request);
+      if (!parsed.ok) return new Response(parsed.error, { status: parsed.error === "invalid_body" ? 400 : 401 });
+      // A run must answer within 15 minutes; stop starting new boards after 9.
+      const result = await refreshBoards(pool, 9 * 60 * 1000);
+      return Response.json(result);
+    }
+
+    if (request.method === "GET" && url.pathname === "/roles") {
+      if (!(await signedIn(request))) return Response.json({ error: "Sign in first." }, { status: 401 });
+      const areas = (url.searchParams.get("areas") ?? "").split(",").filter((a) => knownAreas.has(a));
+      if (areas.length === 0) return Response.json({ roles: [], updated: null });
+      await ensureTables(pool);
+      const [rows, updated] = await Promise.all([
+        rolesFor(pool, areas),
+        pool.query<{ at: Date | null }>("select max(refreshed_at) as at from job_boards where ok"),
+      ]);
+      return Response.json({
+        updated: updated.rows[0]?.at ?? null,
+        roles: rows.map((r) => ({
+          id: r.id, company: r.company, title: r.title, location: r.location, url: r.url,
+          posted: r.posted_at, areas: r.areas, inUS: r.in_us,
+        })),
+      });
+    }
+
+    if (request.method === "GET" && url.pathname === "/") {
+      await ensureTables(pool);
+      const { rows } = await pool.query<{ roles: number; boards: number; ok: number; updated: Date | null }>(
+        `select (select count(*)::int from job_postings) as roles, count(*)::int as boards,
+                count(*) filter (where ok)::int as ok, max(refreshed_at) as updated from job_boards`);
+      return Response.json(rows[0]);
+    }
+
+    return new Response("Not found", { status: 404 });
+  },
+};

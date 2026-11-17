@@ -1,0 +1,137 @@
+// Downloads one company's open jobs and keeps the student roles.
+//   Greenhouse: https://boards-api.greenhouse.io/v1/boards/{board}/jobs  (public, no key)
+//   Lever:      https://api.lever.co/v0/postings/{board}?mode=json      (public, no key)
+//   Workday:    the search the company's own careers site uses. It's not an official API and it
+//               limits how fast you can ask, so requests go one at a time with a pause between.
+
+import type { Board } from "./boards.ts";
+import { areasFor, isInUS, isStudentRole } from "./match.ts";
+
+export type Posting = {
+  id: string;
+  company: string;
+  title: string;
+  location: string;
+  url: string;
+  postedAt: Date | null;
+  areas: string[];
+  inUS: boolean;
+};
+
+type Raw = { id: string; title: string; location: string; url: string; postedAt: Date | null };
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const headers = { Accept: "application/json", "User-Agent": "CareerPilot student job finder" };
+
+/** Fetches JSON, waiting and retrying when the site says "too many requests". */
+async function getJSON(url: string, init: RequestInit = {}): Promise<unknown> {
+  for (let attempt = 0; ; attempt++) {
+    const response = await fetch(url, { ...init, headers: { ...headers, ...init.headers }, signal: AbortSignal.timeout(30_000) });
+    if (response.status === 429 && attempt < 4) {
+      const wait = Number(response.headers.get("retry-after")) || 20 * (attempt + 1);
+      await sleep(Math.min(wait, 60) * 1000);
+      continue;
+    }
+    if (!response.ok) throw new Error(`${response.status} from ${new URL(url).host}`);
+    return response.json();
+  }
+}
+
+/** The student roles on a board, labeled with the areas they match. Roles with no area are left out. */
+export async function collect(board: Board): Promise<Posting[]> {
+  const raws = await download(board);
+  const seen = new Set<string>();
+  const result: Posting[] = [];
+  for (const raw of raws) {
+    if (!isStudentRole(raw.title) || seen.has(raw.id)) continue;
+    seen.add(raw.id);
+    const areas = areasFor(raw.title, board.areas[0]);
+    if (areas.length === 0) continue;
+    result.push({ ...raw, company: board.company, areas, inUS: isInUS(raw.location) });
+  }
+  return result;
+}
+
+async function download(board: Board): Promise<Raw[]> {
+  switch (board.host) {
+    case "greenhouse": {
+      const body = (await getJSON(`https://boards-api.greenhouse.io/v1/boards/${board.board}/jobs`)) as {
+        jobs: { id: number; title: string; absolute_url: string; location?: { name?: string };
+          first_published?: string; updated_at?: string }[];
+      };
+      return body.jobs.map((job) => ({
+        id: `gh-${board.board}-${job.id}`,
+        title: job.title.trim(),
+        location: job.location?.name?.trim() ?? "",
+        url: job.absolute_url,
+        postedAt: date(job.first_published ?? job.updated_at),
+      }));
+    }
+    case "lever": {
+      const jobs = (await getJSON(`https://api.lever.co/v0/postings/${board.board}?mode=json`)) as {
+        id: string; text: string; hostedUrl: string; categories?: { location?: string }; createdAt?: number }[];
+      return jobs.map((job) => ({
+        id: `lv-${board.board}-${job.id}`,
+        title: job.text.trim(),
+        location: job.categories?.location?.trim() ?? "",
+        url: job.hostedUrl,
+        postedAt: job.createdAt ? new Date(job.createdAt) : null,
+      }));
+    }
+    case "workday":
+      return workday(board);
+  }
+}
+
+/** Workday has no "list everything", so search a few student words, a few pages each. */
+async function workday(board: Extract<Board, { host: "workday" }>): Promise<Raw[]> {
+  const base = `https://${board.board}.${board.wd}.myworkdayjobs.com`;
+  const found = new Map<string, Raw>();
+  for (const search of ["intern", "new grad", "university graduate", "co-op"]) {
+    for (let offset = 0; offset < 100; offset += 20) {
+      await sleep(2000);
+      const body = (await getJSON(`${base}/wday/cxs/${board.board}/${board.site}/jobs`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ appliedFacets: {}, limit: 20, offset, searchText: search }),
+      })) as { total?: number; jobPostings?: { title: string; externalPath: string; locationsText?: string;
+        postedOn?: string }[] };
+      const page = body.jobPostings ?? [];
+      for (const job of page) {
+        found.set(job.externalPath, {
+          id: `wd-${board.board}-${job.externalPath.split("_").pop()}`,
+          title: job.title.trim(),
+          location: workdayLocation(job.locationsText, job.externalPath),
+          url: `${base}/en-US/${board.site}${job.externalPath}`,
+          postedAt: workdayPosted(job.postedOn),
+        });
+      }
+      // Results are sorted by how well they match, so stop once a page has no student roles.
+      if (page.length < 20 || !page.some((job) => isStudentRole(job.title))) break;
+    }
+  }
+  return [...found.values()];
+}
+
+/** "3 Locations" says nothing, so use the first city from the link instead. */
+function workdayLocation(text: string | undefined, path: string): string {
+  if (text && !/^\d+ Locations$/i.test(text)) return text.trim();
+  const city = path.split("/")[2]?.replace(/-+/g, " ").trim();
+  return city ? (text ? `${city} and more` : city) : "";
+}
+
+/** "Posted Today", "Posted Yesterday", "Posted 3 Days Ago", "Posted 30+ Days Ago". */
+function workdayPosted(text: string | undefined): Date | null {
+  if (!text) return null;
+  const day = 24 * 60 * 60 * 1000;
+  if (/today/i.test(text)) return new Date();
+  if (/yesterday/i.test(text)) return new Date(Date.now() - day);
+  const days = Number(text.match(/(\d+)/)?.[1]);
+  return Number.isFinite(days) ? new Date(Date.now() - days * day) : null;
+}
+
+function date(text: string | undefined): Date | null {
+  if (!text) return null;
+  const value = new Date(text);
+  return Number.isNaN(value.getTime()) ? null : value;
+}

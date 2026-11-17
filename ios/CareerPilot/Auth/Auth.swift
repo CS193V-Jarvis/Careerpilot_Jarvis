@@ -132,12 +132,37 @@ final class AuthModel {
     }
 }
 
+// MARK: - Tokens for the team's server
+
+/// A short-lived token (it lasts 15 minutes) that proves who is signed in, for the team's
+/// Neon Functions, like the jobs function. Made from the saved session.
+enum AuthToken {
+    private actor Cache {
+        var token: String?
+        var madeAt = Date.distantPast
+        func store(_ value: String) { token = value; madeAt = .now }
+    }
+    private static let cache = Cache()
+
+    static func current() async throws -> String {
+        let (cached, madeAt) = await (cache.token, cache.madeAt)
+        if let cached, Date.now.timeIntervalSince(madeAt) < 10 * 60 { return cached }
+        guard let cookie = Keychain.read() else { throw AuthError(message: "Sign in first.") }
+        let (body, _) = try await AuthAPI.send("token", method: "GET", cookie: cookie)
+        guard let token = body?.token else { throw AuthError(message: "Sign in again to continue.") }
+        await cache.store(token)
+        return token
+    }
+}
+
 // MARK: - Talking to Neon Auth
 
 private enum AuthAPI {
     /// The parts of Neon Auth's answers the app uses.
     struct Body: Decodable {
         var user: AuthUser?
+        /// From the "token" endpoint: a short-lived sign-in token for the team's own server.
+        var token: String?
         var code: String?
         var message: String?
     }
