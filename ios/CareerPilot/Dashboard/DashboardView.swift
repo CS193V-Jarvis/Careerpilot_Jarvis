@@ -59,6 +59,8 @@ struct DashboardView: View {
     @AppStorage("tips.todayPlus.hidden") private var plusTipHidden = false
     /// Suggestions and attention items you checked off (by id). They stay on the list, crossed out.
     @State private var checkedOff: Set<String> = []
+    /// Done suggestions and attention items removed with "Clear completed" (by id).
+    @State private var cleared: Set<String> = []
     /// The change the Undo bar at the bottom can undo, if any.
     @State private var pendingUndo: PendingUndo?
     /// nil when Apple Intelligence isn't available, so the AI cards don't show.
@@ -371,7 +373,7 @@ struct DashboardView: View {
     private var suggestedToDos: [SuggestedToDo] {
         guard case .ready(let daily)? = focus else { return [] }
         let candidates = store.focusCandidates
-        return daily.items.map { item in
+        return daily.items.filter { !cleared.contains($0.candidateID) }.map { item in
             SuggestedToDo(item: item, candidate: candidates.first { $0.id == item.candidateID },
                           checked: checkedOff.contains(item.candidateID))
         }
@@ -381,7 +383,7 @@ struct DashboardView: View {
     /// then your own tasks.
     private var toDoList: some View {
         let suggested = suggestedToDos
-        let attention = focus == nil ? store.attentionItems : []
+        let attention = focus == nil ? store.attentionItems.filter { !cleared.contains($0.id) } : []
         let total = suggested.count + attention.count + store.topThree.count
         let doneCount = suggested.filter(\.done).count + attention.filter { checkedOff.contains($0.id) }.count
             + store.topThreeDoneCount
@@ -440,6 +442,34 @@ struct DashboardView: View {
                     .foregroundStyle(Theme.ink2)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            if doneCount > 0 {
+                Button {
+                    clearCompleted(suggested: suggested, attention: attention)
+                } label: {
+                    Label(doneCount == 1 ? "Clear 1 completed" : "Clear \(doneCount) completed", systemImage: "trash")
+                        .font(.subheadline.weight(.semibold))
+                }
+                .buttonStyle(TapTargetTextStyle())
+                .foregroundStyle(Theme.agent)
+                .accessibilityHint("Removes checked-off items from the list. You can undo it.")
+            }
+        }
+    }
+
+    /// Removes everything checked off: your done tasks and done suggestions, with Undo.
+    private func clearCompleted(suggested: [SuggestedToDo], attention: [AttentionItem]) {
+        let doneTasks = store.topThree.enumerated().filter { $0.element.done }
+        let doneIDs = Set(suggested.filter(\.done).map(\.id) + attention.map(\.id).filter { checkedOff.contains($0) })
+        let count = doneTasks.count + doneIDs.count
+        guard count > 0 else { return }
+        withAnimation {
+            for (_, task) in doneTasks { store.removeTask(task.id) }
+            cleared.formUnion(doneIDs)
+        }
+        offerUndo(count == 1 ? "Cleared 1 completed item." : "Cleared \(count) completed items.") {
+            // Put tasks back in their old places, first to last.
+            for (index, task) in doneTasks { store.restoreTopTask(task, at: index) }
+            cleared.subtract(doneIDs)
         }
     }
 
