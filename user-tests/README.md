@@ -7,4 +7,4 @@ Notes from user tests with people outside the team, one file per feature (Checkp
 | 1 | Create an account and pick interests | [01-create-account-and-interests.md](01-create-account-and-interests.md) |
 | 2 | First use: exploring Home, Profile, Jobs and Discover | [02-first-use-exploring-the-app.md](02-first-use-exploring-the-app.md) |
 | 3 | Prep for an interview (Interview tab) | [03-interview-prep.md](03-interview-prep.md) |
-| 4 | Create an account, second tester (found a data bug) | [04-sign-up-again.md](04-sign-up-again.md) |
+| 4 | Create an account, second tester (found a data bug, now fixed, and a confusing email error) | [04-sign-up-again.md](04-sign-up-again.md) |
