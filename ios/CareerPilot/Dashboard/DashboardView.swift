@@ -57,6 +57,8 @@ struct DashboardView: View {
     @State private var showingAppearance = false
     /// Set by "Got it" on the tip that explains the + button. Remembered on this phone.
     @AppStorage("tips.todayPlus.hidden") private var plusTipHidden = false
+    /// Suggestions and attention items you checked off (by id). They leave the To do list.
+    @State private var checkedOff: Set<String> = []
     /// The change the Undo bar at the bottom can undo, if any.
     @State private var pendingUndo: PendingUndo?
     /// nil when Apple Intelligence isn't available, so the AI cards don't show.
@@ -366,7 +368,8 @@ struct DashboardView: View {
         guard case .ready(let daily)? = focus else { return [] }
         let candidates = store.focusCandidates
         return daily.items.compactMap { item in
-            candidates.first { $0.id == item.candidateID }.map { SuggestedToDo(item: item, candidate: $0) }
+            guard !checkedOff.contains(item.candidateID) else { return nil }
+            return candidates.first { $0.id == item.candidateID }.map { SuggestedToDo(item: item, candidate: $0) }
         }
     }
 
@@ -374,7 +377,7 @@ struct DashboardView: View {
     /// then your own tasks.
     private var toDoList: some View {
         let suggested = suggestedToDos
-        let attention = focus == nil ? store.attentionItems : []
+        let attention = focus == nil ? store.attentionItems.filter { !checkedOff.contains($0.id) } : []
         let loading = focus == .loading
         let empty = suggested.isEmpty && attention.isEmpty && store.topThree.isEmpty && !loading
         return VStack(alignment: .leading, spacing: 8) {
@@ -433,50 +436,62 @@ struct DashboardView: View {
         }
     }
 
-    /// A suggestion: a ✨ instead of a checkbox, why it matters, and the button that does it.
+    /// A suggestion, shown like your own tasks: a circle to check it off, the text, a small
+    /// "Suggested" tag (so you know Apple Intelligence picked it), why it matters, and its button.
     private func suggestedRow(_ suggestion: SuggestedToDo) -> some View {
+        let title = suggestion.item.title.isEmpty ? suggestion.candidate.text : suggestion.item.title
+        return toDoRow(id: suggestion.id, title: title, tag: ("Suggested", "sparkles", Theme.agent),
+                       detail: suggestion.item.reason,
+                       button: TodayFocusCard.buttonTitle(suggestion.candidate.action),
+                       buttonLabel: nil) { run(suggestion.candidate.action) }
+    }
+
+    /// Without Apple Intelligence: something that needs your attention, shown like your own tasks.
+    private func attentionToDoRow(_ item: AttentionItem) -> some View {
+        toDoRow(id: item.id, title: item.text, tag: ("Needs attention", "exclamationmark.circle", Theme.ink2),
+                detail: "", button: item.buttonTitle,
+                buttonLabel: item.spokenTitle(company: store.application(item.applicationID)?.company ?? "")) {
+            openAttention(item)
+        }
+    }
+
+    /// The shared look for suggestions and attention items: the same circle and text as a task.
+    private func toDoRow(id: String, title: String, tag: (String, String, Color), detail: String,
+                         button: String, buttonLabel: String?, action: @escaping () -> Void) -> some View {
         HStack(alignment: .top, spacing: 8) {
-            Image(systemName: "sparkles")
-                .font(.title3)
-                .foregroundStyle(Theme.agent)
-                .frame(width: 44, height: 44)
-                .accessibilityHidden(true)
+            Button {
+                withAnimation { _ = checkedOff.insert(id) }
+            } label: {
+                Image(systemName: "circle")
+                    .font(.title2)
+                    .foregroundStyle(Theme.ink2)
+                    .frame(width: 44, height: 44) // tap area
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel(title)
+            .accessibilityValue("Not done")
+            .accessibilityHint("Checks it off and removes it from the list")
+            .accessibilityAddTraits(.isToggle)
+
             VStack(alignment: .leading, spacing: 4) {
-                Text(suggestion.item.title.isEmpty ? suggestion.candidate.text : suggestion.item.title)
+                Text(title)
+                    .foregroundStyle(Theme.ink)
                     .fixedSize(horizontal: false, vertical: true)
-                if !suggestion.item.reason.isEmpty {
-                    Text(suggestion.item.reason)
+                    .accessibilityHidden(true)
+                Label(tag.0, systemImage: tag.1)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(tag.2)
+                if !detail.isEmpty {
+                    Text(detail)
                         .font(.footnote)
                         .foregroundStyle(Theme.ink2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Button(TodayFocusCard.buttonTitle(suggestion.candidate.action)) { run(suggestion.candidate.action) }
+                Button(button, action: action)
                     .buttonStyle(TapTargetChipStyle())
+                    .accessibilityLabel(buttonLabel ?? button)
             }
-            .padding(.top, 10)
-            Spacer(minLength: 0)
-        }
-        .padding(.bottom, 4)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Suggested: \(suggestion.item.title.isEmpty ? suggestion.candidate.text : suggestion.item.title)")
-    }
-
-    /// Without Apple Intelligence: something that needs your attention, with the button that does it.
-    private func attentionToDoRow(_ item: AttentionItem) -> some View {
-        HStack(alignment: .top, spacing: 8) {
-            Image(systemName: "exclamationmark.circle.fill")
-                .font(.title3)
-                .foregroundStyle(Theme.awake)
-                .frame(width: 44, height: 44)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(item.text)
-                    .fixedSize(horizontal: false, vertical: true)
-                Button(item.buttonTitle) { openAttention(item) }
-                    .buttonStyle(TapTargetChipStyle())
-                    .accessibilityLabel(item.spokenTitle(company: store.application(item.applicationID)?.company ?? ""))
-            }
-            .padding(.top, 10)
+            .padding(.top, 11)
             Spacer(minLength: 0)
         }
         .padding(.bottom, 4)
