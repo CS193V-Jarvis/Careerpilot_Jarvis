@@ -79,8 +79,11 @@ enum CloudSave {
 }
 
 extension CareerStore {
-    /// Is this account's data saved to the account at all?
-    private var savesToAccount: Bool { !isDemoAccount && ownerID != nil }
+    /// Is this account's data saved to the account at all? Only while its owner is the one signed
+    /// in, so a save still waiting after sign-out never goes to the next person's account.
+    private var savesToAccount: Bool {
+        !isDemoAccount && ownerID != nil && ownerID == AuthToken.signedInUserID
+    }
 
     /// Sends a copy a couple of seconds after the last change, so typing doesn't send one per letter.
     func scheduleUpload() {

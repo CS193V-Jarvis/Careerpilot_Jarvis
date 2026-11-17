@@ -130,6 +130,8 @@ final class AuthModel {
     private func forget() {
         Keychain.delete()
         SavedUser.delete()
+        // The next person to sign in must never get this person's server token.
+        Task { await AuthToken.clear() }
         state = .signedOut
     }
 }
@@ -138,23 +140,38 @@ final class AuthModel {
 
 /// A short-lived token (it lasts 15 minutes) that proves who is signed in, for the team's
 /// Neon Functions, like the jobs function. Made from the saved session.
+///
+/// The cached token belongs to one sign-in: it's only reused while the same session cookie is
+/// signed in, and it's cleared on sign-out. (Before, a token cached for one person could be used
+/// for the next person who signed in on the same phone, so they got the first person's data.)
 enum AuthToken {
     private actor Cache {
         var token: String?
+        /// The session cookie the token was made from.
+        var cookie: String?
         var madeAt = Date.distantPast
-        func store(_ value: String) { token = value; madeAt = .now }
+        func store(_ value: String, for cookie: String) { token = value; self.cookie = cookie; madeAt = .now }
+        func clear() { token = nil; cookie = nil; madeAt = .distantPast }
     }
     private static let cache = Cache()
 
     static func current() async throws -> String {
-        let (cached, madeAt) = await (cache.token, cache.madeAt)
-        if let cached, Date.now.timeIntervalSince(madeAt) < 10 * 60 { return cached }
         guard let cookie = Keychain.read() else { throw AuthError(message: "Sign in first.") }
+        let (cached, cachedCookie, madeAt) = await (cache.token, cache.cookie, cache.madeAt)
+        if let cached, cachedCookie == cookie, Date.now.timeIntervalSince(madeAt) < 10 * 60 { return cached }
         let (body, _) = try await AuthAPI.send("token", method: "GET", cookie: cookie)
         guard let token = body?.token else { throw AuthError(message: "Sign in again to continue.") }
-        await cache.store(token)
+        await cache.store(token, for: cookie)
         return token
     }
+
+    /// Forgets the cached token (on sign-out).
+    static func clear() async {
+        await cache.clear()
+    }
+
+    /// The account signed in on this phone right now, if any.
+    static var signedInUserID: String? { SavedUser.load()?.id }
 }
 
 // MARK: - Talking to Neon Auth
