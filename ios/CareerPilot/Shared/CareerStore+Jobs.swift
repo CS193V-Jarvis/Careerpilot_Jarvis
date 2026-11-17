@@ -64,9 +64,6 @@ extension CareerStore {
         if stage == .interview && applications[i].interview == nil {
             let nextWeek = Demo.calendar.date(byAdding: .day, value: 7, to: Demo.today) ?? Demo.today
             applications[i].interview = Demo.calendar.date(bySettingHour: 10, minute: 0, second: 0, of: nextWeek)
-            if applications[i].about.isEmpty {
-                applications[i].about = "Notes will appear here once I’ve read their site and recent news."
-            }
         }
         switch stage {
         case .closed: return "That one’s closed. It still counts: you put yourself out there."

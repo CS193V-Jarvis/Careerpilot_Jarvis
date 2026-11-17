@@ -63,6 +63,11 @@ struct SignInView: View {
                             .font(.body.weight(.semibold))
                             .frame(maxWidth: .infinity, minHeight: 44)
                             .disabled(working)
+                        // PLACEHOLDER (labeled): the demo is a made-up student's sample data.
+                        Text("Look around with sample data: a made-up student’s job search.")
+                            .font(.footnote)
+                            .foregroundStyle(Theme.ink2)
+                            .multilineTextAlignment(.center)
                         Text("Demo login: \(AuthConfig.demoEmail) · \(AuthConfig.demoPassword)")
                             .font(.footnote)
                             .foregroundStyle(Theme.ink2)

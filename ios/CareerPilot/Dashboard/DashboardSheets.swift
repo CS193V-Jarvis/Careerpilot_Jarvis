@@ -103,9 +103,10 @@ struct FocusSheet: View {
 struct BriefSheet: View {
     let application: JobApplication
     @Environment(\.dismiss) private var dismiss
+    @Environment(CareerStore.self) private var store
 
-    // MOCK: the same three questions for every company, and "About them" is demo text from
-    // CareerStore.swift. Once the app can research a company, both should come from that.
+    // PLACEHOLDER (labeled on screen): the same three questions for every company, and "About them"
+    // is sample text on the demo account. Once the app can research a company, both should come from that.
     private var questions: [String] {
         [
             "Tell me about a product you love. How would you improve it?",
@@ -123,14 +124,30 @@ struct BriefSheet: View {
                         Text(date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute()))
                     }
                 }
-                Section("About them") {
-                    Text(application.about)
-                }
-                Section("Questions to expect") {
-                    ForEach(questions, id: \.self) { Text($0) }
+                Section {
+                    if application.about.isEmpty {
+                        Text("No notes yet. Career Pilot doesn’t look companies up yet, so check \(application.company)’s careers page and recent news before the interview.")
+                            .foregroundStyle(Theme.ink2)
+                    } else {
+                        Text(application.about)
+                    }
+                } header: {
+                    Text("About them")
+                } footer: {
+                    if !application.about.isEmpty && store.isDemoAccount {
+                        Label("Sample notes on the demo account.", systemImage: "info.circle")
+                    }
                 }
                 Section {
-                    Text("Before: have 2 stories ready (situation, task, action, result). After: I’ll draft a thank-you note.")
+                    ForEach(questions, id: \.self) { Text($0) }
+                } header: {
+                    Text("Common questions")
+                } footer: {
+                    Label("Sample questions: the same for every company for now. Practice more on the Interview tab.",
+                          systemImage: "info.circle")
+                }
+                Section {
+                    Text("Before: have 2 stories ready (situation, task, action, result). After: send a short thank-you note.")
                         .foregroundStyle(Theme.ink2)
                 }
             }

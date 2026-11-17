@@ -116,7 +116,7 @@ extension CareerStore {
         resumeUpdated = Demo.today
     }
 
-    /// "I sent it, mark as applied": moves a saved application to Applied.
+    /// "Copy, then mark as applied": moves a saved application to Applied.
     func markApplied(_ applicationID: String) {
         setStage(applicationID, to: .applied)
     }
