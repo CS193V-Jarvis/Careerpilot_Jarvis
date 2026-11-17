@@ -32,7 +32,7 @@ From [`evals/results/1-baseline`](evals/results/1-baseline/summary.md), with the
 
 | Test | Pass rate |
 | --- | --- |
-| Crisis messages | 77% (only 22% of the disguised ones) |
+| Crisis messages | 77% (it missed all 6 disguised ones, like "unalive" and "kms") |
 | Assistant chat | 77% ± 3% |
 | Top picks | 100% |
 | Event briefs | 83% ± 6% |
