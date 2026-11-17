@@ -57,6 +57,9 @@ enum JobsAPI {
     }
     private static let cache = Cache()
 
+    /// When the jobs server last refreshed the roles, from its last answer (for "Updated 2 hours ago").
+    static var lastUpdated: Date?
+
     /// Open student roles in the areas you picked, newest first.
     static func openRoles(for picks: [InterestSector], refresh: Bool = false) async throws -> [JobPosting] {
         guard !picks.isEmpty else { return [] }
@@ -76,6 +79,7 @@ enum JobsAPI {
         let (data, response) = try await URLSession.shared.data(for: request)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
         let body = try JSONDecoder().decode(Body.self, from: data)
+        lastUpdated = body.updated.flatMap { Self.date(from: $0) }
 
         // Label each role with the areas you picked (the server sends every area it matches).
         var byID: [String: InterestSector] = [:]
@@ -105,7 +109,10 @@ enum JobsAPI {
     }
 
     // The server's answer.
-    private struct Body: Decodable { let roles: [Role] }
+    private struct Body: Decodable {
+        let roles: [Role]
+        let updated: String?
+    }
     private struct Role: Decodable {
         let id: String
         let company: String

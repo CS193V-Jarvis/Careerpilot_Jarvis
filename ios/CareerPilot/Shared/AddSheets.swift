@@ -66,6 +66,11 @@ struct AddBlockSheet: View {
                     TextField("What it's for, e.g. Application block", text: $title)
                     DatePicker("Start", selection: $start, displayedComponents: .hourAndMinute)
                     Stepper("\(minutes) min", value: $minutes, in: 15...240, step: 15)
+                } footer: {
+                    if isInPast {
+                        Label("That time has already passed today. Pick a later time.", systemImage: "exclamationmark.circle")
+                            .foregroundStyle(.red)
+                    }
                 }
                 Section {
                     TextField("e.g. Open the job post and read it once", text: $firstStep, axis: .vertical)
@@ -86,7 +91,7 @@ struct AddBlockSheet: View {
                         onAdd(clean(title), todayAt(start), minutes, clean(firstStep))
                         dismiss()
                     }
-                    .disabled(clean(title).isEmpty || clean(firstStep).isEmpty)
+                    .disabled(clean(title).isEmpty || clean(firstStep).isEmpty || isInPast)
                 }
             }
         }
@@ -94,6 +99,11 @@ struct AddBlockSheet: View {
 
     private func clean(_ text: String) -> String {
         text.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// A start time that has already passed today (real accounts; the demo's day is fixed).
+    private var isInPast: Bool {
+        !Demo.isOn && todayAt(start) < Date.now
     }
 
     /// The block goes on the app's "today" (the real date, or the demo's fixed Tuesday on the demo).

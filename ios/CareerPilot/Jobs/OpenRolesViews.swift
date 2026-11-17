@@ -36,6 +36,12 @@ struct OpenRolesSection: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .font(.footnote)
                         .foregroundStyle(Theme.ink2)
+                    // How fresh the list is, and how to refresh it.
+                    if case .ready = state, let updated = JobsAPI.lastUpdated {
+                        Text("Updated \(updated.formatted(.relative(presentation: .named))) · Pull down to refresh")
+                            .font(.footnote)
+                            .foregroundStyle(Theme.ink2)
+                    }
                 }
                 Spacer()
                 Button("Edit interests", action: onEditInterests)
