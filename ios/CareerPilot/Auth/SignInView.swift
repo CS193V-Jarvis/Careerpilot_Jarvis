@@ -40,7 +40,7 @@ struct SignInView: View {
                 Button(action: submit) {
                     Group {
                         if working {
-                            ProgressView().tint(.white)
+                            ProgressView().tint(Theme.onAccent)
                         } else {
                             Text(mode == .signIn ? "Sign in" : "Create account")
                         }
@@ -49,7 +49,7 @@ struct SignInView: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 14)
                     .background(Theme.agent.opacity(canSubmit ? 1 : 0.4), in: RoundedRectangle(cornerRadius: 12))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Theme.onAccent)
                 }
                 .disabled(!canSubmit || working)
 

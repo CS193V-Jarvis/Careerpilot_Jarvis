@@ -437,7 +437,7 @@ private struct FilterPillLook: ViewModifier {
             .font(.subheadline.weight(active ? .semibold : .regular))
             .padding(.horizontal, 12)
             .frame(minHeight: 36)
-            .foregroundStyle(active ? Color.white : Theme.ink)
+            .foregroundStyle(active ? Theme.onAccent : Theme.ink)
             .background(active ? Theme.agent : Theme.card, in: Capsule())
             .overlay(Capsule().strokeBorder(active ? Color.clear : Theme.line))
             .contentShape(Capsule())

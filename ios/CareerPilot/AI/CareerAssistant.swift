@@ -276,7 +276,7 @@ struct AssistantChatView: View {
                 Text(message.text)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
-                    .background(Color(light: 0x3550E6, dark: 0x3550E6), in: RoundedRectangle(cornerRadius: 18))
+                    .background(Theme.solid, in: RoundedRectangle(cornerRadius: 18))
                     .foregroundStyle(.white)
             }
             .accessibilityLabel("You: \(message.text)")
