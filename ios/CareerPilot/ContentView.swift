@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// The five tabs along the bottom, same as the website's sidebar (and its phone-width tab bar).
+/// The tabs along the bottom. There are six, so iPhone shows the first four plus "More",
+/// and the last two (Interview and Jobs) are inside More.
 enum AppTab: Hashable {
-    case dashboard, profile, resume, interview, jobs
+    case dashboard, discover, profile, resume, interview, jobs
 }
 
 // The app's main screen: a tab bar with one page per tab.
@@ -18,6 +19,12 @@ struct ContentView: View {
             }
             .tabItem { Label("Home", systemImage: "house") }
             .tag(AppTab.dashboard)
+
+            NavigationStack {
+                DiscoverView()
+            }
+            .tabItem { Label("Discover", systemImage: "sparkle.magnifyingglass") }
+            .tag(AppTab.discover)
 
             NavigationStack {
                 ProfileView()
@@ -67,4 +74,5 @@ struct ComingSoonView: View {
 #Preview {
     ContentView()
         .environment(CareerStore())
+        .environment(AuthModel())
 }

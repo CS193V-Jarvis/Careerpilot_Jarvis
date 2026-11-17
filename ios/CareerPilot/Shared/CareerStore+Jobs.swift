@@ -82,7 +82,7 @@ extension CareerStore {
     }
 
     func addApplication(company: String, role: String) {
-        let id = "a\(Int(Date().timeIntervalSince1970))"
+        let id = "a-\(UUID().uuidString)"
         applications.append(JobApplication(id: id, company: String(company.prefix(50)),
                                            role: String(role.prefix(60)), stage: .saved))
     }

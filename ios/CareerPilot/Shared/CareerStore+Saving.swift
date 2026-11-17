@@ -1,8 +1,12 @@
 import Foundation
 import Observation
 
-// Saving: the app writes all its data to one file on the phone (CareerPilot.json in the
-// app's Documents folder) after every change, and reads it back when the app opens.
+// Saving: the app writes all its data to one file on the phone after every change, and reads
+// it back when the app opens. Each account gets its own file (CareerPilot-<account id>.json in
+// the app's Documents folder), so people sharing a phone don't see each other's data.
+//
+// The Talia demo account (AuthConfig.demoEmail) starts with the demo data below in CareerStore.
+// Every other account starts empty (see `fresh(name:)`).
 // This is the app's version of the website's save() to localStorage.
 //
 // Adding new data later? Add it to `Snapshot`, `snapshot()` and `apply(_:)` below.
@@ -32,6 +36,9 @@ extension CareerStore {
         var bullets: [ResumeBullet]?
         var tailorID: String?
         var followUpsSent: [Date]?
+        /// Set on accounts that started empty (see CareerStore.startedEmpty).
+        var startedEmpty: Bool?
+        var interests: [String]?
     }
 
     func snapshot() -> Snapshot {
@@ -39,7 +46,8 @@ extension CareerStore {
                  locations: locations, startDate: startDate, skills: skills, strengths: strengths, wants: wants,
                  stories: stories, practice: practice, applications: applications, topThree: topThree,
                  blocks: blocks, resumeVersion: resumeVersion, resumeUpdated: resumeUpdated, bullets: bullets,
-                 tailorID: tailorID, followUpsSent: followUpsSent)
+                 tailorID: tailorID, followUpsSent: followUpsSent, startedEmpty: startedEmpty,
+                 interests: interests)
     }
 
     func apply(_ saved: Snapshot) {
@@ -63,18 +71,52 @@ extension CareerStore {
         if let value = saved.bullets { bullets = value }
         if let value = saved.tailorID { tailorID = value }
         if let value = saved.followUpsSent { followUpsSent = value }
+        startedEmpty = saved.startedEmpty ?? false
+        if let value = saved.interests { interests = value }
     }
 
-    private static var saveFile: URL {
+    /// Everything empty, for a new account. Only the name is filled in; people add the rest.
+    static func fresh(name: String) -> Snapshot {
+        Snapshot(name: name, goalTitle: "", headline: "", roles: [], industries: [],
+                 locations: [], startDate: "", skills: [], strengths: [], wants: [], stories: [],
+                 practice: [:], applications: [], topThree: [], blocks: [], resumeVersion: 1,
+                 resumeUpdated: Demo.today, bullets: [], tailorID: "", followUpsSent: [], startedEmpty: true,
+                 interests: [])
+    }
+
+    /// The file from before accounts existed (demo data). The demo account keeps it.
+    private static var oldSaveFile: URL {
         URL.documentsDirectory.appending(path: "CareerPilot.json")
     }
 
-    /// Creates the store, loads the saved file if there is one, and starts saving after every change.
-    static func loadSaved() -> CareerStore {
+    private var saveFile: URL {
+        guard let ownerID else { return CareerStore.oldSaveFile }
+        return URL.documentsDirectory.appending(path: "CareerPilot-\(ownerID).json")
+    }
+
+    /// Creates the store for this account, loads its saved file if there is one,
+    /// and starts saving after every change.
+    static func loadSaved(for user: AuthUser) -> CareerStore {
         let store = CareerStore()
-        if let data = try? Data(contentsOf: saveFile),
-           let saved = try? JSONDecoder().decode(Snapshot.self, from: data) {
+        store.ownerID = user.id
+        store.isDemoAccount = user.email.lowercased() == AuthConfig.demoEmail
+        let firstName = user.name.split(separator: " ").first.map(String.init) ?? ""
+        store.ownerFirstName = firstName.isEmpty ? user.name : firstName
+        let fileManager = FileManager.default
+        if store.isDemoAccount,
+           !fileManager.fileExists(atPath: store.saveFile.path()),
+           fileManager.fileExists(atPath: oldSaveFile.path()) {
+            try? fileManager.moveItem(at: oldSaveFile, to: store.saveFile)
+        }
+        let saved = (try? Data(contentsOf: store.saveFile))
+            .flatMap { try? JSONDecoder().decode(Snapshot.self, from: $0) }
+        if let saved, store.isDemoAccount || saved.startedEmpty == true {
             store.apply(saved)
+        } else if !store.isDemoAccount {
+            // A new account starts empty, with just their first name. This also empties, once,
+            // an account whose save is from before accounts started empty (it holds the demo data).
+            store.apply(fresh(name: store.ownerFirstName))
+            store.save()
         }
         store.saveOnEveryChange()
         return store
@@ -83,12 +125,17 @@ extension CareerStore {
     func save() {
         // If saving fails (it very rarely does), the app keeps working; it just won't remember this change.
         guard let data = try? JSONEncoder().encode(snapshot()) else { return }
-        try? data.write(to: CareerStore.saveFile, options: .atomic)
+        try? data.write(to: saveFile, options: .atomic)
     }
 
-    /// Starts the demo over: puts back all the demo data and saves it.
-    func resetDemo() {
-        apply(CareerStore().snapshot())
+    /// Starts over: the demo account gets the demo data back; any other account is emptied,
+    /// keeping just the name on the account. Then saves.
+    func startOver() {
+        if isDemoAccount {
+            apply(CareerStore().snapshot())
+        } else {
+            apply(CareerStore.fresh(name: ownerFirstName.isEmpty ? name : ownerFirstName))
+        }
         save()
     }
 
@@ -98,7 +145,7 @@ extension CareerStore {
             _ = snapshot()
         } onChange: { [weak self] in
             // onChange runs just before the change happens, so save on the next turn.
-            DispatchQueue.main.async {
+            Task { @MainActor in
                 self?.save()
                 self?.saveOnEveryChange()
             }

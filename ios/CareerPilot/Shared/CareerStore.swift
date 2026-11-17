@@ -126,8 +126,21 @@ enum Demo {
     }
 }
 
+// @MainActor: the data is only read and changed on the main thread (where SwiftUI runs),
+// which lets the save-on-every-change code below hand it safely between threads.
+@MainActor
 @Observable
 final class CareerStore {
+    /// The signed-in account this data belongs to (nil in previews). Picks the save file.
+    @ObservationIgnored var ownerID: String?
+    /// True for the shared Talia demo account (AuthConfig.demoEmail), which starts with the demo data.
+    @ObservationIgnored var isDemoAccount = false
+    /// The first name on the account, used when an account starts over.
+    @ObservationIgnored var ownerFirstName = ""
+    /// True once this account's data was started empty. Saves from before new accounts started
+    /// empty don't have it, so those get emptied once (see loadSaved).
+    @ObservationIgnored var startedEmpty = false
+
     var name = "Talia"
     var goalTitle = "Land a PM internship"
 
@@ -137,6 +150,8 @@ final class CareerStore {
     var industries = ["EdTech", "Health tech", "Consumer apps"]
     var locations = ["San Francisco Bay Area", "Remote"]
     var startDate = "Summer 2027"
+    /// Areas picked on the "What are you interested in?" screen (InterestCatalog ids), in pick order.
+    var interests = ["product", "analytics", "startups", "marketing", "data"]
     var skills = [
         Skill(name: "User research", level: 3),
         Skill(name: "Writing specs", level: 3),
@@ -255,9 +270,12 @@ final class CareerStore {
     var careerGoals: [CareerGoal] {
         let path: [Stage] = [.saved, .applied, .interview, .offer]
         let furthest = activeApplications.compactMap { path.firstIndex(of: $0.stage) }.max() ?? 0
+        let main = CareerGoal(title: goalTitle.isEmpty ? "Get to an offer" : goalTitle, value: furthest, max: 3,
+                              note: "Furthest stage so far: \(path[furthest].rawValue.capitalized)")
+        // Your own account only shows the goal you set. The demo also shows two built-in ones.
+        guard isDemoAccount else { return goalTitle.isEmpty ? [] : [main] }
         return [
-            CareerGoal(title: goalTitle, value: furthest, max: 3,
-                       note: "Furthest stage so far: \(path[furthest].rawValue.capitalized)"),
+            main,
             CareerGoal(title: "Have 5 interview stories ready", value: min(5, stories.count), max: 5,
                        note: "\(stories.count) of 5 stories"),
             CareerGoal(title: "Practice every interview question", value: practice.count,
@@ -329,6 +347,24 @@ final class CareerStore {
         moved.status = .planned
         moved.start = Demo.calendar.date(bySettingHour: 18, minute: 0, second: 0, of: tomorrow) ?? tomorrow
         blocks.append(moved)
+    }
+
+    /// Today's top 3 holds at most three tasks.
+    static let topTaskLimit = 3
+
+    func addTask(_ title: String) {
+        guard topThree.count < CareerStore.topTaskLimit else { return }
+        topThree.append(TopTask(id: "t-\(UUID().uuidString)", title: String(title.prefix(80))))
+    }
+
+    func removeTask(_ taskID: String) {
+        topThree.removeAll { $0.id == taskID }
+    }
+
+    /// Plans a block of time today, like "Application block, 9:00, 90 min".
+    func addBlock(title: String, start: Date, minutes: Int, firstStep: String) {
+        blocks.append(CalendarBlock(id: "c-\(UUID().uuidString)", start: start, minutes: minutes,
+                                    title: String(title.prefix(60)), firstStep: String(firstStep.prefix(120))))
     }
 
     func toggle(_ taskID: String) {

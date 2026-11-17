@@ -1,15 +1,54 @@
 import SwiftUI
 
-// The app starts here. It loads the saved data (or the demo data the first time)
-// and opens one window that shows ContentView.
+// The app starts here. It checks whether someone is signed in, then shows either the
+// sign-in screen or the five tabs with that person's saved data.
 @main
 struct CareerPilotApp: App {
-    @State private var store = CareerStore.loadSaved()
+    @State private var auth = AuthModel()
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
-                .environment(store)
+            RootView()
+                .environment(auth)
+                .task { await auth.restore() }
+        }
+    }
+}
+
+/// Picks the screen: a spinner while checking, sign-in, or the app.
+struct RootView: View {
+    @Environment(AuthModel.self) private var auth
+    @State private var store: CareerStore?
+
+    var body: some View {
+        switch auth.state {
+        case .checking:
+            ProgressView()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Theme.background)
+        case .signedOut:
+            SignInView()
+        case .signedIn(let user):
+            // Each account has its own saved data on the phone, so the next person
+            // to sign in on this phone doesn't see the last person's job search.
+            if let store, store.ownerID == user.id {
+                if store.needsInterests {
+                    // First time: "What are you interested in?" before the app.
+                    InterestsPicker(initial: store.interests, isFirstTime: true, name: store.name) { picks in
+                        withAnimation { store.interests = picks }
+                    }
+                } else {
+                    ContentView()
+                        .environment(store)
+                }
+            } else {
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Theme.background)
+                    .task(id: user.id) {
+                        store = CareerStore.loadSaved(for: user)
+                    }
+            }
         }
     }
 }
