@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// The tabs along the bottom. There are six, so iPhone shows the first four plus "More",
-/// and the last two (Interview and Jobs) are inside More.
+/// The tabs along the bottom. Five, so iPhone shows them all (a sixth would add a "More" tab).
+/// The Resume tab is hidden for now; its page is still in Resume/ResumeView.swift. To bring it
+/// back, add `resume` here and its NavigationStack below.
 enum AppTab: Hashable {
-    case dashboard, discover, profile, resume, interview, jobs
+    case dashboard, discover, profile, interview, jobs
 }
 
 // The app's main screen: a tab bar with one page per tab.
@@ -31,12 +32,6 @@ struct ContentView: View {
             }
             .tabItem { Label("Profile", systemImage: "person.crop.circle") }
             .tag(AppTab.profile)
-
-            NavigationStack {
-                ResumeView()
-            }
-            .tabItem { Label("Resume", systemImage: "doc.text") }
-            .tag(AppTab.resume)
 
             NavigationStack {
                 InterviewView()
