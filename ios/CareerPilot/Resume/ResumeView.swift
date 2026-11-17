@@ -263,6 +263,7 @@ struct SelectableChipStyle: ButtonStyle {
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
             .background(selected ? Theme.agent : Theme.background, in: Capsule())
+            .overlay(Capsule().strokeBorder(selected ? Color.clear : Theme.border))
             .foregroundStyle(selected ? Theme.onAccent : Theme.ink)
             .opacity(configuration.isPressed ? 0.6 : 1)
     }

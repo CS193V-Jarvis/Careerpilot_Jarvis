@@ -240,7 +240,7 @@ struct DashboardView: View {
                 .padding(.vertical, 12)
                 .frame(minHeight: 48)
                 .background(Theme.card, in: RoundedRectangle(cornerRadius: 14))
-                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.line))
+                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.border))
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)

@@ -344,7 +344,7 @@ struct AssistantChatView: View {
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
                 .background(Theme.card, in: RoundedRectangle(cornerRadius: 20))
-                .overlay(RoundedRectangle(cornerRadius: 20).stroke(Theme.line))
+                .overlay(RoundedRectangle(cornerRadius: 20).stroke(Theme.border))
             Button(action: sendDraft) {
                 Image(systemName: "arrow.up.circle.fill")
                     .font(.system(size: sendSize))

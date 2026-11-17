@@ -188,8 +188,12 @@ struct ToastModifier: ViewModifier {
                 }
             }
             .task(id: message) {
-                guard message != nil else { return }
-                try? await Task.sleep(for: .seconds(2.6))
+                guard let text = message else { return }
+                // VoiceOver reads it aloud, so people who can't see it still hear it (WCAG 4.1.3).
+                AccessibilityNotification.Announcement(text).post()
+                // Longer messages stay a little longer; with VoiceOver on, long enough to be read.
+                let seconds = UIAccessibility.isVoiceOverRunning ? 6.0 : max(2.6, Double(text.count) / 18)
+                try? await Task.sleep(for: .seconds(seconds))
                 withAnimation { message = nil }
             }
     }

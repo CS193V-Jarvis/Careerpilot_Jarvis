@@ -126,7 +126,7 @@ private struct ThemeSwatch: View {
                 .frame(height: 64)
                 .overlay(
                     RoundedRectangle(cornerRadius: 12)
-                        .stroke(selected ? Theme.agent : Theme.line, lineWidth: selected ? 3 : 1)
+                        .stroke(selected ? Theme.agent : Theme.border, lineWidth: selected ? 3 : 1)
                 )
                 HStack(spacing: 4) {
                     if selected {

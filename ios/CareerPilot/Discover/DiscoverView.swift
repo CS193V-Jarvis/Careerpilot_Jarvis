@@ -126,7 +126,7 @@ struct DiscoverView: View {
                             .frame(minHeight: 44)
                             .background(filter == option ? Theme.ink : Theme.card, in: Capsule())
                             .foregroundStyle(filter == option ? Theme.background : Theme.ink)
-                            .overlay(Capsule().stroke(Theme.line))
+                            .overlay(Capsule().stroke(Theme.border))
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(filter == option ? .isSelected : [])

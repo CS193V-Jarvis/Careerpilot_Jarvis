@@ -68,6 +68,7 @@ struct ChipPicker: View {
                     .onSubmit(addCustom)
                     .padding(10)
                     .background(Theme.background, in: RoundedRectangle(cornerRadius: 10))
+                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.border))
                 Button("Add", action: addCustom)
                     .disabled(custom.trimmingCharacters(in: .whitespaces).isEmpty)
             }
@@ -97,7 +98,7 @@ struct ChipPicker: View {
         .padding(.vertical, 7)
         .foregroundStyle(filled ? Theme.onAccent : Theme.ink)
         .background(filled ? Theme.agent : Theme.background, in: Capsule())
-        .overlay(Capsule().strokeBorder(filled ? Color.clear : Theme.line))
+        .overlay(Capsule().strokeBorder(filled ? Color.clear : Theme.border))
         .frame(minHeight: 44)
         .contentShape(Capsule())
     }
@@ -192,6 +193,7 @@ struct BasicsSheet: View {
         TextField(placeholder, text: text, axis: .vertical)
             .padding(10)
             .background(Theme.background, in: RoundedRectangle(cornerRadius: 10))
+                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.border))
     }
 
     private func save() {
@@ -373,6 +375,7 @@ struct SkillsSheet: View {
                         .onSubmit(addCustom)
                         .padding(10)
                         .background(Theme.background, in: RoundedRectangle(cornerRadius: 10))
+                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.border))
                     Button("Add", action: addCustom)
                         .disabled(custom.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
