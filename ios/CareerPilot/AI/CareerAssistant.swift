@@ -177,6 +177,8 @@ struct AssistantChatView: View {
     let store: CareerStore
 
     @Environment(\.dismiss) private var dismiss
+    /// The send button grows with the Text Size setting, like the text next to it.
+    @ScaledMetric(relativeTo: .title) private var sendSize: CGFloat = 34
     @State private var chat: AssistantChat
     @State private var draft = ""
     @FocusState private var typing: Bool
@@ -345,7 +347,7 @@ struct AssistantChatView: View {
                 .overlay(RoundedRectangle(cornerRadius: 20).stroke(Theme.line))
             Button(action: sendDraft) {
                 Image(systemName: "arrow.up.circle.fill")
-                    .font(.system(size: 34))
+                    .font(.system(size: sendSize))
             }
             .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || chat.isThinking)
             .accessibilityLabel("Send")

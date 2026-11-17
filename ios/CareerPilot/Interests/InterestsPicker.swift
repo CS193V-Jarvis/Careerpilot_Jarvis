@@ -301,17 +301,24 @@ struct InterestTile: View {
                 Image(systemName: sector.symbol)
                     .font(.title2)
                 Spacer(minLength: 0)
+                // Wraps as needed (no shrinking or cutting off), so it follows the Text Size setting.
                 Text(sector.name)
                     .font(.subheadline.bold())
                     .multilineTextAlignment(.leading)
-                    .lineLimit(3)
-                    .minimumScaleFactor(0.85)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .padding(12)
             .frame(maxWidth: .infinity, minHeight: 112, alignment: .leading)
+            // The tile darkens toward the corner instead of fading, so the page never shows through
+            // and white text stays at 4.5:1 or more on every tile color.
             .background(
-                LinearGradient(colors: [color, color.opacity(0.75)], startPoint: .topLeading, endPoint: .bottomTrailing),
-                in: RoundedRectangle(cornerRadius: 16)
+                RoundedRectangle(cornerRadius: 16)
+                    .fill(color)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 16)
+                            .fill(LinearGradient(colors: [.clear, .black.opacity(0.18)],
+                                                 startPoint: .topLeading, endPoint: .bottomTrailing))
+                    )
             )
             .foregroundStyle(.white)
             .overlay(alignment: .topTrailing) {

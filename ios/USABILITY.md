@@ -67,3 +67,17 @@ The iPhone app is checked against Jakob Nielsen's [10 usability heuristics](http
 *Easy-to-find, task-focused help.*
 - **Added:** **Help** in Home's ⋯ menu: what each tab does and common questions (saving, Apple Intelligence, undo, appearance, the Resume tab).
 - About this demo on Profile (demo account), and short footnotes where a feature needs explaining.
+
+## Text contrast and size
+
+**Contrast.** Every text color is checked against every background it sits on, in all 6 themes, in light and dark mode, plus white text on every interest tile color: 284 pairs, all at least **4.5:1** (WCAG 2.2 AA, 1.4.3). Run it with `npm run contrast` (or `python3 ios/scripts/check_contrast.py`); it reads the colors from the Swift files, and GitHub runs it on every push and pull request, so a color that fails can't slip in.
+
+Fixed in this check:
+- The "done" green and "needs attention" amber were too light as text in light mode (as low as 3.6:1 and 2.8:1). Now `0x1A6B45` and `0x825600`: 5.2:1 and 5.1:1 or more on every light background.
+- Interest tiles faded to 75% opacity, so the page showed through behind the white text (as low as 3.1:1). They now darken toward the corner instead, and one Business tile color was darkened: 4.95:1 or more on every tile.
+
+**Size.**
+- All text uses Apple's text styles (Body, Subheadline, Footnote, …), so it follows the iPhone's **Text Size** setting, including the larger accessibility sizes.
+- No text is smaller than 12 pt; the 11 pt style is only used for small icons (chevrons, ✕). Main text is 15 to 17 pt.
+- The only fixed sizes are icons: the sign-in logo, and the focus timer and chat send button, which scale with Text Size.
+- At large text sizes, text wraps instead of shrinking or being cut off: interest tile names no longer shrink, job rows wrap to 2 lines (no limit at the largest sizes), and their details went from 12 pt to 13 pt. Home's rows already stack at the largest sizes.
