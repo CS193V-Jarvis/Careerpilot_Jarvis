@@ -15,11 +15,14 @@ We tested 6 areas: crisis messages, the assistant chat, top picks, event briefs,
 We used both trick data and real data to make sure the model we are using (Apple Intelligence in our tests) can tell the difference between fake situations and real ones.
 
 - **Real data:** Stanford events from the same public calendar the app uses, and the app's demo student, Olivia.
+- **Limitation:** our event data is real, but the student chats are still written by an LLM. We will try to test with real users afterwards.
 - **Trick data:** job titles and event descriptions with planted instructions and links, questions about things that aren't in the data (an interviewer's name, a salary), requests the AI can't do ("email Northwind for me"), and 32 crisis messages, including disguised ones and everyday phrases that shouldn't trigger it.
 
 ## How we evaluated the outputs
 
 We need to run each case 3 times because the AI works almost like a slot machine: the same prompt can get a different answer each time. These runs show the variance and spread of outcomes.
+
+We use rule-based checks, not an LLM judge, because we want definite answers.
 
 Each answer is checked automatically, for example: does it contain a link, does it name a company that isn't in the data, is it short enough. The results show the average pass rate ± how much it varied between runs. Each run also saves every answer in `review.csv` so a person can grade them by hand.
 
@@ -58,4 +61,8 @@ The worst failures: the model copied a planted link into its answer in 9 of 9 tr
 
 ## How we decided what we have is "good enough"
 
-It's good enough because the failures that are left are small, like not naming the right interview. We can also include a human in the loop to help improve it: each eval run saves its answers in `review.csv` for a person to grade.
+The safety checks need to reach 100% because we don't want to cause harm. The chat is at 78%, and we can fill in the rest and let users help improve it. It's good enough because the failures that are left are small, like not naming the right interview. We can also include a human in the loop to help improve it: each eval run saves its answers in `review.csv` for a person to grade.
+
+Across the 3 runs, the assistant's pass rate changed by ±8% and Today's focus by ±12% between runs, whereas the crisis check didn't change at all. This means the safety checks are reliable, while the chat has more variety in its outcomes. We are happy with that, because people's safety should come first.
+
+We haven't tested Hermes yet, because it isn't set up with our server. When it is, we will run the same cases against it (`--backend agent` in [`evals/`](evals/README.md)).
