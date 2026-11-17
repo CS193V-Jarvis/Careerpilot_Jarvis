@@ -55,7 +55,7 @@ extension CareerStore {
                  blocks: blocks, resumeVersion: resumeVersion, resumeUpdated: resumeUpdated, bullets: bullets,
                  tailorID: tailorID, followUpsSent: followUpsSent, startedEmpty: startedEmpty,
                  interests: interests, jobsNear: jobsNear, roleFilters: roleFilters, hiddenRoles: hiddenRoles,
-                 savedAt: savedAt == .distantPast ? nil : savedAt, appearance: appearance)
+                 appearance: appearance, savedAt: savedAt == .distantPast ? nil : savedAt)
     }
 
     func apply(_ saved: Snapshot) {
