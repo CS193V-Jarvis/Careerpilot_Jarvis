@@ -55,7 +55,7 @@ struct OpenRolesSection: View {
 
                 case .failed:
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("Couldn’t reach the careers pages. Check your connection and try again.")
+                        Text("Couldn’t load open roles. Check your connection and try again.")
                             .foregroundStyle(Theme.ink2)
                         Button("Try again", action: onRetry)
                             .buttonStyle(.bordered)
