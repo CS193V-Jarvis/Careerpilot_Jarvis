@@ -1,1 +1,7 @@
-{ "type": "module", "private": true }
+{
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "jose": "^6.2.17"
+  }
+}

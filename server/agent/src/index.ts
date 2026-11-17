@@ -1,39 +1,16 @@
 // The "agent" Neon Function: the iPhone app's AI features, answered by the team's Hermes Agent.
-//
-//   POST /ai/<task>   Signed-in users only (a Neon Auth token). <task> is one of
-//                     assistant, top_picks, brief, daily_focus, suggest_tasks.
-//                     The body is that task's data (see tasks.ts); the answer is JSON.
-//   GET  /            Whether Hermes is set up, for checking it's working.
+// The request handling is in handler.ts (shared with the Vercel version in api/). Here the rate
+// limit is counted in the Neon database, in the agent_usage table.
 //
 // The app never sends instructions or prompts, only data; the prompts live in prompts.ts. When
 // this function fails or isn't set up, the app uses Apple Intelligence on the phone instead.
 
 import { attachDatabasePool } from "@neon/functions";
-import { createRemoteJWKSet, jwtVerify } from "jose";
 import { Pool } from "pg";
-import { configured, HermesError } from "./hermes.ts";
-import { BadRequest, run } from "./tasks.ts";
+import { handle, hourlyLimit } from "./handler.ts";
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
 attachDatabasePool(pool);
-
-const jwks = createRemoteJWKSet(new URL(process.env.NEON_AUTH_JWKS_URL!));
-const issuer = new URL(process.env.NEON_AUTH_BASE_URL!).origin;
-
-/** Each account's requests per hour. Plenty for one student; stops a stolen token running up costs. */
-const hourlyLimit = Number(process.env.AGENT_HOURLY_LIMIT || 60);
-const maxBodyBytes = 64 * 1024;
-
-async function userID(request: Request): Promise<string | null> {
-  const auth = request.headers.get("authorization");
-  if (!auth?.toLowerCase().startsWith("bearer ")) return null;
-  try {
-    const { payload } = await jwtVerify(auth.slice(7), jwks, { issuer });
-    return typeof payload.sub === "string" && payload.sub ? payload.sub : null;
-  } catch {
-    return null;
-  }
-}
 
 let tableReady: Promise<unknown> | null = null;
 function ensureTable() {
@@ -59,40 +36,6 @@ async function allowed(user: string): Promise<boolean> {
   return (rows[0]?.requests ?? 0) <= hourlyLimit;
 }
 
-const json = (body: unknown, status = 200) => Response.json(body, { status });
-
 export default {
-  async fetch(request: Request): Promise<Response> {
-    const url = new URL(request.url);
-
-    if (request.method === "GET" && url.pathname === "/") return json({ hermes: configured() });
-
-    const task = url.pathname.match(/^\/ai\/([a-z_]+)$/)?.[1];
-    if (!task) return json({ error: "Not found." }, 404);
-    if (request.method !== "POST") return json({ error: "Use POST." }, 405);
-
-    const user = await userID(request);
-    if (!user) return json({ error: "Sign in first." }, 401);
-    if (!(await allowed(user))) return json({ error: "Too many AI requests this hour. Try again later." }, 429);
-
-    const raw = await request.text();
-    if (raw.length > maxBodyBytes) return json({ error: "Too much data." }, 413);
-    let body: Record<string, unknown>;
-    try {
-      const parsed = JSON.parse(raw);
-      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error();
-      body = parsed;
-    } catch {
-      return json({ error: "Not valid JSON." }, 400);
-    }
-
-    try {
-      return json(await run(task, body));
-    } catch (error) {
-      if (error instanceof BadRequest) return json({ error: error.message }, 400);
-      if (error instanceof HermesError) return json({ error: error.message }, error.status);
-      console.error("agent", task, error);
-      return json({ error: "Something went wrong." }, 500);
-    }
-  },
+  fetch: (request: Request) => handle(request, allowed),
 };
