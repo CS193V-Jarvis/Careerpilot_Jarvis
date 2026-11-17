@@ -120,8 +120,22 @@ enum Demo {
         return formatter.date(from: "\(day) \(time)") ?? .now
     }
 
-    static let today = date("2026-11-10")
-    static let weekStart = date("2026-11-09")
+    /// True while the shared demo account is signed in (set in CareerStore.loadSaved). The demo
+    /// always happens on the same Tuesday so it looks the same every time; real accounts use real dates.
+    static var isOn = true
+    static let demoToday = date("2026-11-10")
+
+    /// "Today" for the app: the demo's fixed Tuesday on the demo account, otherwise the real date.
+    static var today: Date { isOn ? demoToday : calendar.startOfDay(for: .now) }
+
+    /// The Monday this week started, for "this week" counts.
+    static var weekStart: Date {
+        if isOn { return date("2026-11-09") }
+        var mondays = calendar
+        mondays.firstWeekday = 2
+        return mondays.dateInterval(of: .weekOfYear, for: .now)?.start ?? calendar.startOfDay(for: .now)
+    }
+
     static let followUpAfterDays = 7
 
     static func days(from start: Date, to end: Date) -> Int {
