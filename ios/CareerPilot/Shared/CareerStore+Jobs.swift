@@ -97,6 +97,14 @@ extension CareerStore {
         applications.append(app)
     }
 
+    func hide(_ posting: JobPosting) {
+        if !hiddenRoles.contains(posting.id) { hiddenRoles.append(posting.id) }
+    }
+
+    func unhide(_ posting: JobPosting) {
+        hiddenRoles.removeAll { $0 == posting.id }
+    }
+
     func hasSaved(_ posting: JobPosting) -> Bool {
         applications.contains { $0.postingURL == posting.url }
     }

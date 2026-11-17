@@ -105,3 +105,40 @@ export function isInUS(location: string): boolean {
   const codes = location.split(/[^A-Za-z]+/);
   return codes.some((c) => c === "US" || (c.length === 2 && states.has(c)));
 }
+
+// MARK: Filters the app offers: type, term and degree
+
+export type Kind = "internship" | "newgrad" | "coop" | "other";
+
+/** Internship, new grad, co-op, or other (apprenticeships, fellowships). */
+export function kindFor(title: string, listKind?: Kind): Kind {
+  const text = title.toLowerCase();
+  if (/\bco-?op\b/.test(text)) return "coop";
+  if (/\bintern(s|ship)?\b|summer (analyst|associate)/.test(text)) return "internship";
+  if (/new grad|\bgraduate\b|\bgrad\b|entry[- ]level|\bentry\b|early career|university|campus|recent grad/.test(text)) return "newgrad";
+  return listKind ?? "other";
+}
+
+/** Terms named in a title, like "Summer 2027" from "Software Intern (Summer '27)". */
+export function termsFor(title: string): string[] {
+  const found = new Set<string>();
+  for (const m of title.matchAll(/\b(summer|fall|autumn|spring|winter)\s*(?:of\s*)?'?(20\d\d|\d\d)\b/gi)) {
+    const season = m[1].toLowerCase() === "autumn" ? "Fall" : m[1][0].toUpperCase() + m[1].slice(1).toLowerCase();
+    const year = m[2].length === 2 ? `20${m[2]}` : m[2];
+    found.add(`${season} ${year}`);
+  }
+  return [...found];
+}
+
+export type Degree = "bachelors" | "masters" | "phd" | "mba";
+
+/** Degrees a title asks for. Empty means it doesn't say. */
+export function degreesFor(title: string): Degree[] {
+  const text = title.toLowerCase();
+  const found: Degree[] = [];
+  if (/\b(bachelor'?s?|bs|b\.s\.|ba|undergrad(uate)?)\b/.test(text)) found.push("bachelors");
+  if (/\b(master'?s?|ms|m\.s\.|msc|meng)\b/.test(text)) found.push("masters");
+  if (/\bph\.?\s?d\.?\b|\bdoctoral\b/.test(text)) found.push("phd");
+  if (/\bmba\b/.test(text)) found.push("mba");
+  return found;
+}

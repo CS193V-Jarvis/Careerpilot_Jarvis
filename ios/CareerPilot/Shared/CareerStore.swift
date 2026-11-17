@@ -157,6 +157,10 @@ final class CareerStore {
     var interests = ["product", "analytics", "startups", "marketing", "data"]
     /// The city or ZIP typed on Jobs, for showing open roles near you. Stays on the phone.
     var jobsNear: NearPlace?
+    /// The filters on "Open student roles", remembered between visits.
+    var roleFilters = RoleFilters()
+    /// Open roles you swiped away ("Hide"), by id.
+    var hiddenRoles: [String] = []
     var skills = [
         Skill(name: "User research", level: 3),
         Skill(name: "Writing specs", level: 3),
