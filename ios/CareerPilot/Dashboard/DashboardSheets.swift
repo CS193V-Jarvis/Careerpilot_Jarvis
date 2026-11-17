@@ -289,7 +289,7 @@ extension AttentionItem {
     }
 }
 
-/// "About this demo", opened from the Dashboard's "Demo account · sample data" tag (Olivia demo account only):
+/// "About this demo", opened from the Profile tab (Olivia demo account only):
 /// says plainly what is sample data. Reset the demo is in the ⋯ menu.
 struct AboutDemoSheet: View {
     @Environment(\.dismiss) private var dismiss

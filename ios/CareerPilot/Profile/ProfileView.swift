@@ -12,6 +12,7 @@ struct ProfileView: View {
     @Environment(AuthModel.self) private var auth
     @State private var confirmingSignOut = false
     @State private var editingInterests = false
+    @State private var aboutDemo = false
 
     var body: some View {
         ScrollView {
@@ -97,9 +98,15 @@ struct ProfileView: View {
                 }
             }
             if store.isDemoAccount {
-                Text("This is the shared demo account. It starts with Olivia’s demo job search, and Reset the demo on the Dashboard puts it back.")
-                    .font(.footnote)
-                    .foregroundStyle(Theme.ink2)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("This is the shared demo account. It starts with Olivia’s demo job search, and Reset the demo in the ⋯ menu on Home puts it back.")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.ink2)
+                    Button("About this demo") { aboutDemo = true }
+                        .font(.footnote.weight(.semibold))
+                        .frame(minHeight: 44)
+                }
+                .sheet(isPresented: $aboutDemo) { AboutDemoSheet() }
             }
             Button("Sign out", role: .destructive) { confirmingSignOut = true }
                 .confirmationDialog("Sign out of Career Pilot?", isPresented: $confirmingSignOut,
