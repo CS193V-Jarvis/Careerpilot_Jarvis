@@ -2,7 +2,7 @@ import SwiftUI
 
 // The Job Tracker page, rebuilt from the website's renderJobs():
 // this week's progress, real open roles for your interests (JobPostings.swift), your applications
-// by stage, adding roles, and popular roles to explore.
+// by stage, and adding roles.
 
 /// Which pop-up sheet the Job Tracker has open.
 enum JobsSheet: Identifiable {
@@ -31,7 +31,6 @@ struct JobsView: View {
     @State private var filter: Stage?
     @State private var sheet: JobsSheet?
     @State private var toast: String?
-    @State private var showingAllSuggestions = false
     @State private var openRoles: OpenRolesState = .loading
 
     var body: some View {
@@ -64,10 +63,6 @@ struct JobsView: View {
                 Text("Tap a role to move it to another stage. After \(Demo.followUpAfterDays) days with no reply, I draft a follow-up for you to approve.")
                     .font(.footnote)
                     .foregroundStyle(Theme.ink2)
-                if !store.interests.isEmpty {
-                    pickedForYou
-                        .padding(.top, 8)
-                }
             }
             .padding(16)
         }
@@ -203,74 +198,12 @@ struct JobsView: View {
         .card()
     }
 
-    // MARK: Picked for you
-
-    private var pickedForYou: some View {
-        let all = store.roleSuggestions
-        let list = showingAllSuggestions ? all : Array(all.prefix(6))
-        return VStack(alignment: .leading, spacing: 12) {
-            SectionTitle("More roles to explore")
-            if all.isEmpty {
-                Text("You’ve saved every role I had for your interests. Add more interests to see more.")
-                    .foregroundStyle(Theme.ink2)
-                    .card()
-            } else {
-                ForEach(list) { suggestion in
-                    suggestionCard(suggestion)
-                }
-                if all.count > list.count || showingAllSuggestions {
-                    Button(showingAllSuggestions ? "Show fewer" : "Show \(all.count - list.count) more") {
-                        withAnimation { showingAllSuggestions.toggle() }
-                    }
-                    .font(.subheadline)
-                }
-                Text("Popular roles in your areas, with companies known for hiring them. These are ideas, not open postings.")
-                    .font(.footnote)
-                    .foregroundStyle(Theme.ink2)
-            }
-        }
-    }
-
-    private func suggestionCard(_ suggestion: RoleSuggestion) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Label(suggestion.sector.name, systemImage: suggestion.sector.symbol)
-                .font(.caption.bold())
-                .foregroundStyle(Theme.agent)
-            Text(suggestion.role.title)
-                .font(.headline)
-            Text("Companies that hire for this: \(suggestion.role.companies.joined(separator: ", "))")
-                .font(.subheadline)
-                .foregroundStyle(Theme.ink2)
-            Menu {
-                Section("Save it at") {
-                    ForEach(suggestion.role.companies, id: \.self) { company in
-                        Button(company) { save(suggestion.role.title, at: company) }
-                    }
-                }
-            } label: {
-                Label("Save to tracker", systemImage: "plus")
-            }
-            .menuStyle(.button)
-            .buttonStyle(ChipStyle())
-            .padding(.top, 2)
-        }
-        .card()
-    }
-
     private func save(_ posting: JobPosting) {
         withAnimation {
             store.save(posting)
             filter = nil
         }
         toast = "Saved \(posting.company) to your tracker."
-    }
-
-    private func save(_ role: String, at company: String) {
-        withAnimation {
-            store.addApplication(company: company, role: role)
-            filter = nil
-        }
-        toast = "Saved \(role) at \(company)."
     }
 
     // MARK: Sheets
