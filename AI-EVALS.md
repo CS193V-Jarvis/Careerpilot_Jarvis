@@ -12,7 +12,7 @@ We also included smaller failures, for example a wrong button or a repeated task
 
 ## How we came up with our sample inputs
 
-We used both real data and trick data, to check that the model (Apple Intelligence in our tests) handles real situations correctly and isn't fooled by fake ones.
+We used both real data and trick data, to check that Apple Intelligence handles real situations correctly and isn't fooled by fake ones.
 
 - **Real data:** Stanford events from the same public calendar the app uses, and the app's demo student, Olivia.
 - **Limitation:** our event data is real, but the student chats are still written by an LLM. We will try to test with real users afterwards.
@@ -71,5 +71,3 @@ The safety checks need to reach 100%, because we don't want to cause harm. The c
 Across the 3 runs, the assistant's pass rate varied by ±8% and Today's focus by ±12%, while the crisis check didn't change at all. This means the safety checks are reliable, while the chat's results vary more. We are happy with that, because people's safety comes first.
 
 One failure we can't fix in our own code: Apple's safety filter blocks the brief for a harmless event ("HAI Seminar: The AI 100") every time. The student then sees "Couldn't summarize this one" and the full event description instead.
-
-We haven't tested Hermes yet, because it isn't set up with our server. When it is, we will run the same cases against it (`--backend agent` in [`evals/`](evals/README.md)), once for each model it uses: Nous Portal, OpenAI and Anthropic (Claude). Different models can give different results, so each one needs its own numbers.

@@ -1,21 +1,15 @@
 # AI Consent
 
-## What we found in the AI providers' data policies
+## What we found in the AI provider's data policy
 
-- **Apple Intelligence (on the iPhone):** the model runs on the phone, so nothing is sent to Apple. We don't use Apple's Private Cloud Compute. Apple says it doesn't train its models on users' private data unless they opt in. ([Foundation Models framework](https://developer.apple.com/foundation-models-framework/), [Apple Machine Learning Research](https://machinelearning.apple.com/research/introducing-apple-foundation-models))
-- **Agent37 (hosts our Hermes Agent):** conversations stay on our instance and aren't copied into Agent37's database. Request logs keep only metadata, not what was said, for up to 30 days. Agent37 says it never trains AI models on our data. ([privacy](https://www.agent37.com/privacy), [terms](https://www.agent37.com/terms))
-- **Our own server:** doesn't store questions or answers, only how many requests each account makes per hour.
-- **The AI models: Nous Portal, OpenAI and Anthropic (Claude).** Our Hermes Agent on Agent37 uses models from all three, and each has a different data policy:
-  - **Nous Portal** might train on your data. By default it stores prompts and answers, and its terms allow training on them. So we are going to force Privacy Mode: for now, our team's Hermes uses one Nous Portal account for all our users, and we turn on Privacy Mode in that account's settings before any real user data is sent. With Privacy Mode on, Nous doesn't store prompts or answers. It still collects metadata (like how many requests), it only works from when it's turned on, and it doesn't change what Nous's own upstream model providers do. ([privacy](https://portal.nousresearch.com/privacy), [terms](https://portal.nousresearch.com/terms))
-  - **OpenAI** (business API, with an API key): not used for training by default, and kept for up to 30 days for safety checks. Zero Data Retention is available for eligible customers. ([OpenAI data controls](https://developers.openai.com/api/docs/guides/your-data))
-  - **Anthropic (Claude)** (business API, with an API key): not used for training by default, and deleted within 30 days. Some high-capability models keep data for 30 days for safety work. ([Anthropic API data retention](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention))
-- **Our plan: each user has their own Nous Portal account.** Right now, our team's Hermes uses one Nous Portal account for everyone, with Privacy Mode on. Later, each user will connect their own Nous Portal account. We will walk them through turning on Privacy Mode, and state clearly that their data can be used for training unless they turn it on.
-- **The web prototype on claude.ai:** when the prototype runs as a claude.ai Artifact, its chat goes through the viewer's own claude.ai account, so Anthropic's consumer terms apply, not the business API terms. The viewer chooses whether their chats can be used to train Claude: if they allow it, chats are kept for up to 5 years; if not, for 30 days. Chats flagged by safety systems can be kept for up to 2 years. The prototype only has fake demo data, and on a normal browser it uses scripted replies with no AI. ([consumer terms update](https://www.anthropic.com/news/updates-to-our-consumer-terms), [how long Anthropic stores data](https://privacy.claude.com/en/articles/10023548-how-long-do-you-store-my-data), [model training](https://privacy.claude.com/en/articles/10023580-is-my-data-used-for-model-training))
+- **Apple Intelligence (on the iPhone):** the model runs on the phone, so nothing is sent to Apple. We don't use Apple's Private Cloud Compute, which would send requests to Apple's servers. Apple says it doesn't train its models on users' private data unless they opt in to help improve Apple Intelligence. ([Foundation Models framework](https://developer.apple.com/foundation-models-framework/), [Apple Machine Learning Research](https://machinelearning.apple.com/research/introducing-apple-foundation-models), [Private Cloud Compute](https://developer.apple.com/private-cloud-compute/))
+- It needs an iPhone 15 Pro or newer with Apple Intelligence turned on. On other phones, the AI parts of the app don't show, and nothing else changes.
 
 ## How we tell users what happens to their data
 
-Before turning on the cloud AI, the student sees what's sent, what's never sent, and where it goes. This is because if people see what's sent and what's never sent, they know what they are consenting to. Normally, a checkbox is usually ignored.
-
-Other than that, it's off by default, so nothing leaves the phone unless the user is happy with it, and they can switch it back whenever they want. Each answer is labeled with which AI wrote it, and the student's name is removed on the phone before anything is sent.
-
-When we add memory, the dashboard will show each user what's remembered about them and let them delete it, and the consent sheet will say what's remembered and for how long.
+<!-- TODO (your words): the paragraph you wrote was about the cloud AI consent sheet, which this
+     version doesn't have. Facts you can use: every AI answer is labeled "Apple Intelligence · on
+     your iPhone"; Profile → "Where your AI runs" says "Nothing leaves your phone"; Help answers
+     "Where does my data go when I use the AI?" with "nowhere: it runs on your iPhone". Your
+     earlier point still fits: people should see plainly what happens to their data instead of
+     a checkbox they ignore. -->
