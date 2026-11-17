@@ -1,6 +1,6 @@
 # Career Pilot iPhone app
 
-The native iPhone version of Career Pilot, built with SwiftUI in Xcode. It's being rebuilt from the web prototype one screen at a time. All five tabs are built: Dashboard, Career Profile, Resume & Cover Letters, Interview Prep and Job Tracker. You sign in with an account, and changes are saved on the phone. Still to come: the AI chat, and saving your data online so it follows your account to another phone.
+The native iPhone version of Career Pilot, built with SwiftUI in Xcode. It's being rebuilt from the web prototype one screen at a time. It has six tabs: Dashboard, Discover, Career Profile, Resume & Cover Letters, Interview Prep and Job Tracker. iPhone shows four tabs plus **More**, so Interview and Jobs are inside **More**. You sign in with an account, and changes are saved on the phone. Still to come: the AI chat, and saving your data online so it follows your account to another phone.
 
 You can run it on your own iPhone for free with a normal Apple ID. No paid Apple Developer account is needed.
 
@@ -67,6 +67,8 @@ A pretend iPhone opens on your screen and shows the app.
 - **You need an account.** The first screen lets you sign in or tap **Create account** (any email and a password of at least 8 characters). You stay signed in for 7 days after you last open the app. **Sign out** is at the bottom of the **Profile** tab. You need internet to sign in. After that, the app also opens offline.
 - **Accounts are shared by the whole team.** They live in the team's Jarvis-Dev Neon project, so an account made on one phone works on every teammate's build. A new account starts empty, with just your name, and you add what you want: your goal, strengths and what you're looking for (Profile), today's top 3 and time blocks (Dashboard), resume lines (Resume), stories (Interview) and roles (Jobs). Press and hold a task or resume line to remove it.
 - **New accounts pick their interests first.** Right after you create an account, the app asks what you're interested in. Tap areas like Aerospace or Consulting, and related areas open up. Pick at least 5. The Jobs tab's **Picked for you** then suggests popular roles in those areas, and **Save to tracker** adds one to your applications. Change your picks with **Edit interests** on Jobs or Profile. To add areas or a whole new field, edit `CareerPilot/Interests/InterestCatalog.swift`.
+- **Discover shows Stanford events for your interests.** It loads the next 3 weeks from Stanford's public events calendar (events.stanford.edu, free, no key) and keeps the ones that match your picks, grouped by day, with filters (All, This week, Free, Online). Tap an event for its page and a link to register. Pull down to refresh.
+- **Apple Intelligence (optional):** on an iPhone with Apple Intelligence turned on (iPhone 15 Pro or newer, iOS 26), Discover adds **Top picks for you**, 3 events with a reason each, and each event page starts with **The short version**: a summary, why it fits you, what you'd get out of it and a question to ask. It runs on the phone, so it's free and private, and it needs **Xcode 26** to build. On other phones those parts don't show and everything else works the same.
 - **To see the demo**, sign in with the shared demo account, `talia.demo@example.com`. It starts with Talia's job search, full of applications, interviews and resume lines. Ask a teammate for the password (it's not kept in the code).
 - **Your changes are saved** on the phone after every tap, so they're still there after you close the app. Each account has its own saved data, so signing in as someone else on the same phone doesn't show your job search. Your data doesn't follow your account to another phone yet. **Start over**, at the bottom of the Dashboard, empties your account again. On the demo account it's called **Reset the demo** and puts Talia's data back. Deleting the app also erases its data, but not your account.
 - **No TestFlight.** Sending the app to people without Xcode needs the paid Apple Developer Program ($99/year).
@@ -95,6 +97,11 @@ A pretend iPhone opens on your screen and shows the app.
 | `CareerPilot/Resume/` | The Resume & Cover Letters page |
 | `CareerPilot/Interview/` | The Interview Prep page: practice questions and the story bank |
 | `CareerPilot/Jobs/` | The Job Tracker page: stages, filters and adding roles |
+| `CareerPilot/Discover/` | The Discover tab: top picks, filters, event cards and each event's page |
+| `CareerPilot/Events/CampusEvent.swift` | Loading Stanford events and matching them to your interests |
+| `CareerPilot/Events/InterestEvents.swift` | The words and Stanford subjects each interest area looks for in events |
+| `CareerPilot/AI/CareerAI.swift` | Everything that talks to Apple Intelligence (top picks, event summaries) |
+| `CareerPilot/AI/AIViews.swift` | How AI results look on screen |
 | `CareerPilot/Shared/Components.swift` | Pieces several pages use: chips, section titles, agent notes, draft sheets, the pop-up message |
 | `CareerPilot/Shared/CareerStore.swift` | The app's data, starting with the same demo data as the website |
 | `CareerPilot/Shared/CareerStore+Resume.swift` | Resume, tailoring and draft-writing logic |

@@ -1,0 +1,127 @@
+import SwiftUI
+
+// One event's page: the key facts at the top, Apple Intelligence's short version,
+// then Stanford's full description and a button to the event's own page (to register or RSVP).
+
+struct EventDetailView: View {
+    let match: MatchedEvent
+    @Environment(CareerStore.self) private var store
+    @State private var brief: BriefState = .loading
+    @State private var showingFullDescription = false
+
+    private var event: CampusEvent { match.event }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 22) {
+                photo
+                VStack(alignment: .leading, spacing: 10) {
+                    if let kind = event.kind {
+                        Text(kind.uppercased())
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Theme.ink2)
+                    }
+                    Text(event.title)
+                        .font(.title2.bold())
+                        .fixedSize(horizontal: false, vertical: true)
+                    MatchTags(tags: Array(match.matches.prefix(3)))
+                }
+                facts
+                EventBriefCard(state: brief) { Task { await loadBrief() } }
+                description
+                if let url = event.url {
+                    Link(destination: url) {
+                        Label("Open on Stanford Events", systemImage: "arrow.up.right.square")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity, minHeight: 50)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(Color(light: 0x3550E6, dark: 0x3550E6))
+                    Text("Register, RSVP or get directions on the event’s page.")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.ink2)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .padding(20)
+        }
+        .background(Theme.background)
+        .foregroundStyle(Theme.ink)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if let url = event.url {
+                ToolbarItem(placement: .topBarTrailing) {
+                    ShareLink(item: url)
+                }
+            }
+        }
+        .task(id: event.id) { await loadBrief() }
+    }
+
+    @ViewBuilder
+    private var photo: some View {
+        if let url = event.photoURL {
+            AsyncImage(url: url) { image in
+                image.resizable().scaledToFill()
+            } placeholder: {
+                Theme.line
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 180)
+            .clipShape(RoundedRectangle(cornerRadius: 18))
+            .accessibilityHidden(true)
+        }
+    }
+
+    private var facts: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            fact(event.whenText, systemImage: "calendar")
+            fact(event.place, systemImage: event.format == .online ? "video" : "mappin.and.ellipse")
+            fact(event.format.rawValue, systemImage: "person.2")
+            if event.isFree {
+                fact("Free", systemImage: "tag")
+            }
+        }
+        .card()
+    }
+
+    private func fact(_ text: String, systemImage: String) -> some View {
+        Label {
+            Text(text).fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: systemImage)
+                .foregroundStyle(Theme.agent)
+                .frame(width: 24)
+        }
+    }
+
+    @ViewBuilder
+    private var description: some View {
+        if !event.details.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("About this event")
+                    .font(.title3.bold())
+                Text(event.details)
+                    .lineLimit(showingFullDescription ? nil : 6)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button(showingFullDescription ? "Show less" : "Show more") {
+                    withAnimation { showingFullDescription.toggle() }
+                }
+                .font(.subheadline.weight(.semibold))
+            }
+        }
+    }
+
+    private func loadBrief() async {
+        guard case .available = CareerAI.availability else {
+            if case .unavailable(let reason) = CareerAI.availability { brief = .unavailable(reason) }
+            return
+        }
+        brief = .loading
+        do {
+            brief = .ready(try await CareerAI.brief(for: event, interests: store.interestSectors.map(\.name)))
+        } catch {
+            brief = .failed
+        }
+    }
+}
