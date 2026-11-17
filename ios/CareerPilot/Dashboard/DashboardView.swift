@@ -85,14 +85,19 @@ struct DashboardView: View {
 
     private var assistantCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Label("AI career assistant", systemImage: "sparkles")
-                .font(.headline)
-                .foregroundStyle(Theme.agent)
+            VStack(alignment: .leading, spacing: 2) {
+                Label("AI career assistant", systemImage: "sparkles")
+                    .font(.headline)
+                    .foregroundStyle(Theme.agent)
+                Text("Apple Intelligence, on your iPhone. It knows your applications and plan.")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.ink2)
+            }
 
             HStack {
                 Image(systemName: "magnifyingglass")
                     .foregroundStyle(Theme.ink2)
-                TextField("What can I help you with?", text: $question)
+                TextField("Ask about your job search", text: $question)
                     .submitLabel(.send)
                     .onSubmit(ask)
                 Button(action: ask) {
@@ -320,6 +325,7 @@ struct DashboardView: View {
         switch sheet {
         case .ask(let question):
             AskSheet(question: question)
+                .environment(store)
         case .focus(let blockID):
             if let block = store.blocks.first(where: { $0.id == blockID }) {
                 FocusSheet(block: block) {

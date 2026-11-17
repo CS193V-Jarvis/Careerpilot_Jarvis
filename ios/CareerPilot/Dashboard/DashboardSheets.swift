@@ -2,34 +2,16 @@ import SwiftUI
 
 // The pop-up sheets the Dashboard opens. Each matches a sheet on the website.
 
-/// Placeholder until the AI chat is built.
+/// The AI career assistant: a chat with Apple Intelligence that knows your job search.
+/// (The chat itself is in AI/CareerAssistant.swift.)
 struct AskSheet: View {
     let question: String
-    @Environment(\.dismiss) private var dismiss
+    @Environment(CareerStore.self) private var store
 
     var body: some View {
-        NavigationStack {
-            VStack(alignment: .leading, spacing: 16) {
-                Text("You asked")
-                    .font(.caption.bold())
-                    .foregroundStyle(Theme.ink2)
-                Text(question)
-                    .font(.title3)
-                Text("The AI career assistant is coming in a later step. For now, this is where its answer will appear.")
-                    .foregroundStyle(Theme.ink2)
-                Spacer()
-            }
-            .padding()
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .navigationTitle("AI career assistant")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
-                }
-            }
-        }
-        .presentationDetents([.medium])
+        AssistantChatView(firstQuestion: question, store: store)
+            .presentationDetents([.large])
+            .presentationDragIndicator(.visible)
     }
 }
 
