@@ -1,15 +1,16 @@
 # Home screen: user testing notes
 
 **Feature:** The Home tab, including the AI chat opened from "Ask Career Pilot anything".
-**Source:** External user interview notes ("Untitled document-139.pdf") and the interviewer's session details (date, device and tasks), organized by feature.
+**Source:** P1: external user interview notes ("Untitled document-139.pdf") and the interviewer's session details (date, device and tasks), organized by feature. P2: interviewer's notes (Emelina), told to Claude Code and written up on 2026-11-17.
 
 ## Testers
 
 | Tester | Date and time | Device |
 | --- | --- | --- |
 | P1 | Monday, November 16, 2026, 9:00 PM | iPhone 18 simulator |
+| P2 | *Not recorded* (2026-11-17) | *Not recorded* |
 
-P1 is the one tester in the notes. Their name isn't included, for privacy.
+Testers' names aren't included, for privacy.
 
 ## P1
 
@@ -64,7 +65,70 @@ No mistakes or backtracking are recorded for Home.
 - Possibly related: **#99 (open)** "Home doesn't make the first step clear", found in a different user test. A time-block explanation could fit the same first-use help.
 - Context: **#37 (closed)** "Connect the AI career assistant on Home to Apple Intelligence". The chat keeps the conversation for follow-up questions, but doesn't save past chats.
 
+## P2
+
+### Task given to the tester
+
+Once on the home page, use the app the way you would if you'd just downloaded it from the App Store. (Open-ended on purpose.)
+
+### Completed?
+
+**Open-ended task.** P2 explored Profile, Jobs and Discover on their own, but stalled on Home and never used the AI chat.
+
+### Navigation path
+
+1. Home: **hesitated**, not sure what to do next.
+2. Looked at the **Applications, Interviews and Goals** numbers.
+3. Went to **Profile** and **edited their interests**.
+4. Went to **Jobs** and tapped through several positions.
+5. Went to **Discover**, looked through events and tapped into some.
+
+### Mistakes, hesitation and backtracking
+
+- **Hesitated on Home**, not sure what to do next.
+- **Never touched "Ask Career Pilot"** (the AI chat), which surprised the interviewer.
+- The **Applications, Interviews and Goals** headings confused them: they didn't know where to go to add applications, interviews or goals.
+
+### Exit interview feedback
+
+- Would use the app themselves and thought it was **very cool**.
+- Wished it were **more intuitive** about what to click.
+- It would **take them a while to process** the features.
+
+### What worked
+
+- Found **Edit interests** on Profile, and browsed Jobs and Discover without help.
+
+### Usability problems identified
+
+| # | Problem | Evidence from the notes | Severity (0–4) |
+| --- | --- | --- | --- |
+| 1 | Home doesn't make the first step clear | "They hesitated at the home screen not sure what to do next" | *Not rated* |
+| 2 | The Applications, Interviews and Goals numbers are confusing | "did not know where to go to add applications, interviews, or goals" | *Not rated* |
+| 3 | The AI chat isn't noticed | "They did not even touch the Career Pilot chat" | *Not rated* |
+| 4 | Not intuitive enough about what to tap | "wished the app were more intuitive in terms of what they should click" | *Not rated* |
+
+Note: Talia's P1 went straight to the AI chat, so problem 3 didn't happen for everyone.
+
+### Recommended changes
+
+| # | Change | Suggested by | Status |
+| --- | --- | --- | --- |
+| 1 | A Get started card on Home for new accounts (steps that open the right place) | Team | Not started (#99) |
+| 2 | Make the numbers clear shortcuts, with how to add to each | Team | Not started (#100) |
+| 3 | Make Ask Career Pilot inviting, with example questions | Team | Not started (#101) |
+| 4 | A short first-run tour and one clear main action per screen | Tester / team | Not started (#102) |
+
+### Related GitHub issues
+
+- **#99** Home doesn't make the first step clear
+- **#100** Applications, Interviews and Goals numbers are confusing
+- **#101** Nobody notices Ask Career Pilot
+- **#102** The app isn't intuitive enough about what to tap
+
 ## Original notes
+
+**P1:**
 
 > Home screen:
 >
@@ -76,3 +140,7 @@ No mistakes or backtracking are recorded for Home.
 >
 > Scrolled down, clicked add task, typed in task
 > " i am not sure what time block is so maybe a description of what it does would be nice, like but not overwhelming, only if you click on it or something"
+
+**P2** (Emelina):
+
+> My  test was quite broad. Once the user got to the main home page I asked the user to simply use the app as they would if they had just downloaded it on their phone from the apple store. They hesitated at the home screen not sure what to do next. They did not even touch the Career Pilot chat anything which was surprising. The Applications, Interviews, and Goals heading seemed to confuse them since they did not know where to go to add applications, interviews, or goals. The user then explored the profile page and edited their interests. The user then explored the Jobs section clicking on various positions before heading to the discover page where they looked for different events and clicked on them. In the exit interview the user said they would use the app in their personal app and thought it was very cool. They also implied they wished the app were more intuitive in terms of what they should click and that it would take them a while to process the features.
