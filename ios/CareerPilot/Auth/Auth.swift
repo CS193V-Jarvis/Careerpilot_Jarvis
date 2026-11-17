@@ -64,6 +64,16 @@ final class AuthModel {
 
     /// Run once when the app opens: if a session was saved, check it's still good.
     func restore() async {
+        // iOS keeps Keychain items when an app is deleted, so a reinstalled app would sign the last
+        // person straight back in. On the first launch after installing, start signed out instead.
+        // (UserDefaults is wiped on delete, so this flag is missing exactly then.)
+        let installedKey = "hasLaunchedSinceInstall"
+        if !UserDefaults.standard.bool(forKey: installedKey) {
+            Keychain.delete()
+            SavedUser.delete()
+            await AuthToken.clear()
+            UserDefaults.standard.set(true, forKey: installedKey)
+        }
         guard let cookie = Keychain.read() else {
             state = .signedOut
             return
