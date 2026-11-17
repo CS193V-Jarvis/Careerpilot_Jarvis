@@ -55,6 +55,7 @@ struct DashboardView: View {
     @State private var toast: String?
     @State private var confirmingReset = false
     @State private var showingAppearance = false
+    @State private var showingHelp = false
     /// Set by "Got it" on the tip that explains the + button. Remembered on this phone.
     @AppStorage("tips.todayPlus.hidden") private var plusTipHidden = false
     /// Suggestions and attention items you checked off (by id). They stay on the list, crossed out.
@@ -92,6 +93,9 @@ struct DashboardView: View {
                     ButtonWithIcon("Appearance", systemImage: "paintpalette") {
                         showingAppearance = true
                     }
+                    ButtonWithIcon("Help", systemImage: "questionmark.circle") {
+                        showingHelp = true
+                    }
                     ButtonWithIcon(resetTitle, systemImage: "arrow.counterclockwise", role: .destructive) {
                         confirmingReset = true
                     }
@@ -116,6 +120,7 @@ struct DashboardView: View {
             sheetContent(sheet)
         }
         .sheet(isPresented: $showingAppearance) { AppearanceSheet() }
+        .sheet(isPresented: $showingHelp) { HelpSheet() }
         .toast($toast)
         // The Undo bar has no time limit: it stays until Undo, ✕, or the next change replaces it, so
         // everyone has time to reach it (WCAG 2.2.1 Timing Adjustable). It sits in its own space above
@@ -332,7 +337,7 @@ struct DashboardView: View {
             Label("What you can add with +", systemImage: "plus.circle")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Theme.agent)
-            tipLine("Add a task", "It goes on your To do list (up to 3). Tap a task to edit it, or tap its circle when it’s done.")
+            tipLine("Add a task", "It goes on your To do list (up to 3). Tap a task to edit it, tap its circle when it’s done, or press and hold it to remove it.")
             tipLine("Plan a time block", "Set a time to work on something, with a tiny first step. It shows as Next up, with Start, Done and Can’t today.")
             if aiAvailable {
                 tipLine("Suggest tasks", "Apple Intelligence suggests tasks from your applications and goals. Pick the ones you want.")

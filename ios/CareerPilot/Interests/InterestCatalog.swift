@@ -46,7 +46,7 @@ enum InterestField: String, CaseIterable, Identifiable {
     var tileColors: [UInt32] {
         switch self {
         case .stem: return [0x3550E6, 0x0E7C86, 0x5B3FD1, 0x1F6FB2]
-        case .business: return [0x23875A, 0xB4532A, 0x8A3FA0, 0x8A6200]
+        case .business: return [0x1F7A50, 0xB4532A, 0x8A3FA0, 0x8A6200]
         case .health: return [0xB3261E, 0x9C2E5F, 0xA23B00, 0x8E2C48]
         case .design: return [0x7B2FA6, 0xA3326E, 0x5B3FD1, 0x6A3D9A]
         case .media: return [0x1F5F99, 0x7A4B00, 0x52525E, 0x0F6A8B]

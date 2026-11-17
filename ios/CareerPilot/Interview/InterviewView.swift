@@ -46,7 +46,7 @@ struct InterviewView: View {
         }
         .background(Theme.background)
         .foregroundStyle(Theme.ink)
-        .navigationTitle("Interview Prep")
+        .navigationTitle("Interview")
         .sheet(item: $sheet) { sheet in
             sheetContent(sheet)
         }

@@ -42,8 +42,6 @@ struct ProfileView: View {
                 sectionHeader("What I want from my next role", editor: .wants)
                 chipsCard(store.wants, empty: "What matters to you in a role? Tap Edit to pick.", editor: .wants)
 
-                agentNote
-
                 SectionTitle("Appearance")
                 AppearanceCard()
 
@@ -54,7 +52,7 @@ struct ProfileView: View {
         }
         .background(Theme.background)
         .foregroundStyle(Theme.ink)
-        .navigationTitle("Career Profile")
+        .navigationTitle("Profile")
         .sheet(item: $editor) { editor in
             editorSheet(editor)
         }
@@ -202,7 +200,7 @@ struct ProfileView: View {
                 .accessibilityLabel("Edit name, headline and goal")
             }
             VStack(alignment: .leading, spacing: 4) {
-                Text("Destination")
+                Text("Career goal")
                     .font(.caption.bold())
                     .foregroundStyle(Theme.agent)
                 if store.goalTitle.isEmpty {
@@ -361,18 +359,6 @@ struct ProfileView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .card()
-    }
-
-    private var agentNote: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("Career Pilot")
-                .font(.caption.bold())
-                .foregroundStyle(Theme.agent)
-            Text("I use your profile to pick roles, tailor your resume and prep you for interviews.")
-        }
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.agentSoft, in: RoundedRectangle(cornerRadius: 12))
     }
 }
 

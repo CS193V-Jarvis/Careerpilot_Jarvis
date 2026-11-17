@@ -28,9 +28,11 @@ enum Theme {
     static var onAccent: Color { colors.onAccent }
 
     // These stay the same in every theme: they mean "done" and "needs attention".
-    static let kept = Color(light: 0x23875A, dark: 0x4FC489)
+    // Light shades are dark enough to read as text on every theme's backgrounds (5:1 or more):
+    // the earlier 0x23875A green and 0xB97D00 amber were only 3.6:1 and 2.8:1 on some.
+    static let kept = Color(light: 0x1A6B45, dark: 0x4FC489)
     static let keptSoft = Color(light: 0xE1F2E9, dark: 0x183428)
-    static let awake = Color(light: 0xB97D00, dark: 0xE8B63C)
+    static let awake = Color(light: 0x825600, dark: 0xE8B63C)
     static let awakeSoft = Color(light: 0xFBF0D6, dark: 0x3A3018)
 }
 

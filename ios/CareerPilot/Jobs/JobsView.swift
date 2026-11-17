@@ -69,7 +69,7 @@ struct JobsView: View {
         }
         .background(Theme.background)
         .foregroundStyle(Theme.ink)
-        .navigationTitle("Job Tracker")
+        .navigationTitle("Jobs")
         .sheet(item: $sheet) { sheet in
             sheetContent(sheet)
         }
@@ -294,6 +294,7 @@ struct StageSheet: View {
     let application: JobApplication
     let onMove: (Stage) -> Void
     let onRemove: () -> Void
+    @State private var confirmingRemove = false
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -322,10 +323,16 @@ struct StageSheet: View {
                     }
                 }
                 Section {
-                    Button("Remove", role: .destructive) {
-                        onRemove()
-                        dismiss()
-                    }
+                    Button("Remove", role: .destructive) { confirmingRemove = true }
+                        .confirmationDialog("Remove \(application.company) from your tracker?",
+                                            isPresented: $confirmingRemove, titleVisibility: .visible) {
+                            Button("Remove", role: .destructive) {
+                                onRemove()
+                                dismiss()
+                            }
+                        } message: {
+                            Text("Its notes and dates go too. To keep it but stop tracking, move it to Closed instead.")
+                        }
                 }
             }
             .navigationTitle(application.company)

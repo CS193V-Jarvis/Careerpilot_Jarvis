@@ -7,7 +7,8 @@
     "lint": "eslint jarvis-prototype.html tests playwright.config.js eslint.config.js",
     "jobs:refresh": "node --env-file=.env.local server/jobs/scripts/refresh.ts",
     "jobs:check": "tsc -p server/jobs",
-    "userdata:check": "tsc -p server/userdata"
+    "userdata:check": "tsc -p server/userdata",
+    "contrast": "python3 ios/scripts/check_contrast.py"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

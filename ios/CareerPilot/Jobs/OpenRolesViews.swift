@@ -36,6 +36,12 @@ struct OpenRolesSection: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .font(.footnote)
                         .foregroundStyle(Theme.ink2)
+                    // How fresh the list is, and how to refresh it.
+                    if case .ready = state, let updated = JobsAPI.lastUpdated {
+                        Text("Updated \(updated.formatted(.relative(presentation: .named))) · Pull down to refresh")
+                            .font(.footnote)
+                            .foregroundStyle(Theme.ink2)
+                    }
                 }
                 Spacer()
                 Button("Edit interests", action: onEditInterests)
@@ -481,6 +487,10 @@ struct PostingRow: View {
     var showCompany = true
     /// Why it fits your profile, like ["Product Manager Intern", "Summer 2027"] (ProfileMatch.swift).
     var fit: [String] = []
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// Two lines normally; as many as needed at the largest text sizes, so nothing is cut off.
+    private var lines: Int? { typeSize.isAccessibilitySize ? nil : 2 }
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
@@ -488,21 +498,21 @@ struct PostingRow: View {
                 Text(posting.title)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Theme.ink)
-                    .lineLimit(2)
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : 3)
                 Text([showCompany ? posting.company : nil, posting.location.isEmpty ? nil : posting.location]
                         .compactMap { $0 }.joined(separator: " · "))
                     .font(.subheadline)
                     .foregroundStyle(Theme.ink2)
-                    .lineLimit(1)
+                    .lineLimit(lines)
                 Text(meta)
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(Theme.ink2)
-                    .lineLimit(1)
+                    .lineLimit(lines)
                 if !fit.isEmpty {
                     Label("Fits: \(fit.joined(separator: " · "))", systemImage: "checkmark.seal")
-                        .font(.caption.weight(.semibold))
+                        .font(.footnote.weight(.semibold))
                         .foregroundStyle(Theme.agent)
-                        .lineLimit(1)
+                        .lineLimit(lines)
                 }
             }
             Spacer(minLength: 0)
