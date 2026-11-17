@@ -1,8 +1,8 @@
 import SwiftUI
 
 // The Job Tracker page, rebuilt from the website's renderJobs():
-// this week's progress, roles picked for you from your interests, filters by stage,
-// a card per application, and adding new roles.
+// this week's progress, real open roles for your interests (JobPostings.swift), your applications
+// by stage, adding roles, and popular roles to explore.
 
 /// Which pop-up sheet the Job Tracker has open.
 enum JobsSheet: Identifiable {
@@ -32,13 +32,18 @@ struct JobsView: View {
     @State private var sheet: JobsSheet?
     @State private var toast: String?
     @State private var showingAllSuggestions = false
+    @State private var openRoles: OpenRolesState = .loading
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 summaryCard
-                pickedForYou
+                OpenRolesSection(state: openRoles,
+                                 onRetry: { Task { await loadOpenRoles(refresh: true) } },
+                                 onEditInterests: { sheet = .editInterests },
+                                 onSaved: { save($0) })
                 SectionTitle("Your applications")
+                    .padding(.top, 8)
                 filterChips
                 let list = store.jobs(in: filter)
                 if list.isEmpty {
@@ -59,6 +64,10 @@ struct JobsView: View {
                 Text("Tap a role to move it to another stage. After \(Demo.followUpAfterDays) days with no reply, I draft a follow-up for you to approve.")
                     .font(.footnote)
                     .foregroundStyle(Theme.ink2)
+                if !store.interests.isEmpty {
+                    pickedForYou
+                        .padding(.top, 8)
+                }
             }
             .padding(16)
         }
@@ -69,6 +78,21 @@ struct JobsView: View {
             sheetContent(sheet)
         }
         .toast($toast)
+        .task(id: store.interests) { await loadOpenRoles() }
+        .refreshable { await loadOpenRoles(refresh: true) }
+    }
+
+    private func loadOpenRoles(refresh: Bool = false) async {
+        let picks = store.interestSectors
+        guard !picks.isEmpty else { return }
+        // Keep showing the current list while a pull-to-refresh runs; otherwise show placeholders.
+        if case .ready = openRoles, refresh {} else { openRoles = .loading }
+        do {
+            openRoles = .ready(try await JobsAPI.openRoles(for: picks, refresh: refresh))
+        } catch is CancellationError {
+        } catch {
+            openRoles = .failed
+        }
     }
 
     // MARK: This week
@@ -137,6 +161,11 @@ struct JobsView: View {
                         Text(app.role)
                             .font(.subheadline)
                             .foregroundStyle(Theme.ink2)
+                        if let location = app.location {
+                            Text(location)
+                                .font(.footnote)
+                                .foregroundStyle(Theme.ink2)
+                        }
                         Text(store.statusLine(for: app))
                             .font(.footnote)
                             .foregroundStyle(Theme.ink2)
@@ -151,9 +180,18 @@ struct JobsView: View {
             .buttonStyle(.plain)
 
             if app.stage == .saved {
-                Button("Draft cover letter") { sheet = .coverLetter(applicationID: app.id) }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
+                HStack(spacing: 10) {
+                    if let link = app.postingURL {
+                        Link(destination: link) {
+                            Label("Open posting", systemImage: "arrow.up.right.square")
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                    }
+                    Button("Draft cover letter") { sheet = .coverLetter(applicationID: app.id) }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                }
             } else if store.needsFollowUp(app) {
                 Button("Draft follow-up") { sheet = .followUp(applicationID: app.id) }
                     .buttonStyle(ChipStyle())
@@ -171,22 +209,12 @@ struct JobsView: View {
         let all = store.roleSuggestions
         let list = showingAllSuggestions ? all : Array(all.prefix(6))
         return VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
-                SectionTitle("Picked for you")
-                Spacer()
-                Button("Edit interests") { sheet = .editInterests }
-                    .font(.subheadline)
-            }
-            if store.interests.isEmpty {
-                Text("Pick the areas you’re interested in, and I’ll suggest popular roles in them.")
-                    .foregroundStyle(Theme.ink2)
-                    .card()
-            } else if all.isEmpty {
+            SectionTitle("More roles to explore")
+            if all.isEmpty {
                 Text("You’ve saved every role I had for your interests. Add more interests to see more.")
                     .foregroundStyle(Theme.ink2)
                     .card()
             } else {
-                ChipList(items: store.interestSectors.map(\.name), tint: .agent)
                 ForEach(list) { suggestion in
                     suggestionCard(suggestion)
                 }
@@ -196,7 +224,7 @@ struct JobsView: View {
                     }
                     .font(.subheadline)
                 }
-                Text("Popular roles in your areas, with companies known for hiring them. Check each company’s careers page for open postings.")
+                Text("Popular roles in your areas, with companies known for hiring them. These are ideas, not open postings.")
                     .font(.footnote)
                     .foregroundStyle(Theme.ink2)
             }
@@ -227,6 +255,14 @@ struct JobsView: View {
             .padding(.top, 2)
         }
         .card()
+    }
+
+    private func save(_ posting: JobPosting) {
+        withAnimation {
+            store.save(posting)
+            filter = nil
+        }
+        toast = "Saved \(posting.company) to your tracker."
     }
 
     private func save(_ role: String, at company: String) {

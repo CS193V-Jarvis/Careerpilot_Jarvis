@@ -86,4 +86,18 @@ extension CareerStore {
         applications.append(JobApplication(id: id, company: String(company.prefix(50)),
                                            role: String(role.prefix(60)), stage: .saved))
     }
+
+    /// Saves a real posting to the tracker, with its link so you can apply from there.
+    func save(_ posting: JobPosting) {
+        guard !hasSaved(posting) else { return }
+        var app = JobApplication(id: "a-\(UUID().uuidString)", company: posting.company,
+                                 role: String(posting.title.prefix(80)), stage: .saved)
+        app.postingURL = posting.url
+        app.location = posting.location.isEmpty ? nil : posting.location
+        applications.append(app)
+    }
+
+    func hasSaved(_ posting: JobPosting) -> Bool {
+        applications.contains { $0.postingURL == posting.url }
+    }
 }
