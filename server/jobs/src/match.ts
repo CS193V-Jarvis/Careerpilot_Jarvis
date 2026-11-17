@@ -41,7 +41,7 @@ export const titleWords: Record<string, string[]> = {
   // STEM
   aerospace: ["aerospace", "propulsion", "avionics", "gnc", "guidance", "flight", "spacecraft", "launch",
     "satellite", "rocket", "starship", "starlink", "turbomachinery", "combustion", "fluid", "fluids"],
-  mechanical: ["mechanical", "manufacturing", "machining", "design engineer", "production engineer",
+  mechanical: ["mechanical", "manufacturing", "machining", "mechanical design", "product design engineer", "production engineer",
     "fabrication", "welder", "welding", "quality engineer", "quality engineering"],
   electrical: ["electrical", "hardware", "fpga", "rf", "antenna", "embedded", "asic", "firmware", "silicon",
     "pcb", "pcba", "power electronics", "analog", "circuit", "semiconductor"],

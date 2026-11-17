@@ -52,11 +52,18 @@ export async function refreshBoards(pool: Pool, budgetMs: number, log = console.
       try {
         await client.query("begin");
         await client.query("delete from job_postings where board = $1", [key]);
-        for (const p of postings) {
+        // In batches of 500: the Simplify lists have thousands of roles.
+        for (let i = 0; i < postings.length; i += 500) {
+          const batch = postings.slice(i, i + 500).map((p) => ({
+            id: p.id, board: key, company: p.company, title: p.title, location: p.location, url: p.url,
+            posted_at: p.postedAt, areas: p.areas, in_us: p.inUS }));
           await client.query(
             `insert into job_postings (id, board, company, title, location, url, posted_at, areas, in_us)
-             values ($1, $2, $3, $4, $5, $6, $7, $8, $9) on conflict (id) do nothing`,
-            [p.id, key, p.company, p.title, p.location, p.url, p.postedAt, p.areas, p.inUS]);
+             select id, board, company, title, location, url, posted_at, areas, in_us
+             from jsonb_to_recordset($1::jsonb) as x(id text, board text, company text, title text,
+               location text, url text, posted_at timestamptz, areas text[], in_us boolean)
+             on conflict (id) do nothing`,
+            [JSON.stringify(batch)]);
         }
         await client.query(
           `insert into job_boards (board, refreshed_at, ok, roles, error) values ($1, now(), true, $2, null)
@@ -90,7 +97,7 @@ export type RoleRow = {
 };
 
 /** Student roles in any of these areas, newest first, one per company and title. */
-export async function rolesFor(pool: Pool, areas: string[], limit = 800): Promise<RoleRow[]> {
+export async function rolesFor(pool: Pool, areas: string[], limit = 1000): Promise<RoleRow[]> {
   const { rows } = await pool.query<RoleRow>(
     `select * from (
        select distinct on (company, lower(title)) id, company, title, location, url, posted_at, areas, in_us
