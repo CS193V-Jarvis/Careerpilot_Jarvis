@@ -98,8 +98,29 @@ struct ThemeColors {
 
 // MARK: - Appearance settings
 
-/// The look people pick on Profile → Appearance. Saved on the phone (not per account), and read by
-/// every `Theme` color and by the app's root view (text style and Light / Dark).
+/// The look as saved with an account (in CareerStore), so it follows the account to another phone.
+struct SavedAppearance: Codable, Equatable {
+    var theme: String
+    var text: String
+    var mode: String
+
+    /// What this phone shows right now.
+    static var current: SavedAppearance {
+        let settings = AppearanceSettings.shared
+        return SavedAppearance(theme: settings.themeID, text: settings.textStyle.rawValue, mode: settings.mode.rawValue)
+    }
+
+    /// Shows this look on the phone.
+    func applyToPhone() {
+        let settings = AppearanceSettings.shared
+        if ThemePalette.all.contains(where: { $0.id == theme }), settings.themeID != theme { settings.themeID = theme }
+        if let style = AppearanceSettings.TextStyle(rawValue: text), settings.textStyle != style { settings.textStyle = style }
+        if let value = AppearanceSettings.Mode(rawValue: mode), settings.mode != value { settings.mode = value }
+    }
+}
+
+/// The look people pick in Appearance. Saved on the phone (so the sign-in screen has it too) and with
+/// the account (CareerStore.appearance), and read by every `Theme` color and by the app's root view.
 @Observable
 final class AppearanceSettings {
     static let shared = AppearanceSettings()
