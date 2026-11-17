@@ -8,10 +8,26 @@ struct CareerPilotApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView()
-                .environment(auth)
-                .task { await auth.restore() }
+            AppearanceRoot {
+                RootView()
+                    .environment(auth)
+                    .task { await auth.restore() }
+            }
         }
+    }
+}
+
+/// Applies the look picked on Profile → Appearance to the whole app: text style, Light / Dark,
+/// and the theme's main color for buttons, links and switches. (The colors themselves come from Theme.)
+struct AppearanceRoot<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        let settings = AppearanceSettings.shared
+        content
+            .fontDesign(settings.textStyle.design)
+            .preferredColorScheme(settings.mode.colorScheme)
+            .tint(Theme.agent)
     }
 }
 

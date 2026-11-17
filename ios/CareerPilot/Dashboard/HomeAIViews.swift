@@ -88,7 +88,7 @@ struct TodayFocusCard: View {
                 .font(.headline)
                 .foregroundStyle(.white)
                 .frame(width: 32, height: 32)
-                .background(Color(light: 0x3550E6, dark: 0x3550E6), in: Circle())
+                .background(Theme.solid, in: Circle())
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 6) {
                 Text(item.title.isEmpty ? candidate.text : item.title)

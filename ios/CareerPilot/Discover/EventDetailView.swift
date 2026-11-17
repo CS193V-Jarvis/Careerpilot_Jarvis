@@ -36,7 +36,7 @@ struct EventDetailView: View {
                             .frame(maxWidth: .infinity, minHeight: 50)
                     }
                     .buttonStyle(.borderedProminent)
-                    .tint(Color(light: 0x3550E6, dark: 0x3550E6))
+                    .tint(Theme.solid)
                     Text("Register, RSVP or get directions on the event’s page.")
                         .font(.footnote)
                         .foregroundStyle(Theme.ink2)

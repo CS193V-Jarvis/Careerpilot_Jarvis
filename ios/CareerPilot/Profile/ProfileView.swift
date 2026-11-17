@@ -44,6 +44,9 @@ struct ProfileView: View {
 
                 agentNote
 
+                SectionTitle("Appearance")
+                AppearanceCard()
+
                 SectionTitle("Account")
                 accountCard
             }
@@ -174,7 +177,7 @@ struct ProfileView: View {
                     .font(.title2.bold())
                     .foregroundStyle(.white)
                     .frame(width: 52, height: 52)
-                    .background(Theme.agent, in: Circle())
+                    .background(Theme.solid, in: Circle())
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(store.name)

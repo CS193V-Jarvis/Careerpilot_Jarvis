@@ -95,7 +95,7 @@ struct ChipPicker: View {
         .font(.subheadline.weight(filled ? .semibold : .regular))
         .padding(.horizontal, 12)
         .padding(.vertical, 7)
-        .foregroundStyle(filled ? Color.white : Theme.ink)
+        .foregroundStyle(filled ? Theme.onAccent : Theme.ink)
         .background(filled ? Theme.agent : Theme.background, in: Capsule())
         .overlay(Capsule().strokeBorder(filled ? Color.clear : Theme.line))
         .frame(minHeight: 44)

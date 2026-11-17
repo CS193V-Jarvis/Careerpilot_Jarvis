@@ -620,13 +620,6 @@ struct DashboardView: View {
 
 // MARK: - Small pieces
 
-extension Theme {
-    /// Text on filled blue buttons (.borderedProminent). SwiftUI uses white, which is only 2.87:1 on the
-    /// lighter dark-mode blue. This is white in light mode (6.10:1) and near-black in dark mode (6.57:1),
-    /// so both pass WCAG 1.4.3 Contrast (4.5:1). Kept here so Theme.swift stays unchanged.
-    static let onAccent = Color(light: 0xFFFFFF, dark: 0x0E1118)
-}
-
 // Tap areas: Apple asks for at least 44×44pt; WCAG 2.5.8 asks for at least 24×24pt.
 
 /// Looks exactly like ChipStyle (the blue pill), but the tappable area is at least 44pt tall.
