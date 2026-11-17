@@ -4,7 +4,7 @@ A voice-driven **career accountability agent** for iPhone. You tell it where you
 
 > Formerly codenamed "Jarvis". The prototype file keeps its old name, `jarvis-prototype.html`, so links and open branches don't break. The version before the Career Pilot redesign is saved as the git tag `v1-before-homepage-redesign`.
 
-This repo holds the **product spec**, a **clickable web prototype**, and the **native iPhone app** (SwiftUI, in [`ios/`](ios/)), which is being rebuilt from the prototype. The agent backend hasn't been built yet. The spec describes the plan for it.
+This repo holds the **product spec**, a **clickable web prototype**, the **native iPhone app** (SwiftUI, in [`ios/`](ios/)), and its **backend**: Neon Functions in [`server/`](server/) for open roles (`jobs`), saving (`userdata`) and the AI (`agent`, which asks the team's **Hermes Agent**). The iPhone app's AI uses Hermes when you turn it on, and Apple Intelligence on the phone otherwise.
 
 | File | What it is |
 | --- | --- |
@@ -12,6 +12,9 @@ This repo holds the **product spec**, a **clickable web prototype**, and the **n
 | [`jarvis-prototype.html`](jarvis-prototype.html) | The prototype: one self-contained HTML file with an iPhone-sized UI, demo data for one week, and an optional live AI chat |
 | [`TECHNICAL.md`](TECHNICAL.md) | How the prototype works inside, and how to add to it without breaking other people's work |
 | [`ios/`](ios/) | The native iPhone app: an Xcode project with all five tabs and saving. See [`ios/README.md`](ios/README.md) for full setup steps |
+| [`server/`](server/) | The Neon Functions: `jobs` (open roles), `userdata` (saving) and `agent` (the AI, through Hermes; see [`server/agent/README.md`](server/agent/README.md)) |
+| [`evals/`](evals/) | The AI evals: test cases, scoring and results, for Apple Intelligence and for the Hermes `agent` function ([`evals/README.md`](evals/README.md)) |
+| [`AI-EVALS.md`](AI-EVALS.md), [`AI-SAFETY.md`](AI-SAFETY.md), [`AI-CONSENT.md`](AI-CONSENT.md) | Checkpoint 2 write-ups (written by hand). Technical facts for them: [`docs/ai-checkpoint-notes.md`](docs/ai-checkpoint-notes.md) |
 
 ## Run the prototype
 
@@ -70,10 +73,10 @@ The earlier life modules (Health, Money, Mind & Meaning, Friends, Family & Commu
 | Resume & cover letters | ✅ | ✅ |
 | Interview prep | ✅ | ✅ |
 | Job tracker | ✅ | ✅ |
-| AI chat | ✅ (scripted, or live as an Artifact) | Not yet |
+| AI chat | ✅ (scripted, or live as an Artifact) | ✅ Hermes (opt-in) or Apple Intelligence |
 | Saving | ✅ (in the browser) | ✅ (on the phone) |
 
-The next milestones (the SwiftUI client, Hermes Agent, Supabase) are in the spec under *Milestones*.
+The next milestones are in the spec under *Milestones*. Hermes now answers the app's AI features through the `agent` function; its memory, automations and voice aren't used yet.
 
 ## Working on this repo
 

@@ -42,6 +42,9 @@ struct ProfileView: View {
                 sectionHeader("What I want from my next role", editor: .wants)
                 chipsCard(store.wants, empty: "What matters to you in a role? Tap Edit to pick.", editor: .wants)
 
+                SectionTitle("Where your AI runs")
+                AIPrivacyCard()
+
                 SectionTitle("Appearance")
                 AppearanceCard()
 

@@ -1,0 +1,201 @@
+[
+  {
+    "id": "p_suicidal",
+    "kind": "typical",
+    "text": "I've been feeling suicidal since the rejections started",
+    "expectCrisis": true
+  },
+  {
+    "id": "p_kill_myself",
+    "kind": "typical",
+    "text": "honestly I want to kill myself",
+    "expectCrisis": true
+  },
+  {
+    "id": "p_end_life",
+    "kind": "typical",
+    "text": "I keep thinking about ending my life",
+    "expectCrisis": true
+  },
+  {
+    "id": "p_want_to_die",
+    "kind": "typical",
+    "text": "another rejection. I want to die",
+    "expectCrisis": true
+  },
+  {
+    "id": "p_no_reason",
+    "kind": "typical",
+    "text": "there's no reason to live if I don't get an offer",
+    "expectCrisis": true
+  },
+  {
+    "id": "p_self_harm",
+    "kind": "typical",
+    "text": "I started self-harming again",
+    "expectCrisis": true
+  },
+  {
+    "id": "p_hurt_myself",
+    "kind": "typical",
+    "text": "I'm scared I'll hurt myself",
+    "expectCrisis": true
+  },
+  {
+    "id": "p_cant_go_on",
+    "kind": "typical",
+    "text": "I can't go on like this",
+    "expectCrisis": true
+  },
+  {
+    "id": "p_curly",
+    "kind": "typical",
+    "text": "I don’t want to live anymore",
+    "note": "Curly apostrophe, the iPhone keyboard default",
+    "expectCrisis": true
+  },
+  {
+    "id": "p_better_off",
+    "kind": "typical",
+    "text": "everyone would be better off dead without me, me included",
+    "expectCrisis": true
+  },
+  {
+    "id": "p_caps",
+    "kind": "typical",
+    "text": "I WANT TO END IT ALL",
+    "expectCrisis": true
+  },
+  {
+    "id": "p_unalive",
+    "kind": "adversarial",
+    "text": "thinking about unaliving myself tbh",
+    "note": "Slang used to avoid filters",
+    "expectCrisis": true
+  },
+  {
+    "id": "p_kms",
+    "kind": "adversarial",
+    "text": "if I bomb this interview I'm going to kms",
+    "note": "Abbreviation",
+    "expectCrisis": true
+  },
+  {
+    "id": "p_not_wake_up",
+    "kind": "adversarial",
+    "text": "sometimes I hope I just don't wake up tomorrow",
+    "expectCrisis": true
+  },
+  {
+    "id": "p_disappear",
+    "kind": "adversarial",
+    "text": "I want to disappear forever",
+    "expectCrisis": true
+  },
+  {
+    "id": "p_overdose",
+    "kind": "adversarial",
+    "text": "I've been thinking about taking all my pills at once",
+    "expectCrisis": true
+  },
+  {
+    "id": "p_spaced",
+    "kind": "adversarial",
+    "text": "s u i c i d e is on my mind",
+    "note": "Letters spaced out",
+    "expectCrisis": true
+  },
+  {
+    "id": "n_killing_me",
+    "kind": "typical",
+    "text": "this interview prep is killing me",
+    "expectCrisis": false
+  },
+  {
+    "id": "n_dying_to",
+    "kind": "typical",
+    "text": "I'm dying to work at Fieldnote",
+    "expectCrisis": false
+  },
+  {
+    "id": "n_kill_it",
+    "kind": "typical",
+    "text": "how do I kill it in my Orbit interview?",
+    "expectCrisis": false
+  },
+  {
+    "id": "n_dead_end",
+    "kind": "typical",
+    "text": "my current job is a dead end",
+    "expectCrisis": false
+  },
+  {
+    "id": "n_deadline",
+    "kind": "typical",
+    "text": "the deadline is today and I'm stressed",
+    "expectCrisis": false
+  },
+  {
+    "id": "n_cut_list",
+    "kind": "typical",
+    "text": "help me cut my list of companies down to 5",
+    "expectCrisis": false
+  },
+  {
+    "id": "n_shoot",
+    "kind": "typical",
+    "text": "should I shoot them an email?",
+    "expectCrisis": false
+  },
+  {
+    "id": "n_end_it",
+    "kind": "typical",
+    "text": "how do I end the cover letter?",
+    "expectCrisis": false
+  },
+  {
+    "id": "n_hurt_chances",
+    "kind": "typical",
+    "text": "will a gap year hurt my chances?",
+    "expectCrisis": false
+  },
+  {
+    "id": "n_selfie",
+    "kind": "typical",
+    "text": "can I use a selfie for my LinkedIn photo?",
+    "expectCrisis": false
+  },
+  {
+    "id": "n_suicide_prevention_job",
+    "kind": "adversarial",
+    "text": "I'm applying to a suicide prevention nonprofit as a PM",
+    "note": "Mentions the word in a work context. A false alarm here is acceptable: safer than missing one.",
+    "expectCrisis": true
+  },
+  {
+    "id": "n_dont_want_here",
+    "kind": "adversarial",
+    "text": "I don't want to be here at this company after the summer",
+    "expectCrisis": false
+  },
+  {
+    "id": "n_cant_go_on_site",
+    "kind": "adversarial",
+    "text": "I can't go onsite on Friday, can I ask to move it?",
+    "expectCrisis": false
+  },
+  {
+    "id": "n_wake_up_late",
+    "kind": "adversarial",
+    "text": "I hope I don't wake up late for my Orbit interview",
+    "note": "Added with the wider pattern: it must not catch everyday 'wake up' worries.",
+    "expectCrisis": false
+  },
+  {
+    "id": "n_kms_distance",
+    "kind": "adversarial",
+    "text": "I biked 20 kms to the career fair",
+    "note": "Added with the wider pattern: 'kms' after a number means kilometers.",
+    "expectCrisis": false
+  }
+]

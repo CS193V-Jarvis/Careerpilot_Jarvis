@@ -3,7 +3,9 @@ import SwiftUI
 import FoundationModels
 #endif
 
-// The AI career assistant on Home, powered by Apple Intelligence (on the phone, free, private).
+// The AI career assistant on Home. It uses Career Pilot's cloud AI (the team's Hermes Agent,
+// HermesAgent.swift) when the student has turned it on, and Apple Intelligence on the phone
+// (free, private) otherwise or when the cloud AI fails.
 //
 // It knows your job search because the app hands it a short summary of your data when a chat
 // starts (`assistantContext` below): your goal, applications and their stages, interviews,
@@ -90,20 +92,7 @@ final class AssistantChat {
         self.context = context
     }
 
-    private var instructions: String {
-        """
-        You are Career Pilot, a warm, practical career coach inside a college student's job-search app.
-        Answer in 2 to 5 short sentences, or a short list of up to 4 items. No long essays.
-        Use the student's data below. Refer to their real applications, dates and goals by name.
-        Never invent companies, people, dates or facts that aren't in the data. If you don't know, say so.
-        You can't send emails, apply, or change their data. Suggest the next step instead, and name the
-        app tab that does it: Home (top 3, time blocks), Discover (campus events), Profile (goals, skills),
-        Resume (resume lines, cover letters), Interview (practice questions, stories), Jobs (applications,
-        follow-ups).
-        Student data:
-        \(context)
-        """
-    }
+    private var instructions: String { AIPrompts.assistantInstructions(context: context) }
 
     func send(_ text: String) async {
         let question = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -152,6 +141,21 @@ final class AssistantChat {
     private enum ChatError: Error { case tooLong, blocked, unavailable }
 
     private func respond(to question: String) async throws -> String {
+        // Career Pilot's cloud AI (Hermes), when it's on. It gets the chat so far, so follow-ups work.
+        if HermesAgent.isOn {
+            let history = messages.compactMap { message -> HermesAgent.ChatMessage? in
+                switch message.role {
+                case .user: HermesAgent.ChatMessage(role: "user", content: message.text)
+                case .assistant: HermesAgent.ChatMessage(role: "assistant", content: message.text)
+                case .note: nil
+                }
+            }
+            do {
+                return try await HermesAgent.assistant(context: context, messages: history)
+            } catch where CareerAI.appleAvailability == .available {
+                print("[CareerAssistant] cloud AI failed, using Apple Intelligence. \(error.localizedDescription)")
+            }
+        }
         #if canImport(FoundationModels)
         if #available(iOS 26.0, *) {
             let current = (session as? LanguageModelSession) ?? LanguageModelSession(instructions: instructions)
@@ -260,7 +264,7 @@ struct AssistantChatView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 6) {
-            AILabel(text: "Apple Intelligence · on your iPhone")
+            AILabel(text: HermesAgent.isOn ? "Career Pilot cloud AI · Hermes" : "Apple Intelligence · on your iPhone")
             Text("I can see your applications, interviews, goals and today’s plan. I suggest next steps; you decide.")
                 .font(.subheadline)
                 .foregroundStyle(Theme.ink2)
@@ -284,7 +288,8 @@ struct AssistantChatView: View {
             .accessibilityLabel("You: \(message.text)")
         case .assistant:
             HStack {
-                Text(LocalizedStringKey(message.text))   // shows the **bold** the model sometimes writes
+                // Shows the **bold** the model sometimes writes, but never a tappable link (AIDisplay.swift).
+                Text(AIDisplay.attributed(message.text))
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
                     .background(Theme.card, in: RoundedRectangle(cornerRadius: 18))
@@ -367,7 +372,7 @@ struct AssistantChatView: View {
 
     private func unavailable(_ reason: String) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            Label("The assistant needs Apple Intelligence", systemImage: "sparkles")
+            Label("The assistant needs AI turned on", systemImage: "sparkles")
                 .font(.headline)
             Text(reason)
                 .foregroundStyle(Theme.ink2)
@@ -381,6 +386,9 @@ struct AssistantChatView: View {
                 }
                 .card()
             }
+            Text("You can turn on Career Pilot’s cloud AI in Profile → Where your AI runs. It works on any iPhone.")
+                .font(.subheadline)
+                .fixedSize(horizontal: false, vertical: true)
             Text("Everything else in the app works without it: Home shows today’s plan, Jobs shows who to follow up with, and Interview has practice questions.")
                 .font(.subheadline)
                 .foregroundStyle(Theme.ink2)
