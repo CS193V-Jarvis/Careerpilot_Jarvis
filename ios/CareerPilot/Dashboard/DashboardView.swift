@@ -57,6 +57,8 @@ struct DashboardView: View {
     @State private var toast: String?
     @State private var confirmingReset = false
     @State private var showingAppearance = false
+    /// Set by "Got it" on the tip that explains the + button. Remembered on this phone.
+    @AppStorage("tips.todayPlus.hidden") private var plusTipHidden = false
     /// The change the Undo bar at the bottom can undo, if any.
     @State private var pendingUndo: PendingUndo?
     /// nil when Apple Intelligence isn't available, so the AI cards don't show.
@@ -316,8 +318,41 @@ struct DashboardView: View {
                 Divider()
             }
             toDoList
+            if !plusTipHidden {
+                plusTip
+            }
         }
         .card()
+    }
+
+    /// A short tip that explains what the + button adds. "Got it" hides it.
+    private var plusTip: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label("What you can add with +", systemImage: "plus.circle")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Theme.agent)
+            tipLine("Add a task", "It goes on your To do list (up to 3). Tap a task to edit it, or tap its circle when it’s done.")
+            tipLine("Plan a time block", "Set a time to work on something, with a tiny first step. It shows as Next up, with Start, Done and Can’t today.")
+            if aiAvailable {
+                tipLine("Suggest tasks", "Apple Intelligence suggests tasks from your applications and goals. Pick the ones you want.")
+            }
+            Button("Got it") {
+                withAnimation { plusTipHidden = true }
+            }
+            .font(.subheadline.weight(.semibold))
+            .frame(minHeight: 44)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.agentSoft, in: RoundedRectangle(cornerRadius: 12))
+        .accessibilityElement(children: .contain)
+    }
+
+    private func tipLine(_ title: String, _ detail: String) -> some View {
+        (Text(title).fontWeight(.semibold) + Text(": \(detail)"))
+            .font(.footnote)
+            .foregroundStyle(Theme.ink)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     // MARK: To do: one list for today
