@@ -155,6 +155,8 @@ final class CareerStore {
     var startDate = "Summer 2027"
     /// Areas picked on the "What are you interested in?" screen (InterestCatalog ids), in pick order.
     var interests = ["product", "analytics", "startups", "marketing", "data"]
+    /// The city or ZIP typed on Jobs, for showing open roles near you. Stays on the phone.
+    var jobsNear: NearPlace?
     var skills = [
         Skill(name: "User research", level: 3),
         Skill(name: "Writing specs", level: 3),
