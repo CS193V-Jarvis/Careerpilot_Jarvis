@@ -16,7 +16,6 @@ enum DashboardSheet: Identifiable {
     case focus(blockID: String)
     case followUp(applicationID: String)
     case brief(applicationID: String)
-    case stuck(taskID: String)
     case coverLetter(applicationID: String)
     case addTask
     case editTask(taskID: String)
@@ -30,7 +29,6 @@ enum DashboardSheet: Identifiable {
         case .focus(let id): return "focus-\(id)"
         case .followUp(let id): return "follow-\(id)"
         case .brief(let id): return "brief-\(id)"
-        case .stuck(let id): return "stuck-\(id)"
         case .coverLetter(let id): return "cover-\(id)"
         case .addTask: return "add-task"
         case .editTask(let id): return "edit-\(id)"
@@ -187,7 +185,6 @@ struct DashboardView: View {
         case .followUp(let id): sheet = .followUp(applicationID: id)
         case .prepBrief(let id): sheet = .brief(applicationID: id)
         case .coverLetter(let id): sheet = .coverLetter(applicationID: id)
-        case .stuck(let id): sheet = .stuck(taskID: id)
         case .practice: openTab(.interview)
         }
     }
@@ -562,7 +559,7 @@ struct DashboardView: View {
         }
     }
 
-    /// One checklist row: checkbox, task (tap to edit), and "I'm stuck".
+    /// One checklist row: checkbox and task (tap to edit).
     private func taskRow(_ task: TopTask) -> some View {
         HStack(alignment: typeSize.isAccessibilitySize ? .top : .center, spacing: 8) {
             Button {
@@ -583,29 +580,17 @@ struct DashboardView: View {
             .accessibilityAction(named: "Edit task") { sheet = .editTask(taskID: task.id) }
             .accessibilityAction(named: "Remove task") { removeTask(task) }
 
-            // At the largest text sizes, "I'm stuck" moves under the task name.
-            rowLayout(spacing: 8) {
-                // Tap the task name to edit it, like Reminders. Hidden from VoiceOver (actions above).
-                Button { sheet = .editTask(taskID: task.id) } label: {
-                    Text(task.title)
-                        .strikethrough(task.done)
-                        .foregroundStyle(task.done ? Theme.ink2 : Theme.ink)
-                        .multilineTextAlignment(.leading)
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityHidden(true)
-                if !task.done {
-                    Button("I’m stuck") { sheet = .stuck(taskID: task.id) }
-                        .buttonStyle(TapTargetTextStyle())
-                        .font(.subheadline)
-                        .foregroundStyle(Theme.agent)
-                        // Starts with the visible words, for Voice Control (WCAG 2.5.3).
-                        .accessibilityLabel("I’m stuck on: \(task.title)")
-                        .accessibilityHint("Breaks it into four small steps")
-                }
+            // Tap the task name to edit it, like Reminders. Hidden from VoiceOver (actions above).
+            Button { sheet = .editTask(taskID: task.id) } label: {
+                Text(task.title)
+                    .strikethrough(task.done)
+                    .foregroundStyle(task.done ? Theme.ink2 : Theme.ink)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .accessibilityHidden(true)
         }
         // Long-press a row for Edit and Remove, the usual iPhone shortcut.
         .contextMenu {
@@ -667,10 +652,6 @@ struct DashboardView: View {
         case .brief(let applicationID):
             if let app = store.application(applicationID) {
                 BriefSheet(application: app)
-            }
-        case .stuck(let taskID):
-            if let task = store.topThree.first(where: { $0.id == taskID }) {
-                StuckSheet(task: task, context: store.assistantContext)
             }
         case .suggestTasks:
             SuggestTasksSheet(context: store.assistantContext, existing: store.topThree.map(\.title),
@@ -747,7 +728,7 @@ struct TapTargetChipStyle: ButtonStyle {
     }
 }
 
-/// For text-only buttons like "I'm stuck" and "Can't today": the text looks the same,
+/// For text-only buttons like "Can't today": the text looks the same,
 /// but the tappable area is at least 44×44pt, and it dims while pressed.
 struct TapTargetTextStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {

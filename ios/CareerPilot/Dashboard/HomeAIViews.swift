@@ -127,7 +127,6 @@ struct TodayFocusCard: View {
         case .followUp: return "Draft follow-up"
         case .prepBrief: return "Open prep brief"
         case .coverLetter: return "Draft cover letter"
-        case .stuck: return "Break it down"
         case .practice: return "Practice now"
         }
     }

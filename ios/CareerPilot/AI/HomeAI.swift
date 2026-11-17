@@ -6,11 +6,11 @@ import FoundationModels
 // Apple Intelligence on Home:
 //   1. Today's focus: a short briefing plus up to 3 things to do, each with a button.
 //   2. Suggest my top 3: task ideas from your applications and goals.
-//   3. "I'm stuck": tiny first steps written for that exact task.
-//   4. Worth going this week: the best Stanford event for you (uses CareerAI.topPicks).
+//   3. Worth going this week: the best Stanford event for you (uses CareerAI.topPicks).
 //
 // For Today's focus, the app works out the possible actions itself (follow-ups that are due,
-// interviews coming up, cover letters not written, open tasks). The AI only picks among them and
+// interviews coming up, cover letters not written, interview practice). Your own tasks aren't
+// suggested: they're already on the To do list. The AI only picks among them and
 // explains, so every button it shows really does something, and it can't invent a company.
 
 // MARK: - Possible actions for Today's focus
@@ -20,7 +20,6 @@ struct FocusCandidate: Identifiable, Equatable {
         case followUp(applicationID: String)
         case prepBrief(applicationID: String)
         case coverLetter(applicationID: String)
-        case stuck(taskID: String)
         case practice
     }
     let id: String
@@ -45,10 +44,6 @@ extension CareerStore {
         for app in applications where app.stage == .saved {
             list.append(FocusCandidate(id: "c-\(app.id)", text: "Write the cover letter for \(app.company) (\(app.role)), saved but not sent",
                                        action: .coverLetter(applicationID: app.id)))
-        }
-        for task in topThree where !task.done {
-            list.append(FocusCandidate(id: "t-\(task.id)", text: "Finish today's task: \(task.title)",
-                                       action: .stuck(taskID: task.id)))
         }
         if !upcomingInterviews.isEmpty && stories.count < 5 {
             list.append(FocusCandidate(id: "practice", text: "Practice interview stories (\(stories.count) of 5 ready)",
@@ -125,25 +120,6 @@ extension CareerAI {
         #endif
         throw AIError.unavailable
     }
-
-    static func stuckSteps(for task: String, context: String) async throws -> [String] {
-        #if canImport(FoundationModels)
-        if #available(iOS 26.0, *) {
-            let prompt = """
-                Student data:
-                \(context)
-
-                The student is stuck on this task: "\(task)".
-                Break it into 4 tiny, concrete steps they can start right now. The first step should take
-                about 2 minutes. Mention specific companies or files from their data when it helps.
-                """
-            let session = LanguageModelSession(instructions: coachInstructions)
-            let answer = try await session.respond(to: prompt, generating: GeneratedSteps.self).content
-            return answer.steps
-        }
-        #endif
-        throw AIError.unavailable
-    }
 }
 
 // MARK: - What the model fills in
@@ -177,12 +153,5 @@ private struct GeneratedFocusPick {
 private struct GeneratedTasks {
     @Guide(description: "Three tasks, each starting with a verb, under 9 words", .count(3))
     var tasks: [String]
-}
-
-@available(iOS 26.0, *)
-@Generable
-private struct GeneratedSteps {
-    @Guide(description: "Four tiny concrete steps, each under 14 words", .count(4))
-    var steps: [String]
 }
 #endif

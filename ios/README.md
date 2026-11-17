@@ -74,7 +74,6 @@ A pretend iPhone opens on your screen and shows the app.
 - **Apple Intelligence on Home** (same requirements):
   - **Today's focus** at the top: a short briefing and up to 3 things to do today (follow-ups due, interviews to prep, cover letters to write), each with a button that opens the right sheet. The app works out the possible actions itself and the AI picks and explains, so every button does something real. When it shows, it replaces "Needs your attention".
   - **Suggest tasks** in Today's top 3: the AI suggests 3 tasks from your data; tick the ones to add.
-  - **I'm stuck** writes 4 small first steps for that exact task (the old fixed steps show until it's done, or without Apple Intelligence).
   - **Worth going this week**: the best Stanford event for you in the next 7 days, with why. Tap it for the event, or see all on Discover.
 - **Testing Apple Intelligence in the simulator:** the simulator borrows your Mac's Apple Intelligence, so turn it on in the Mac's System Settings and use a simulator whose iOS version is close to your Mac's macOS version (for example macOS 26.7 with an iOS 26.5 simulator, not iOS 27). A mismatch fails with "ModelManagerError 1026".
 - **Career Profile is quick to fill in.** "Profile 60% complete" at the top shows the next thing to add. Each card has its own **Edit** button that opens a small editor for just that card. Roles, industries, locations, start term, strengths and what you want are chips you tap, with suggestions based on your interests (Software → "Software Engineer Intern"); you can still type your own. Skills have suggestions too, and a clear Learning / Comfortable / Strong level you change from a menu.
@@ -120,7 +119,7 @@ A pretend iPhone opens on your screen and shows the app.
 | `CareerPilot/Events/InterestEvents.swift` | The words and Stanford subjects each interest area looks for in events |
 | `CareerPilot/AI/CareerAI.swift` | Everything that talks to Apple Intelligence (top picks, event summaries) |
 | `CareerPilot/AI/CareerAssistant.swift` | The AI career assistant chat on Home, and the summary of your data it reads |
-| `CareerPilot/AI/HomeAI.swift` | Apple Intelligence on Home: Today's focus, suggested tasks, I'm stuck steps |
+| `CareerPilot/AI/HomeAI.swift` | Apple Intelligence on Home: Today's focus and suggested tasks |
 | `CareerPilot/Dashboard/HomeAIViews.swift` | How those look: Today's focus card, Suggest tasks sheet, Worth going this week |
 | `CareerPilot/AI/AIViews.swift` | How AI results look on screen |
 | `CareerPilot/Shared/Components.swift` | Pieces several pages use: chips, section titles, agent notes, draft sheets, the pop-up message |
