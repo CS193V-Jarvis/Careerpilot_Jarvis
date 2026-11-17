@@ -7,12 +7,19 @@
 //
 // The app never sends instructions or prompts, only data; the prompts live in prompts.ts. When
 // this function fails or isn't set up, the app uses Apple Intelligence on the phone instead.
+//
+// Cost controls: every request here is a paid call to the model provider, so it has three limits.
+// Over any of them the answer is 429, and the app falls back to Apple Intelligence (free):
+// - each account: AGENT_HOURLY_LIMIT an hour (default 60; counted in agent_usage)
+// - each account: 300 a day (server/shared/rateLimit.ts)
+// - everyone together: 2,000 a day, a ceiling on the whole bill (server/shared/rateLimit.ts)
 
 import { attachDatabasePool } from "@neon/functions";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { Pool } from "pg";
 import { configured, HermesError } from "./hermes.ts";
 import { BadRequest, run } from "./tasks.ts";
+import { checkLimits, tooManyRequests } from "../../shared/rateLimit.ts";
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
 attachDatabasePool(pool);
@@ -74,6 +81,11 @@ export default {
     const user = await userID(request);
     if (!user) return json({ error: "Sign in first." }, 401);
     if (!(await allowed(user))) return json({ error: "Too many AI requests this hour. Try again later." }, 429);
+    const daily = await checkLimits(pool, [
+      { name: "agent", key: user, max: 300, window: "day" },
+      { name: "agent-all", key: "*", max: 2000, window: "day" },
+    ]);
+    if (!daily.ok) return tooManyRequests(daily);
 
     const raw = await request.text();
     if (raw.length > maxBodyBytes) return json({ error: "Too much data." }, 413);
