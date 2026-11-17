@@ -20,7 +20,7 @@ A Neon Function that answers the iPhone app's AI features with the team's **Herm
    API_SERVER_HOST=0.0.0.0
    ```
 
-   Restart it with `hermes gateway`. Find the public HTTPS address Agent37 gives the API (port 8642 by default).
+   Restart it with `hermes gateway`. Find the public HTTPS address Agent37 gives the API (port 8642 by default). On Agent37 it looks like `https://<id>-8642.agent37.app`; `-9119` is the web chat page, not the API. Agent37's gateway checks your account key (`sk_live_…`) in an `X-Agent37-Key` header, then Hermes checks `API_SERVER_KEY`, so set both below.
 
 2. **Turn off Hermes's tools and memory for this instance.** This function can't control them from outside, so the instance itself has to be set up this way. Use an instance only for Career Pilot, with no web browsing, no terminal or code tools, no MCP servers, no messaging or email, no scheduled jobs, and no long-term memory. See the Hermes docs for the exact settings in your version. **This is part of the safety design (`AI-SAFETY.md`). Don't point this function at a personal Hermes that has tools or memory.**
 
@@ -29,6 +29,7 @@ A Neon Function that answers the iPhone app's AI features with the team's **Herm
    ```
    HERMES_URL=https://<your-instance-api-address>
    HERMES_API_KEY=<the API_SERVER_KEY from step 1>
+   AGENT37_KEY=<your Agent37 sk_live_ key, if the address is an agent37.app gateway>
    HERMES_MODEL=hermes-agent
    AGENT_HOURLY_LIMIT=60
    ```

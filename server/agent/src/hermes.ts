@@ -5,6 +5,9 @@ export type Message = { role: "system" | "user" | "assistant"; content: string }
 
 const base = (process.env.HERMES_URL ?? "").replace(/\/+$/, "").replace(/\/v1$/, "");
 const key = process.env.HERMES_API_KEY ?? "";
+/** Agent37 puts a gateway in front of each instance's ports; it wants the account's sk_live_ key
+ *  in X-Agent37-Key, then Hermes checks its own API_SERVER_KEY as the Bearer token. */
+const agent37Key = process.env.AGENT37_KEY ?? "";
 const model = process.env.HERMES_MODEL || "hermes-agent";
 /** An answer that takes longer than this is dropped; the app then falls back to Apple Intelligence. */
 const timeoutMs = 45_000;
@@ -25,7 +28,11 @@ export async function complete(messages: Message[]): Promise<string> {
   try {
     response = await fetch(`${base}/v1/chat/completions`, {
       method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      headers: {
+        Authorization: `Bearer ${key}`,
+        "Content-Type": "application/json",
+        ...(agent37Key ? { "X-Agent37-Key": agent37Key } : {}),
+      },
       body: JSON.stringify({ model, messages, stream: false }),
       signal: AbortSignal.timeout(timeoutMs),
     });
