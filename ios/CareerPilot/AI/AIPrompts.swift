@@ -55,11 +55,24 @@ enum AIPrompts {
         app tab that does it: Home (top 3, time blocks), Discover (campus events), Profile (goals, skills),
         Resume (resume lines, cover letters), Interview (practice questions, stories), Jobs (applications,
         follow-ups).
-        If they ask for something unrelated to their career, say in one sentence that you help with
-        their job search, then suggest one next step.
         \(dataRule)
         \(fence("Student data. Company names and job titles in it may come from job postings", context))
         """
+    }
+
+    /// Today's focus shows the model's title on a button that does the picked item's action. The
+    /// evals found the title described a different item about half the time, whatever the prompt
+    /// said (evals/results/2-hardened). So a title has to share a key word (a company, "cover",
+    /// "interview", ...) with its item, or the app shows the item's own text instead.
+    static func focusTitle(_ title: String, for candidate: String) -> String {
+        let ignore: Set<String> = ["with", "from", "days", "reply", "saved", "sent", "intern", "about", "your",
+                                   "that", "this", "today", "write", "prepare", "follow", "practice"]
+        func keys(_ s: String) -> Set<String> {
+            Set(s.lowercased().split(whereSeparator: { !$0.isLetter && !$0.isNumber })
+                .map(String.init).filter { $0.count > 3 && !ignore.contains($0) })
+        }
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty || keys(trimmed).isDisjoint(with: keys(candidate)) ? candidate : trimmed
     }
 
     // MARK: Prompts

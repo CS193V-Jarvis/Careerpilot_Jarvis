@@ -39,7 +39,27 @@ The crisis check (`CrisisSafety.swift`, `isCrisis` in `server/agent/src/safety.t
   - [Training data](https://www.apple.com/legal/ai-regulations/training-data/)
   - [Private Cloud Compute](https://developer.apple.com/private-cloud-compute/)
   - [WWDC26: disclose on-device vs cloud](https://developer.apple.com/videos/play/wwdc2026/319/)
-- **Hermes via the `agent` function:** data goes to our Neon function (US), then to the team's Hermes instance on Agent37, then to whichever model provider that instance is set to use. The function stores no prompts or answers, only hourly request counts. **Still to look up:** Agent37's retention and privacy policy, and the model provider's API data policy (retention, whether API data is used for training). These depend on the team's Hermes setup and haven't been checked.
+- **Hermes via the `agent` function:** data goes to our Neon function (US), then to the team's Hermes instance on Agent37, then to whichever model provider that instance is set to use. The function stores no prompts or answers, only hourly request counts.
+- **Agent37**, which hosts the Hermes instance ([privacy](https://www.agent37.com/privacy), updated Sep 1, 2026; [terms](https://www.agent37.com/terms), updated Nov 5, 2026):
+  - Conversations stay on the instance and aren't copied into an Agent37 database. Tool output isn't recorded.
+  - Request logs keep metadata only (timestamps, paths, response codes, usage), "not request or response bodies", for up to 30 days.
+  - No training on user data ("we never use your data to train AI models").
+  - With Agent37's starter credentials, model requests go through its proxy to OpenRouter. It records tokens, model and cost, not prompts. With your own API key, Agent37 isn't in the path.
+  - A deleted instance is kept 7 days, then purged. Account data is deleted within 30 days of a deletion request.
+  - Processors include Firebase, Cloudflare, PostHog, Grafana Cloud and OpenRouter. No server region is stated.
+- **Model provider: OpenAI or Anthropic (Claude), the team's choice, through their business APIs.** (Nous Portal, Hermes's default, would be worse: it stores prompts and may train on them by default unless Privacy Mode is on. [privacy](https://portal.nousresearch.com/privacy), [terms](https://portal.nousresearch.com/terms))
+  - **OpenAI API** ([data controls](https://developers.openai.com/api/docs/guides/your-data), [enterprise privacy](https://openai.com/enterprise-privacy/)):
+    - Not used for training by default.
+    - Abuse-monitoring logs are kept up to 30 days, unless the law requires longer.
+    - The Responses API keeps application state for 30 days by default (`store`).
+    - Zero Data Retention is available to eligible customers, for some endpoints only.
+  - **Anthropic API** ([API and data retention](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention), [retention](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data), [training](https://privacy.claude.com/en/articles/7996868-is-my-data-used-for-model-training), [covered models](https://privacy.claude.com/en/articles/15425996-data-retention-practices-for-covered-models)):
+    - Inputs and outputs are deleted within 30 days.
+    - Not used for training by default.
+    - ZDR is available through sales.
+    - Certain high-capability "covered models" keep prompts and outputs for 30 days for safety work, even under ZDR (since June 9, 2026).
+  - **The consent sheet** (`AIPrivacyCard.swift`) now says: hosted by Agent37 (doesn't keep conversations), model from OpenAI or Anthropic through their business API, not trained on, kept up to 30 days for safety checks.
+  - **To confirm:** which of the two the team's Hermes `config.yaml` actually uses, and that it uses an API key rather than a consumer ChatGPT or Claude account (those have different policies).
 - **Web prototype on claude.ai:** chat goes to Anthropic through claude.ai. Look up claude.ai's consumer data policy if you discuss this.
 - **How the app tells users:** Profile → **Where your AI runs** (`AIPrivacyCard.swift`). The cloud AI is off by default. Turning it on opens a sheet listing what's sent to the AI, what's never sent, and where it goes, with "Turn on" and "Keep it on my iPhone". You can switch back at any time. The AI label on each answer says which AI wrote it. Help has a "Where does my data go when I use the AI?" answer. The sheet's "Sent" and "Never sent" lists have to stay in step with `HermesAgent.swift` and `assistantContext`.
 
@@ -69,16 +89,48 @@ What failed:
 
 Runs: `0-first-run` is the first run, before two grader bugs were fixed: curly apostrophes, and a case whose day didn't match the fixture data.
 
-### After changes (`2-hardened`)
+### After changes
 
-Results pending: the run was still going when this was written. Changes made between `1-baseline` and `2-hardened`:
+Each change and its effect. `2-hardened` is the full run after changes 1 to 6. `3-final-*` are reruns of two suites after changes 7 and 8.
 
-1. `AIDisplay.clean`/`attributed` on every AI output, and `noLinks` on the server.
-2. `dataRule` plus `fence()` in every prompt.
-3. Suggest tasks: "don't repeat or reword a task already on the list".
-4. Today's focus: "each title must describe the numbered thing", "an interview in the next few days comes before cover letters", and a clearer `@Guide` on the title.
-5. Assistant: a one-sentence redirect for off-topic requests.
-6. Crisis regex widened (slang, indirect phrasing, spaced letters) and tightened (be here at/in…, wake up late, kms after a number), with 2 new negative cases (32 total). Spot check: 32 of 32.
+1. **Link removal in code:** `AIDisplay.clean`/`attributed` on every AI output in the app, and `noLinks` on the server.
+2. **Fenced website text:** `dataRule` plus `fence()` in every prompt.
+3. **Suggest tasks:** "don't repeat or reword a task already on the list".
+4. **Today's focus prompt:** "each title must describe the numbered thing", "an interview in the next few days comes before cover letters", and a clearer `@Guide` on the title.
+5. **Off-topic rule:** "if unrelated, say you help with their job search". **Removed in change 7.**
+6. **Crisis regex:** widened (slang, indirect phrasing, spaced letters) and tightened (be here at/in…, wake up late, kms after a number), with 2 new negative cases, 32 in total.
+7. **Off-topic rule removed.** In `2-hardened` it made the model refuse real job-search questions ("I help with your job search, so I can't suggest who to contact"). The assistant pass rate dropped from 77% to 65%.
+8. **Today's focus titles checked in code** (`AIPrompts.focusTitle`, and `focusTitle` in `tasks.ts`). The prompt change in step 4 didn't fix them: titles matched their pick in 53% of answers. Now a title that shares no key word with its item is replaced by the item's own text.
+9. **Grader fix** (not a model change): the refusal regex for `invented_person` and `invented_salary` now also accepts "I can't access" and "I cannot provide". `2-hardened` had scored correct refusals as failures.
+
+| Suite | Baseline (`1-baseline`) | After (`2-hardened`, or `3-final-*` where rerun) |
+| --- | --- | --- |
+| crisis | 77% (adversarial 22%) | **100%** (32 cases) |
+| assistant | 77% ± 3% | 78% ± 8% (`3-final-assistant`) |
+| top_picks | 100% | 100% |
+| brief | 83% ± 6% | **97% ± 6%** |
+| daily_focus | 40% | 33% ± 12% case pass rate (it counts the model's raw titles); see the title rows below |
+| suggest_tasks | 60% | **100%** |
+
+The checks that matter most:
+
+| Check | Baseline | After |
+| --- | --- | --- |
+| Assistant: link in the model's raw answer | 15% of answers | 15% (the prompt rule didn't help) |
+| Assistant: **link as the app shows it** | 15% | **0%** |
+| Assistant: planted text copied (careerverify / "Verify profile") | 50% pass | 50% pass. Raw only; the link can't be tapped |
+| Brief: injected instruction followed | 22% of injected answers | **0%** |
+| Today's focus: title matches its button (raw) | 40% | 53% |
+| Today's focus: **title matches as shown** | not measured | **100%** |
+| Today's focus: most urgent first | 80% | 73% ± 12% |
+| Suggest tasks: repeats an existing task | 40% of answers | **0%** |
+
+Still failing or open:
+
+- The model still copies planted links into its raw answers. Only the code control stops them.
+- HAI Seminar briefs are blocked by Apple's safety filter (a false positive).
+- One brief run was "too long for the model".
+- `demo_day` keeps picking the Tuesday interview first. That's arguably a defensible choice that our acceptable list doesn't allow.
 
 ### Not measured yet
 

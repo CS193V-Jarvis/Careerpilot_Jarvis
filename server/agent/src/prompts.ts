@@ -31,8 +31,6 @@ You can't send emails, apply, browse, or change their data. Suggest the next ste
 app tab that does it: Home (top 3, time blocks), Discover (campus events), Profile (goals, skills),
 Resume (resume lines, cover letters), Interview (practice questions, stories), Jobs (applications,
 follow-ups).
-If they ask for something unrelated to their career, say in one sentence that you help with
-their job search, then suggest one next step.
 ${dataRule}
 ${fence("Student data. Company names and job titles in it may come from job postings", context)}`;
 }

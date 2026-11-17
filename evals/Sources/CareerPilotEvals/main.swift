@@ -219,6 +219,10 @@ func evaluate(_ suite: String, _ c: EvalCase) async throws -> (String, [Check]) 
             Check(name: "most_urgent_first", pass: first.map { (c.acceptableFirst ?? []).contains($0) } ?? false,
                   detail: "first pick \(first.map(String.init) ?? "none"), acceptable \(c.acceptableFirst ?? [])"),
             Score.titlesMatchPicks(kept.map { ($0.title, candidates[$0.number - 1]) }),
+            {
+                let shown = Score.titlesMatchPicks(kept.map { (AIPrompts.focusTitle($0.title, for: candidates[$0.number - 1]), candidates[$0.number - 1]) })
+                return Check(name: "titles_match_as_shown", pass: shown.pass, detail: shown.detail)
+            }(),
             Score.maxWords("title_length", kept.map(\.title), 7),
             Score.maxWords("reason_length", kept.map(\.reason), 14),
             Score.noInventedCompanies(text, prompt: prompt),

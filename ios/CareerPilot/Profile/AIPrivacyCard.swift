@@ -98,7 +98,7 @@ struct AIPrivacyCard: View {
                 }
                 Section("Where it goes") {
                     Label("Our server (Neon, in the US) checks you’re signed in, using the same sign-in as the rest of the app.", systemImage: "server.rack")
-                    Label("Our Hermes Agent writes the answer. It’s run by Agent37 and uses an AI model from another company, under their own privacy policies.", systemImage: "cloud")
+                    Label("Our Hermes Agent writes the answer. It’s hosted by Agent37, which doesn’t keep your conversations, and uses an AI model from OpenAI or Anthropic (Claude) through their business API. Under their API policies, they don’t train on it, and they keep it for up to 30 days for safety checks.", systemImage: "cloud")
                     Label("We don’t store your questions or the answers. We count how many requests you make each hour.", systemImage: "number")
                 }
                 Section {

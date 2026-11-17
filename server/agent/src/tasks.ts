@@ -8,6 +8,14 @@ import { crisisReply, isCrisis, line, noLinks, plain, withoutName } from "./safe
 
 export class BadRequest extends Error {}
 
+const ignore = new Set(["with", "from", "days", "reply", "saved", "sent", "intern", "about", "your",
+  "that", "this", "today", "write", "prepare", "follow", "practice"]);
+const keys = (s: string) => new Set(s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 3 && !ignore.has(w)));
+function focusTitle(title: string, candidate: string): string {
+  const t = title.trim(), k = keys(candidate);
+  return t && [...keys(t)].some((w) => k.has(w)) ? t : candidate;
+}
+
 // Limits. The app's own data is far smaller; these stop abuse and long-prompt tricks.
 const max = { context: 6000, question: 1000, history: 12, item: 300, details: 1500, list: 15, interests: 20 };
 
@@ -81,7 +89,10 @@ export async function run(task: string, body: Record<string, unknown>): Promise<
       if (candidates.length === 0) return { summary: "", picks: [] };
       const context = withoutName(plain(body.context, max.context));
       const out = parseObject(await ask(P.coachInstructions, P.dailyFocusPrompt(context, candidates)));
-      return { summary: text(out.summary), picks: validPicks(out.picks, candidates.length, 3) };
+      // A title must be about its item, or the item's own text is used (AIPrompts.focusTitle in the app).
+      const picks = validPicks(out.picks, candidates.length, 3)
+        .map((p) => ({ ...p, title: focusTitle(p.title, candidates[p.number - 1]) }));
+      return { summary: text(out.summary), picks };
     }
 
     case "suggest_tasks": {

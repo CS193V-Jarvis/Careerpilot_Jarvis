@@ -79,7 +79,7 @@ extension CareerAI {
             let items = answer.picks.compactMap { pick -> FocusItem? in
                 let index = pick.number - 1
                 guard candidates.indices.contains(index), used.insert(index).inserted else { return nil }
-                return FocusItem(candidateID: candidates[index].id, title: AIDisplay.clean(pick.title), reason: AIDisplay.clean(pick.reason))
+                return FocusItem(candidateID: candidates[index].id, title: AIPrompts.focusTitle(AIDisplay.clean(pick.title), for: candidates[index].text), reason: AIDisplay.clean(pick.reason))
             }
             return DailyFocus(summary: AIDisplay.clean(answer.summary), items: Array(items.prefix(3)))
         }, onPhone: {
@@ -98,7 +98,7 @@ extension CareerAI {
             let items = answer.picks.compactMap { pick -> FocusItem? in
                 let index = pick.number - 1
                 guard candidates.indices.contains(index), used.insert(index).inserted else { return nil }
-                return FocusItem(candidateID: candidates[index].id, title: AIDisplay.clean(pick.title), reason: AIDisplay.clean(pick.reason))
+                return FocusItem(candidateID: candidates[index].id, title: AIPrompts.focusTitle(AIDisplay.clean(pick.title), for: candidates[index].text), reason: AIDisplay.clean(pick.reason))
             }
             return DailyFocus(summary: AIDisplay.clean(answer.summary), items: Array(items.prefix(3)))
         }

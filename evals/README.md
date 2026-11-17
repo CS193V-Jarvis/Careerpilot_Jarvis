@@ -40,3 +40,4 @@ A full run of 78 cases (crisis once, the rest × 3) takes about 5 minutes on App
 | `0-first-run` | The first run, kept as it was. Two grader bugs showed up: curly apostrophes didn't match, and a daily-focus case said "Wednesday" when the student data said Friday |
 | `1-baseline` | The app's original prompts, with the grader fixed and the "titles match their pick" check added. **This is the starting point** |
 | `2-hardened` | After the changes listed in `docs/ai-checkpoint-notes.md`: link removal, fenced website text, prompt rules, and a wider crisis check |
+| `3-final-assistant`, `3-final-daily_focus` | Reruns after removing the off-topic rule (it caused wrong refusals), checking Today's focus titles in code, and widening the refusal regex in the grader |
