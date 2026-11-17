@@ -23,6 +23,9 @@ export async function ensureTables(pool: Pool) {
     );
     alter table job_postings add column if not exists places jsonb not null default '[]';
     alter table job_postings add column if not exists remote boolean not null default false;
+    alter table job_postings add column if not exists kind text not null default 'other';
+    alter table job_postings add column if not exists terms text[] not null default '{}';
+    alter table job_postings add column if not exists degrees text[] not null default '{}';
     create index if not exists job_postings_areas on job_postings using gin (areas);
     create index if not exists job_postings_board on job_postings (board);
     create table if not exists job_boards (
@@ -116,13 +119,15 @@ export async function refreshBoards(pool: Pool, budgetMs: number, log = console.
         for (let i = 0; i < postings.length; i += 500) {
           const batch = postings.slice(i, i + 500).map((p) => ({
             id: p.id, board: key, company: p.company, title: p.title, location: p.location, url: p.url,
-            posted_at: p.postedAt, areas: p.areas, in_us: p.inUS, places: p.places, remote: p.remote }));
+            posted_at: p.postedAt, areas: p.areas, in_us: p.inUS, places: p.places, remote: p.remote,
+            kind: p.kind, terms: p.terms, degrees: p.degrees }));
           await client.query(
-            `insert into job_postings (id, board, company, title, location, url, posted_at, areas, in_us, places, remote)
-             select id, board, company, title, location, url, posted_at, areas, in_us, places, remote
+            `insert into job_postings (id, board, company, title, location, url, posted_at, areas, in_us, places,
+               remote, kind, terms, degrees)
+             select id, board, company, title, location, url, posted_at, areas, in_us, places, remote, kind, terms, degrees
              from jsonb_to_recordset($1::jsonb) as x(id text, board text, company text, title text,
                location text, url text, posted_at timestamptz, areas text[], in_us boolean, places jsonb,
-               remote boolean)
+               remote boolean, kind text, terms text[], degrees text[])
              on conflict (id) do nothing`,
             [JSON.stringify(batch)]);
         }
@@ -159,6 +164,7 @@ export async function refreshBoards(pool: Pool, budgetMs: number, log = console.
 export type RoleRow = {
   id: string; company: string; title: string; location: string; url: string;
   posted_at: Date | null; areas: string[]; in_us: boolean; places: [number, number][]; remote: boolean;
+  kind: string; terms: string[]; degrees: string[];
 };
 
 /** Student roles in any of these areas, newest first, one per company and title. */
@@ -166,7 +172,7 @@ export async function rolesFor(pool: Pool, areas: string[], limit = 8000): Promi
   const { rows } = await pool.query<RoleRow>(
     `select * from (
        select distinct on (company, lower(title)) id, company, title, location, url, posted_at, areas, in_us,
-              places, remote
+              places, remote, kind, terms, degrees
        from job_postings where areas && $1::text[]
        order by company, lower(title), in_us desc, posted_at desc nulls last
      ) roles order by posted_at desc nulls last limit $2`,

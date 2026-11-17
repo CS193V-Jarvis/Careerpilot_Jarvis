@@ -59,6 +59,7 @@ export default {
         roles: rows.map((r) => ({
           id: r.id, company: r.company, title: r.title, location: r.location, url: r.url,
           posted: r.posted_at, areas: r.areas, inUS: r.in_us, places: r.places, remote: r.remote,
+          kind: r.kind, terms: r.terms, degrees: r.degrees,
         })),
       });
       const headers: Record<string, string> = { "Content-Type": "application/json" };

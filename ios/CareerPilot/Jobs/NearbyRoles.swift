@@ -1,8 +1,8 @@
 import CoreLocation
 import SwiftUI
 
-// "Near you" for open roles: type a city or ZIP, pick how far you'd go, and Jobs shows roles
-// within that distance (plus remote roles).
+// "Near me" for open roles: type a city or ZIP and pick how far you'd go. The "Where" filter on
+// Open student roles then shows roles within that distance (plus remote roles).
 //
 // Privacy: the server sends every role's map points, and the distance is worked out here on the
 // phone. Your city is never sent to the team's server. To turn the city into a map point,
@@ -18,7 +18,7 @@ struct NearPlace: Codable, Equatable {
     var name: String
     var latitude: Double
     var longitude: Double
-    /// nil means "Anywhere": the place is saved but not used to filter.
+    /// How far you'd go. (Optional only so older saves still load; nil means 25.)
     var miles: Int?
 
     static let distances = [10, 25, 50, 100]
@@ -32,25 +32,12 @@ struct NearPlace: Codable, Equatable {
         return 2 * earthMiles * asin(min(1, sqrt(a)))
     }
 
-    /// "Within 25 mi of Palo Alto, CA", or "Palo Alto, CA · any distance".
-    var summary: String {
-        guard let miles else { return "\(name) · any distance" }
-        return "Within \(miles) mi of \(name)"
-    }
 }
 
 extension JobPosting {
     /// Miles to the closest city it lists, or nil when it lists none we could place.
     func milesAway(from place: NearPlace) -> Double? {
         places.map { place.miles(to: $0) }.min()
-    }
-
-    /// In range of your place, or remote. Always true when the distance is "Anywhere".
-    func isNear(_ place: NearPlace?) -> Bool {
-        guard let place, let limit = place.miles else { return true }
-        if isRemote { return true }
-        guard let miles = milesAway(from: place) else { return false }
-        return miles <= Double(limit)
     }
 
     /// "12 mi away", "Remote", or nil.
@@ -113,7 +100,6 @@ struct NearPlaceSheet: View {
                             ForEach(NearPlace.distances, id: \.self) { value in
                                 Text("\(value) mi").tag(Optional(value))
                             }
-                            Text("Any").tag(Int?.none)
                         }
                         .pickerStyle(.segmented)
                         Text("Remote roles are always included.")
@@ -151,7 +137,7 @@ struct NearPlaceSheet: View {
             .onAppear {
                 guard let initial, found == nil else { return }
                 found = initial
-                miles = initial.miles
+                miles = initial.miles ?? 25
                 text = initial.name
             }
         }
@@ -182,21 +168,5 @@ struct NearPlaceSheet: View {
             found = nil
             problem = "Couldn’t find that place. Check the spelling and your connection, then try again."
         }
-    }
-}
-
-/// The "Near Palo Alto, CA · 25 mi" button that opens NearPlaceSheet.
-struct NearPlaceButton: View {
-    let place: NearPlace?
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Label(place?.summary ?? "Set your city to see roles near you",
-                  systemImage: place == nil ? "location" : "location.fill")
-                .font(.subheadline.weight(.semibold))
-                .frame(minHeight: 44, alignment: .leading)
-        }
-        .accessibilityHint("Choose a city or ZIP code and a distance")
     }
 }

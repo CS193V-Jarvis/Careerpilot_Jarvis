@@ -7,7 +7,7 @@
 //               limits how fast you can ask, so requests go one at a time with a pause between.
 
 import type { Board } from "./boards.ts";
-import { areasFor, isInUS, isStudentRole } from "./match.ts";
+import { areasFor, degreesFor, isInUS, isStudentRole, kindFor, termsFor, type Degree, type Kind } from "./match.ts";
 import { isRemote, pointsFor, type Point } from "./geo.ts";
 
 export type Posting = {
@@ -22,6 +22,9 @@ export type Posting = {
   /** Where it is on the map (US places only), for "near you" in the app. */
   places: Point[];
   remote: boolean;
+  kind: Kind;
+  terms: string[];
+  degrees: Degree[];
 };
 
 type Raw = {
@@ -30,6 +33,9 @@ type Raw = {
   company?: string;
   /** Areas the list itself gives (Simplify's categories), added to the ones from the title. */
   areas?: string[];
+  /** Terms and degrees the list itself gives (Simplify). */
+  terms?: string[];
+  degrees?: Degree[];
 };
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -65,6 +71,9 @@ export async function collect(board: Board): Promise<Posting[]> {
       id: raw.id, title: raw.title, location: raw.location, url: raw.url, postedAt: raw.postedAt,
       company: raw.company ?? board.company, areas, inUS: isInUS(raw.location),
       places: pointsFor(raw.location), remote: isRemote(raw.location, raw.title),
+      kind: kindFor(raw.title, listKind(board)),
+      terms: raw.terms?.length ? raw.terms : termsFor(raw.title),
+      degrees: raw.degrees?.length ? raw.degrees : degreesFor(raw.title),
     });
   }
   return result;
@@ -103,6 +112,16 @@ async function download(board: Board): Promise<Raw[]> {
   }
 }
 
+/** Every role on the Simplify internship list is an internship, and on the new grad list a new grad role. */
+function listKind(board: Board): Kind | undefined {
+  if (board.host !== "simplify") return undefined;
+  return board.board.toLowerCase().includes("new-grad") ? "newgrad" : "internship";
+}
+
+const simplifyDegrees: Record<string, Degree> = {
+  "Bachelor's": "bachelors", "Master's": "masters", "PhD": "phd", "MBA": "mba",
+};
+
 /** Simplify's categories, as the app's interest areas. */
 const simplifyAreas: Record<string, string[]> = {
   "Software": ["software"],
@@ -119,7 +138,8 @@ async function simplify(list: string): Promise<Raw[]> {
   const entries = (await getJSON(
     `https://raw.githubusercontent.com/SimplifyJobs/${list}/dev/.github/scripts/listings.json`)) as {
     id: string; company_name: string; title: string; url: string; locations?: string[];
-    date_posted?: number; active?: boolean; is_visible?: boolean; category?: string }[];
+    date_posted?: number; active?: boolean; is_visible?: boolean; category?: string;
+    terms?: string[]; degrees?: string[] }[];
   return entries
     .filter((e) => e.active && e.is_visible !== false && e.url && e.company_name && e.title)
     .map((e) => ({
@@ -130,6 +150,8 @@ async function simplify(list: string): Promise<Raw[]> {
       url: e.url,
       postedAt: e.date_posted ? new Date(e.date_posted * 1000) : null,
       areas: simplifyAreas[e.category ?? ""] ?? [],
+      terms: (e.terms ?? []).filter((t) => /^(Summer|Fall|Spring|Winter) 20\d\d$/.test(t)),
+      degrees: (e.degrees ?? []).map((d) => simplifyDegrees[d]).filter((d): d is Degree => Boolean(d)),
     }));
 }
 
