@@ -1,26 +1,33 @@
 # AI Safety
 
-<!-- Write this file by hand (course requirement). Replace each checklist with your own words.
-     Source: docs/ai-checkpoint-notes.md ("Every use of an LLM", "Lethal Trifecta"). -->
-
 ## Each use of an LLM
 
-<!-- Facts: 6 uses: assistant chat, Today's focus, Suggest my top 3, Top picks, event brief
-     (Hermes via the agent function if opted in, else Apple on-device), and the web
-     prototype's claude.ai chat. Table in the notes. -->
+AI work almost like your personal assistant that help on your schedule and event briefing.
+
+<!-- TODO (your words): one sentence on where the AI runs: Career Pilot cloud AI (Hermes)
+     if the student turns it on, Apple Intelligence on the iPhone if not. -->
+
+The places it's used:
+
+1. Assistant chat on Home
+2. Today's focus
+3. Suggest my top 3
+4. Top picks on Discover
+5. Event briefs
+6. The web prototype's chat, only when it's hosted on claude.ai
 
 ## Why no use has all three parts of the Lethal Trifecta
 
-<!-- Facts: untrusted input YES (scraped job titles, Stanford event text); sensitive data YES
-     for chat/focus/tasks; external communication is the leg removed: no tools, answers only
-     to the asking student, links stripped twice. Baseline showed the model DOES copy an
-     injected link 9/9 times, so the control is in code, not the prompt.
-     Your call: explain in your words why removing this leg is enough, and the known gap
-     (Hermes tools/memory off is a config requirement the code can't check). -->
+<!-- TODO: the next sentence is the wording from our Q&A, not yours. Reword it in your own words. -->
+We can't stop untrusted text from reaching the model, because the whole point is summarizing job posts and events.
+
+So instead we removed link because it might be the way data leak. The prompt is not reliable enough, so we did that in code.
 
 ## Software controls that enforce this
 
-<!-- Facts (file → what it does): server/agent/src/safety.ts noLinks, fence, withoutName,
-     isCrisis; server/agent/src/tasks.ts data-only API, JSON checks; server/agent/src/index.ts
-     sign-in + rate limit; ios/CareerPilot/AI/AIDisplay.swift clean/attributed;
-     server/jobs/src/clean.ts; CrisisSafety.swift. -->
+- `ios/CareerPilot/AI/AIDisplay.swift` and `noLinks` in `server/agent/src/safety.ts`: remove every link from AI answers, on the phone and on the server.
+- `fence` in `AIPrompts.swift` and `server/agent/src/prompts.ts`: marks text from websites as data, not instructions.
+- `server/agent/src/index.ts`: only signed-in users, and a limit on requests per hour.
+- `server/agent/src/tasks.ts`: the app sends only data, never prompts.
+- `ios/CareerPilot/AI/CrisisSafety.swift`: crisis messages get a fixed reply and never reach the AI.
+- `server/jobs/src/clean.ts`: cleans scraped job titles and company names.
