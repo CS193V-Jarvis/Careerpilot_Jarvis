@@ -22,9 +22,13 @@ enum AuthConfig {
     /// `neon neon-auth domain add https://...`.
     static let origin = "http://localhost"
 
-    /// The shared demo account. It's the only account that starts with Talia's demo job search;
-    /// every other account starts empty.
-    static let demoEmail = "talia.demo@example.com"
+    /// The shared demo account: demo@example.com, password demo1234. It's the only account that
+    /// starts with Talia's demo job search; every other account starts empty.
+    static let demoEmail = "demo@example.com"
+    /// The demo account's password, shown on the sign-in screen. It's a demo, not a secret.
+    static let demoPassword = "demo1234"
+    /// The older demo address, still treated as the demo so teammates who use it aren't surprised.
+    static let demoEmails: Set<String> = [demoEmail, "talia.demo@example.com"]
 
     /// Neon Auth's shortest allowed password.
     static let minimumPasswordLength = 8

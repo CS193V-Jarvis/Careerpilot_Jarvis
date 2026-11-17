@@ -52,6 +52,20 @@ struct SignInView: View {
                     .foregroundStyle(.white)
                 }
                 .disabled(!canSubmit || working)
+
+                if mode == .signIn {
+                    VStack(spacing: 4) {
+                        Button("Try the demo", action: tryDemo)
+                            .font(.body.weight(.semibold))
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .disabled(working)
+                        Text("Demo login: \(AuthConfig.demoEmail) · \(AuthConfig.demoPassword)")
+                            .font(.footnote)
+                            .foregroundStyle(Theme.ink2)
+                            .textSelection(.enabled)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
             }
             .padding(24)
             .frame(maxWidth: 480)
@@ -120,6 +134,13 @@ struct SignInView: View {
             : password.count >= AuthConfig.minimumPasswordLength
         let nameOK = mode == .signIn || !name.trimmingCharacters(in: .whitespaces).isEmpty
         return emailOK && passwordOK && nameOK
+    }
+
+    /// Fills in the shared demo account (Talia's job search) and signs in.
+    private func tryDemo() {
+        email = AuthConfig.demoEmail
+        password = AuthConfig.demoPassword
+        submit()
     }
 
     private func submit() {
