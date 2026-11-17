@@ -170,6 +170,9 @@ final class CareerStore {
     var roleFilters = RoleFilters()
     /// Open roles you swiped away ("Hide"), by id.
     var hiddenRoles: [String] = []
+    /// The look picked in Appearance, saved with the account so it follows you to another phone.
+    /// nil until you change it (the phone's current look is used).
+    var appearance: SavedAppearance?
     var skills = [
         Skill(name: "User research", level: 3),
         Skill(name: "Writing specs", level: 3),

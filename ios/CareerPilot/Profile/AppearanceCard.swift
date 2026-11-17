@@ -2,8 +2,8 @@ import SwiftUI
 
 // Appearance: pick a color theme, a text style and Light / Dark / System.
 // It's on Profile (the Appearance card) and in the ⋯ menu at the top right of Home.
-// Changes show right away everywhere and are remembered on this phone (see AppearanceSettings
-// in Shared/Theme.swift).
+// Changes show right away everywhere. They're saved on the phone and with your account, so another
+// phone you sign in on gets the same look (see AppearanceSettings and SavedAppearance in Shared/Theme.swift).
 
 /// The Appearance screen, shown as a sheet.
 struct AppearanceSheet: View {
@@ -14,7 +14,7 @@ struct AppearanceSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     AppearanceCard()
-                    Text("Your look is saved on this phone.")
+                    Text("Your look is saved with your account, so it follows you to any phone you sign in on.")
                         .font(.footnote)
                         .foregroundStyle(Theme.ink2)
                 }
@@ -36,6 +36,7 @@ struct AppearanceSheet: View {
 
 struct AppearanceCard: View {
     @Bindable private var settings = AppearanceSettings.shared
+    @Environment(CareerStore.self) private var store
 
     private let columns = [GridItem(.adaptive(minimum: 92), spacing: 12)]
 
@@ -82,6 +83,10 @@ struct AppearanceCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .card()
+        // Save the look with the account, so another phone signed in to it gets the same look.
+        .onChange(of: SavedAppearance.current) { _, look in
+            if store.appearance != look { store.appearance = look }
+        }
     }
 }
 

@@ -43,6 +43,7 @@ extension CareerStore {
         var jobsNear: NearPlace?
         var roleFilters: RoleFilters?
         var hiddenRoles: [String]?
+        var appearance: SavedAppearance?
         /// When this data was last changed.
         var savedAt: Date?
     }
@@ -54,7 +55,7 @@ extension CareerStore {
                  blocks: blocks, resumeVersion: resumeVersion, resumeUpdated: resumeUpdated, bullets: bullets,
                  tailorID: tailorID, followUpsSent: followUpsSent, startedEmpty: startedEmpty,
                  interests: interests, jobsNear: jobsNear, roleFilters: roleFilters, hiddenRoles: hiddenRoles,
-                 savedAt: savedAt == .distantPast ? nil : savedAt)
+                 savedAt: savedAt == .distantPast ? nil : savedAt, appearance: appearance)
     }
 
     func apply(_ saved: Snapshot) {
@@ -85,6 +86,11 @@ extension CareerStore {
         roleFilters = saved.roleFilters ?? RoleFilters()
         hiddenRoles = saved.hiddenRoles ?? []
         if let value = saved.savedAt { savedAt = value }
+        // Use this account's look (also when it arrives from another phone). Start over keeps it.
+        if let value = saved.appearance {
+            appearance = value
+            value.applyToPhone()
+        }
     }
 
     /// Everything empty, for a new account. Only the name is filled in; people add the rest.
