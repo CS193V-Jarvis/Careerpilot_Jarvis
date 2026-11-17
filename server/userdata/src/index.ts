@@ -6,10 +6,16 @@
 //
 // Who you are comes only from your Neon Auth token (the app sends it as "Authorization: Bearer").
 // Nobody can read or change another account's data, whatever they put in the request.
+//
+// Rate limits (server/shared/rateLimit.ts): each account can make 300 requests an hour and
+// 3,000 a day, and the function answers at most 100,000 a day for everyone together.
+// The app saves at most once every couple of seconds while you're editing, so a person never
+// gets near these. Over a limit, the answer is 429 with Retry-After.
 
 import { attachDatabasePool } from "@neon/functions";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { Pool } from "pg";
+import { checkLimits, tooManyRequests, type Limit } from "../../shared/rateLimit.ts";
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
 attachDatabasePool(pool);
@@ -19,6 +25,12 @@ const issuer = new URL(process.env.NEON_AUTH_BASE_URL!).origin;
 
 /** The app's data is a few KB; this leaves lots of room and stops abuse. */
 const maxBytes = 512 * 1024;
+
+const limitsFor = (user: string): Limit[] => [
+  { name: "data", key: user, max: 300, window: "hour" },
+  { name: "data", key: user, max: 3000, window: "day" },
+  { name: "data-all", key: "*", max: 100_000, window: "day" },
+];
 
 let tableReady: Promise<unknown> | null = null;
 function ensureTable() {
@@ -54,6 +66,8 @@ export default {
 
     const user = await userID(request);
     if (!user) return json({ error: "Sign in first." }, 401);
+    const limit = await checkLimits(pool, limitsFor(user));
+    if (!limit.ok) return tooManyRequests(limit);
     await ensureTable();
 
     if (request.method === "GET") {

@@ -4,6 +4,11 @@
 //   POST /refresh  Called by the schedule in neon.ts. Refreshes the stalest boards.
 //   GET  /roles?areas=software,data   Signed-in users only (a Neon Auth token).
 //   GET  /         How many roles and boards there are, for checking it's working.
+//
+// Rate limits (server/shared/rateLimit.ts): /roles allows each account 60 requests an hour and
+// 300 a day, and 20,000 a day for everyone together. The app keeps the list for 15 minutes, so a
+// person only asks again when they pull to refresh or change their interests. The health check
+// at / allows 600 an hour in total. Over a limit, the answer is 429 with Retry-After.
 
 import { attachDatabasePool } from "@neon/functions";
 import { parseTriggerDelivery } from "@neon/functions/triggers";
@@ -12,6 +17,7 @@ import { Pool } from "pg";
 import { gzipSync } from "node:zlib";
 import { titleWords } from "./match.ts";
 import { ensureTables, refreshBoards, rolesFor } from "./db.ts";
+import { checkLimits, tooManyRequests } from "../../shared/rateLimit.ts";
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
 attachDatabasePool(pool);
@@ -20,14 +26,15 @@ const jwks = createRemoteJWKSet(new URL(process.env.NEON_AUTH_JWKS_URL!));
 const issuer = new URL(process.env.NEON_AUTH_BASE_URL!).origin;
 const knownAreas = new Set(Object.keys(titleWords));
 
-async function signedIn(request: Request): Promise<boolean> {
+/** The signed-in account's id, or null. */
+async function userID(request: Request): Promise<string | null> {
   const auth = request.headers.get("authorization");
-  if (!auth?.toLowerCase().startsWith("bearer ")) return false;
+  if (!auth?.toLowerCase().startsWith("bearer ")) return null;
   try {
     const { payload } = await jwtVerify(auth.slice(7), jwks, { issuer });
-    return Boolean(payload.sub);
+    return typeof payload.sub === "string" && payload.sub ? payload.sub : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -44,7 +51,14 @@ export default {
     }
 
     if (request.method === "GET" && url.pathname === "/roles") {
-      if (!(await signedIn(request))) return Response.json({ error: "Sign in first." }, { status: 401 });
+      const user = await userID(request);
+      if (!user) return Response.json({ error: "Sign in first." }, { status: 401 });
+      const limit = await checkLimits(pool, [
+        { name: "roles", key: user, max: 60, window: "hour" },
+        { name: "roles", key: user, max: 300, window: "day" },
+        { name: "roles-all", key: "*", max: 20_000, window: "day" },
+      ]);
+      if (!limit.ok) return tooManyRequests(limit);
       const areas = (url.searchParams.get("areas") ?? "").split(",").filter((a) => knownAreas.has(a));
       if (areas.length === 0) return Response.json({ roles: [], updated: null });
       await ensureTables(pool);
@@ -69,6 +83,8 @@ export default {
     }
 
     if (request.method === "GET" && url.pathname === "/") {
+      const limit = await checkLimits(pool, [{ name: "health", key: "*", max: 600, window: "hour" }]);
+      if (!limit.ok) return tooManyRequests(limit);
       await ensureTables(pool);
       const { rows } = await pool.query<{ roles: number; boards: number; ok: number; updated: Date | null }>(
         `select (select count(*)::int from job_postings) as roles, count(*)::int as boards,

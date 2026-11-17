@@ -21,8 +21,21 @@ enum CloudStatus: Equatable {
     case saved(Date)
     /// Couldn't reach the account (offline, or the server didn't answer). Saved on the phone.
     case offline
+    /// The server's rate limit was reached (see server/shared/rateLimit.ts). Saved on the phone;
+    /// it sends the latest copy on the next change or when the app opens again.
+    case paused
     /// The demo account: saved on this phone only.
     case phoneOnly
+}
+
+/// The server answered 429 Too Many Requests: this account (or everyone) hit a rate limit.
+struct TooManyRequests: Error {}
+
+/// Throws TooManyRequests for a 429, and URLError for anything else that isn't 200.
+func checkStatus(_ response: URLResponse) throws {
+    let status = (response as? HTTPURLResponse)?.statusCode
+    if status == 429 { throw TooManyRequests() }
+    guard status == 200 else { throw URLError(.badServerResponse) }
 }
 
 enum CloudSave {
@@ -36,7 +49,7 @@ enum CloudSave {
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.timeoutInterval = 20
         let (data, response) = try await URLSession.shared.data(for: request)
-        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+        try checkStatus(response)
         let body = try JSONDecoder().decode(Download.self, from: data)
         guard let snapshot = body.data, let text = body.savedAt, let savedAt = date(text) else { return nil }
         return (snapshot, savedAt)
@@ -52,7 +65,7 @@ enum CloudSave {
         request.timeoutInterval = 20
         request.httpBody = try JSONEncoder().encode(Upload(data: snapshot, savedAt: format(savedAt)))
         let (_, response) = try await URLSession.shared.data(for: request)
-        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+        try checkStatus(response)
     }
 
     private struct Upload: Encodable {
@@ -105,6 +118,8 @@ extension CareerStore {
         do {
             try await CloudSave.save(copy, savedAt: savedAt)
             cloudStatus = .saved(.now)
+        } catch is TooManyRequests {
+            cloudStatus = .paused
         } catch {
             cloudStatus = .offline
         }
@@ -134,6 +149,8 @@ extension CareerStore {
             } else {
                 cloudStatus = .saved(.now)
             }
+        } catch is TooManyRequests {
+            cloudStatus = .paused
         } catch {
             cloudStatus = .offline
         }

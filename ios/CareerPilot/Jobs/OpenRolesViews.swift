@@ -13,6 +13,8 @@ enum OpenRolesState: Equatable {
     case loading
     case ready([JobPosting])
     case failed
+    /// The server's rate limit: too many refreshes in a short time.
+    case busy
 }
 
 // MARK: - On the Jobs tab
@@ -67,9 +69,11 @@ struct OpenRolesSection: View {
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Loading open roles")
 
-                case .failed:
+                case .failed, .busy:
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("Couldn’t load open roles. Check your connection and try again.")
+                        Text(state == .busy
+                             ? "You’ve refreshed a lot in a short time. Open roles only change every couple of hours, so try again later."
+                             : "Couldn’t load open roles. Check your connection and try again.")
                             .foregroundStyle(Theme.ink2)
                         Button("Try again", action: onRetry)
                             .buttonStyle(.bordered)

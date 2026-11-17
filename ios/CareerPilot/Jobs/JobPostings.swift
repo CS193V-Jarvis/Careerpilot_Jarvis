@@ -77,7 +77,7 @@ enum JobsAPI {
         request.timeoutInterval = 30
 
         let (data, response) = try await URLSession.shared.data(for: request)
-        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+        try checkStatus(response) // 429 if you've refreshed a lot (server/shared/rateLimit.ts)
         let body = try JSONDecoder().decode(Body.self, from: data)
         lastUpdated = body.updated.flatMap { Self.date(from: $0) }
 
