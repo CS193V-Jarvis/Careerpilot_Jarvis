@@ -34,6 +34,11 @@ enum Theme {
     static let keptSoft = Color(light: 0xE1F2E9, dark: 0x183428)
     static let awake = Color(light: 0x825600, dark: 0xE8B63C)
     static let awakeSoft = Color(light: 0xFBF0D6, dark: 0x3A3018)
+
+    /// The edge of things you type in or tap (text boxes, outlined chips, filter pills).
+    /// WCAG 1.4.11 asks for 3:1 against what's around them (page, card and agentSoft, in every
+    /// theme; checked by `npm run contrast`). Decorative edges (cards, bubbles) use `line`.
+    static let border = Color(light: 0x7A7F8A, dark: 0x7C8496)
 }
 
 /// One color theme, as (light, dark) hex pairs.

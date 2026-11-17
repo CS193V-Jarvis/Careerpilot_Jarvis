@@ -94,7 +94,7 @@ struct InterestsPicker: View {
                             .padding(.horizontal, 12)
                             .padding(.vertical, 7)
                             .background(Theme.card, in: Capsule())
-                            .overlay(Capsule().strokeBorder(Theme.line))
+                            .overlay(Capsule().strokeBorder(Theme.border))
                             .frame(minHeight: 44)
                             .contentShape(Capsule())
                     }

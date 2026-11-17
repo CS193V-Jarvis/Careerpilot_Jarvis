@@ -81,3 +81,46 @@ Fixed in this check:
 - No text is smaller than 12 pt; the 11 pt style is only used for small icons (chevrons, ✕). Main text is 15 to 17 pt.
 - The only fixed sizes are icons: the sign-in logo, and the focus timer and chat send button, which scale with Text Size.
 - At large text sizes, text wraps instead of shrinking or being cut off: interest tile names no longer shrink, job rows wrap to 2 lines (no limit at the largest sizes), and their details went from 12 pt to 13 pt. Home's rows already stack at the largest sizes.
+
+## WCAG 2.2 Level AA
+
+How the iPhone app stands against [WCAG 2.2](https://www.w3.org/TR/WCAG22/) Level A and AA. "Checked" means verified in the code or with `npm run contrast`; "test" means it needs a person with VoiceOver (script below). The website prototype is a separate product and isn't covered here.
+
+| Criterion | Status | How |
+| --- | --- | --- |
+| 1.1.1 Non-text content (A) | Checked | Icon-only buttons have spoken labels (Refresh, Send, Dismiss, Edit…); decorative icons are hidden from VoiceOver |
+| 1.3.1 Info and relationships (A) | Checked, test | Section titles are headings; checkboxes say Done / Not done; verify reading order with VoiceOver |
+| 1.3.4 Orientation (AA) | Checked | Portrait and landscape |
+| 1.3.5 Identify input purpose (AA) | Checked | Sign-in fields set name, email and password content types, so AutoFill works |
+| 1.4.1 Use of color (A) | Checked | Done items are also crossed out with a check; selected chips also change shape and fill; stages have text labels |
+| 1.4.3 Contrast, text (AA) | Checked | 4.5:1 or more for every text color on every background, all 6 themes, light and dark (`npm run contrast`) |
+| 1.4.4 Resize text (AA) | Checked | All text uses Apple text styles and follows Text Size, up to the accessibility sizes |
+| 1.4.10 Reflow (AA) | Checked | One column; text wraps instead of being cut off at large sizes |
+| 1.4.11 Non-text contrast (AA) | **Fixed** | Edges of text boxes, outlined chips, filter pills, the Ask bar and the chat box were 1.2 to 1.4:1; now `Theme.border`, 3.2:1 or more (checked by `npm run contrast`). Checkboxes and icons are 6:1 or more |
+| 2.1.1 Keyboard (A) | Test | Standard SwiftUI controls; verify with Switch Control or a keyboard on iPad |
+| 2.2.1 Timing adjustable (A) | Checked | Home's Undo bar has no time limit; confirmation messages are also announced and stay 6 seconds with VoiceOver on |
+| 2.4.3 Focus order (A) | Test | Verify with VoiceOver |
+| 2.4.6 Headings and labels (AA) | Checked | Every screen and section has a title; buttons say what they do |
+| 2.4.11 Focus not obscured (AA, new) | Test | The Undo bar sits in its own space above the tab bar; verify nothing focused is hidden behind it or sheets |
+| 2.5.3 Label in name (A) | Checked | Spoken labels start with the visible words ("Draft follow-up to Stripe") |
+| 2.5.7 Dragging movements (AA, new) | Checked | Swipe to save or hide a role has buttons in the role's details; no other gestures are required |
+| 2.5.8 Target size (AA, new) | Checked | Buttons are 44 pt; chips and pills 36 pt (24 pt is the minimum) |
+| 3.2.3 Consistent navigation (AA) | Checked | The same tab bar everywhere |
+| 3.2.6 Consistent help (A, new) | Checked | Help is in the same place (Home → ⋯) |
+| 3.3.1 Error identification (A), 3.3.3 Error suggestion (AA) | Checked | Plain errors that say what to do; form problems shown by the field |
+| 3.3.7 Redundant entry (A, new) | Checked | Nothing asks for the same information twice; the profile pre-fills suggestions |
+| 3.3.8 Accessible authentication (AA, new) | Checked | No puzzles or memory tests; paste and password managers work |
+| 4.1.2 Name, role, value (A) | Checked, test | Labels, toggle traits and values on custom controls; verify with VoiceOver |
+| 4.1.3 Status messages (AA) | **Fixed** | Confirmation messages ("Saved Stripe to your tracker") disappeared without being read; now announced to VoiceOver |
+
+### VoiceOver test script (about 15 minutes)
+Turn on VoiceOver (Settings → Accessibility → VoiceOver, or triple-click the side button if set up). Swipe right to move, double-tap to activate.
+
+1. **Sign in:** each field says its name; a wrong password reads the error.
+2. **Home:** headings read in order (Today, To do); a task's checkbox says the task, then Done / Not done; checking one says the new state; "Clear completed" offers Undo and VoiceOver announces it.
+3. **Jobs:** filter pills say their name and value; a role reads title, company, place; the role's details have Save and Hide buttons (no swiping needed); saving announces "Saved … to your tracker".
+4. **Profile:** each card's Edit button says which card; in an editor, suggestion chips say "Add …" and picked chips "Remove …".
+5. **Interests:** tiles say the area and Selected; the counter above Continue reads how many are picked.
+6. **Large text:** Settings → Accessibility → Display & Text Size → Larger Text at the biggest size: nothing is cut off and nothing overlaps.
+
+Write down anything that's silent, read twice, out of order or unreachable, and file it as an issue with the `accessibility` label.

@@ -5,7 +5,8 @@ Reads the colors straight from the Swift files, so it stays right when colors ch
   - every theme in ios/CareerPilot/Shared/Theme.swift, in light and dark mode
   - the interest tile colors in ios/CareerPilot/Interests/InterestCatalog.swift
 
-WCAG 2.2 AA (1.4.3): normal text needs 4.5:1. Exits with 1 if anything fails.
+WCAG 2.2 AA: normal text needs 4.5:1 (1.4.3); the edges of controls, like text boxes and chips,
+need 3:1 (1.4.11). Exits with 1 if anything fails.
 From the project folder:  python3 ios/scripts/check_contrast.py
 """
 import re
@@ -48,17 +49,19 @@ ink2 = (0x59606E, 0xAAB0BD)       # ThemePalette default ink2
 on_accent = (0xFFFFFF, 0x0E1118)  # ThemeColors.onAccent
 kept, kept_soft = pair("kept"), pair("keptSoft")
 awake, awake_soft = pair("awake"), pair("awakeSoft")
+border = pair("border")
+CONTROL_MINIMUM = 3.0
 
 failures = []
 checked = 0
 
 
-def check(label, text, background):
+def check(label, text, background, minimum=MINIMUM):
     global checked
     checked += 1
     ratio = contrast(text, background)
-    if ratio < MINIMUM:
-        failures.append(f"{label}: {ratio:.2f}:1")
+    if ratio < minimum:
+        failures.append(f"{label}: {ratio:.2f}:1 (needs {minimum}:1)")
 
 
 themes = list(palettes())
@@ -75,13 +78,15 @@ for theme, p in themes:
         check(f"{theme}/{mode} awake on awakeSoft", awake[i], awake_soft[i])
         check(f"{theme}/{mode} ink on keptSoft", ink[i], kept_soft[i])
         check(f"{theme}/{mode} ink on awakeSoft", ink[i], awake_soft[i])
+        for surface_name, surface in surfaces.items():
+            check(f"{theme}/{mode} control border on {surface_name}", border[i], surface, CONTROL_MINIMUM)
 
 tiles = [int(x, 16) for x in re.findall(r"0x[0-9A-F]{6}", CATALOG.split("var tileColors")[1].split("}\n}")[0])]
 for color in tiles:
     check(f"white on interest tile {color:#08x}", 0xFFFFFF, color)
 
 print(f"Checked {checked} text/background pairs across {len(themes)} themes (light and dark) "
-      f"and {len(tiles)} tile colors. Minimum: {MINIMUM}:1.")
+      f"and {len(tiles)} tile colors. Minimum: {MINIMUM}:1 for text, {CONTROL_MINIMUM}:1 for control edges.")
 if failures:
     print(f"{len(failures)} below the minimum:")
     for line in failures:

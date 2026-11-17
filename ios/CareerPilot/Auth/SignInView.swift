@@ -167,7 +167,7 @@ private extension View {
     func fieldStyle() -> some View {
         padding(14)
             .background(Theme.card, in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.line))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.border))
     }
 }
 
