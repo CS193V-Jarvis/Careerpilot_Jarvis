@@ -162,7 +162,8 @@ extension CareerStore {
         if markChanged { savedAt = .now }
         // If saving fails (it very rarely does), the app keeps working; it just won't remember this change.
         if let data = try? JSONEncoder().encode(snapshot()) {
-            try? data.write(to: saveFile, options: .atomic)
+            // iOS file protection: encrypted on the phone and unreadable until it's first unlocked.
+            try? data.write(to: saveFile, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
         }
         if markChanged { scheduleUpload() }
     }

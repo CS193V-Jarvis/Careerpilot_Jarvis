@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import Security
+import CryptoKit
 
 // Accounts: sign up, sign in, stay signed in, sign out. Accounts live in Neon Auth: production's
 // by default, or development's when the app is started with -useDevelopment YES (AppEnvironment).
@@ -70,6 +71,7 @@ final class AuthModel {
         if !UserDefaults.standard.bool(forKey: installedKey) {
             Keychain.delete()
             SavedUser.delete()
+            DataKey.deleteAll()
             await AuthToken.clear()
             UserDefaults.standard.set(true, forKey: installedKey)
         }
@@ -102,6 +104,7 @@ final class AuthModel {
             "email": email.trimmingCharacters(in: .whitespaces),
             "password": password,
         ])
+        await makeDataKey(password: password, for: body?.user)
         try finishSignIn(from: body, cookie: cookie)
     }
 
@@ -111,7 +114,19 @@ final class AuthModel {
             "email": email.trimmingCharacters(in: .whitespaces),
             "password": password,
         ])
+        await makeDataKey(password: password, for: body?.user)
         try finishSignIn(from: body, cookie: cookie)
+    }
+
+    /// Makes the key that encrypts this account's saved data (DataEncryption.swift). Signing in
+    /// is the only time the app has the password, so it's made now, before the data loads.
+    private func makeDataKey(password: String, for user: AuthUser?) async {
+        guard let user else { return }
+        let userID = user.id
+        let bytes = await Task.detached(priority: .userInitiated) {
+            DataKey.derive(password: password, userID: userID).map { $0.withUnsafeBytes { Data($0) } }
+        }.value
+        if let bytes { DataKey.save(SymmetricKey(data: bytes), for: userID) }
     }
 
     func signOut() async {
@@ -139,6 +154,7 @@ final class AuthModel {
     private func forget() {
         Keychain.delete()
         SavedUser.delete()
+        DataKey.deleteAll()
         // The next person to sign in must never get this person's server token.
         Task { await AuthToken.clear() }
         state = .signedOut
