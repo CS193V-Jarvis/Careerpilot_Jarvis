@@ -4,7 +4,7 @@
 
 The AI works almost like a personal assistant that helps with the student's schedule and event briefings.
 
-The AI runs on a Hermes server hosted by Agent37 if the student turns on the cloud AI. If they don't, or if Hermes fails, the answer comes from Apple Intelligence.
+The AI runs on a Hermes server hosted by Agent37 if the student turns on the cloud AI. Hermes uses AI models from Nous Portal, OpenAI and Anthropic (Claude). If they don't, or if Hermes fails, the answer comes from Apple Intelligence.
 
 The places it's used:
 
@@ -36,7 +36,7 @@ Top picks and event briefs have almost no sensitive data, and the web prototype 
 
 Crisis messages never reach any AI: the app replies with crisis help (988) itself, before calling the model.
 
-**Known gap:** this only works if our Hermes instance on Agent37 has no tools (no web browsing, email or messaging) and no memory shared between users. That's a setting on Agent37, and our code can't check it, so the team has to set it up correctly.
+**Known gap:** this only works if our Hermes instance on Agent37 has no tools (no web browsing, email or messaging) and no memory shared between users. That's a setting on Agent37, and our code can't check it, so the team has to set it up correctly. This is true whichever model Hermes uses: Nous Portal, OpenAI or Claude.
 
 ## Software controls that enforce this
 
