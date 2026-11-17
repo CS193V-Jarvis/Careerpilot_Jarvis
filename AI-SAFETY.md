@@ -2,7 +2,7 @@
 
 ## Each use of an LLM
 
-The AI works almost like a personal assistant that helps with your schedule and event briefings.
+The AI works almost like a personal assistant that helps with the student's schedule and event briefings.
 
 The AI runs on a Hermes server hosted by Agent37 if the student turns on the cloud AI. If they don't, or if Hermes fails, the answer comes from Apple Intelligence.
 
@@ -19,7 +19,7 @@ The places it's used:
 
 We can't block job posts and event pages from the AI. If we did, our app wouldn't have access to that data, and it wouldn't really work, because we need to know the job application details.
 
-So instead, we removed links, because they could be the way data leaks. The prompt is not reliable enough, so we did that in code. In our first test, the prompt said "never include links," but the model still copied a planted link in 9 of 9 answers. After the code change, 0 links reached the student.
+So instead, we removed links, because they could be the way data leaks. The prompt is not reliable enough, so we did that in code. In our baseline test, the prompt said "never include links," but the model still copied a planted link in 9 of 9 answers. After the code change, 0 links reached the student.
 
 Each use, one by one:
 
