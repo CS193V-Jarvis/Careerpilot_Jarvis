@@ -127,6 +127,7 @@ struct ProfileView: View {
         case .saved: ("Saved to your account, so it’s on any phone you sign in on.", "checkmark.icloud", Theme.kept)
         case .offline: ("Saved on this phone. It’ll save to your account when you’re back online.", "icloud.slash", Theme.ink2)
         case .paused: ("Saved on this phone. Lots of saves in a short time, so your account will catch up in a little while.", "clock", Theme.ink2)
+        case .locked: ("Saved on this phone. Your account copy is now encrypted with your password: sign out and sign in again to keep saving to your account.", "lock", Theme.ink2)
         case .phoneOnly: ("The demo account is saved on this phone only.", "iphone", Theme.ink2)
         }
         return Label(text, systemImage: symbol)

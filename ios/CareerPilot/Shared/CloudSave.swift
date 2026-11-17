@@ -10,6 +10,9 @@ import Foundation
 // - When the app opens (or comes back to the front), it asks for the account's copy and keeps
 //   whichever is newer. A phone that was offline sends its changes when it's back online.
 // - Only you can read or change your copy: the server knows who you are from your sign-in token.
+// - It's encrypted on the phone with your own key before it's sent (DataEncryption.swift), so the
+//   server only stores scrambled bytes. A copy saved before encryption is read once, then
+//   replaced by an encrypted one.
 //
 // Not saved to the account:
 // - The shared demo account. Teammates all use it, so each phone keeps its own demo.
@@ -26,6 +29,9 @@ enum CloudStatus: Equatable {
     case paused
     /// The demo account: saved on this phone only.
     case phoneOnly
+    /// No key on this phone to encrypt with (signed in before encryption was added, or the session
+    /// was restored without the password). Saved on the phone until they sign in again.
+    case locked
 }
 
 /// The server answered 429 Too Many Requests: this account (or everyone) hit a rate limit.
@@ -42,8 +48,10 @@ enum CloudSave {
     /// The userdata function for this tier (AppEnvironment).
     static let url = AppEnvironment.current.userDataURL
 
-    /// The account's copy and when it was saved, or nil if nothing is saved yet.
-    static func load() async throws -> (CareerStore.Snapshot, Date)? {
+    /// The account's copy, when it was saved, and whether it was saved before encryption (so it
+    /// should be saved again, encrypted). Nil if nothing is saved yet.
+    static func load(userID: String) async throws -> (CareerStore.Snapshot, Date, Bool)? {
+        guard let key = DataKey.read(for: userID) else { throw DataKey.Missing() }
         var request = URLRequest(url: url)
         let token = try await AuthToken.current()
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
@@ -51,31 +59,54 @@ enum CloudSave {
         let (data, response) = try await URLSession.shared.data(for: request)
         try checkStatus(response)
         let body = try JSONDecoder().decode(Download.self, from: data)
-        guard let snapshot = body.data, let text = body.savedAt, let savedAt = date(text) else { return nil }
-        return (snapshot, savedAt)
+        guard let stored = body.data, let text = body.savedAt, let savedAt = date(text) else { return nil }
+        switch stored {
+        case .sealed(let sealed):
+            let plain = try sealed.open(key: key, userID: userID)
+            return (try JSONDecoder().decode(CareerStore.Snapshot.self, from: plain), savedAt, false)
+        case .readable(let old):
+            return (old, savedAt, true) // saved before encryption
+        }
     }
 
     /// Sends a copy to the account. The server ignores it if it already has a newer one.
-    static func save(_ snapshot: CareerStore.Snapshot, savedAt: Date) async throws {
+    static func save(_ snapshot: CareerStore.Snapshot, savedAt: Date, userID: String) async throws {
+        guard let key = DataKey.read(for: userID) else { throw DataKey.Missing() }
+        let sealed = try SealedData.seal(try JSONEncoder().encode(snapshot), key: key, userID: userID)
         var request = URLRequest(url: url)
         request.httpMethod = "PUT"
         let token = try await AuthToken.current()
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.timeoutInterval = 20
-        request.httpBody = try JSONEncoder().encode(Upload(data: snapshot, savedAt: format(savedAt)))
+        request.httpBody = try JSONEncoder().encode(Upload(data: sealed, savedAt: format(savedAt)))
         let (_, response) = try await URLSession.shared.data(for: request)
         try checkStatus(response)
     }
 
     private struct Upload: Encodable {
-        let data: CareerStore.Snapshot
+        let data: SealedData
         let savedAt: String
     }
 
     private struct Download: Decodable {
-        let data: CareerStore.Snapshot?
+        let data: Stored?
         let savedAt: String?
+    }
+
+    /// An encrypted copy, or a readable one saved before encryption was added.
+    private enum Stored: Decodable {
+        case sealed(SealedData)
+        case readable(CareerStore.Snapshot)
+
+        init(from decoder: Decoder) throws {
+            // Every Snapshot field is optional, so check for the encrypted shape first.
+            if let sealed = try? SealedData(from: decoder) {
+                self = .sealed(sealed)
+            } else {
+                self = .readable(try CareerStore.Snapshot(from: decoder))
+            }
+        }
     }
 
     private static func format(_ date: Date) -> String {
@@ -116,8 +147,10 @@ extension CareerStore {
         copy.jobsNear = nil // stays on the phone
         cloudStatus = .saving
         do {
-            try await CloudSave.save(copy, savedAt: savedAt)
+            try await CloudSave.save(copy, savedAt: savedAt, userID: ownerID ?? "")
             cloudStatus = .saved(.now)
+        } catch is DataKey.Missing {
+            cloudStatus = .locked
         } catch is TooManyRequests {
             cloudStatus = .paused
         } catch {
@@ -133,7 +166,7 @@ extension CareerStore {
         }
         if cloudStatus != .saving { cloudStatus = .checking }
         do {
-            let found = try await CloudSave.load()
+            let found = try await CloudSave.load(userID: ownerID ?? "")
             if let found, found.1 > savedAt {
                 // The account's copy is newer: use it, keeping this phone's "near me" city.
                 let near = jobsNear
@@ -142,13 +175,19 @@ extension CareerStore {
                 jobsNear = near
                 savedAt = found.1
                 save(markChanged: false)
-                cloudStatus = .saved(.now)
+                if found.2 {
+                    await uploadNow() // it was saved before encryption: replace it with an encrypted copy
+                } else {
+                    cloudStatus = .saved(.now)
+                }
             } else if savedAt > .distantPast {
                 // This phone's copy is newer (or the account has none yet): send it.
                 await uploadNow()
             } else {
                 cloudStatus = .saved(.now)
             }
+        } catch is DataKey.Missing {
+            cloudStatus = .locked
         } catch is TooManyRequests {
             cloudStatus = .paused
         } catch {

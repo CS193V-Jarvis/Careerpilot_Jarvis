@@ -7,6 +7,10 @@
 // Who you are comes only from your Neon Auth token (the app sends it as "Authorization: Bearer").
 // Nobody can read or change another account's data, whatever they put in the request.
 //
+// Encrypted: the app encrypts each account's data on the phone with that person's own key
+// (ios/CareerPilot/Shared/DataEncryption.swift) and sends { v: 1, alg: "AES-GCM", ct }. This
+// function never has a key, so it can't read what it stores, and it refuses unencrypted saves.
+//
 // Rate limits (server/shared/rateLimit.ts): each account can make 300 requests an hour and
 // 3,000 a day, and the function answers at most 100,000 a day for everyone together.
 // The app saves at most once every couple of seconds while you're editing, so a person never
@@ -59,6 +63,13 @@ async function userID(request: Request): Promise<string | null> {
 
 const json = (body: unknown, status = 200) => Response.json(body, { status });
 
+/** The only shape accepted: exactly { v: 1, alg: "AES-GCM", ct: base64 }. */
+function isEncrypted(data: object): boolean {
+  const d = data as Record<string, unknown>;
+  return Object.keys(d).length === 3 && d.v === 1 && d.alg === "AES-GCM"
+    && typeof d.ct === "string" && /^[A-Za-z0-9+/]+={0,2}$/.test(d.ct) && d.ct.length >= 40;
+}
+
 export default {
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
@@ -89,6 +100,9 @@ export default {
       const savedAt = new Date(body.savedAt ?? "");
       if (!body.data || typeof body.data !== "object" || Number.isNaN(savedAt.getTime())) {
         return json({ error: "Send { data, savedAt }." }, 400);
+      }
+      if (!isEncrypted(body.data)) {
+        return json({ error: "Data must be encrypted on the phone first: { v: 1, alg: \"AES-GCM\", ct }." }, 400);
       }
       // Keep whichever save is newer, so a phone that was offline can't wipe out newer changes.
       const { rows } = await pool.query<{ saved_at: Date }>(
