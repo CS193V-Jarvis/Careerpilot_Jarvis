@@ -77,6 +77,7 @@ A pretend iPhone opens on your screen and shows the app.
   - **I'm stuck** writes 4 small first steps for that exact task (the old fixed steps show until it's done, or without Apple Intelligence).
   - **Worth going this week**: the best Stanford event for you in the next 7 days, with why. Tap it for the event, or see all on Discover.
 - **Testing Apple Intelligence in the simulator:** the simulator borrows your Mac's Apple Intelligence, so turn it on in the Mac's System Settings and use a simulator whose iOS version is close to your Mac's macOS version (for example macOS 26.7 with an iOS 26.5 simulator, not iOS 27). A mismatch fails with "ModelManagerError 1026".
+- **Career Profile is quick to fill in.** "Profile 60% complete" at the top shows the next thing to add. Each card has its own **Edit** button that opens a small editor for just that card. Roles, industries, locations, start term, strengths and what you want are chips you tap, with suggestions based on your interests (Software → "Software Engineer Intern"); you can still type your own. Skills have suggestions too, and a clear Learning / Comfortable / Strong level you change from a menu.
 - **To see the demo**, sign in with the shared demo account: email `test@example.com`, password `test1234` (or tap **Try the demo** on the sign-in screen). It starts with Olivia's job search, full of applications, interviews and resume lines. Anyone can sign in to it, so don't put anything real there.
 - **Your changes are saved** on the phone after every tap, and to your account a couple of seconds later (the team's `userdata` Neon Function; see `server/userdata/README.md`). Sign in on another phone, or reinstall the app, and your data comes back. Offline, it's saved on the phone and goes to your account when you're back online; when the phone's copy and the account's differ, the newer one wins. Profile shows whether it's saved to your account. Two things stay on the phone only: the shared demo account (so teammates don't overwrite each other's demo) and the city you typed for "near me" on Jobs.
 - **No TestFlight.** Sending the app to people without Xcode needs the paid Apple Developer Program ($99/year).
@@ -101,7 +102,10 @@ A pretend iPhone opens on your screen and shows the app.
 | `CareerPilot/Shared/CareerStore+Interests.swift` | The interest areas you picked, for finding open roles |
 | `CareerPilot/Shared/AddSheets.swift` | Forms for adding a top-3 task, a time block or a resume line |
 | `CareerPilot/Dashboard/` | The Dashboard and its pop-up sheets |
-| `CareerPilot/Profile/` | The Career Profile page and its edit sheets |
+| `CareerPilot/Profile/` | The Career Profile page |
+| `CareerPilot/Profile/ProfileEditors.swift` | The small per-card editors, where you mostly tap suggestions instead of typing |
+| `CareerPilot/Profile/ProfileSuggestions.swift` | Suggested roles and skills for each interest area, and lists of industries, places, terms, strengths and wants |
+| `CareerPilot/Profile/ProfileStrength.swift` | "Profile 60% complete" and the next thing to add |
 | `CareerPilot/Resume/` | The Resume & Cover Letters page (its tab is hidden for now) |
 | `CareerPilot/Interview/` | The Interview Prep page: practice questions and the story bank |
 | `CareerPilot/Jobs/` | The Job Tracker page: stages, filters and adding roles |
