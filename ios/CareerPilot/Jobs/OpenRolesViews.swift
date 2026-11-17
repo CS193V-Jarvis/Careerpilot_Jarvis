@@ -182,7 +182,7 @@ struct OpenRolesList: View {
                         onSaved(posting)
                     }
                 }
-                Text("Only student roles are shown: internships, co-ops, new grad and entry-level jobs, apprenticeships and fellowships. Senior roles are left out. Postings come straight from each company’s careers page and can close at any time. You always apply on their site.")
+                Text("Only student roles are shown: internships, co-ops, new grad and entry-level jobs, apprenticeships and fellowships. Senior roles are left out. Roles come from company careers pages and from the Simplify and Pitt CSC internship and new grad lists on GitHub. Postings can close at any time. You always apply on the company’s site.")
                     .font(.footnote)
                     .foregroundStyle(Theme.ink2)
             }
