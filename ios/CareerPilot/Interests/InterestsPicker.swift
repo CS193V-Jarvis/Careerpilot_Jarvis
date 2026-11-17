@@ -3,8 +3,9 @@ import SwiftUI
 // "What are you interested in?": colorful tiles, like the first screen of a music app.
 //
 // Built so everything is easy to find:
-// - Every area is on screen: one row per field (STEM, Business, Health & Medicine, …) that scrolls
-//   sideways. Nothing is hidden behind "Show all".
+// - Every area is on screen: a grid of tiles under each field (STEM, Business, Health & Medicine, …).
+//   Nothing is hidden behind "Show all", and nothing scrolls sideways.
+// - "Jump to" at the top lists the fields; tap one to go straight to it.
 // - "Because you picked …" at the top updates the moment you pick something, with related areas
 //   from any field.
 // - Search finds an area by name or topic ("design", "law", "climate").
@@ -31,20 +32,24 @@ struct InterestsPicker: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    header
-                    if !search.trimmingCharacters(in: .whitespaces).isEmpty {
-                        searchResults
-                    } else {
-                        if !picked.isEmpty { pickedChips }
-                        if !suggestions.isEmpty { suggestionsRow }
-                        ForEach(InterestField.allCases) { field in
-                            fieldRow(field)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 24) {
+                        header
+                        if !search.trimmingCharacters(in: .whitespaces).isEmpty {
+                            searchResults
+                        } else {
+                            jumpTo(proxy)
+                            if !picked.isEmpty { pickedChips }
+                            if !suggestions.isEmpty { suggestionsRow }
+                            ForEach(InterestField.allCases) { field in
+                                fieldRow(field)
+                                    .id(field.id)
+                            }
                         }
                     }
+                    .padding(.vertical, 16)
                 }
-                .padding(.vertical, 16)
             }
             .background(Theme.background)
             .foregroundStyle(Theme.ink)
@@ -67,11 +72,38 @@ struct InterestsPicker: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(isFirstTime && !name.isEmpty ? "Hi \(name). What are you interested in?" : "What are you interested in?")
                 .font(.title.bold())
-            Text("Pick at least \(InterestCatalog.minimumPicks). Scroll each row sideways to see every area. Your Jobs and Discover tabs are built from what you pick.")
+            Text("Pick at least \(InterestCatalog.minimumPicks). Your Jobs and Discover tabs are built from what you pick.")
                 .foregroundStyle(Theme.ink2)
         }
         .padding(.horizontal, 16)
         .padding(.top, isFirstTime ? 16 : 0)
+    }
+
+    /// The fields as buttons that wrap onto more lines. Tap one to scroll to it.
+    private func jumpTo(_ proxy: ScrollViewProxy) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Jump to")
+                .font(.headline)
+            FlowLayout(spacing: 8) {
+                ForEach(InterestField.allCases) { field in
+                    Button {
+                        withAnimation { proxy.scrollTo(field.id, anchor: .top) }
+                    } label: {
+                        Label(field.name, systemImage: field.symbol)
+                            .font(.subheadline)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 7)
+                            .background(Theme.card, in: Capsule())
+                            .overlay(Capsule().strokeBorder(Theme.line))
+                            .frame(minHeight: 44)
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Scrolls to \(field.name)")
+                }
+            }
+        }
+        .padding(.horizontal, 16)
     }
 
     /// Your picks as chips. Tap one to remove it.
@@ -122,7 +154,7 @@ struct InterestsPicker: View {
                 if let sector = InterestCatalog.sector(related) { result.append(sector) }
             }
         }
-        return Array(result.prefix(12))
+        return Array(result.prefix(6))
     }
 
     private var suggestionsRow: some View {
@@ -168,38 +200,24 @@ struct InterestsPicker: View {
                 .font(.subheadline)
                 .foregroundStyle(Theme.ink2)
                 .padding(.horizontal, 16)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 240 : 132), spacing: 12)],
-                      spacing: 12) {
-                ForEach(found) { sector in
-                    tile(sector)
-                }
-            }
-            .padding(.horizontal, 16)
+            tiles(found)
         }
     }
 
     // MARK: Tiles
 
-    /// A row of tiles that scrolls sideways, or a grid at the largest text sizes.
-    @ViewBuilder
+    /// A grid of tiles: three across on most iPhones, one across at the largest text sizes.
     private func tiles(_ sectors: [InterestSector]) -> some View {
-        if typeSize.isAccessibilitySize {
-            LazyVGrid(columns: [GridItem(.flexible())], spacing: 12) {
-                ForEach(sectors) { tile($0) }
-            }
-            .padding(.horizontal, 16)
-        } else {
-            ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(spacing: 12) {
-                    ForEach(sectors) { sector in
-                        tile(sector)
-                            .frame(width: 136)
-                    }
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 4)
-            }
+        LazyVGrid(columns: gridColumns, spacing: 12) {
+            ForEach(sectors) { tile($0) }
         }
+        .padding(.horizontal, 16)
+    }
+
+    private var gridColumns: [GridItem] {
+        typeSize.isAccessibilitySize
+            ? [GridItem(.flexible())]
+            : [GridItem(.adaptive(minimum: 104), spacing: 12)]
     }
 
     private func tile(_ sector: InterestSector) -> some View {
