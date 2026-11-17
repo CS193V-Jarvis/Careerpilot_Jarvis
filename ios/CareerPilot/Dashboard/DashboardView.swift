@@ -346,12 +346,6 @@ struct DashboardView: View {
                     Text("Today")
                         .font(.title3.bold())
                         .accessibilityAddTraits(.isHeader)
-                    if !store.topThree.isEmpty {
-                        Text("\(store.topThreeDoneCount) of \(store.topThree.count) done")
-                            .font(.subheadline)
-                            .foregroundStyle(Theme.ink2)
-                            .monospacedDigit()
-                    }
                 }
                 Spacer()
                 addMenu
@@ -369,10 +363,21 @@ struct DashboardView: View {
                 nextBlockSection(block)
                 Divider()
             }
+            // Your own tasks, labeled so they aren't mixed up with Focus (suggestions) above.
+            HStack(alignment: .firstTextBaseline) {
+                Text("Your top 3")
+                    .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                if !store.topThree.isEmpty {
+                    Text("\(store.topThreeDoneCount) of \(store.topThree.count) done")
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.ink2)
+                        .monospacedDigit()
+                }
+            }
             if store.topThree.isEmpty {
-                Text(store.nextBlock == nil
-                     ? "No tasks or time blocks for today yet. Tap + to add one."
-                     : "No tasks yet. Tap + to add up to three.")
+                Text("None yet. Tap + to add a task.")
                     .foregroundStyle(Theme.ink2)
                     .fixedSize(horizontal: false, vertical: true)
             }
