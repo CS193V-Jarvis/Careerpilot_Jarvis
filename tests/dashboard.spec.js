@@ -1,9 +1,9 @@
 const { test, expect } = require('./fixtures');
 
 test.describe('Dashboard', () => {
-  test('greets Talia with the sketch heading and subtitle', async ({ app }) => {
+  test('greets Olivia with the sketch heading and subtitle', async ({ app }) => {
     const s = app.screen('today');
-    await expect(s.locator('.db-hello h1')).toHaveText('Good morning, Talia');
+    await expect(s.locator('.db-hello h1')).toHaveText('Good morning, Olivia');
     await expect(s.locator('.db-hello p')).toHaveText('Here’s where you stand in your career journey today.');
   });
 

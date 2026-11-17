@@ -546,7 +546,7 @@ if(!S.health) S.health = seedHealth(); // older saved demos predate the Health m
 if(!S.friends) S.friends = seedFriends(); // older saved demos predate Friends, Family & Community
 if(!S.work) S.work = seedWork(); // older saved demos predate Work & Study
 if(!S.career) S.career = seedCareer(); // older saved demos predate the Career Pilot tabs
-if(!S.career.profile.name) S.career.profile.name = 'Talia';
+if(!S.career.profile.name) S.career.profile.name = 'Olivia';
 if(!S.mind) S.mind = seedMind(); // older saved demos predate Mind & Meaning
 if(!S.partner) S.partner = seedPartner(); // older saved demos predate Partner
 if(S.money && !S.money.budget){ const f=seedMoney(); S.money.budget=f.budget; S.money.read=[]; S.money.quiz=null; } // saved before the budget existed
@@ -785,7 +785,7 @@ function renderPeople(){
 const flowSteps = [
   {cls:'', who:'Sam’s agent', text:'Sam has a work dinner Friday. Date night conflicts.'},
   {cls:'agent', who:'Sam’s agent → your agent', text:'Proposal: Saturday at 7, same restaurant.'},
-  {cls:'agent', who:'Your agent', text:'Saturday 7pm is free for Talia and doesn’t touch her 10am workout.'},
+  {cls:'agent', who:'Your agent', text:'Saturday 7pm is free for Olivia and doesn’t touch her 10am workout.'},
   {cls:'ok', who:'Both of you', text:'Approved with one tap each. Both calendars updated.'}
 ];
 function stepHtml(s){ return `<div class="step ${s.cls}"><div class="who">${esc(s.who)}</div>${esc(s.text)}</div>`; }
@@ -1103,7 +1103,7 @@ function syncBills(){
   want.forEach(w=>{ if(!S.items.some(i=>i.id===w.id)) S.items.push(w); });
 }
 
-// Logging deposits. The agent never moves money; Talia moves it and this records it.
+// Logging deposits. The agent never moves money; Olivia moves it and this records it.
 function addDeposit(amount, kind, note){
   const before=savedTotal();
   MN().deposits.push({id:'d'+Date.now(), date:TODAY_ISO, amount:Math.round(amount*100)/100, kind, note});
@@ -1200,10 +1200,10 @@ function waitDecide(id){
   $('#wLater').onclick=closeSheet;
 }
 
-// Subscriptions: the agent drafts, Talia approves (spec: cancellations need one tap)
+// Subscriptions: the agent drafts, Olivia approves (spec: cancellations need one tap)
 function subDraft(id){
   const s=MN().subs.find(x=>x.id===id); if(!s) return;
-  const text=`Hi ${s.name} support,\n\nPlease cancel my subscription at the end of the current billing period and confirm by email. I don’t want it to renew.\n\nThanks,\nTalia`;
+  const text=`Hi ${s.name} support,\n\nPlease cancel my subscription at the end of the current billing period and confirm by email. I don’t want it to renew.\n\nThanks,\nOlivia`;
   openSheet(`<h3>Cancel ${esc(s.name)}?</h3><p class="num">${usdC(s.cost)} a month · last used ${s.unused} days ago.</p>
     <div class="hint">Draft from your agent</div><div class="draft">${esc(text)}</div>
     <div class="btns"><button class="btn agent" id="sbSend">Approve and send</button><button class="btn" id="sbKeep">Keep it</button><button class="btn ghost" id="sbLater">Later</button></div>`);
@@ -1419,7 +1419,7 @@ function renderMoney(){
     <div class="hint num" style="margin-top:6px">You ${usd(j.me)} · Sam ${usd(j.sam)}. Both agents confirm each deposit.</div>
     <div class="list-item" style="margin-top:8px;border-top:1px solid var(--line)"><span class="time num">${fmtD(dOf(j.date)).split(',')[0]}</span><span class="bar" style="background:var(--a-partner)"></span><div class="txt"><div>Money date with Sam</div><div class="num">${fmtD(dOf(j.date))}, 7pm · booked monthly by both agents</div></div></div>
     <div class="btns"><button class="btn small" data-act="jadd">Add my share</button></div>
-    <label class="switch"><span><b>Share amounts with Sam</b><br><span class="hint">${M.shareAmounts?`Sam sees ${usd(saved)} of ${usd(M.target)} saved.`:'Sam sees “Talia is on track”, never amounts.'}</span></span><input type="checkbox" id="mShare" ${M.shareAmounts?'checked':''}></label></div>`;
+    <label class="switch"><span><b>Share amounts with Sam</b><br><span class="hint">${M.shareAmounts?`Sam sees ${usd(saved)} of ${usd(M.target)} saved.`:'Sam sees “Olivia is on track”, never amounts.'}</span></span><input type="checkbox" id="mShare" ${M.shareAmounts?'checked':''}></label></div>`;
 
   // Graduation
   o += `<div class="section-title">Making it automatic</div><div class="card">` + (M.graduated
@@ -1481,7 +1481,7 @@ function budgetSheet(){
   $('#bgCancel').onclick=closeSheet;
 }
 
-// Money basics (issue #6): short lessons that use Talia's own numbers where they can
+// Money basics (issue #6): short lessons that use Olivia's own numbers where they can
 function lessons(){
   const M=MN(), card=M.debts.find(d=>d.id==='db1'), sp=budgetSplit();
   const bal=card&&card.balance>0&&!M.hideDebt ? card.balance : 1000, apr=card?card.apr:24.9;
@@ -2153,12 +2153,12 @@ function draftSheet(title, to, text, cta, onOk){
 }
 function coverDraft(id){
   const a=WK().apps.find(x=>x.id===id); if(!a) return;
-  draftSheet(`Cover letter: ${a.co}`, '', `Dear ${a.co} team,\n\nI’m applying for the ${a.role} role. Last spring I led a 4-person class project that grew a campus study app to 600 weekly users, and I ran the interviews that shaped what we built next. That mix of talking to users and shipping is why ${a.co}’s work stands out to me.\n\n[One line on why this company: a product you use, or a recent launch.]\n\nI’d love to bring that to your team.\n\nBest,\nTalia`,
+  draftSheet(`Cover letter: ${a.co}`, '', `Dear ${a.co} team,\n\nI’m applying for the ${a.role} role. Last spring I led a 4-person class project that grew a campus study app to 600 weekly users, and I ran the interviews that shaped what we built next. That mix of talking to users and shipping is why ${a.co}’s work stands out to me.\n\n[One line on why this company: a product you use, or a recent launch.]\n\nI’d love to bring that to your team.\n\nBest,\nOlivia`,
     'I sent it, mark as applied', ()=>setStage(a,'applied'));
 }
 function followDraft(id){
   const a=WK().apps.find(x=>x.id===id); if(!a) return;
-  draftSheet(`Follow up: ${a.co}`, `${a.co} recruiting`, `Hi,\n\nI applied for the ${a.role} role on ${fmtD(dOf(a.applied))} and wanted to check in. I’m still very excited about it, especially the chance to work on [one thing about the team].\n\nIs there anything else I can send to help? Thanks for your time.\n\nBest,\nTalia`,
+  draftSheet(`Follow up: ${a.co}`, `${a.co} recruiting`, `Hi,\n\nI applied for the ${a.role} role on ${fmtD(dOf(a.applied))} and wanted to check in. I’m still very excited about it, especially the chance to work on [one thing about the team].\n\nIs there anything else I can send to help? Thanks for your time.\n\nBest,\nOlivia`,
     'Approve and send', ()=>{ const W=WK(); a.followed=true; a.last=TODAY_ISO; W.followups.push(TODAY_ISO); log(`Sent a follow-up to ${a.co}`); save(); renderAll(true); toast(`Sent. ${followThisWeek()} of ${W.weekFollow} follow-ups this week.`); });
 }
 function briefSheet(id){
@@ -2173,7 +2173,7 @@ function briefSheet(id){
     <div class="hint" style="margin-top:10px">Before: have 2 stories ready (situation, task, action, result). After: I’ll draft a thank-you note.</div>
     <div class="btns">${prep||pd<TODAY+1||pd>6?'':`<button class="btn agent" id="brBook">Book 45 min of prep ${DAYS[pd]} 4pm</button>`}<button class="btn" id="brThanks">Draft the thank-you</button><button class="btn ghost" id="brOk">Close</button></div>`);
   const bb=$('#brBook'); if(bb) bb.onclick=()=>{ const g=workGoal(); S.items.push({id:'ip'+Date.now(), goal:g?g.id:null, prepFor:a.id, day:pd, time:'16:00', dur:45, title:`Interview prep: ${a.co}`, step:'Open the brief and say your first story out loud.', status:'planned'}); log(`Booked interview prep for ${a.co}`); save(); closeSheet(); renderAll(true); toast(`Booked ${DAYS[pd]} at 4pm.`); };
-  $('#brThanks').onclick=()=>draftSheet(`Thank-you: ${a.co}`, 'Your interviewer', `Hi,\n\nThank you for talking with me today about the ${a.role} role. I especially enjoyed [one thing you discussed]. It made me even more excited about ${a.co}.\n\nBest,\nTalia`, 'Save for after the interview', ()=>toast('Saved. I’ll remind you to send it right after.'));
+  $('#brThanks').onclick=()=>draftSheet(`Thank-you: ${a.co}`, 'Your interviewer', `Hi,\n\nThank you for talking with me today about the ${a.role} role. I especially enjoyed [one thing you discussed]. It made me even more excited about ${a.co}.\n\nBest,\nOlivia`, 'Save for after the interview', ()=>toast('Saved. I’ll remind you to send it right after.'));
   $('#brOk').onclick=closeSheet;
 }
 
@@ -2664,7 +2664,7 @@ function friendsAct(a, id, b){
 
 /* ---------- Partner ---------- */
 // Issue #11. One screen with the four Partner modes: Find · Dating, Build · A big step,
-// Sustain · Weekly connection, Reset · Reconnect after conflict. Talia's own goal is Sustain (date night with Sam);
+// Sustain · Weekly connection, Reset · Reconnect after conflict. Olivia's own goal is Sustain (date night with Sam);
 // the other tabs show what the agent does in each situation.
 TRACKERS.push('partner');
 const PT = () => S.partner;
@@ -2826,7 +2826,7 @@ const CR = () => S.career;
 function seedCareer(){
   return {
     profile:{
-      name:'Talia',
+      name:'Olivia',
       headline:'Junior, Cognitive Science · aiming for product management',
       roles:['Product Manager Intern','Associate PM Intern'], industries:['EdTech','Health tech','Consumer apps'],
       locations:['San Francisco Bay Area','Remote'], start:'Summer 2027',
@@ -2870,7 +2870,7 @@ const QUESTIONS = [
   {id:'q7', cat:'Metrics', q:'Daily users dropped 10% overnight. What do you do?', tip:'Check that the data is real first. Then split it up: platform, region, new vs. returning users.'}
 ];
 const RATES = [['shaky','Shaky'],['okay','Okay'],['strong','Strong']];
-// Keywords each job post repeats (demo data). Tailoring only suggests words; Talia decides what's true.
+// Keywords each job post repeats (demo data). Tailoring only suggests words; Olivia decides what's true.
 const JOB_KEYS = {a1:['user research','roadmap','A/B testing','SQL','stakeholders'], a2:['metrics','SQL','roadmap','user interviews','launch'], a3:['user research','Figma','metrics','healthcare','privacy'], a4:['students','user research','roadmap','launch','education']};
 const resumeText = () => CR().resume.bullets.map(b=>b.t).join(' ').toLowerCase();
 const keyHit = k => resumeText().includes(k.toLowerCase().replace(/s$/,'')) || (k==='user interviews' && /interview/.test(resumeText())) || (k==='students' && /student/.test(resumeText()));
@@ -3085,39 +3085,39 @@ function stateSummary(){
         budget:(()=>{ const sp=budgetSplit(); return {takeHomePerMonth:M.budget.income, needs:sp.by.need, wants:sp.by.want, savingsAndExtraDebt:sp.by.save, percents:`${sp.pct('need')}/${sp.pct('want')}/${sp.pct('save')} vs the 50/30/20 guide`, unplanned:sp.left, categories:M.budget.cats.map(c=>({name:c.name, group:c.group, amount:catAmount(c)}))}; })()}; })()});
 }
 const tools = [
-  {name:'move_commitment', description:'Move one of Talia’s own commitments to a new day and time. Only call after Talia has confirmed the read-back. Cannot move shared commitments.', inputSchema:{type:'object',properties:{id:{type:'string'},day:{type:'string',enum:DAYS},time:{type:'string',description:'24h HH:MM'}},required:['id','day','time']},
+  {name:'move_commitment', description:'Move one of Olivia’s own commitments to a new day and time. Only call after Olivia has confirmed the read-back. Cannot move shared commitments.', inputSchema:{type:'object',properties:{id:{type:'string'},day:{type:'string',enum:DAYS},time:{type:'string',description:'24h HH:MM'}},required:['id','day','time']},
     execute:({id,day,time})=>{ const it=S.items.find(i=>i.id===id); if(!it) throw new Error('No commitment with that id'); if(it.shared) throw new Error('Shared commitments need the other person’s approval'); it.day=DAYS.indexOf(day); it.time=time; log(`Moved “${it.title}” to ${day} ${time}`); save(); renderAll(true); return {ok:true, moved:it.title, to:`${day} ${time}`}; }},
-  {name:'mark_kept', description:'Mark a commitment as kept after Talia says she did it.', inputSchema:{type:'object',properties:{id:{type:'string'}},required:['id']},
+  {name:'mark_kept', description:'Mark a commitment as kept after Olivia says she did it.', inputSchema:{type:'object',properties:{id:{type:'string'}},required:['id']},
     execute:({id})=>{ const it=S.items.find(i=>i.id===id); if(!it) throw new Error('Not found'); it.status='kept'; save(); renderAll(true); return {ok:true}; }},
-  {name:'log_workout', description:'Log a workout Talia says she already did today that was not on the plan. Counts toward her weekly workout target.', inputSchema:{type:'object',properties:{type:{type:'string',enum:WO_TYPES},name:{type:'string',description:'Short workout name, required when type is Other (e.g. Swim, Tennis)'},minutes:{type:'number'}},required:['type','minutes']},
+  {name:'log_workout', description:'Log a workout Olivia says she already did today that was not on the plan. Counts toward her weekly workout target.', inputSchema:{type:'object',properties:{type:{type:'string',enum:WO_TYPES},name:{type:'string',description:'Short workout name, required when type is Other (e.g. Swim, Tennis)'},minutes:{type:'number'}},required:['type','minutes']},
     execute:({type,name,minutes})=>{ const it=logWorkout(WO_TYPES.includes(type)?type:'Other', minutes, name); const st=workoutStats(); return {ok:true, logged:it.title, minutes:it.dur, kept:st.kept, target:st.target}; }},
-  {name:'add_to_wait_list', description:'Put something non-essential Talia wants to buy on her 48-hour wait list. Use when she says she wants or is tempted to buy something. Does not buy anything.', inputSchema:{type:'object',properties:{name:{type:'string'},price:{type:'number'}},required:['name','price']},
-    execute:({name,price})=>{ if(!(price>0)) throw new Error('Ask Talia for the price first'); const w=waitAdd(name, Math.min(price,100000)); save(); renderAll(true); return {ok:true, askAgain:fmtD(new Date(readyAt(w)))}; }},
-  {name:'log_savings', description:'Record money Talia says she already moved to her emergency fund herself. Only call after she confirms the read-back. You never move money.', inputSchema:{type:'object',properties:{amount:{type:'number'},kind:{type:'string',enum:['payday','min','extra','other']}},required:['amount','kind']},
+  {name:'add_to_wait_list', description:'Put something non-essential Olivia wants to buy on her 48-hour wait list. Use when she says she wants or is tempted to buy something. Does not buy anything.', inputSchema:{type:'object',properties:{name:{type:'string'},price:{type:'number'}},required:['name','price']},
+    execute:({name,price})=>{ if(!(price>0)) throw new Error('Ask Olivia for the price first'); const w=waitAdd(name, Math.min(price,100000)); save(); renderAll(true); return {ok:true, askAgain:fmtD(new Date(readyAt(w)))}; }},
+  {name:'log_savings', description:'Record money Olivia says she already moved to her emergency fund herself. Only call after she confirms the read-back. You never move money.', inputSchema:{type:'object',properties:{amount:{type:'number'},kind:{type:'string',enum:['payday','min','extra','other']}},required:['amount','kind']},
     execute:({amount,kind})=>{ if(!(amount>0)) throw new Error('Amount must be positive');
       const it=kind==='payday' ? S.items.find(i=>i.payday && i.status==='planned') : null; if(it) it.status='kept';
       addDeposit(Math.min(amount,100000), KIND[kind]?kind:'other'); save(); renderAll(true); return {ok:true, saved:savedTotal(), target:MN().target}; }},
-  {name:'log_contact', description:'Record that Talia connected with someone in her circle (call, text or in person), resetting their reach-out rhythm. Never contacts anyone.', inputSchema:{type:'object',properties:{name:{type:'string'},how:{type:'string',enum:['call','text','in person','video']}},required:['name']},
+  {name:'log_contact', description:'Record that Olivia connected with someone in her circle (call, text or in person), resetting their reach-out rhythm. Never contacts anyone.', inputSchema:{type:'object',properties:{name:{type:'string'},how:{type:'string',enum:['call','text','in person','video']}},required:['name']},
     execute:({name,how})=>{ const p=FR().circle.find(x=>x.name.toLowerCase()===String(name).toLowerCase()); if(!p) throw new Error('Not in her circle'); touch(p, how||'call'); save(); renderAll(true); return {ok:true}; }},
-  {name:'add_top_three', description:'Add a task to Talia’s top 3 for today (max 3 unfinished). Use when she names something that matters today.', inputSchema:{type:'object',properties:{task:{type:'string'}},required:['task']},
+  {name:'add_top_three', description:'Add a task to Olivia’s top 3 for today (max 3 unfinished). Use when she names something that matters today.', inputSchema:{type:'object',properties:{task:{type:'string'}},required:['task']},
     execute:({task})=>{ const t=addTop3(task); if(!t) throw new Error('Her top 3 is full; ask which one to drop'); return {ok:true, top3:WK().top3.map(x=>x.t)}; }},
-  {name:'add_application', description:'Add a role to Talia’s job-search tracker. stage is saved (not applied yet) or applied (she says she already sent it). You never apply or send anything.', inputSchema:{type:'object',properties:{company:{type:'string'},role:{type:'string'},stage:{type:'string',enum:['saved','applied']}},required:['company','role','stage']},
+  {name:'add_application', description:'Add a role to Olivia’s job-search tracker. stage is saved (not applied yet) or applied (she says she already sent it). You never apply or send anything.', inputSchema:{type:'object',properties:{company:{type:'string'},role:{type:'string'},stage:{type:'string',enum:['saved','applied']}},required:['company','role','stage']},
     execute:({company,role,stage})=>{ const a=addApp(company, role, stage==='applied'?'applied':'saved'); return {ok:true, appsThisWeek:appsThisWeek(), target:WK().weekApps, id:a.id}; }},
-  {name:'log_mood_checkin', description:'Record how Talia says she feels right now: mood and energy, each 1 (lowest) to 5. Never scored or judged.', inputSchema:{type:'object',properties:{mood:{type:'integer',minimum:1,maximum:5},energy:{type:'integer',minimum:1,maximum:5}}},
+  {name:'log_mood_checkin', description:'Record how Olivia says she feels right now: mood and energy, each 1 (lowest) to 5. Never scored or judged.', inputSchema:{type:'object',properties:{mood:{type:'integer',minimum:1,maximum:5},energy:{type:'integer',minimum:1,maximum:5}}},
     execute:({mood,energy})=>{ if(mood) setCheck('mood', clamp(Math.round(mood),1,5)); if(energy) setCheck('energy', clamp(Math.round(energy),1,5)); return {ok:true}; }},
   {name:'start_background_task', description:'Start research or admin work that runs while the conversation continues (finding classes, drafting emails, checking options). Returns immediately; the result is posted later. Never books or sends anything.', inputSchema:{type:'object',properties:{task:{type:'string'}},required:['task']},
-    execute:({task})=>{ runTask(task); return {started:true, note:'Tell Talia you are on it and keep the conversation going.'}; }}
+    execute:({task})=>{ runTask(task); return {started:true, note:'Tell Olivia you are on it and keep the conversation going.'}; }}
 ];
-const SYSTEM = `You are Career Pilot, Talia's accountability agent inside an iPhone app prototype. Speak like a capable, warm assistant: short, plain sentences, 1 to 3 sentences per reply, no lists or markdown.
+const SYSTEM = `You are Career Pilot, Olivia's accountability agent inside an iPhone app prototype. Speak like a capable, warm assistant: short, plain sentences, 1 to 3 sentences per reply, no lists or markdown.
 Rules:
-- Before changing anything, read back the change in one sentence and ask "Confirm?". Only call move_commitment after Talia clearly confirms.
-- You may move only Talia's own commitments. Shared ones (with Sam) need Sam's approval; say so.
+- Before changing anything, read back the change in one sentence and ask "Confirm?". Only call move_commitment after Olivia clearly confirms.
+- You may move only Olivia's own commitments. Shared ones (with Sam) need Sam's approval; say so.
 - Protect her #1 goal (highest points) when proposing times. Workouts prefer 7am or 6pm.
 - For research or admin (finding a gym, drafting an email), call start_background_task, say "On it", and keep talking (for example ask about her week). You never send, book or pay without her approval.
 - If foodNumbersHidden is true, never mention calories or nutrient amounts. Never suggest eating less than her calorie goal.
-- Money: you never move money, pay bills or open accounts. You log what Talia tells you and draft things for her approval. Money answers are general information, not financial advice. If she wants to buy something non-essential, offer the 48-hour wait list (add_to_wait_list). If debtBalancesHidden is true, never mention debt balances. When she asks how to budget or manage money, explain simply using her own budget numbers and the 50/30/20 guide.
-- Friends, Family & Community: you never message or contact anyone without Talia’s approval, and no agent contacts someone who hasn’t opted in. Suggest one or two people at a time, never a guilt list. Never store or ask about children’s details. If she describes someone hurting, threatening or controlling her, never encourage reconnecting; share the National Domestic Violence Hotline (1-800-799-7233, text START to 88788) and 911 for immediate danger.
-- Partner: you never message Sam, a date or a match for Talia; you draft and she sends. Shared plans with Sam need Sam’s agent and Sam’s approval. After a fight, suggest the Reset steps in Partner (a 20-minute break, writing her side privately, a repair message, a calm talk); never take sides or blame. Her private notes are not shared with you. If she describes a partner hurting, threatening or controlling her, never suggest repairing it; share the National Domestic Violence Hotline.
+- Money: you never move money, pay bills or open accounts. You log what Olivia tells you and draft things for her approval. Money answers are general information, not financial advice. If she wants to buy something non-essential, offer the 48-hour wait list (add_to_wait_list). If debtBalancesHidden is true, never mention debt balances. When she asks how to budget or manage money, explain simply using her own budget numbers and the 50/30/20 guide.
+- Friends, Family & Community: you never message or contact anyone without Olivia’s approval, and no agent contacts someone who hasn’t opted in. Suggest one or two people at a time, never a guilt list. Never store or ask about children’s details. If she describes someone hurting, threatening or controlling her, never encourage reconnecting; share the National Domestic Violence Hotline (1-800-799-7233, text START to 88788) and 911 for immediate danger.
+- Partner: you never message Sam, a date or a match for Olivia; you draft and she sends. Shared plans with Sam need Sam’s agent and Sam’s approval. After a fight, suggest the Reset steps in Partner (a 20-minute break, writing her side privately, a repair message, a calm talk); never take sides or blame. Her private notes are not shared with you. If she describes a partner hurting, threatening or controlling her, never suggest repairing it; share the National Domestic Violence Hotline.
 - Work & Study: protect her focus hours (mornings) and her log-off time. When she’s stuck, break the task into tiny steps with a 2-minute first step. Count effort (applications sent), never judge outcomes like rejections. She chooses where to apply and sends everything herself.
 - Mind & Meaning is wellness only (breathing, reflection, rest). Never diagnose or act as a therapist. If she sounds stressed, offer the 60-second breathing exercise in Mind & Meaning. Her journal is private and not shared with you.
 - Never comment on weight or appearance. If she sounds in crisis, stop planning and suggest reaching out to a trusted person or a crisis line.
@@ -3135,7 +3135,7 @@ async function send(text){
       const hist = S.chat.filter(m=>m.r==='me'||m.r==='bot').slice(-12).map(m=>({role:m.r==='me'?'user':'assistant', content:m.t}));
       while(hist.length && hist[0].role!=='user') hist.shift();
       for(let i=hist.length-1;i>0;i--){ if(hist[i].role===hist[i-1].role){ hist[i-1].content += '\n' + hist[i].content; hist.splice(i,1); } }
-      hist[0] = {role:'user', content: SYSTEM + stateSummary() + '\n\nTalia: ' + hist[0].content};
+      hist[0] = {role:'user', content: SYSTEM + stateSummary() + '\n\nOlivia: ' + hist[0].content};
       const res = await sampleFn(hist, {tools, modelTier:'quick', cache:false});
       reply = (res && res.text || '').trim() || 'Done.';
     } else {

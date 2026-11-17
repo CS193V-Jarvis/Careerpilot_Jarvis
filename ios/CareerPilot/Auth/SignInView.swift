@@ -136,7 +136,7 @@ struct SignInView: View {
         return emailOK && passwordOK && nameOK
     }
 
-    /// Fills in the shared demo account (Talia's job search) and signs in.
+    /// Fills in the shared demo account (Olivia's job search) and signs in.
     private func tryDemo() {
         email = AuthConfig.demoEmail
         password = AuthConfig.demoPassword

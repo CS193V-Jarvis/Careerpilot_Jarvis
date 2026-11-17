@@ -9,10 +9,10 @@ const ask = async (app, text) => {
 test.describe('Career Pilot chat', () => {
   test.beforeEach(async ({ app }) => { await app.go('jobs'); });
 
-  test('greets Talia with career info and career suggestions', async ({ app }) => {
+  test('greets Olivia with career info and career suggestions', async ({ app }) => {
     await ask(app, 'Hello');
     const chat = app.page.locator('#chat');
-    await expect(chat.locator('.msg.bot').first()).toContainText('Hi Talia.');
+    await expect(chat.locator('.msg.bot').first()).toContainText('Hi Olivia.');
     await expect(chat.locator('.msg.bot').first()).toContainText('Orbit Learning interview');
     await expect(chat.locator('.suggest button')).toHaveText(['Job search', 'Top 3', 'Focus session', 'I’m stuck', 'How did my week go?']);
   });

@@ -7,7 +7,7 @@ import SwiftUI
 // and an event worth going to. Start over is in the ⋯ menu.
 // The Apple Intelligence parts are in AI/HomeAI.swift and Dashboard/HomeAIViews.swift.
 //
-// MOCK: On the Talia demo account, everything here is demo data from CareerStore.swift, and the
+// MOCK: On the Olivia demo account, everything here is demo data from CareerStore.swift, and the
 // date is fixed at Tuesday, November 10, 2026 (Demo.today). The "Demo data" badge says so.
 // Search the Dashboard files for "MOCK:" to find each place that will change with real data.
 
@@ -116,7 +116,7 @@ struct DashboardView: View {
             }
         } message: {
             Text(store.isDemoAccount
-                 ? "This erases your changes on every page and puts back Talia’s demo data."
+                 ? "This erases your changes on every page and puts back Olivia’s demo data."
                  : "This erases everything you’ve added on every page. Your account stays.")
         }
         .sheet(item: $sheet) { sheet in
@@ -202,7 +202,7 @@ struct DashboardView: View {
 
     // MARK: Demo label
 
-    /// Shown only on the Talia demo account: labels the page as sample data and opens "About this demo".
+    /// Shown only on the Olivia demo account: labels the page as sample data and opens "About this demo".
     /// Dark text on pale amber: 14:1 in light mode, 11:1 in dark mode.
     private var demoBadge: some View {
         Button { sheet = .aboutDemo } label: {

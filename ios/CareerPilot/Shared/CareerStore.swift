@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-// The app's data, starting with the same demo data as the website (Talia's job search).
+// The app's data, starting with the same demo data as the website (Olivia's job search).
 // Like the website, the demo clock is fixed: it is always Tuesday, November 10, 2026.
 // Everything is saved to a file on the phone after each change (see CareerStore+Saving.swift).
 
@@ -136,7 +136,7 @@ enum Demo {
 final class CareerStore {
     /// The signed-in account this data belongs to (nil in previews). Picks the save file.
     @ObservationIgnored var ownerID: String?
-    /// True for the shared Talia demo account (AuthConfig.demoEmail), which starts with the demo data.
+    /// True for the shared Olivia demo account (AuthConfig.demoEmail), which starts with the demo data.
     @ObservationIgnored var isDemoAccount = false
     /// The first name on the account, used when an account starts over.
     @ObservationIgnored var ownerFirstName = ""
@@ -144,7 +144,7 @@ final class CareerStore {
     /// empty don't have it, so those get emptied once (see loadSaved).
     @ObservationIgnored var startedEmpty = false
 
-    var name = "Talia"
+    var name = "Olivia"
     var goalTitle = "Land a PM internship"
 
     // Career Profile
