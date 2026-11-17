@@ -45,6 +45,14 @@ enum AppEnvironment: String {
         }
     }
 
+    /// The agent function (server/agent): the cloud AI, when the student turns it on.
+    var agentBaseURL: URL {
+        switch self {
+        case .production: URL(string: "https://br-old-salad-bethl439-agent.compute.c-9.us-east-2.aws.neon.tech")!
+        case .development: URL(string: "https://br-gentle-cloud-bemj5ec0-agent.compute.c-9.us-east-2.aws.neon.tech")!
+        }
+    }
+
     /// Keeps each tier's saved sign-in apart on the phone, so switching tiers never sends one
     /// tier's session to the other. Production keeps the original names, so nobody is signed out.
     func storageKey(_ name: String) -> String {

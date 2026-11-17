@@ -22,9 +22,20 @@ export default defineConfig({
     // Saves each account's app data, so it follows the account to another phone.
     // Code: server/userdata. URL: run `neon functions get userdata`.
     userdata: { name: "user data", source: "server/userdata/src/index.ts" },
-    // The app's AI features, answered by the team's Hermes Agent. Needs HERMES_URL and
-    // HERMES_API_KEY in .env.local. Code: server/agent. URL: run `neon functions get agent`.
-    agent: { name: "AI agent", source: "server/agent/src/index.ts" },
+    // The app's AI features, answered by the team's Hermes Agent. Code: server/agent.
+    // Each tier reads its own Hermes settings from its own env file (.env.local for production,
+    // .env.development for development), so each can have its own key. Until they're set, the
+    // function answers "not set up" and the app uses Apple Intelligence instead.
+    agent: {
+      name: "AI agent",
+      source: "server/agent/src/index.ts",
+      env: {
+        HERMES_URL: { value: process.env.HERMES_URL, required: false },
+        HERMES_API_KEY: { value: process.env.HERMES_API_KEY, required: false },
+        HERMES_MODEL: { value: process.env.HERMES_MODEL, required: false },
+        AGENT_HOURLY_LIMIT: process.env.AGENT_HOURLY_LIMIT ?? "60",
+      },
+    },
   },
   triggers: {
     // Production: every 2 hours. Each run refreshes the boards that were refreshed longest ago.

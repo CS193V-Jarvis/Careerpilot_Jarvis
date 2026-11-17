@@ -33,7 +33,7 @@ A Neon Function that answers the iPhone app's AI features with the team's **Herm
    AGENT_HOURLY_LIMIT=60
    ```
 
-4. **Deploy:** `neon deploy --env .env.local`. Then `neon functions get agent` prints the address. Check that it matches `HermesAgent.baseURL` in the app.
+4. **Deploy:** `npm run prod:deploy` (production, reads `.env.local`). For the development tier, put a **separate** key in `.env.development` and run `npm run dev:deploy`. `neon.ts` declares these settings, so each tier uploads its own. The app's addresses for both tiers are in `ios/CareerPilot/Shared/AppEnvironment.swift`.
 
 ## Safety
 
@@ -48,7 +48,7 @@ The Lethal Trifecta is untrusted input, sensitive data and a way to send data ou
 Also:
 
 - **Crisis messages** get the fixed reply with 988 and never reach Hermes (`isCrisis`, the same words as `CrisisSafety.swift` in the app).
-- **Rate limit.** Each account can make `AGENT_HOURLY_LIMIT` requests per hour (default 60), counted in the `agent_usage` table: account id, hour and count only.
+- **Rate limits and cost cap.** Each account can make `AGENT_HOURLY_LIMIT` requests per hour (default 60), counted in the `agent_usage` table (account id, hour and count only), and 300 a day. Everyone together can make 2,000 a day, a ceiling on the provider bill. These two use `server/shared/rateLimit.ts`. Over any limit the answer is 429 and the app uses Apple Intelligence.
 - **Nothing is stored.** Questions and answers aren't saved. Hermes's error text is logged on the server, but it isn't sent to the app.
 - **Requests over 64 KB are refused**, and each field has its own length limit (`max` in `src/tasks.ts`).
 
@@ -56,7 +56,7 @@ Also:
 
 | Command | What it does |
 | --- | --- |
-| `neon deploy --env .env.local` | Deploys the functions in `neon.ts` |
+| `npm run prod:deploy` / `npm run dev:deploy` | Deploys production / the development tier |
 | `npm run agent:check` | Checks the TypeScript for mistakes |
 | `neon functions get agent` | Prints the function's URL |
 | `neon logs query --source function --since 1h` | Shows recent requests and errors |

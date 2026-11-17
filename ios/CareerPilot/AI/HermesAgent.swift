@@ -10,9 +10,8 @@ import Foundation
 // app uses Apple Intelligence on the phone instead (CareerAI.swift).
 
 enum HermesAgent {
-    /// The agent function on the `production` branch. `neon functions get agent` prints it;
-    /// check it matches after the first `neon deploy`.
-    static let baseURL = URL(string: "https://br-old-salad-bethl439-agent.compute.c-9.us-east-2.aws.neon.tech")!
+    /// The agent function for this tier (AppEnvironment).
+    static let baseURL = AppEnvironment.current.agentBaseURL
 
     /// The student's choice, saved on this phone (UserDefaults). Off unless they turn it on.
     static let consentKey = "cloudAIConsent"
