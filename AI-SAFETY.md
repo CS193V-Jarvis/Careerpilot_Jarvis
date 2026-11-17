@@ -19,7 +19,24 @@ The places it's used:
 
 We can't block job posts and event pages from the AI. If we did, our app wouldn't have access to that data, and it wouldn't really work, because we need to know the job application details.
 
-So instead, we removed links, because they could be the way data leaks. The prompt is not reliable enough, so we did that in code.
+So instead, we removed links, because they could be the way data leaks. The prompt is not reliable enough, so we did that in code. In our first test, the prompt said "never include links," but the model still copied a planted link in 9 of 9 answers. After the code change, 0 links reached the student.
+
+Each use, one by one:
+
+| Use | Untrusted input? | Sensitive data? | Can it send data out? |
+| --- | --- | --- | --- |
+| Assistant chat | Yes, saved job titles from scraped posts | Yes: goals, applications, skills | No: links removed, no tools |
+| Today's focus | Yes, job titles | Yes, applications | No: links removed, and picks come only from the app's own list |
+| Suggest my top 3 | Yes, job titles | Yes, applications and tasks | No: links removed |
+| Top picks | Yes, event titles anyone at Stanford can post | Almost none, just interests | No: links removed, and picks come from the list |
+| Event brief | Yes, event descriptions | Almost none, just interests | No: links removed |
+| Web prototype chat | No, only what the user types and demo data | Demo data only | No: shown as plain text, no links |
+
+Top picks and event briefs have almost no sensitive data, and the web prototype has no untrusted input, so those uses are missing two parts of the trifecta, not just one.
+
+Crisis messages never reach any AI: the app replies with crisis help (988) itself, before calling the model.
+
+**Known gap:** this only works if our Hermes instance on Agent37 has no tools (no web browsing, email or messaging) and no memory shared between users. That's a setting on Agent37, and our code can't check it, so the team has to set it up correctly.
 
 ## Software controls that enforce this
 
