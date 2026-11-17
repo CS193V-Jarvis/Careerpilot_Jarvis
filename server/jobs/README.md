@@ -1,0 +1,37 @@
+# The jobs function
+
+A Neon Function that collects real student roles (internships, new grad, co-ops, apprenticeships) from company careers pages, for the iPhone app's **Open roles for you** on the Jobs tab.
+
+## How it works
+
+- **Where the jobs come from.** About 65 companies, listed in `src/boards.ts`. Many companies run their careers page on Greenhouse or Lever, which publish open jobs as free public data. Big companies often use Workday, and the function uses the same search their careers site uses. Workday limits how fast you can ask, so those requests go one at a time with a pause between.
+- **Every 2 hours.** The `refresh-jobs` schedule in `neon.ts` calls `POST /refresh`. Each run refreshes the boards that were refreshed longest ago, for up to 9 minutes, so every company gets refreshed a few times a day. A board that fails keeps its last postings.
+- **Matching.** `src/match.ts` decides which titles are student roles, which interest areas they match (the ids from the app's `InterestCatalog.swift`), and whether they're in the US.
+- **Saved in Postgres.** The `job_postings` and `job_boards` tables in the Jarvis-Dev database (`production` branch). The function creates them if they're missing.
+- **The app reads `GET /roles?areas=software,data`.** Signed-in users only: the app sends a Neon Auth token. `GET /` shows how many roles and boards there are, for checking it's working.
+
+## Commands (from the project folder)
+
+| Command | What it does |
+| --- | --- |
+| `neon deploy --env .env.local` | Deploys the function and its schedule |
+| `npm run jobs:refresh` | Refreshes every board right now, from your computer (takes about 30 minutes) |
+| `npm run jobs:check` | Checks the TypeScript for mistakes |
+| `neon functions get jobs` | Prints the function's URL |
+| `neon logs query --source function --since 2h` | Shows what the last runs did |
+
+## Adding a company
+
+Find its board in a job link from its careers page, then add a line to `src/boards.ts` with the interest areas it hires for (its main area first):
+
+- `boards.greenhouse.io/NAME` or `job-boards.greenhouse.io/NAME`: Greenhouse, board `NAME`
+- `jobs.lever.co/NAME`: Lever, board `NAME`
+- `https://TENANT.wd5.myworkdayjobs.com/SITE/job/...`: Workday, board `TENANT`, `wd: "wd5"`, `site: "SITE"`
+
+Then run `neon deploy --env .env.local`.
+
+## Limits
+
+- Workday's search isn't an official API, so a company can change it or start blocking it. Its `job_boards` row then shows `ok = false` with the error, and its old postings stay until it works again.
+- Companies with their own careers systems and no public listing (Google, Apple, McKinsey, Goldman Sachs) can't be included.
+- Postings can close at any time. The app always sends you to the company's own page to apply.

@@ -4,17 +4,24 @@
   "description": "Browser tests for the Career Pilot clickable prototype",
   "scripts": {
     "test": "playwright test",
-    "lint": "eslint jarvis-prototype.html tests playwright.config.js eslint.config.js"
+    "lint": "eslint jarvis-prototype.html tests playwright.config.js eslint.config.js",
+    "jobs:refresh": "node --env-file=.env.local server/jobs/scripts/refresh.ts",
+    "jobs:check": "tsc -p server/jobs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@playwright/test": "1.62.1",
+    "@types/pg": "^8.23.1",
     "eslint": "^10.15.0",
     "eslint-plugin-html": "^8.2.1",
-    "globals": "^17.14.0"
+    "globals": "^17.14.0",
+    "typescript": "^7.0.2"
   },
   "dependencies": {
     "@neon/config": "^1.14.0",
-    "@neon/env": "^2.1.3"
+    "@neon/env": "^2.1.3",
+    "@neon/functions": "^0.11.0",
+    "jose": "^6.2.17",
+    "pg": "^8.23.1"
   }
 }

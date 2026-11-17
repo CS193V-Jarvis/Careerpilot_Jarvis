@@ -1,0 +1,107 @@
+// Which postings are student roles, which interest areas they match, and whether they're in the US.
+// Area ids match the app's InterestCatalog (ios/CareerPilot/Interests/InterestCatalog.swift).
+
+/** Lowercase words in a title. "Co-op" counts as "co-op", "co" and "op". */
+export function words(text: string): Set<string> {
+  const found = new Set<string>();
+  for (const word of text.toLowerCase().split(/[^\p{L}\p{N}-]+/u)) {
+    if (!word) continue;
+    found.add(word);
+    if (word.includes("-")) for (const part of word.split("-")) if (part) found.add(part);
+  }
+  return found;
+}
+
+/** Phrases (with a space or &) match anywhere; single words match whole words only. */
+function has(keyword: string, found: Set<string>, text: string): boolean {
+  return keyword.includes(" ") || keyword.includes("&") ? text.includes(keyword) : found.has(keyword);
+}
+
+// MARK: Student roles
+
+const studentWords = ["intern", "interns", "internship", "co-op", "coop", "apprentice", "apprenticeship",
+  "fellow", "fellowship", "graduate", "grad", "university", "campus", "entry"];
+const studentPhrases = ["new grad", "early career", "entry level", "entry-level", "recent graduate",
+  "summer analyst", "summer associate"];
+/** Senior roles, and recruiter jobs that mention universities. */
+const notStudentWords = ["senior", "sr", "staff", "principal", "director", "head", "lead",
+  "recruiter", "recruiting", "recruitment"];
+
+export function isStudentRole(title: string): boolean {
+  const text = title.toLowerCase();
+  const found = words(text);
+  if (notStudentWords.some((w) => found.has(w))) return false;
+  return studentWords.some((w) => found.has(w)) || studentPhrases.some((p) => text.includes(p));
+}
+
+// MARK: Areas
+
+/** Words in a job title that point to each area. */
+export const titleWords: Record<string, string[]> = {
+  // STEM
+  aerospace: ["aerospace", "propulsion", "avionics", "gnc", "guidance", "flight", "spacecraft", "launch",
+    "satellite", "rocket", "starship", "starlink", "turbomachinery", "combustion", "fluid", "fluids"],
+  mechanical: ["mechanical", "manufacturing", "machining", "design engineer", "production engineer",
+    "fabrication", "welder", "welding", "quality engineer", "quality engineering"],
+  electrical: ["electrical", "hardware", "fpga", "rf", "antenna", "embedded", "asic", "firmware", "silicon",
+    "pcb", "pcba", "power electronics", "analog", "circuit", "semiconductor"],
+  software: ["software", "swe", "backend", "frontend", "full stack", "fullstack", "ios", "android",
+    "developer", "infrastructure", "platform engineer", "web"],
+  data: ["data", "machine learning", "ml", "ai", "research scientist", "research engineer", "quantitative research"],
+  biomedical: ["biomedical", "bioengineering", "clinical", "medical", "biology", "biological", "neural",
+    "neuroscience", "bioinformatics", "biotech", "pharmaceutical", "pharmacology", "regulatory affairs"],
+  civil: ["civil", "structural", "construction", "geotechnical", "drilling", "facilities"],
+  robotics: ["robotics", "robot", "autonomy", "autonomous", "controls", "perception", "motion planning", "simulation"],
+  chemical: ["chemical", "chemistry", "chemist", "process engineer", "battery", "electrochemistry", "formulation"],
+  materials: ["materials", "metallurgy", "metallurgical", "composites", "polymer"],
+  cybersecurity: ["security", "cybersecurity", "offensive", "threat"],
+  energy: ["energy", "power systems", "grid", "battery", "geothermal", "thermal", "charging", "solar", "renewable"],
+  // Business
+  product: ["product manager", "product management", "apm", "product operations", "product designer"],
+  consulting: ["consultant", "consulting", "strategy", "deployment strategist", "forward deployed", "advisory"],
+  finance: ["finance", "financial", "trading", "trader", "quant", "quantitative", "investment", "fp&a", "treasury",
+    "banking", "wealth", "asset management"],
+  marketing: ["marketing", "brand", "growth", "content", "communications", "social media"],
+  operations: ["operations", "supply chain", "logistics", "procurement", "sourcing", "planning"],
+  startups: ["generalist", "chief of staff", "founder", "business operations", "bizops"],
+  vc: ["venture", "corporate development", "investments"],
+  accounting: ["accounting", "accountant", "audit", "assurance", "tax"],
+  sales: ["sales", "account executive", "account manager", "business development", "partnerships",
+    "solutions engineer", "customer success"],
+  analytics: ["analyst", "analytics", "insights", "business intelligence"],
+};
+
+const scienceWords = ["engineer", "engineering", "technician", "scientist", "research", "researcher"];
+
+/**
+ * Every area a title matches. When it names no area but is clearly an engineering or science
+ * role ("Systems Engineering Intern" at SpaceX), it gets the company's main area.
+ */
+export function areasFor(title: string, mainArea: string | undefined): string[] {
+  const text = title.toLowerCase();
+  const found = words(text);
+  const hits = Object.entries(titleWords)
+    .filter(([, list]) => list.some((k) => has(k, found, text)))
+    .map(([area]) => area);
+  if (hits.length === 0 && mainArea && scienceWords.some((w) => found.has(w))) return [mainArea];
+  return hits;
+}
+
+// MARK: US locations
+
+const states = new Set(("AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH " +
+  "NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY DC").split(" "));
+const usNames = ["united states", "usa", "u.s.", "remote, us", "remote - us", "north america", "california",
+  "new york", "texas", "washington", "massachusetts", "colorado", "florida", "illinois", "virginia",
+  "pennsylvania", "minnesota", "michigan", "ohio", "georgia", "new jersey", "north carolina", "arizona",
+  "san francisco", "seattle", "boston", "chicago", "austin", "los angeles", "palo alto", "mountain view",
+  "menlo park", "san jose", "san mateo", "denver", "atlanta", "miami"];
+
+/** A rough check, so the app can hide roles abroad. */
+export function isInUS(location: string): boolean {
+  const lower = location.toLowerCase();
+  if (usNames.some((n) => lower.includes(n))) return true;
+  // "Hawthorne, CA", "USA - El Segundo, CA", "US, Minnesota, Maplewood"
+  const codes = location.split(/[^A-Za-z]+/);
+  return codes.some((c) => c === "US" || (c.length === 2 && states.has(c)));
+}
