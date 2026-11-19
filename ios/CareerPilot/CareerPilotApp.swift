@@ -36,6 +36,8 @@ struct RootView: View {
     @Environment(AuthModel.self) private var auth
     @Environment(\.scenePhase) private var scenePhase
     @State private var store: CareerStore?
+    /// "Not now" on the unlock screen, for this launch (UnlockDataView.swift).
+    @State private var unlockLater = false
 
     var body: some View {
         switch auth.state {
@@ -54,6 +56,11 @@ struct RootView: View {
                     ProgressView("Getting your data…")
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .background(Theme.background)
+                } else if store.needsInterests && store.cloudStatus == .locked && !unlockLater {
+                    // A new phone (or a Google account's first sign-in): unlock or set up the
+                    // encrypted copy first, so picking interests here can't replace saved ones.
+                    UnlockDataView { unlockLater = true }
+                        .environment(store)
                 } else if store.needsInterests {
                     // First time: "What are you interested in?" before the app.
                     InterestsPicker(initial: store.interests, isFirstTime: true, name: store.name) { picks in
@@ -62,6 +69,12 @@ struct RootView: View {
                 } else {
                     ContentView()
                         .environment(store)
+                        .sheet(isPresented: Binding(
+                            get: { store.cloudStatus == .locked && !unlockLater },
+                            set: { if !$0 { unlockLater = true } })) {
+                            UnlockDataView { unlockLater = true }
+                                .environment(store)
+                        }
                         .onChange(of: scenePhase) { _, phase in
                             switch phase {
                             // Back to the front: pick up changes made on another phone.

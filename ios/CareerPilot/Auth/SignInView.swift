@@ -1,3 +1,4 @@
+import AuthenticationServices
 import SwiftUI
 
 // The first screen when nobody is signed in: sign in, or create an account.
@@ -6,6 +7,7 @@ struct SignInView: View {
     enum Mode { case signIn, signUp }
 
     @Environment(AuthModel.self) private var auth
+    @Environment(\.webAuthenticationSession) private var webAuthenticationSession
     @State private var mode: Mode = .signIn
     @State private var name = ""
     @State private var email = ""
@@ -56,6 +58,8 @@ struct SignInView: View {
                 }
                 // Stays tappable: if something's missing, tapping says what (see submit()).
                 .disabled(working)
+
+                googleButton
 
                 if mode == .signIn {
                     VStack(spacing: 4) {
@@ -211,6 +215,46 @@ struct SignInView: View {
             return "Your password needs at least \(AuthConfig.minimumPasswordLength) characters."
         }
         return "Enter your password."
+    }
+
+    /// "Continue with Google", in both Sign in and Create account: Google sign-in does both.
+    private var googleButton: some View {
+        VStack(spacing: 12) {
+            HStack {
+                Rectangle().fill(Theme.border).frame(height: 1)
+                Text("or").font(.footnote).foregroundStyle(Theme.ink2)
+                Rectangle().fill(Theme.border).frame(height: 1)
+            }
+            .accessibilityHidden(true)
+            Button(action: continueWithGoogle) {
+                Label("Continue with Google", systemImage: "g.circle.fill")
+                    .fontWeight(.semibold)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 14)
+                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 12))
+                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.border))
+                    .foregroundStyle(Theme.ink)
+            }
+            .disabled(working)
+            .accessibilityHint("Opens Google’s sign-in. New here? This creates your account too.")
+        }
+    }
+
+    private func continueWithGoogle() {
+        guard !working else { return }
+        focus = nil
+        error = nil
+        working = true
+        Task {
+            do {
+                try await auth.signInWithGoogle(using: webAuthenticationSession)
+            } catch is CancellationError {
+                // They closed the Google window: nothing to say.
+            } catch {
+                self.error = error.localizedDescription
+            }
+            working = false
+        }
     }
 
     /// Fills in the shared demo account (Olivia's job search) and signs in.

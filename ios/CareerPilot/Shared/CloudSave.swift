@@ -29,8 +29,8 @@ enum CloudStatus: Equatable {
     case paused
     /// The demo account: saved on this phone only.
     case phoneOnly
-    /// No key on this phone to encrypt with (signed in before encryption was added, or the session
-    /// was restored without the password). Saved on the phone until they sign in again.
+    /// No key on this phone to encrypt with (signed in before encryption was added, or with
+    /// Google). Saved on the phone until they unlock it (UnlockDataView.swift).
     case locked
 }
 
@@ -82,6 +82,18 @@ enum CloudSave {
         request.httpBody = try JSONEncoder().encode(Upload(data: sealed, savedAt: format(savedAt)))
         let (_, response) = try await URLSession.shared.data(for: request)
         try checkStatus(response)
+    }
+
+    /// The account's encrypted copy, if it has one (to check a data passcode against).
+    static func sealedCopy() async throws -> SealedData? {
+        var request = URLRequest(url: url)
+        let token = try await AuthToken.current()
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.timeoutInterval = 20
+        let (data, response) = try await URLSession.shared.data(for: request)
+        try checkStatus(response)
+        if case .sealed(let sealed)? = try JSONDecoder().decode(Download.self, from: data).data { return sealed }
+        return nil
     }
 
     private struct Upload: Encodable {

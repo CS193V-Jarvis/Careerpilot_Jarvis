@@ -1,3 +1,4 @@
+import AuthenticationServices
 import Foundation
 import Observation
 import Security
@@ -121,12 +122,72 @@ final class AuthModel {
     /// Makes the key that encrypts this account's saved data (DataEncryption.swift). Signing in
     /// is the only time the app has the password, so it's made now, before the data loads.
     private func makeDataKey(password: String, for user: AuthUser?) async {
-        guard let user else { return }
-        let userID = user.id
-        let bytes = await Task.detached(priority: .userInitiated) {
-            DataKey.derive(password: password, userID: userID).map { $0.withUnsafeBytes { Data($0) } }
-        }.value
-        if let bytes { DataKey.save(SymmetricKey(data: bytes), for: userID) }
+        guard let user, let key = await DataKey.deriveInBackground(password: password, userID: user.id) else { return }
+        DataKey.save(key, for: user.id)
+    }
+
+    /// "Continue with Google", the way most apps do it: Google's sign-in opens in Apple's sign-in
+    /// window, then Neon Auth sends you to the authreturn function (server/authreturn), which sends
+    /// you back here with a one-time verifier that's traded for a session.
+    /// Google accounts have no password, so their data is unlocked with a data passcode instead
+    /// (UnlockDataView.swift).
+    func signInWithGoogle(using web: WebAuthenticationSession) async throws {
+        let (start, startResponse) = try await AuthAPI.request("sign-in/social", json: [
+            "provider": "google",
+            "callbackURL": AppEnvironment.current.googleReturnURL.absoluteString,
+            "disableRedirect": true,
+        ])
+        guard let link = (try? JSONDecoder().decode(AuthAPI.Body.self, from: start))?.url,
+              let googleURL = URL(string: link) else {
+            throw AuthError(message: "Google sign-in didn't start. Try again.")
+        }
+        // Neon Auth checks these when the verifier comes back, so only this phone can finish.
+        let challenge = AuthAPI.cookies(from: startResponse, endingIn: ["session_challenge", "session_challange"])
+
+        let returned: URL
+        do {
+            returned = try await web.authenticate(using: googleURL, callbackURLScheme: "careerpilot")
+        } catch let error as ASWebAuthenticationSessionError where error.code == .canceledLogin {
+            throw CancellationError()
+        } catch {
+            throw AuthError(message: "Google sign-in didn't finish. Try again.")
+        }
+        let items = URLComponents(url: returned, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        guard let verifier = items.first(where: { $0.name == "neon_auth_session_verifier" })?.value else {
+            throw AuthError(message: "Google sign-in was cancelled or didn't work. Try again.")
+        }
+
+        let (data, response) = try await AuthAPI.request(
+            "get-session", method: "GET",
+            query: [URLQueryItem(name: "neon_auth_session_verifier", value: verifier)],
+            cookie: challenge.isEmpty ? nil : challenge)
+        let body = try? JSONDecoder().decode(AuthAPI.Body?.self, from: data)
+        guard let user = body??.user, let cookie = AuthAPI.sessionCookie(from: response) else {
+            throw AuthError(message: "Signing in with Google didn't finish. Try again.")
+        }
+        finishSignIn(user, cookie: cookie)
+    }
+
+    /// The ways this account can sign in, like "credential" (email and password) and "google".
+    /// Nil if it couldn't be checked.
+    func signInMethods() async -> [String]? {
+        guard let cookie = Keychain.read(),
+              let answer = try? await AuthAPI.request("list-accounts", method: "GET", cookie: cookie) else { return nil }
+        struct Linked: Decodable { let providerId: String?; let provider: String? }
+        return (try? JSONDecoder().decode([Linked].self, from: answer.0))?.compactMap { $0.providerId ?? $0.provider }
+    }
+
+    /// For an account with a password but no key on this phone (signed in before encryption, or
+    /// with Google): checks the password with Neon Auth, then makes the key from it.
+    func unlockWithPassword(_ password: String) async throws {
+        guard let user else { throw AuthError(message: "Sign in again to continue.") }
+        let (body, cookie) = try await AuthAPI.send("sign-in/email", json: ["email": user.email, "password": password])
+        guard body?.user?.id == user.id else { throw AuthError(message: "That password didn't work.") }
+        if let cookie { Keychain.save(cookie) }
+        guard let key = await DataKey.deriveInBackground(password: password, userID: user.id) else {
+            throw AuthError(message: "Couldn't unlock your data. Try again.")
+        }
+        DataKey.save(key, for: user.id)
     }
 
     func signOut() async {
@@ -207,6 +268,8 @@ private enum AuthAPI {
         var user: AuthUser?
         /// From the "token" endpoint: a short-lived sign-in token for the team's own server.
         var token: String?
+        /// From "sign-in/social": the Google page to open.
+        var url: String?
         var code: String?
         var message: String?
     }
@@ -221,9 +284,20 @@ private enum AuthAPI {
     }()
 
     /// Sends one request. Returns the answer and, if the server sent one, a new session cookie.
-    static func send(_ path: String, method: String = "POST", json: [String: String]? = nil,
+    static func send(_ path: String, method: String = "POST", json: [String: Any]? = nil,
                      cookie: String? = nil) async throws -> (Body?, String?) {
-        var request = URLRequest(url: AuthConfig.baseURL.appending(path: path))
+        let (data, http) = try await request(path, method: method, json: json, cookie: cookie)
+        // get-session answers "null" when nobody is signed in, which decodes to nil here.
+        let body = try? JSONDecoder().decode(Body?.self, from: data)
+        return (body, sessionCookie(from: http))
+    }
+
+    /// Sends one request and returns the raw answer. Throws a readable error unless it's 2xx.
+    static func request(_ path: String, method: String = "POST", json: [String: Any]? = nil,
+                        query: [URLQueryItem] = [], cookie: String? = nil) async throws -> (Data, HTTPURLResponse) {
+        var url = AuthConfig.baseURL.appending(path: path)
+        if !query.isEmpty { url.append(queryItems: query) }
+        var request = URLRequest(url: url)
         request.httpMethod = method
         request.setValue(AuthConfig.origin, forHTTPHeaderField: "Origin")
         if let cookie { request.setValue(cookie, forHTTPHeaderField: "Cookie") }
@@ -243,13 +317,24 @@ private enum AuthAPI {
         }
 
         let http = response as? HTTPURLResponse
-        // get-session answers "null" when nobody is signed in, which decodes to nil here.
-        let body = try? JSONDecoder().decode(Body?.self, from: data)
         guard let http, (200..<300).contains(http.statusCode) else {
-            throw AuthError(message: friendlyMessage(code: body?.code, fallback: body?.message,
+            let body = try? JSONDecoder().decode(Body?.self, from: data)
+            throw AuthError(message: friendlyMessage(code: body??.code, fallback: body??.message,
                                                      status: http?.statusCode))
         }
-        return (body, sessionCookie(from: http))
+        return (data, http)
+    }
+
+    /// The cookies whose names end in one of `suffixes`, as one "name=value; name=value" header.
+    static func cookies(from response: HTTPURLResponse, endingIn suffixes: [String]) -> String {
+        var headers: [String: String] = [:]
+        for (key, value) in response.allHeaderFields {
+            if let key = key as? String, let value = value as? String { headers[key] = value }
+        }
+        return HTTPCookie.cookies(withResponseHeaderFields: headers, for: AuthConfig.baseURL)
+            .filter { cookie in suffixes.contains { cookie.name.hasSuffix($0) } }
+            .map { "\($0.name)=\($0.value)" }
+            .joined(separator: "; ")
     }
 
     /// Finds the session cookie ("…session_token=…") in the server's answer.

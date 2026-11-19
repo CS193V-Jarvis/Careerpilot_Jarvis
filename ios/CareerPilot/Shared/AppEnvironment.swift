@@ -53,6 +53,15 @@ enum AppEnvironment: String {
         }
     }
 
+    /// Where Neon Auth sends you after "Continue with Google" (server/authreturn). It's a trusted
+    /// domain in that tier's Neon Auth, and it sends you back to the app (careerpilot://).
+    var googleReturnURL: URL {
+        switch self {
+        case .production: URL(string: "https://br-old-salad-bethl439-authreturn.compute.c-9.us-east-2.aws.neon.tech/google")!
+        case .development: URL(string: "https://br-gentle-cloud-bemj5ec0-authreturn.compute.c-9.us-east-2.aws.neon.tech/google")!
+        }
+    }
+
     /// Keeps each tier's saved sign-in apart on the phone, so switching tiers never sends one
     /// tier's session to the other. Production keeps the original names, so nobody is signed out.
     func storageKey(_ name: String) -> String {
