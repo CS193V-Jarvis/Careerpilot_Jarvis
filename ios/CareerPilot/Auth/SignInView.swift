@@ -13,6 +13,7 @@ struct SignInView: View {
     @State private var email = ""
     @State private var password = ""
     @State private var working = false
+    @State private var emailCode = false
     @State private var error: String?
     /// Turned on when Create account / Sign in is tapped with something missing, so every field
     /// that needs fixing says so (not only the one being typed in).
@@ -59,7 +60,7 @@ struct SignInView: View {
                 // Stays tappable: if something's missing, tapping says what (see submit()).
                 .disabled(working)
 
-                googleButton
+                otherWays
 
                 if mode == .signIn {
                     VStack(spacing: 4) {
@@ -217,8 +218,9 @@ struct SignInView: View {
         return "Enter your password."
     }
 
-    /// "Continue with Google", in both Sign in and Create account: Google sign-in does both.
-    private var googleButton: some View {
+    /// "Continue with Google" (and any other provider set up for this tier), and email codes.
+    /// These work in both Sign in and Create account: they do both.
+    private var otherWays: some View {
         VStack(spacing: 12) {
             HStack {
                 Rectangle().fill(Theme.border).frame(height: 1)
@@ -226,8 +228,21 @@ struct SignInView: View {
                 Rectangle().fill(Theme.border).frame(height: 1)
             }
             .accessibilityHidden(true)
-            Button(action: continueWithGoogle) {
-                Label("Continue with Google", systemImage: "g.circle.fill")
+            ForEach(AppEnvironment.current.signInProviders) { provider in
+                Button { continueWith(provider) } label: {
+                    Label("Continue with \(provider.name)", systemImage: provider.symbol)
+                        .fontWeight(.semibold)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                        .background(Theme.card, in: RoundedRectangle(cornerRadius: 12))
+                        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.border))
+                        .foregroundStyle(Theme.ink)
+                }
+                .disabled(working)
+                .accessibilityHint("Opens \(provider.name)’s sign-in. New here? This creates your account too.")
+            }
+            Button { emailCode = true } label: {
+                Label("Email me a sign-in code", systemImage: "envelope")
                     .fontWeight(.semibold)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 14)
@@ -236,20 +251,21 @@ struct SignInView: View {
                     .foregroundStyle(Theme.ink)
             }
             .disabled(working)
-            .accessibilityHint("Opens Google’s sign-in. New here? This creates your account too.")
+            .accessibilityHint("No password needed. New here? This creates your account too.")
         }
+        .sheet(isPresented: $emailCode) { EmailCodeSheet(email: email) }
     }
 
-    private func continueWithGoogle() {
+    private func continueWith(_ provider: SignInProvider) {
         guard !working else { return }
         focus = nil
         error = nil
         working = true
         Task {
             do {
-                try await auth.signInWithGoogle(using: webAuthenticationSession)
+                try await auth.signIn(with: provider, using: webAuthenticationSession)
             } catch is CancellationError {
-                // They closed the Google window: nothing to say.
+                // They closed the sign-in window: nothing to say.
             } catch {
                 self.error = error.localizedDescription
             }
@@ -302,4 +318,99 @@ private extension View {
 #Preview {
     SignInView()
         .environment(AuthModel())
+}
+
+/// "Email me a sign-in code": type your email, get a 6-digit code, type it in. No password.
+private struct EmailCodeSheet: View {
+    @State var email: String
+    @Environment(AuthModel.self) private var auth
+    @Environment(\.dismiss) private var dismiss
+    @State private var code = ""
+    @State private var sent = false
+    @State private var working = false
+    @State private var error: String?
+
+    private var emailOK: Bool {
+        let parts = email.trimmingCharacters(in: .whitespaces).split(separator: "@", omittingEmptySubsequences: false)
+        return parts.count == 2 && !parts[0].isEmpty && parts[1].contains(".") && !email.contains(" ")
+    }
+
+    var body: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 16) {
+                Text(sent
+                     ? "We sent a 6-digit code to \(email). It can take a minute; check your spam folder too."
+                     : "No password needed. We’ll email you a code to sign in, or to create your account if you’re new.")
+                    .fixedSize(horizontal: false, vertical: true)
+                if !sent {
+                    TextField("Email", text: $email)
+                        .textContentType(.emailAddress)
+                        .keyboardType(.emailAddress)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .padding(14)
+                        .background(Theme.card, in: RoundedRectangle(cornerRadius: 12))
+                        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.border))
+                } else {
+                    TextField("6-digit code", text: $code)
+                        .textContentType(.oneTimeCode)
+                        .keyboardType(.numberPad)
+                        .padding(14)
+                        .background(Theme.card, in: RoundedRectangle(cornerRadius: 12))
+                        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.border))
+                }
+                if let error {
+                    Label(error, systemImage: "exclamationmark.circle")
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.error)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Button(action: next) {
+                    Group {
+                        if working { ProgressView().tint(Theme.onAccent) } else { Text(sent ? "Sign in" : "Send code") }
+                    }
+                    .fontWeight(.semibold)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 14)
+                    .background(Theme.agent, in: RoundedRectangle(cornerRadius: 12))
+                    .foregroundStyle(Theme.onAccent)
+                }
+                .disabled(working || (sent ? code.filter(\.isNumber).count < 6 : !emailOK))
+                if sent {
+                    Button("Send a new code") { sent = false; code = "" }
+                        .font(.subheadline)
+                        .frame(minHeight: 44)
+                }
+                Spacer()
+            }
+            .padding(24)
+            .background(Theme.background)
+            .foregroundStyle(Theme.ink)
+            .navigationTitle("Sign in with a code")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            }
+        }
+    }
+
+    private func next() {
+        guard !working else { return }
+        error = nil
+        working = true
+        Task {
+            do {
+                if sent {
+                    try await auth.signIn(email: email, code: code)
+                    dismiss()
+                } else {
+                    try await auth.sendEmailCode(to: email)
+                    sent = true
+                }
+            } catch {
+                self.error = error.localizedDescription
+            }
+            working = false
+        }
+    }
 }

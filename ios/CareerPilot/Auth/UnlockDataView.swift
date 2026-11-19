@@ -6,9 +6,9 @@ import SwiftUI
 // phone doesn't have it, this screen gets it, in whichever way fits the account:
 // - The account has a password (email sign-in): enter your password. Covers people who were
 //   signed in before encryption was added, and password accounts that also use Google.
-// - Google only, and the account already has an encrypted copy: enter your data passcode, the one
+// - No password (Google, another provider, or email codes), and the account already has an encrypted copy: enter your data passcode, the one
 //   you chose the first time (like an encrypted chat app's backup PIN).
-// - Google only, nothing encrypted yet: choose a data passcode. Asked once per phone after that.
+// - No password, nothing encrypted yet: choose a data passcode. Asked once per phone after that.
 //
 // Your data is always saved on this phone, so "Not now" is fine: it just isn't saved to your
 // account until it's unlocked.
@@ -106,7 +106,7 @@ struct UnlockDataView: View {
         case .createPasscode(let replacing):
             intro(replacing
                   ? "Choose a new data passcode. This phone’s data will be saved to your account with it."
-                  : "You signed in with Google, so choose a data passcode. It encrypts your saved data so only you can read it. You’ll enter it once on each new phone.")
+                  : "Your account doesn’t use a password, so choose a data passcode. It encrypts your saved data so only you can read it. You’ll enter it once on each new phone.")
             secureField("Data passcode (at least \(Self.minimumPasscode) characters)", text: $secret, isNew: true)
             secureField("Type it again", text: $confirm, isNew: true)
             Text("Keep it somewhere safe, like your Passwords app. Without it, your account copy can’t be opened on a new phone.")

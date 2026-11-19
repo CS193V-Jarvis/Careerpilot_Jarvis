@@ -31,6 +31,11 @@ enum AuthConfig {
 
     /// Neon Auth's shortest allowed password.
     static let minimumPasswordLength = 8
+
+    /// The name Neon Auth keeps for every account. Your real name is part of your encrypted data
+    /// (DataEncryption.swift), so the sign-in database never has it. Only your email stays there,
+    /// because it's how you sign in.
+    static let serverName = "Career Pilot user"
 }
 
 /// The signed-in person.
@@ -84,7 +89,10 @@ final class AuthModel {
             let (body, newCookie) = try await AuthAPI.send("get-session", method: "GET", cookie: cookie)
             if let newCookie { Keychain.save(newCookie) }
             if let user = body?.user {
-                finishSignIn(user, cookie: nil)
+                let server = user.name == AuthConfig.serverName ? nil : user.name
+                finishSignIn(user, cookie: nil, localName: server)
+                // Signed in from before names were kept off the server: replace it there now.
+                if server != nil { Task { await keepNameOffServer(user, cookie: newCookie ?? cookie) } }
             } else {
                 // The session ended (expired or signed out on the server).
                 forget()
@@ -106,17 +114,41 @@ final class AuthModel {
             "password": password,
         ])
         await makeDataKey(password: password, for: body?.user)
-        try finishSignIn(from: body, cookie: cookie)
+        try finishSignIn(from: body, cookie: cookie, localName: nil)
     }
 
     func signUp(name: String, email: String, password: String) async throws {
+        // Neon Auth gets a stand-in name; the real one stays on the phone and in the encrypted data.
         let (body, cookie) = try await AuthAPI.send("sign-up/email", json: [
-            "name": name.trimmingCharacters(in: .whitespaces),
+            "name": AuthConfig.serverName,
             "email": email.trimmingCharacters(in: .whitespaces),
             "password": password,
         ])
         await makeDataKey(password: password, for: body?.user)
-        try finishSignIn(from: body, cookie: cookie)
+        try finishSignIn(from: body, cookie: cookie, localName: name.trimmingCharacters(in: .whitespaces))
+    }
+
+    /// Sends a 6-digit sign-in code to this email (Neon Auth's email one-time codes). Works for new
+    /// and existing accounts. Accounts made this way have no password, so their data uses a data
+    /// passcode, like Google accounts (UnlockDataView.swift).
+    func sendEmailCode(to email: String) async throws {
+        _ = try await AuthAPI.send("email-otp/send-verification-otp", json: [
+            "email": email.trimmingCharacters(in: .whitespaces).lowercased(),
+            "type": "sign-in",
+        ])
+    }
+
+    /// Signs in with the code from the email.
+    func signIn(email: String, code: String) async throws {
+        let (body, cookie) = try await AuthAPI.send("sign-in/email-otp", json: [
+            "email": email.trimmingCharacters(in: .whitespaces).lowercased(),
+            "otp": code.filter(\.isNumber),
+        ])
+        guard let user = body?.user, let cookie else {
+            throw AuthError(message: "That code didn't work. Check it, or send a new one.")
+        }
+        await keepNameOffServer(user, cookie: cookie)
+        finishSignIn(user, cookie: cookie, localName: nil)
     }
 
     /// Makes the key that encrypts this account's saved data (DataEncryption.swift). Signing in
@@ -126,20 +158,20 @@ final class AuthModel {
         DataKey.save(key, for: user.id)
     }
 
-    /// "Continue with Google", the way most apps do it: Google's sign-in opens in Apple's sign-in
-    /// window, then Neon Auth sends you to the authreturn function (server/authreturn), which sends
-    /// you back here with a one-time verifier that's traded for a session.
-    /// Google accounts have no password, so their data is unlocked with a data passcode instead
-    /// (UnlockDataView.swift).
-    func signInWithGoogle(using web: WebAuthenticationSession) async throws {
+    /// "Continue with Google" (or Apple, GitHub, Microsoft), the way most apps do it: the provider's
+    /// sign-in opens in Apple's sign-in window, then Neon Auth sends you to the authreturn function
+    /// (server/authreturn), which sends you back here with a one-time verifier that's traded for a
+    /// session. These accounts have no password, so their data is unlocked with a data passcode
+    /// instead (UnlockDataView.swift).
+    func signIn(with provider: SignInProvider, using web: WebAuthenticationSession) async throws {
         let (start, startResponse) = try await AuthAPI.request("sign-in/social", json: [
-            "provider": "google",
-            "callbackURL": AppEnvironment.current.googleReturnURL.absoluteString,
+            "provider": provider.rawValue,
+            "callbackURL": AppEnvironment.current.socialReturnURL.absoluteString,
             "disableRedirect": true,
         ])
         guard let link = (try? JSONDecoder().decode(AuthAPI.Body.self, from: start))?.url,
               let googleURL = URL(string: link) else {
-            throw AuthError(message: "Google sign-in didn't start. Try again.")
+            throw AuthError(message: "\(provider.name) sign-in didn't start. Try again.")
         }
         // Neon Auth checks these when the verifier comes back, so only this phone can finish.
         let challenge = AuthAPI.cookies(from: startResponse, endingIn: ["session_challenge", "session_challange"])
@@ -150,11 +182,11 @@ final class AuthModel {
         } catch let error as ASWebAuthenticationSessionError where error.code == .canceledLogin {
             throw CancellationError()
         } catch {
-            throw AuthError(message: "Google sign-in didn't finish. Try again.")
+            throw AuthError(message: "\(provider.name) sign-in didn't finish. Try again.")
         }
         let items = URLComponents(url: returned, resolvingAgainstBaseURL: false)?.queryItems ?? []
         guard let verifier = items.first(where: { $0.name == "neon_auth_session_verifier" })?.value else {
-            throw AuthError(message: "Google sign-in was cancelled or didn't work. Try again.")
+            throw AuthError(message: "\(provider.name) sign-in was cancelled or didn't work. Try again.")
         }
 
         let (data, response) = try await AuthAPI.request(
@@ -163,9 +195,21 @@ final class AuthModel {
             cookie: challenge.isEmpty ? nil : challenge)
         let body = try? JSONDecoder().decode(AuthAPI.Body?.self, from: data)
         guard let user = body??.user, let cookie = AuthAPI.sessionCookie(from: response) else {
-            throw AuthError(message: "Signing in with Google didn't finish. Try again.")
+            throw AuthError(message: "Signing in with \(provider.name) didn't finish. Try again.")
         }
-        finishSignIn(user, cookie: cookie)
+        // The provider gave Neon Auth your name and photo: keep your first name on the phone (for
+        // a new account's profile), and replace them on the server.
+        let firstName = user.name == AuthConfig.serverName ? nil : user.name.split(separator: " ").first.map(String.init)
+        await keepNameOffServer(user, cookie: cookie)
+        finishSignIn(user, cookie: cookie, localName: firstName)
+    }
+
+    /// Replaces the account's name (and any photo) in Neon Auth with the stand-in, so the sign-in
+    /// database never holds real names. Best effort: if it fails, it's tried at the next sign-in.
+    private func keepNameOffServer(_ user: AuthUser, cookie: String) async {
+        guard user.name != AuthConfig.serverName else { return }
+        _ = try? await AuthAPI.send("update-user", json: ["name": AuthConfig.serverName, "image": NSNull()],
+                                    cookie: cookie)
     }
 
     /// The ways this account can sign in, like "credential" (email and password) and "google".
@@ -199,17 +243,29 @@ final class AuthModel {
         forget()
     }
 
-    private func finishSignIn(from body: AuthAPI.Body?, cookie: String?) throws {
+    private func finishSignIn(from body: AuthAPI.Body?, cookie: String?, localName: String?) throws {
         guard let user = body?.user, let cookie else {
             throw AuthError(message: "Signing in didn't finish. Try again.")
         }
-        finishSignIn(user, cookie: cookie)
+        finishSignIn(user, cookie: cookie, localName: localName)
+        // Accounts made before names were kept off the server: replace it there too.
+        Task { await keepNameOffServer(user, cookie: cookie) }
     }
 
-    private func finishSignIn(_ user: AuthUser, cookie: String?) {
+    /// `localName`: the real name, kept on this phone only. Nil keeps the one this phone already
+    /// knows for this account (or the server's, for accounts from before).
+    private func finishSignIn(_ user: AuthUser, cookie: String?, localName: String?) {
         if let cookie { Keychain.save(cookie) }
-        SavedUser.save(user)
-        state = .signedIn(user)
+        var local = user
+        if let localName, !localName.isEmpty {
+            local.name = localName
+        } else if let known = SavedUser.load(), known.id == user.id, known.name != AuthConfig.serverName {
+            local.name = known.name
+        } else if user.name == AuthConfig.serverName {
+            local.name = ""
+        }
+        SavedUser.save(local)
+        state = .signedIn(local)
     }
 
     private func forget() {
@@ -361,6 +417,12 @@ private enum AuthAPI {
             return "That password is too long. Try a shorter one."
         case "INVALID_EMAIL":
             return "That doesn't look like an email address."
+        case "INVALID_OTP":
+            return "That code didn't work. Check it, or send a new one."
+        case "OTP_EXPIRED":
+            return "That code has expired. Send a new one."
+        case "TOO_MANY_ATTEMPTS":
+            return "Too many tries. Send a new code."
         default:
             if let fallback, !fallback.isEmpty { return fallback }
             return "Something went wrong (error \(status ?? 0)). Try again."
