@@ -1,6 +1,7 @@
 import AuthenticationServices
 import Foundation
 import Observation
+import SwiftUI // WebAuthenticationSession (Continue with Google) is SwiftUI's
 import Security
 import CryptoKit
 
@@ -162,7 +163,7 @@ final class AuthModel {
             query: [URLQueryItem(name: "neon_auth_session_verifier", value: verifier)],
             cookie: challenge.isEmpty ? nil : challenge)
         let body = try? JSONDecoder().decode(AuthAPI.Body?.self, from: data)
-        guard let user = body??.user, let cookie = AuthAPI.sessionCookie(from: response) else {
+        guard let user = body?.user, let cookie = AuthAPI.sessionCookie(from: response) else {
             throw AuthError(message: "Signing in with Google didn't finish. Try again.")
         }
         finishSignIn(user, cookie: cookie)
@@ -319,7 +320,7 @@ private enum AuthAPI {
         let http = response as? HTTPURLResponse
         guard let http, (200..<300).contains(http.statusCode) else {
             let body = try? JSONDecoder().decode(Body?.self, from: data)
-            throw AuthError(message: friendlyMessage(code: body??.code, fallback: body??.message,
+            throw AuthError(message: friendlyMessage(code: body?.code, fallback: body?.message,
                                                      status: http?.statusCode))
         }
         return (data, http)

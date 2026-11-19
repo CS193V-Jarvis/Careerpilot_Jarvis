@@ -43,7 +43,7 @@ enum DataKey {
     /// The same, off the main thread, so the screen doesn't freeze while it works.
     static func deriveInBackground(password: String, userID: String) async -> SymmetricKey? {
         let bytes = await Task.detached(priority: .userInitiated) {
-            derive(password: password, userID: userID).map { $0.withUnsafeBytes { Data($0) } }
+            DataKey.derive(password: password, userID: userID).map { $0.withUnsafeBytes { Data($0) } }
         }.value
         return bytes.map { SymmetricKey(data: $0) }
     }
