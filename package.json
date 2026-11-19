@@ -14,7 +14,8 @@
     "contrast": "python3 ios/scripts/check_contrast.py",
     "backend:check": "node --env-file=.env.development server/tests/backend-check.mjs",
     "backend:check:prod": "node server/tests/backend-check-prod.mjs",
-    "resume:check": "swiftc -o /tmp/resume_check ios/CareerPilot/Shared/Education.swift ios/CareerPilot/Profile/ProfileSuggestions.swift ios/CareerPilot/Profile/Resume/AreaKeywords.swift ios/CareerPilot/Profile/Resume/ResumeParser.swift ios/CareerPilot/Profile/Resume/ResumeFindings.swift ios/scripts/resume_check/findings_tests.swift ios/scripts/resume_check/main.swift && /tmp/resume_check",
+    "app:check": "swiftc -o /tmp/app_check ios/CareerPilot/Shared/Education.swift ios/CareerPilot/Profile/ProfileSuggestions.swift ios/CareerPilot/Profile/Resume/AreaKeywords.swift ios/CareerPilot/Profile/Resume/ResumeParser.swift ios/CareerPilot/Profile/Resume/ResumeFindings.swift ios/CareerPilot/Auth/PasswordStrength.swift ios/scripts/resume_check/findings_tests.swift ios/scripts/resume_check/password_tests.swift ios/scripts/resume_check/main.swift && /tmp/app_check",
+    "resume:check": "npm run app:check",
     "agent:check": "tsc -p server/agent"
   },
   "devDependencies": {

@@ -108,11 +108,17 @@ struct UnlockDataView: View {
                   ? "Choose a new data passcode. This phone’s data will be saved to your account with it."
                   : "Your account doesn’t use a password, so choose a data passcode. It encrypts your saved data so only you can read it. You’ll enter it once on each new phone.")
             secureField("Data passcode (at least \(Self.minimumPasscode) characters)", text: $secret, isNew: true)
+            if secret.count >= Self.minimumPasscode, let weak = passcodeStrength.problem {
+                Label(weak, systemImage: "exclamationmark.circle")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.error)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             secureField("Type it again", text: $confirm, isNew: true)
             Text("Keep it somewhere safe, like your Passwords app. Without it, your account copy can’t be opened on a new phone.")
                 .font(.footnote)
                 .foregroundStyle(Theme.ink2)
-            primary("Save passcode", enabled: secret.count >= Self.minimumPasscode && secret == confirm) {
+            primary("Save passcode", enabled: passcodeStrength.acceptable && secret == confirm) {
                 await createPasscode()
             }
             if !confirm.isEmpty, secret != confirm {
@@ -197,7 +203,17 @@ struct UnlockDataView: View {
         await finish()
     }
 
+    /// Not easy to guess (PasswordStrength.swift), like a password.
+    private var passcodeStrength: PasswordStrength.Verdict {
+        PasswordStrength.check(secret, minimum: Self.minimumPasscode, email: auth.user?.email ?? "", name: store.name)
+    }
+
     private func createPasscode() async {
+        // Leaked in a data breach? Only part of its hash is sent.
+        if let breached = await PwnedPasswords.problem(secret) {
+            problem = breached
+            return
+        }
         guard case .createPasscode(let replacing) = mode, let userID = store.ownerID,
               let key = await DataKey.deriveInBackground(password: secret, userID: userID) else { return }
         DataKey.save(key, for: userID)

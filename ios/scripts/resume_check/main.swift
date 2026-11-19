@@ -1,8 +1,8 @@
 import Foundation
 
-// Tests for the resume reader (ResumeParser.swift) and the review list (ResumeFindings.swift) on
-// sample resumes written in different ways. Run from the project folder:
-//   npm run resume:check
+// Tests for the app's plain-Swift logic: the resume reader (ResumeParser.swift), the review list
+// (ResumeFindings.swift) and password checks (PasswordStrength.swift). Run from the project folder:
+//   npm run app:check
 // Every sample is made up.
 
 var failures = 0
@@ -192,5 +192,6 @@ for sample in samples {
     sample.test(ResumeParser.parse(sample.text, now: now))
 }
 runFindingsTests()
+runPasswordTests()
 print(failures == 0 ? "\nAll passed." : "\n\(failures) failed.")
 exit(failures == 0 ? 0 : 1)
