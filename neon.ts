@@ -22,6 +22,9 @@ export default defineConfig({
     // Saves each account's app data, so it follows the account to another phone.
     // Code: server/userdata. URL: run `neon functions get userdata`.
     userdata: { name: "user data", source: "server/userdata/src/index.ts" },
+    // Brings you back into the app after "Continue with Google" (Neon Auth only returns to a web
+    // address). Its address is a trusted domain in each tier's Neon Auth. Code: server/authreturn.
+    authreturn: { name: "google sign-in return", source: "server/authreturn/src/index.ts" },
     // The app's AI features, answered by the team's Hermes Agent. Code: server/agent.
     // Each tier reads its own Hermes settings from its own env file (.env.local for production,
     // .env.development for development), so each can have its own key. Until they're set, the

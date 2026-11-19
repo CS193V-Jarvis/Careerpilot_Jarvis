@@ -9,7 +9,9 @@ import Security
 // server (and anyone who can read the database, including the team and Neon) only ever stores
 // scrambled bytes. Every account has a different key.
 //
-// - The key: PBKDF2-HMAC-SHA256 of your password, 600,000 rounds (slow on purpose, so guessing
+// - Google accounts have no password, so they choose a data passcode instead, used the same way
+//   (UnlockDataView.swift). Asked for once per phone, like an encrypted chat app's backup PIN.
+// - The key: PBKDF2-HMAC-SHA256 of your password (or data passcode), 600,000 rounds (slow on purpose, so guessing
 //   passwords is slow too), salted with your account id. Made when you sign in or sign up, the
 //   only times the app has your password. The same password on another phone makes the same key,
 //   so your data opens there too. The password itself is never stored or sent anywhere new.
@@ -36,6 +38,14 @@ enum DataKey {
             &key, key.count)
         guard status == Int32(kCCSuccess) else { return nil }
         return SymmetricKey(data: key)
+    }
+
+    /// The same, off the main thread, so the screen doesn't freeze while it works.
+    static func deriveInBackground(password: String, userID: String) async -> SymmetricKey? {
+        let bytes = await Task.detached(priority: .userInitiated) {
+            derive(password: password, userID: userID).map { $0.withUnsafeBytes { Data($0) } }
+        }.value
+        return bytes.map { SymmetricKey(data: $0) }
     }
 
     // MARK: Keychain
