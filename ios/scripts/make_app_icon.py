@@ -1,94 +1,77 @@
-# Draws Career Pilot's app icon: a rising path (your career) with milestones, leading to a guiding
-# star. Makes the three versions iOS uses: normal, Dark Mode, and tinted (grayscale; iOS colors it).
+# Draws Career Pilot's app icon: an AI orb. A glowing ring in Apple-Intelligence-like colors
+# (blue, violet, pink, orange) around a bright four-point spark, on deep navy. Makes the three
+# versions iOS uses: normal, Dark Mode, and tinted (grayscale; iOS colors it).
 #
 #   python3 ios/scripts/make_app_icon.py
 #
 # Writes AppIcon.png, AppIcon-Dark.png and AppIcon-Tinted.png (1024 x 1024, no transparency) into
-# the asset catalog, and preview.png / preview-small.png (with iOS's rounded corners) into /tmp.
-# Colors are from Theme.swift's Classic palette (agent 0x3550E6).
-import math, sys
+# the asset catalog, and /tmp/preview.png and /tmp/preview-small.png (with iOS's rounded corners).
+import math, os
 from PIL import Image, ImageDraw, ImageFilter
 
-N = 1024; K = 4; W = N * K
-
-def diagonal(top, bottom):
-    # smooth top-left → bottom-right fade, computed per pixel at low size, then enlarged
-    n = 256
-    g = Image.new("L", (n, n))
-    g.putdata([int(255 * (x + y) / (2 * (n - 1))) for y in range(n) for x in range(n)])
-    g = g.resize((W, W), Image.BICUBIC)
-    return Image.composite(Image.new("RGB", (W, W), bottom), Image.new("RGB", (W, W), top), g)
-
-def background(top, bottom, glow):
-    img = diagonal(top, bottom)
-    if glow:
-        light = Image.new("L", (W, W), 0)
-        ImageDraw.Draw(light).ellipse([-W * 0.3, -W * 0.4, W * 0.8, W * 0.5], fill=glow)
-        light = light.filter(ImageFilter.GaussianBlur(W * 0.14))
-        img = Image.composite(Image.new("RGB", (W, W), (255, 255, 255)), img, light)
-    return img.convert("RGBA")
-
-def bezier(p0, p1, p2, t):
-    a = (1 - t) ** 2; b = 2 * (1 - t) * t; c = t * t
-    return (a * p0[0] + b * p1[0] + c * p2[0], a * p0[1] + b * p1[1] + c * p2[1])
-
-def star(cx, cy, R, inner=0.26):
-    pts = []
-    for k in range(8):
-        a = -math.pi / 2 + k * math.pi / 4
-        r = R if k % 2 == 0 else R * inner
-        pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
-    return pts
-
-def icon(bg_top, bg_bottom, glow, path_color, dot_fill, star_color, sparkle_color, shadow):
-    img = background(bg_top, bg_bottom, glow)
-    layer = Image.new("RGBA", (W, W), (0, 0, 0, 0))
-    d = ImageDraw.Draw(layer)
-    p0, p1, p2 = (W * 0.22, W * 0.76), (W * 0.545, W * 0.78), (W * 0.615, W * 0.45)
-    T = W * 0.072
-    # the rising path, drawn as overlapping round dots for smooth round ends
-    for i in range(0, 601):
-        x, y = bezier(p0, p1, p2, i / 600)
-        d.ellipse([x - T / 2, y - T / 2, x + T / 2, y + T / 2], fill=path_color)
-    # milestones along the way: rings on the path
-    for t in (0.0, 0.52):
-        x, y = bezier(p0, p1, p2, t)
-        r = T * 0.95
-        d.ellipse([x - r, y - r, x + r, y + r], fill=path_color)
-        r2 = T * 0.48
-        d.ellipse([x - r2, y - r2, x + r2, y + r2], fill=dot_fill)
-    # the guiding star at the top, with a soft glow and a small sparkle beside it
-    sx, sy, SR = W * 0.70, W * 0.27, W * 0.165
-    if shadow:
-        g = Image.new("RGBA", (W, W), (0, 0, 0, 0))
-        ImageDraw.Draw(g).polygon(star(sx, sy, SR * 1.15), fill=shadow)
-        g = g.filter(ImageFilter.GaussianBlur(W * 0.03))
-        layer = Image.alpha_composite(g, layer)
-        d = ImageDraw.Draw(layer)
-    d.polygon(star(sx, sy, SR), fill=star_color)
-    d.polygon(star(W * 0.865, W * 0.47, W * 0.055), fill=sparkle_color)
-    return Image.alpha_composite(img, layer).convert("RGB").resize((N, N), Image.LANCZOS)
-
-import os
+N = 1024; K = 3; W = N * K
 here = os.path.dirname(os.path.abspath(__file__))
 out = os.path.join(here, "..", "CareerPilot", "Assets.xcassets", "AppIcon.appiconset")
-white = (255, 255, 255, 255)
-light = icon((0x5E, 0x78, 0xFF), (0x22, 0x2C, 0xB0), 60, white, (0x35, 0x50, 0xE6, 255),
-             white, (0xC9, 0xD3, 0xFF, 255), (255, 255, 255, 90))
-dark = icon((0x1E, 0x24, 0x38), (0x0A, 0x0C, 0x16), 20, (0x9E, 0xAE, 0xFF, 255), (0x14, 0x18, 0x26, 255),
-            (0xDC, 0xE2, 0xFF, 255), (0x7D, 0x90, 0xFF, 255), (0x7D, 0x90, 0xFF, 110))
-tint = icon((0, 0, 0), (0, 0, 0), 0, white, (0, 0, 0, 255), white, (0xA0, 0xA0, 0xA0, 255), None).convert("L")
-light.save(f"{out}/AppIcon.png"); dark.save(f"{out}/AppIcon-Dark.png"); tint.save(f"{out}/AppIcon-Tinted.png")
 
-prev = Image.new("RGB", (N * 3 + 160, N + 80), (0xE9, 0xEB, 0xE5))
-mask = Image.new("L", (N, N), 0); ImageDraw.Draw(mask).rounded_rectangle([0, 0, N - 1, N - 1], radius=int(N * 0.2237), fill=255)
-for i, im in enumerate([light, dark, tint.convert("RGB")]):
+def field(fn, n=256):
+    """A smooth color field: fn(u, v) per pixel at low size, then enlarged."""
+    img = Image.new("RGB", (n, n))
+    img.putdata([fn(x / (n - 1), y / (n - 1)) for y in range(n) for x in range(n)])
+    return img.resize((W, W), Image.BICUBIC)
+
+def mix(a, b, t):
+    t = max(0.0, min(1.0, t))
+    return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
+
+def ramp(stops, t):
+    t %= 1.0
+    for (t0, c0), (t1, c1) in zip(stops, stops[1:]):
+        if t0 <= t <= t1: return mix(c0, c1, (t - t0) / (t1 - t0))
+    return stops[-1][1]
+
+def star(cx, cy, R, inner=0.24):
+    return [(cx + (R if k % 2 == 0 else R * inner) * math.cos(-math.pi / 2 + k * math.pi / 4),
+             cy + (R if k % 2 == 0 else R * inner) * math.sin(-math.pi / 2 + k * math.pi / 4)) for k in range(8)]
+
+def blurred(draw, radius, strength):
+    m = Image.new("L", (W, W), 0); draw(ImageDraw.Draw(m))
+    return m.filter(ImageFilter.GaussianBlur(radius)).point(lambda v: min(255, int(v * strength)))
+
+def orb(center_color, edge_color, ring_stops, spark_glow, spark, small_spark):
+    c, R, T = W / 2, W * 0.33, W * 0.075
+    img = field(lambda u, v: mix(center_color, edge_color, ((u - .5) ** 2 + (v - .5) ** 2) ** .5 * 1.6))
+    ring = field(lambda u, v: ramp(ring_stops, math.atan2(v - .5, u - .5) / (2 * math.pi) + 0.5))
+    def ringmask(d): d.ellipse([c - R, c - R, c + R, c + R], outline=255, width=int(T))
+    img = Image.composite(ring, img, blurred(ringmask, W * 0.05, 1.3))   # the glow
+    sharp = Image.new("L", (W, W), 0); ringmask(ImageDraw.Draw(sharp))
+    img = Image.composite(ring, img, sharp)                              # the ring
+    img = Image.composite(Image.new("RGB", (W, W), spark_glow), img,
+                          blurred(lambda d: d.polygon(star(c, c, W * 0.2), fill=255), W * 0.04, 1.2))
+    d = ImageDraw.Draw(img)
+    d.polygon(star(c, c, W * 0.17), fill=spark)
+    d.polygon(star(c + W * 0.15, c - W * 0.13, W * 0.05), fill=small_spark)
+    return img.resize((N, N), Image.LANCZOS)
+
+AI = [(0.0, (0x4F, 0x6B, 0xFF)), (0.25, (0x8E, 0x5C, 0xFF)), (0.5, (0xFF, 0x6F, 0xB5)),
+      (0.75, (0xFF, 0xA9, 0x5C)), (1.0, (0x4F, 0x6B, 0xFF))]
+GRAY = [(0.0, (0xB0, 0xB0, 0xB0)), (0.5, (0xFF, 0xFF, 0xFF)), (1.0, (0xB0, 0xB0, 0xB0))]
+
+normal = orb((0x1A, 0x1F, 0x4A), (0x07, 0x08, 0x14), AI, (0xC9, 0xC2, 0xFF), (255, 255, 255), (0xE4, 0xDD, 0xFF))
+dark = orb((0x10, 0x12, 0x2A), (0x00, 0x00, 0x00), AI, (0xB0, 0xA6, 0xF0), (0xF2, 0xF0, 0xFF), (0xC9, 0xC2, 0xFF))
+tinted = orb((0x00, 0x00, 0x00), (0x00, 0x00, 0x00), GRAY, (0x90, 0x90, 0x90), (255, 255, 255), (0xC8, 0xC8, 0xC8)).convert("L")
+normal.save(os.path.join(out, "AppIcon.png"))
+dark.save(os.path.join(out, "AppIcon-Dark.png"))
+tinted.save(os.path.join(out, "AppIcon-Tinted.png"))
+
+mask = Image.new("L", (N, N), 0)
+ImageDraw.Draw(mask).rounded_rectangle([0, 0, N - 1, N - 1], radius=int(N * 0.2237), fill=255)
+prev = Image.new("RGB", (3 * N + 160, N + 80), (0xF2, 0xF2, 0xF7))
+for i, im in enumerate([normal, dark, tinted.convert("RGB")]):
     prev.paste(im, (40 + i * (N + 40), 40), mask)
 prev.resize((prev.width // 3, prev.height // 3), Image.LANCZOS).save("/tmp/preview.png")
-# also how it looks small, at home-screen size (60 pt ≈ 180 px)
-small = Image.new("RGB", (3 * 180 + 80, 220), (0xE9, 0xEB, 0xE5))
+small = Image.new("RGB", (3 * 200 + 40, 230), (0xF2, 0xF2, 0xF7))
 m = mask.resize((180, 180), Image.LANCZOS)
-for i, im in enumerate([light, dark, tint.convert("RGB")]):
-    small.paste(im.resize((180, 180), Image.LANCZOS), (20 + i * 200, 20), m)
+for i, im in enumerate([normal, dark, tinted.convert("RGB")]):
+    small.paste(im.resize((180, 180), Image.LANCZOS), (30 + i * 200, 25), m)
 small.save("/tmp/preview-small.png")
 print("ok")
