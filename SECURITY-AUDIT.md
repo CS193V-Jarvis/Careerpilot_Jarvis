@@ -27,7 +27,8 @@ No secrets are in the code or its history, no dependency has a known vulnerabili
 | Secrets in the code and every commit (`gitleaks detect`, 138 commits) | None found |
 | Gitleaks hooks on commit and push (`.githooks/`, `core.hooksPath`) and in GitHub's checks | In place |
 | Known-vulnerable npm packages (`npm audit`) | 0 |
-| Secret files kept out of git (`.env.local`, `.neon`) | Ignored by `.gitignore` |
+| Secret files kept out of git (`.env.*` except `.env.example`, `.neon`) | Ignored by `.gitignore` |
+| Production database password on laptops | None since 2026-11-19: production deploys need no secrets file, and checks use a read-only login (`career_pilot_readonly`) |
 | Neon Auth settings (read live from the `production` branch) | See findings 2, 6, 7 |
 | Read-through of the app's sign-in, storage, networking and link handling | See findings 1, 3, 11 |
 | Read-through of both Neon Functions (auth, queries, input handling) | See findings 4, 5, 10 |
@@ -81,7 +82,7 @@ Anyone who can edit the public lists could add spammy postings, and the Workday 
 **Fix:** wrap in `#if DEBUG` or use `Logger` with private values.
 
 ## What's already done well
-- **Secrets:** none in the code or history; Gitleaks runs on every commit, every push and in GitHub's checks; Neon connection strings stay in the ignored `.env.local`.
+- **Secrets:** none in the code or history; Gitleaks runs on every commit, every push and in GitHub's checks; production's database password is no longer on any laptop (since 2026-11-19: deploys need no secrets file and checks use the read-only `career_pilot_readonly` login); only development's connection string is kept locally, in the ignored `.env.development`.
 - **Sign-in storage:** the session cookie is kept in the Keychain with `AfterFirstUnlockThisDeviceOnly` (not backed up to other devices), and the app's own cookie storage is off.
 - **Server auth:** both functions verify a Neon Auth token (JWKS, issuer) before doing anything; `/refresh` only accepts Neon's scheduled trigger.
 - **Only your own data:** `userdata` takes the account id from the verified token, never from the request, so nobody can read or change someone else's data; an older save can't overwrite a newer one.

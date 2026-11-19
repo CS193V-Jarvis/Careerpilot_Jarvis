@@ -3,11 +3,14 @@ import { defineConfig } from "@neon/config/v1";
 // Two tiers, each its own Neon project, so each has its own database, sign-in (Neon Auth),
 // function URLs and credentials, and nothing is shared between them:
 //   production   project spring-thunder-94368150, branch "production". The real app and users.
-//                Deploy: npm run prod:deploy (reads .env.local)
+//                Deploy: npm run prod:deploy. It needs no secrets file: `neon deploy` signs in with
+//                your Neon account, Neon gives the functions their database connection itself,
+//                and production's own secrets (the Hermes key) are set on Neon, not on a laptop.
 //   development  project hidden-cherry-39210811 ("jarvis-development"), branch "main". For trying
 //                changes. It starts empty: no real users or their data. The functions create
 //                their own tables. Deploy: npm run dev:deploy (reads .env.development)
-// Each tier's credentials live in its own gitignored file. .env.example lists the names.
+// Only development's credentials are on laptops, in the gitignored .env.development (no real users'
+// data there). Production's database password is never on a laptop. .env.example lists the names.
 //
 // neon.ts is read with the tier's env file loaded. .env.development sets JARVIS_TIER=development.
 const isDevelopment = process.env.JARVIS_TIER === "development";
@@ -26,16 +29,17 @@ export default defineConfig({
     // address). Its address is a trusted domain in each tier's Neon Auth. Code: server/authreturn.
     authreturn: { name: "google sign-in return", source: "server/authreturn/src/index.ts" },
     // The app's AI features, answered by the team's Hermes Agent. Code: server/agent.
-    // Each tier reads its own Hermes settings from its own env file (.env.local for production,
-    // .env.development for development), so each can have its own key. Until they're set, the
-    // function answers "not set up" and the app uses Apple Intelligence instead.
+    // Each tier has its own Hermes key. Development's comes from .env.development. Production's is
+    // set once on Neon (server/agent/README.md) and kept by later deploys ("skip" below), so it's
+    // never on a laptop. Until a key is set, the function answers "not set up" and the app uses
+    // Apple Intelligence instead.
     agent: {
       name: "AI agent",
       source: "server/agent/src/index.ts",
       env: {
-        HERMES_URL: { value: process.env.HERMES_URL, required: false },
-        HERMES_API_KEY: { value: process.env.HERMES_API_KEY, required: false },
-        HERMES_MODEL: { value: process.env.HERMES_MODEL, required: false },
+        HERMES_URL: { value: process.env.HERMES_URL, required: false, onUndefined: "skip" },
+        HERMES_API_KEY: { value: process.env.HERMES_API_KEY, required: false, onUndefined: "skip" },
+        HERMES_MODEL: { value: process.env.HERMES_MODEL, required: false, onUndefined: "skip" },
         AGENT_HOURLY_LIMIT: process.env.AGENT_HOURLY_LIMIT ?? "60",
       },
     },

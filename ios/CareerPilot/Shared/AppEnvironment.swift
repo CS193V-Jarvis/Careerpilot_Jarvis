@@ -43,7 +43,7 @@ enum AppEnvironment: String {
     static let current: AppEnvironment =
         UserDefaults.standard.bool(forKey: "useDevelopment") ? .development : .production
 
-    /// Neon Auth: NEON_AUTH_BASE_URL in .env.local (production) or .env.development.
+    /// Neon Auth: production's is public (it's here); development's is NEON_AUTH_BASE_URL in .env.development.
     var authBaseURL: URL {
         switch self {
         case .production: URL(string: "https://ep-square-sea-bel63g4s.neonauth.c-9.us-east-2.aws.neon.tech/neondb/auth")!

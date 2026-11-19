@@ -24,16 +24,22 @@ A Neon Function that answers the iPhone app's AI features with the team's **Herm
 
 2. **Turn off Hermes's tools and memory for this instance.** This function can't control them from outside, so the instance itself has to be set up this way. Use an instance only for Career Pilot, with no web browsing, no terminal or code tools, no MCP servers, no messaging or email, no scheduled jobs, and no long-term memory. See the Hermes docs for the exact settings in your version. **This is part of the safety design (`AI-SAFETY.md`). Don't point this function at a personal Hermes that has tools or memory.**
 
-3. **Here:** add these to `.env.local` (never commit it):
+3. **Set the key on each tier, with a separate key per tier.**
+   - **Development:** add these to `.env.development` (gitignored), then run `npm run dev:deploy`:
+     ```
+     HERMES_URL=https://<your-instance-api-address>
+     HERMES_API_KEY=<the API_SERVER_KEY from step 1>
+     HERMES_MODEL=hermes-agent
+     ```
+   - **Production:** set it **on Neon only**, never in a file on a laptop. In the project folder, type the key at a hidden prompt (so it isn't saved in your shell history), then deploy just the agent with it:
+     ```
+     read -rs HERMES_API_KEY && neon functions deploy agent --branch production --src server/agent/src/index.ts \
+       --env HERMES_URL=https://<your-instance-api-address> --env HERMES_API_KEY="$HERMES_API_KEY" --env HERMES_MODEL=hermes-agent
+     unset HERMES_API_KEY
+     ```
+     Later `npm run prod:deploy` runs keep it: `neon.ts` marks these settings `onUndefined: "skip"`, so a deploy without them doesn't remove them. Keep a copy of the key in the team's password manager.
 
-   ```
-   HERMES_URL=https://<your-instance-api-address>
-   HERMES_API_KEY=<the API_SERVER_KEY from step 1>
-   HERMES_MODEL=hermes-agent
-   AGENT_HOURLY_LIMIT=60
-   ```
-
-4. **Deploy:** `npm run prod:deploy` (production, reads `.env.local`). For the development tier, put a **separate** key in `.env.development` and run `npm run dev:deploy`. `neon.ts` declares these settings, so each tier uploads its own. The app's addresses for both tiers are in `ios/CareerPilot/Shared/AppEnvironment.swift`.
+4. **Check:** `curl <agent address>/` should say `{"hermes":true}`. The app's addresses for both tiers are in `ios/CareerPilot/Shared/AppEnvironment.swift`.
 
 ## Safety
 
