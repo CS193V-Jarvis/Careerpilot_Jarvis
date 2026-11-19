@@ -101,12 +101,36 @@ struct Tag: View {
 
 /// Marks text written by the AI (Career Pilot's cloud AI or Apple Intelligence), so it's never
 /// mistaken for the event's own words.
+///
+/// It often shares a row with a title and a count ("To do  ✨ Apple Intelligence  2 of 5 done"). On a
+/// small iPhone or with large text there isn't room, and a plain label would break the word in two
+/// ("Apple Intel-ligence"). So it never wraps: it shows the full text if it fits, then a shorter
+/// one ("Apple Intelligence" without "· on your iPhone", then "AI"), then just ✨. VoiceOver always
+/// reads the full text.
 struct AILabel: View {
     var text = HermesAgent.sourceName
 
     var body: some View {
-        Label(text, systemImage: "sparkles")
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(Theme.agent)
+        ViewThatFits(in: .horizontal) {
+            oneLine(text)
+            if shortened != text { oneLine(shortened) }
+            oneLine("AI")
+            Image(systemName: "sparkles")
+        }
+        .font(.caption.weight(.semibold))
+        .foregroundStyle(Theme.agent)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(text)
+    }
+
+    /// "Apple Intelligence · on your iPhone" → "Apple Intelligence".
+    private var shortened: String {
+        text.components(separatedBy: " · ").first ?? text
+    }
+
+    private func oneLine(_ words: String) -> some View {
+        Label(words, systemImage: "sparkles")
+            .lineLimit(1)
+            .fixedSize()
     }
 }
