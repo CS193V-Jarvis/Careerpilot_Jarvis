@@ -1,0 +1,44 @@
+# Career Pilot's gitleaks rules: gitleaks' built-in rules, plus what this project needs.
+# Used by the hooks in .githooks/ (turn them on per clone: git config core.hooksPath .githooks)
+# and by the gitleaks check on GitHub. Test them with made-up secrets only.
+
+title = "Career Pilot"
+
+[extend]
+useDefault = true
+
+# A database connection string that includes its password, like
+# postgres://user:password@host/db. The built-in rules miss these.
+[[rules]]
+id = "database-url-with-password"
+description = "Database connection string with a password"
+regex = '''(?i)postgres(?:ql)?://[^:\s/'"@]+:([^@\s'"<>]{6,})@[A-Za-z0-9.-]+'''
+secretGroup = 1
+keywords = ["postgres://", "postgresql://"]
+
+  # Placeholders in docs ("password", "<that password>", "${DB_PASSWORD}", "…") aren't secrets.
+  [[rules.allowlists]]
+  regexTarget = "secret"
+  regexes = ['''(?i)^(password|passw0rd|pass|secret|xxx+|\*+|…|\.\.\.)$''', '''^\$\{?[A-Za-z_]+\}?$''']
+
+# A Neon API key (lets someone manage the whole Neon account).
+[[rules]]
+id = "neon-api-key"
+description = "Neon API key"
+regex = '''\bnapi_[A-Za-z0-9]{40,}\b'''
+keywords = ["napi_"]
+
+# Any .env file except .env.example: those hold real values and must never be committed.
+[[rules]]
+id = "env-file"
+description = "A .env file (only .env.example may be committed)"
+path = '''(^|/)\.env(\.[^/]+)?$'''
+
+  [[rules.allowlists]]
+  paths = ['''(^|/)\.env\.example$''']
+
+# Private keys for signing in with Apple or Google (.p8 / service account JSON).
+[[rules]]
+id = "apple-p8-key-file"
+description = "An Apple .p8 private key file"
+path = '''\.p8$'''

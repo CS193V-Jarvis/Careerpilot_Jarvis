@@ -17,7 +17,7 @@ The app side is `ios/CareerPilot/Shared/CloudSave.swift`. It saves on the phone 
 
 | Command | What it does |
 | --- | --- |
-| `npm run prod:deploy` | Deploys production (`neon deploy --branch production --env .env.local`) |
+| `npm run prod:deploy` | Deploys production (`neon deploy --branch production --no-env-pull`; no secrets file needed) |
 | `npm run dev:deploy` | Deploys the development tier (its own Neon project; reads `.env.development`) |
 | `npm run userdata:check` | Checks the TypeScript for mistakes |
 | `neon functions get userdata` | Prints the function's URL |
