@@ -16,6 +16,7 @@ struct ProfileView: View {
     @Environment(AuthModel.self) private var auth
     @State private var confirmingSignOut = false
     @State private var aboutDemo = false
+    @State private var importingResume = false
 
     var body: some View {
         ScrollView {
@@ -24,11 +25,16 @@ struct ProfileView: View {
 
                 ProfileStrengthCard(steps: store.profileSteps) { editor = $0 }
 
+                resumeImportCard
+
                 sectionHeader("Career goals", editor: .basics)
                 goalsCard
 
                 sectionHeader("What I’m looking for", editor: .lookingFor)
                 lookingForCard
+
+                sectionHeader("Education", editor: .education)
+                educationCard
 
                 sectionHeader("Interests", editor: .interests)
                 interestsCard
@@ -59,6 +65,11 @@ struct ProfileView: View {
         .sheet(item: $editor) { editor in
             editorSheet(editor)
         }
+        .sheet(isPresented: $importingResume) {
+            ResumeImportSheet { added in
+                toast = added == 0 ? "Nothing added." : "Added \(added) \(added == 1 ? "thing" : "things") to your profile."
+            }
+        }
         .toast($toast)
     }
 
@@ -85,6 +96,8 @@ struct ProfileView: View {
             BasicsSheet { toast = "Saved." }
         case .lookingFor:
             LookingForSheet { toast = "Saved. Your Jobs picks use this." }
+        case .education:
+            EducationSheet { toast = "Education saved. Jobs uses this." }
         case .skills:
             SkillsSheet { toast = "Skills saved." }
         case .strengths:
@@ -97,6 +110,53 @@ struct ProfileView: View {
                 toast = "Interests saved. Jobs and Discover are updated."
             }
         }
+    }
+
+    // MARK: Resume and education
+
+    /// Fills the profile from a resume or LinkedIn PDF (ResumeImport.swift).
+    private var resumeImportCard: some View {
+        Button {
+            importingResume = true
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "doc.text.magnifyingglass")
+                    .font(.title2)
+                    .foregroundStyle(Theme.agent)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Fill from my resume")
+                        .font(.headline)
+                        .foregroundStyle(Theme.ink)
+                    Text("Add a resume or LinkedIn PDF, and pick what to add to your profile.")
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.ink2)
+                        .multilineTextAlignment(.leading)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .foregroundStyle(Theme.ink2)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .card()
+        .accessibilityHint("Opens a sheet to read your resume on this iPhone.")
+    }
+
+    private var educationCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if store.education.isEmpty {
+                Text("In school, in a bootcamp, or not in school? All are fine. Tap Edit to add it.")
+                    .foregroundStyle(Theme.ink2)
+                Button("Add education") { editor = .education }
+                    .buttonStyle(.bordered)
+            } else {
+                Text(store.education.summary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
     }
 
     // MARK: Interests
