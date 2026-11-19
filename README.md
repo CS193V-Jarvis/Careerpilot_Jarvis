@@ -37,7 +37,7 @@ The Talk tab uses scripted replies, so it works offline. It switches to a live m
 
 The native app runs on your own iPhone for free with a normal Apple ID; no paid Apple Developer account is needed. You need a **Mac**, **Xcode 16 or newer** (free in the Mac App Store), an **iPhone** and a cable that carries data. Full steps and troubleshooting are in [`ios/README.md`](ios/README.md).
 
-1. **Get the code on the `ios-app` branch** (the app isn't on `main` yet): `git fetch`, `git checkout ios-app`, `git pull`. In GitHub Desktop, choose **Current Branch → ios-app**. Then open `ios/CareerPilot.xcodeproj` in Xcode.
+1. **Get the latest code on `main`:** `git checkout main`, `git pull`. Then open `ios/CareerPilot.xcodeproj` in Xcode.
 2. **Sign in to Xcode once:** Xcode → Settings → Accounts → **+** → Apple ID.
 3. **Set up signing once:** click the blue **CareerPilot** icon in the sidebar → under **TARGETS** pick **CareerPilot** → **Signing & Capabilities**. Set **Team** to *your name (Personal Team)*, then change **Bundle Identifier** to end in your initials, for example `edu.cs193v.CareerPilot-ab`. **Everyone has to change it**: the one in the project belongs to the teammate who created it, and each identifier can belong to only one Apple ID.
 4. **Simulator:** pick an iPhone simulator at the top of the window and press **▶**.
@@ -84,7 +84,37 @@ The next milestones are in the spec under *Milestones*. Hermes now answers the a
 - The whole prototype is **one file**, so merges conflict easily. Read [Merging the prototype](TECHNICAL.md#merging-the-prototype) before you merge `main` into your branch. A bad merge silently deleted the Mind & Meaning module once (#7).
 - Check your change in both light and dark mode and at phone width before you open the PR.
 
+## Tiers and secrets
+
+| Tier | What it is | App | Secrets |
+| --- | --- | --- | --- |
+| **Development** | Neon project `jarvis-development`: its own database, sign-in and functions, no real users | Run with `-useDevelopment YES` (Xcode → Edit Scheme → Arguments) | Its database password is in your gitignored `.env.development` |
+| **Production** | Neon project `spring-thunder-94368150`: the real app | Default | **None on laptops.** `npm run prod:deploy` signs in with your Neon account; Neon gives the functions their database connection; production's Hermes key is set on Neon |
+
+- `.env.example` lists the variable names. Never commit a `.env` file; the gitleaks rules block it.
+- **Coding agents can't read secrets or touch Neon:** `.claude/settings.json` blocks reading `.env` files, running `neon`, `psql` and the deploy and check scripts, and the Neon tools. People run deploys; the agent writes and tests code.
+- Keep backup copies of secrets in the team's password manager, not in the project folder.
+
+## Run your own copy of the backend
+
+1. Make a [Neon](https://neon.com) account, install the CLI (`npm i -g neon`), and sign in with `neon login`.
+2. Create a project in `aws-us-east-2` and link this folder to it: `neon link`.
+3. `cp .env.example .env.development`, set `JARVIS_TIER=development`, then deploy: `npm run dev:deploy`. This turns on Neon Auth, deploys `jobs`, `userdata`, `agent` and `authreturn`, and fills in the rest of `.env.development`.
+4. Fill the job tables once (later the schedule does it): `npm run jobs:refresh -- 25 fast`.
+5. Point the app at it: put your function and Neon Auth addresses in `ios/CareerPilot/Shared/AppEnvironment.swift`. They aren't secrets; `neon functions list` prints them.
+6. For "Continue with Google", trust the return function: `neon neon-auth domain add https://<branch-id>-authreturn.compute.<region>.neon.tech`.
+7. Optional: Hermes cloud AI. See [`server/agent/README.md`](server/agent/README.md).
+
 ## Running the tests
+
+| Command | What it tests |
+| --- | --- |
+| `npm test` | The web prototype in a browser (Playwright), below |
+| `npm run app:check` | The iPhone app's plain-Swift logic: the resume reader on 8 sample resumes, merging, and password checks (110 checks, runs on Mac or Linux) |
+| `npm run backend:check` | The development backend: sign-in, tokens, email codes, Google's return path, per-user encryption, privacy between accounts, rate limits |
+| `npm run backend:check:prod` | Production, read-only, demo account only. Add `PROD_READONLY_DATABASE_URL` (the read-only login, from the password manager) for the database checks |
+| `npm run jobs:check`, `userdata:check`, `agent:check`, `authreturn:check` | Type checks for each Neon Function |
+| `evals/` | Apple Intelligence evals; see [`evals/README.md`](evals/README.md) and `AI-EVALS.md` |
 
 Browser tests live in `tests/` and use [Playwright](https://playwright.dev). They open `jarvis-prototype.html` with fresh demo data at desktop (1280px) and phone (390px) width, click through every career screen, and fail if the page shows a JavaScript error.
 
@@ -118,7 +148,7 @@ GitHub also runs `npm run lint` and `npm test` on every push and pull request (`
   git config core.hooksPath .githooks
   ```
 
-If it flags something that isn't a secret, add the fingerprint it prints to `.gitleaksignore`. `.env` files are already ignored by git. Keep keys in them, never in the prototype.
+The rules are in `.gitleaks.toml`: gitleaks' built-in rules, plus database connection strings with a password, Neon API keys, any `.env` file except `.env.example`, and Apple `.p8` key files. If it flags something that isn't a secret, add the fingerprint it prints to `.gitleaksignore`. Test the hooks with made-up secrets only.
 
 ## Security
 
