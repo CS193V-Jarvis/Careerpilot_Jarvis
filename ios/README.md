@@ -115,6 +115,8 @@ A pretend iPhone opens on your screen and shows the app.
 | `CareerPilot/Profile/ProfileSuggestions.swift` | Suggested roles and skills for each interest area, and lists of industries, places, terms, strengths and wants |
 | `CareerPilot/Profile/AppearanceCard.swift` | Appearance: color theme, text style, Light / Dark (on Profile, and in Home's ⋯ menu) |
 | `CareerPilot/Profile/ProfileStrength.swift` | "Profile 60% complete" and the next thing to add |
+| `CareerPilot/Profile/Resume/` | **Build your profile from your resume**: the first step after signing up, and "Update from my resume" on Profile. `ResumeFlow.swift` is the screens; `ResumeText.swift` gets the text from a PDF, photo or camera scan (on the phone); `ResumeParser.swift` reads education, skills, titles, places and interest areas without AI; `ResumeAI.swift` adds Apple Intelligence's suggestions; `ResumeFindings.swift` merges them for the review; `ResumeApply.swift` saves what you keep. Test the reader with `npm run resume:check` (sample resumes in `ios/scripts/resume_check/`) |
+| `CareerPilot/Shared/Education.swift` | Education on the profile: level (including "Not in school"), school, major or program, graduation; all optional |
 | `CareerPilot/Resume/` | The Resume & Cover Letters page (its tab is hidden for now) |
 | `CareerPilot/Interview/` | The Interview Prep page: practice questions and the story bank |
 | `CareerPilot/Jobs/` | The Job Tracker page: stages, filters and adding roles |
