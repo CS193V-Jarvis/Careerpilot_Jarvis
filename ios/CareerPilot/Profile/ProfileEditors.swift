@@ -6,6 +6,7 @@ import SwiftUI
 // - LookingForSheet: roles, industries, locations and when you want to start.
 // - ListSheet: strengths, or what you want from your next role.
 // - SkillsSheet: your skills with a clear level each, and suggested skills from your interests.
+// - EducationSheet: school, if any. Every part is optional, and "Not in school" is an answer too.
 // Each sheet edits a copy and only changes your profile when you tap Save.
 
 // MARK: - Chip picker
@@ -405,6 +406,86 @@ struct SkillsSheet: View {
 
     private func save() {
         store.skills = skills
+        onSaved()
+    }
+}
+
+// MARK: - Education
+
+struct EducationSheet: View {
+    let onSaved: () -> Void
+    @Environment(CareerStore.self) private var store
+    @State private var education = Education()
+    @State private var loaded = false
+
+    /// A major or program only makes sense for some levels.
+    private var asksForField: Bool {
+        switch education.level {
+        case .notInSchool, nil: false
+        default: true
+        }
+    }
+
+    var body: some View {
+        EditorPage(title: "Education", onSave: save) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Where are you now?")
+                    .font(.headline)
+                FlowLayout(spacing: 8) {
+                    ForEach(Education.Level.allCases) { level in
+                        Button(level.name) {
+                            education.level = education.level == level ? nil : level
+                        }
+                        .buttonStyle(SelectableChipStyle(selected: education.level == level))
+                    }
+                }
+                Text("Pick whatever fits, or leave it blank. Not everyone is in school or has a major.")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.ink2)
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 16))
+
+            VStack(alignment: .leading, spacing: 10) {
+                if asksForField {
+                    Text("Major, program or focus (optional)")
+                        .font(.headline)
+                    field("e.g. Economics, Nursing, Undeclared", text: $education.field)
+                }
+                Text(education.level == .notInSchool ? "Last school or program (optional)" : "School or program (optional)")
+                    .font(.headline)
+                    .padding(.top, asksForField ? 6 : 0)
+                field("e.g. Stanford, De Anza College, App Academy", text: $education.school)
+                Text(education.level == .notInSchool ? "Year you finished (optional)" : "When you finish (optional)")
+                    .font(.headline)
+                    .padding(.top, 6)
+                field("e.g. 2028 or May 2027", text: $education.graduation)
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 16))
+        }
+        .onAppear {
+            guard !loaded else { return }
+            loaded = true
+            education = store.education
+        }
+    }
+
+    private func field(_ placeholder: String, text: Binding<String>) -> some View {
+        TextField(placeholder, text: text)
+            .padding(10)
+            .background(Theme.background, in: RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.border))
+    }
+
+    private func save() {
+        var cleaned = education
+        cleaned.school = cleaned.school.trimmingCharacters(in: .whitespacesAndNewlines)
+        cleaned.field = asksForField ? cleaned.field.trimmingCharacters(in: .whitespacesAndNewlines) : ""
+        cleaned.graduation = cleaned.graduation.trimmingCharacters(in: .whitespacesAndNewlines)
+        store.education = cleaned
         onSaved()
     }
 }

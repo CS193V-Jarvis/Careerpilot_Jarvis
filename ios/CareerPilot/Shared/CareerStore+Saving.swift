@@ -44,6 +44,7 @@ extension CareerStore {
         var roleFilters: RoleFilters?
         var hiddenRoles: [String]?
         var appearance: SavedAppearance?
+        var education: Education?
         /// When this data was last changed.
         var savedAt: Date?
     }
@@ -55,7 +56,8 @@ extension CareerStore {
                  blocks: blocks, resumeVersion: resumeVersion, resumeUpdated: resumeUpdated, bullets: bullets,
                  tailorID: tailorID, followUpsSent: followUpsSent, startedEmpty: startedEmpty,
                  interests: interests, jobsNear: jobsNear, roleFilters: roleFilters, hiddenRoles: hiddenRoles,
-                 appearance: appearance, savedAt: savedAt == .distantPast ? nil : savedAt)
+                 appearance: appearance, education: education,
+                 savedAt: savedAt == .distantPast ? nil : savedAt)
     }
 
     func apply(_ saved: Snapshot) {
@@ -85,6 +87,8 @@ extension CareerStore {
         jobsNear = saved.jobsNear
         roleFilters = saved.roleFilters ?? RoleFilters()
         hiddenRoles = saved.hiddenRoles ?? []
+        // A copy saved before Education existed: none was entered (the demo keeps its example).
+        education = saved.education ?? (isDemoAccount ? education : Education())
         if let value = saved.savedAt { savedAt = value }
         // Use this account's look (also when it arrives from another phone). Start over keeps it.
         if let value = saved.appearance {
@@ -99,7 +103,7 @@ extension CareerStore {
                  locations: [], startDate: "", skills: [], strengths: [], wants: [], stories: [],
                  practice: [:], applications: [], topThree: [], blocks: [], resumeVersion: 1,
                  resumeUpdated: Demo.today, bullets: [], tailorID: "", followUpsSent: [], startedEmpty: true,
-                 interests: [])
+                 interests: [], education: Education())
     }
 
     /// The file from before accounts existed (demo data). The demo account keeps it.

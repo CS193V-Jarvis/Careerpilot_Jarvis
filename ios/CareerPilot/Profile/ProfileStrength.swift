@@ -5,7 +5,7 @@ import SwiftUI
 
 /// Which editor a checklist step opens.
 enum ProfileEditor: String, Identifiable {
-    case basics, lookingFor, skills, strengths, wants, interests
+    case basics, lookingFor, education, skills, strengths, wants, interests
     var id: String { rawValue }
 }
 
@@ -30,6 +30,9 @@ extension CareerStore {
             ProfileStep(id: "roles", done: !roles.isEmpty, todo: "Pick the roles you want", editor: .lookingFor),
             ProfileStep(id: "where", done: !locations.isEmpty, todo: "Pick where you want to work", editor: .lookingFor),
             ProfileStep(id: "start", done: !startDate.isEmpty, todo: "Pick when you want to start", editor: .lookingFor),
+            // Any answer counts, including "Not in school".
+            ProfileStep(id: "education", done: education.level != nil, todo: "Add your education (or say you’re not in school)",
+                        editor: .education),
             ProfileStep(id: "skills", done: skillsLeft == 0,
                         todo: skillsLeft == 1 ? "Add 1 more skill" : "Add \(skillsLeft) more skills", editor: .skills),
             ProfileStep(id: "strengths", done: strengthsLeft == 0,
