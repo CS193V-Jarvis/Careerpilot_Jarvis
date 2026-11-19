@@ -13,6 +13,28 @@ import Foundation
 // The addresses below aren't secrets: an app has to know where its servers are. The secrets
 // (database passwords) never leave the server; each tier's are in its own gitignored env file.
 
+/// A "Continue with …" sign-in. The raw value is Neon Auth's provider id.
+enum SignInProvider: String, CaseIterable, Identifiable {
+    case google, apple, github, microsoft
+    var id: String { rawValue }
+    var name: String {
+        switch self {
+        case .google: "Google"
+        case .apple: "Apple"
+        case .github: "GitHub"
+        case .microsoft: "Microsoft"
+        }
+    }
+    var symbol: String {
+        switch self {
+        case .google: "g.circle.fill"
+        case .apple: "apple.logo"
+        case .github: "chevron.left.forwardslash.chevron.right"
+        case .microsoft: "square.grid.2x2.fill"
+        }
+    }
+}
+
 enum AppEnvironment: String {
     case production
     case development
@@ -53,14 +75,21 @@ enum AppEnvironment: String {
         }
     }
 
-    /// Where Neon Auth sends you after "Continue with Google" (server/authreturn). It's a trusted
-    /// domain in that tier's Neon Auth, and it sends you back to the app (careerpilot://).
-    var googleReturnURL: URL {
+    /// Where Neon Auth sends you after "Continue with Google" (or Apple, GitHub, Microsoft):
+    /// server/authreturn. It's a trusted domain in that tier's Neon Auth, and it sends you back to
+    /// the app (careerpilot://).
+    var socialReturnURL: URL {
         switch self {
-        case .production: URL(string: "https://br-old-salad-bethl439-authreturn.compute.c-9.us-east-2.aws.neon.tech/google")!
-        case .development: URL(string: "https://br-gentle-cloud-bemj5ec0-authreturn.compute.c-9.us-east-2.aws.neon.tech/google")!
+        case .production: URL(string: "https://br-old-salad-bethl439-authreturn.compute.c-9.us-east-2.aws.neon.tech/return")!
+        case .development: URL(string: "https://br-gentle-cloud-bemj5ec0-authreturn.compute.c-9.us-east-2.aws.neon.tech/return")!
         }
     }
+
+    /// The "Continue with …" buttons on the sign-in screen. Only providers set up in that tier's
+    /// Neon Auth are listed (`neon neon-auth oauth-provider list`). Google works with Neon's shared
+    /// keys; Apple, GitHub and Microsoft need the team's own developer keys first (see the issues
+    /// for each), then add them here.
+    var signInProviders: [SignInProvider] { [.google] }
 
     /// Keeps each tier's saved sign-in apart on the phone, so switching tiers never sends one
     /// tier's session to the other. Production keeps the original names, so nobody is signed out.

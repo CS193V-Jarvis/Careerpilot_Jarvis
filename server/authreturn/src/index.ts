@@ -1,6 +1,7 @@
-// The "authreturn" Neon Function: brings you back into the iPhone app after "Continue with Google".
+// The "authreturn" Neon Function: brings you back into the iPhone app after "Continue with Google" (or Apple, GitHub, Microsoft).
 //
-//   GET /google?neon_auth_session_verifier=...   Sends you on to careerpilot://auth/callback?...
+//   GET /return?neon_auth_session_verifier=...   Sends you on to careerpilot://auth/callback?...
+//                                                (/google is the same, kept for older builds.)
 //
 // Why it exists: Neon Auth only sends people back to a web address it trusts (http or https), never
 // straight to an app. Most apps solve this with a small page on their own website; this function is
@@ -16,7 +17,7 @@ const safe = /^[A-Za-z0-9._~-]{1,512}$/;
 export default {
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
-    if (request.method !== "GET" || url.pathname !== "/google") {
+    if (request.method !== "GET" || (url.pathname !== "/return" && url.pathname !== "/google")) {
       return new Response("Not found", { status: 404 });
     }
     const forward = new URLSearchParams();
