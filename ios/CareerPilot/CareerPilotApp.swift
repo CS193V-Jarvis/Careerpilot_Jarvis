@@ -38,6 +38,8 @@ struct RootView: View {
     @State private var store: CareerStore?
     /// "Not now" on the unlock screen, for this launch (UnlockDataView.swift).
     @State private var unlockLater = false
+    /// The "Build your profile from your resume" step is done or skipped, for this launch.
+    @State private var resumeStepDone = false
 
     var body: some View {
         switch auth.state {
@@ -60,6 +62,11 @@ struct RootView: View {
                     // A new phone (or a Google account's first sign-in): unlock or set up the
                     // encrypted copy first, so picking interests here can't replace saved ones.
                     UnlockDataView { unlockLater = true }
+                        .environment(store)
+                } else if store.needsInterests && !resumeStepDone {
+                    // A new account: offer to build the profile from a resume first. Interests it
+                    // finds are already picked on the next screen (or it's skipped if there are enough).
+                    ResumeFlow(context: .onboarding) { _ in withAnimation { resumeStepDone = true } }
                         .environment(store)
                 } else if store.needsInterests {
                     // First time: "What are you interested in?" before the app.

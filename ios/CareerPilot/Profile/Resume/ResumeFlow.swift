@@ -1,0 +1,472 @@
+import SwiftUI
+
+// "Build my profile from my resume" (issue #129): the first step after signing up, and
+// "Update from my resume" on Profile.
+//
+// 1. Choose how: a resume file (PDF, photo; from Files, Google Drive, email…), a camera scan of a
+//    paper resume, or pasted text (LinkedIn tips included).
+// 2. Reading: the text is read on this phone (ResumeText.swift), then ResumeParser finds
+//    education, skills, titles and places. Apple Intelligence adds suggestions if it's on
+//    (ResumeAI.swift); "Skip suggestions" goes on without waiting.
+// 3. Review: everything found, as chips. Tap ✕ to drop one, + to add your own; ✨ marks suggestions
+//    to check. One button adds it all (ResumeApply.swift).
+// Nothing is uploaded except what the student adds to their profile (saved and encrypted like the rest).
+
+struct ResumeFlow: View {
+    enum Context { case onboarding, profile }
+
+    let context: Context
+    /// Called with how many things were added (0 if they skipped).
+    let onFinish: (Int) -> Void
+
+    @Environment(CareerStore.self) private var store
+
+    private enum Phase: Equatable { case choose, reading, review }
+    @State private var phase = Phase.choose
+    @State private var status = ""
+    @State private var problem: String?
+    @State private var pasting = false
+    @State private var pasted = ""
+    @State private var choosingFile = false
+    @State private var scanning = false
+    @State private var findings = ResumeFindings()
+    @State private var canSkipAI = false
+    @State private var skipAI = false
+    @State private var newRole = ""
+    @State private var newSkill = ""
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    switch phase {
+                    case .choose: choose
+                    case .reading: reading
+                    case .review: review
+                    }
+                }
+                .padding(20)
+                .frame(maxWidth: 560, alignment: .leading)
+                .frame(maxWidth: .infinity)
+            }
+            .background(Theme.background)
+            .foregroundStyle(Theme.ink)
+            .scrollDismissesKeyboard(.interactively)
+            .navigationTitle(context == .onboarding ? "" : "Update from my resume")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(context == .onboarding ? "Skip" : "Cancel") { onFinish(0) }
+                }
+            }
+            .fileImporter(isPresented: $choosingFile, allowedContentTypes: ResumeText.fileTypes) { result in
+                if case .success(let url) = result { read { try await ResumeText.from(file: url) } }
+            }
+            .fullScreenCover(isPresented: $scanning) {
+                DocumentScanner(onScan: { pages in
+                    scanning = false
+                    read { try await ResumeText.recognize(pages) }
+                }, onCancel: { scanning = false })
+                .ignoresSafeArea()
+            }
+        }
+    }
+
+    // MARK: 1. Choose how
+
+    private var choose: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(context == .onboarding ? "Let’s build your profile" : "Add from your resume")
+                    .font(.title.bold())
+                Text(context == .onboarding
+                     ? "The fastest way is your resume. Career Pilot reads it and fills in your education, skills, experience and interests. You check everything before it’s added."
+                     : "Career Pilot reads it and offers only what’s new. You check everything before it’s added.")
+                    .foregroundStyle(Theme.ink2)
+            }
+
+            option("Choose my resume", detail: "A PDF or a photo, from Files, Google Drive, email…", symbol: "doc.text") {
+                problem = nil
+                choosingFile = true
+            }
+            if DocumentScanner.isAvailable {
+                option("Scan a paper resume", detail: "Use the camera; the text is read on this iPhone", symbol: "doc.viewfinder") {
+                    problem = nil
+                    scanning = true
+                }
+            }
+            option("Paste text", detail: "For example your LinkedIn About and Experience", symbol: "doc.on.clipboard") {
+                problem = nil
+                withAnimation { pasting.toggle() }
+            }
+            if pasting { pasteBox }
+
+            if let problem {
+                Label(problem, systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(Theme.error)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            DisclosureGroup("Using LinkedIn?") {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("**On a computer:** open your LinkedIn profile, click **Resources** (or **More**), then **Save to PDF**. Send the PDF to your phone (AirDrop or email), then tap **Choose my resume**.")
+                    Text("**On your phone:** in the LinkedIn app, open your profile, copy your **About** section (and your experience if you can), then tap **Paste text**.")
+                    Text("Career Pilot can’t open a LinkedIn link: LinkedIn doesn’t allow apps to read profiles.")
+                        .foregroundStyle(Theme.ink2)
+                }
+                .font(.subheadline)
+                .padding(.top, 8)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            .card()
+
+            Label("Your resume is read on this iPhone and isn’t saved or sent anywhere. Only what you choose to add becomes part of your profile.",
+                  systemImage: "lock")
+                .font(.footnote)
+                .foregroundStyle(Theme.ink2)
+                .fixedSize(horizontal: false, vertical: true)
+
+            if context == .onboarding {
+                Button("Skip, I’ll fill it in myself") { onFinish(0) }
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+        }
+    }
+
+    private func option(_ title: String, detail: String, symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                Image(systemName: symbol)
+                    .font(.title2)
+                    .foregroundStyle(Theme.agent)
+                    .frame(width: 32)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.headline).foregroundStyle(Theme.ink)
+                    Text(detail).font(.subheadline).foregroundStyle(Theme.ink2).multilineTextAlignment(.leading)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").foregroundStyle(Theme.ink2).accessibilityHidden(true)
+            }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .card()
+    }
+
+    private var pasteBox: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            TextField("Paste your resume or LinkedIn text here", text: $pasted, axis: .vertical)
+                .lineLimit(6...14)
+                .padding(10)
+                .background(Theme.background, in: RoundedRectangle(cornerRadius: 10))
+                .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.border))
+            HStack {
+                PasteButton(payloadType: String.self) { strings in
+                    pasted = strings.joined(separator: "\n")
+                }
+                .labelStyle(.titleAndIcon)
+                Spacer()
+                Button("Read it") { let text = pasted; read { try ResumeText.enough(text) } }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(pasted.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+        }
+        .card()
+    }
+
+    // MARK: 2. Reading
+
+    private var reading: some View {
+        VStack(spacing: 16) {
+            ProgressView()
+                .controlSize(.large)
+            Text(status)
+                .foregroundStyle(Theme.ink2)
+                .multilineTextAlignment(.center)
+            if canSkipAI {
+                Button("Skip suggestions") { skipAI = true }
+                    .buttonStyle(.bordered)
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 280)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func read(_ load: @escaping () async throws -> String) {
+        problem = nil
+        status = "Reading your resume…"
+        canSkipAI = false
+        skipAI = false
+        withAnimation { phase = .reading }
+        Task {
+            do {
+                let text = try await load()
+                status = "Finding your education, skills and experience…"
+                let parsed = ResumeParser.parse(text)
+                var ai: AISuggestions?
+                if ResumeAI.isAvailable {
+                    status = "Apple Intelligence is adding suggestions…"
+                    ai = await suggestions(for: text)
+                }
+                findings = ResumeFindings.build(parsed: parsed, ai: ai, existing: store.profileBasics)
+                withAnimation { phase = .review }
+            } catch {
+                problem = error.localizedDescription
+                withAnimation { phase = .choose }
+            }
+        }
+    }
+
+    /// Apple Intelligence's extras, unless it's slow and they tap "Skip suggestions" (or 30 s pass).
+    private func suggestions(for text: String) async -> AISuggestions? {
+        let wait = AIWait()
+        let ai = Task { @MainActor in
+            wait.result = try? await ResumeAI.suggestions(for: text)
+            wait.done = true
+        }
+        let started = Date.now
+        while !wait.done {
+            let waited = Date.now.timeIntervalSince(started)
+            if waited > 5 { canSkipAI = true }
+            if skipAI || waited > 30 {
+                ai.cancel()
+                return nil
+            }
+            try? await Task.sleep(for: .milliseconds(250))
+        }
+        return wait.result
+    }
+
+    // MARK: 3. Review
+
+    @ViewBuilder
+    private var review: some View {
+        if findings.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Nothing new found").font(.title2.bold())
+                Text(context == .profile
+                     ? "Your profile already has everything this resume shows."
+                     : "Career Pilot couldn’t find education, skills or experience in that. Try the PDF of your resume, or paste the text.")
+                    .foregroundStyle(Theme.ink2)
+                Button("Try again") { withAnimation { phase = .choose } }
+                    .buttonStyle(.borderedProminent)
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Here’s what we found").font(.title.bold())
+                Text("Tap ✕ to leave something out, or + to add your own."
+                     + (hasSuggestions ? " ✨ means Career Pilot worked it out from your experience, so check it." : ""))
+                    .foregroundStyle(Theme.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if !findings.headline.isEmpty { headlineCard }
+            if !findings.education.isEmpty || store.education.isEmpty { educationCard }
+            if !findings.startTerm.isEmpty || store.startDate.isEmpty { startCard }
+            chips("Roles you’d fit", \.roles, add: $newRole, placeholder: "Add a role")
+            chips("Interests", \.areas, label: { InterestCatalog.sector($0)?.name ?? $0 })
+            chips("Skills (added as “Comfortable”)", \.skills, add: $newSkill, placeholder: "Add a skill")
+            chips("Strengths", \.strengths)
+            chips("Industries", \.industries)
+            chips("Where you’d like to work", \.locations)
+            storiesCard
+
+            Button {
+                onFinish(store.add(findings))
+            } label: {
+                Text(findings.count == 0 ? "Done" : "Add \(findings.count) to my profile")
+                    .fontWeight(.semibold)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 14)
+                    .background(Theme.agent, in: RoundedRectangle(cornerRadius: 12))
+                    .foregroundStyle(Theme.onAccent)
+            }
+            .padding(.top, 4)
+            Button("Start over") { withAnimation { phase = .choose } }
+                .frame(maxWidth: .infinity, minHeight: 44)
+        }
+    }
+
+    private var hasSuggestions: Bool {
+        [findings.roles, findings.areas, findings.skills, findings.strengths, findings.industries, findings.locations]
+            .contains { $0.contains(where: \.suggested) } || findings.usedAI
+    }
+
+    private var headlineCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Headline").font(.headline)
+            TextField("A line about you", text: $findings.headline)
+                .padding(10)
+                .background(Theme.background, in: RoundedRectangle(cornerRadius: 10))
+                .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.border))
+            if !store.headline.isEmpty {
+                Toggle("Replace “\(store.headline)”", isOn: $findings.useHeadline)
+                    .font(.subheadline)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
+    }
+
+    private var educationCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Education").font(.headline)
+            FlowLayout(spacing: 8) {
+                ForEach(Education.Level.allCases) { level in
+                    Button(level.name) {
+                        findings.education.level = findings.education.level == level ? nil : level
+                        findings.useEducation = true
+                    }
+                    .buttonStyle(SelectableChipStyle(selected: findings.education.level == level))
+                }
+            }
+            if findings.education.level != .notInSchool {
+                field("Major, program or focus (optional)", text: $findings.education.field)
+            }
+            field("School or program (optional)", text: $findings.education.school)
+            field(findings.education.level == .notInSchool ? "Year you finished (optional)" : "When you finish (optional)",
+                  text: $findings.education.graduation)
+            if !store.education.isEmpty {
+                Toggle("Replace “\(store.education.summary)”", isOn: $findings.useEducation)
+                    .font(.subheadline)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
+    }
+
+    private var startCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("When could you start?").font(.headline)
+            FlowLayout(spacing: 8) {
+                ForEach(ProfileSuggestions.terms, id: \.self) { term in
+                    Button(term) {
+                        findings.startTerm = findings.startTerm == term ? "" : term
+                        findings.useStartTerm = true
+                    }
+                    .buttonStyle(SelectableChipStyle(selected: findings.startTerm == term))
+                }
+            }
+            if !store.startDate.isEmpty, !findings.startTerm.isEmpty {
+                Toggle("Replace “\(store.startDate)”", isOn: $findings.useStartTerm)
+                    .font(.subheadline)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
+    }
+
+    private func field(_ placeholder: String, text: Binding<String>) -> some View {
+        TextField(placeholder, text: text)
+            .padding(10)
+            .background(Theme.background, in: RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.border))
+    }
+
+    /// A section of chips: tap ✕ to remove; optional "+ Add" field.
+    @ViewBuilder
+    private func chips(_ title: String, _ path: WritableKeyPath<ResumeFindings, [ResumeFindings.Item]>,
+                       add: Binding<String>? = nil, placeholder: String = "",
+                       label: @escaping (String) -> String = { $0 }) -> some View {
+        let items = findings[keyPath: path]
+        if !items.isEmpty || add != nil {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(title).font(.headline)
+                if !items.isEmpty {
+                    FlowLayout(spacing: 8) {
+                        ForEach(items) { item in
+                            Button {
+                                withAnimation { findings[keyPath: path].removeAll { $0.id == item.id } }
+                            } label: {
+                                chip(label(item.text), suggested: item.suggested)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Remove \(label(item.text))")
+                            .accessibilityHint(item.suggested ? "Suggested by Career Pilot." : "From your resume.")
+                        }
+                    }
+                }
+                if let add {
+                    HStack {
+                        TextField(placeholder, text: add)
+                            .submitLabel(.done)
+                            .onSubmit { addItem(add, to: path) }
+                            .padding(10)
+                            .background(Theme.background, in: RoundedRectangle(cornerRadius: 10))
+                            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.border))
+                        Button("Add") { addItem(add, to: path) }
+                            .disabled(add.wrappedValue.trimmingCharacters(in: .whitespaces).isEmpty)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .card()
+        }
+    }
+
+    private func chip(_ text: String, suggested: Bool) -> some View {
+        HStack(spacing: 6) {
+            if suggested { Image(systemName: "sparkles").font(.caption).accessibilityHidden(true) }
+            Text(text)
+            Image(systemName: "xmark").font(.caption.weight(.bold)).accessibilityHidden(true)
+        }
+        .font(.subheadline)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(suggested ? Theme.agentSoft : Theme.background, in: Capsule())
+        .overlay(Capsule().strokeBorder(suggested ? Color.clear : Theme.border))
+        .foregroundStyle(suggested ? Theme.agent : Theme.ink)
+        .frame(minHeight: 44)
+    }
+
+    private func addItem(_ text: Binding<String>, to path: WritableKeyPath<ResumeFindings, [ResumeFindings.Item]>) {
+        let t = text.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty, !findings[keyPath: path].contains(where: { $0.text.caseInsensitiveCompare(t) == .orderedSame }) else { return }
+        withAnimation { findings[keyPath: path].append(.init(text: String(t.prefix(60)), suggested: false)) }
+        text.wrappedValue = ""
+    }
+
+    @ViewBuilder
+    private var storiesCard: some View {
+        if !findings.stories.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Draft stories for Interview prep").font(.headline)
+                ForEach($findings.stories) { $story in
+                    Button {
+                        story.included.toggle()
+                    } label: {
+                        HStack(alignment: .top, spacing: 12) {
+                            Image(systemName: story.included ? "checkmark.square.fill" : "square")
+                                .font(.title3)
+                                .foregroundStyle(story.included ? Theme.agent : Theme.ink2)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(story.title).foregroundStyle(Theme.ink)
+                                Text(story.action).font(.subheadline).foregroundStyle(Theme.ink2).lineLimit(3)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .multilineTextAlignment(.leading)
+                        }
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(story.included ? .isSelected : [])
+                }
+                Text("They’re drafts: finish them in Interview prep.")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.ink2)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .card()
+        }
+    }
+}
+
+/// Holds Apple Intelligence's answer while the screen keeps checking for "Skip suggestions".
+@MainActor
+private final class AIWait {
+    var result: AISuggestions?
+    var done = false
+}

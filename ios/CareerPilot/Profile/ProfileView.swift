@@ -67,8 +67,9 @@ struct ProfileView: View {
             editorSheet(editor)
         }
         .sheet(isPresented: $importingResume) {
-            ResumeImportSheet { added in
-                toast = added == 0 ? "Nothing added." : "Added \(added) \(added == 1 ? "thing" : "things") to your profile."
+            ResumeFlow(context: .profile) { added in
+                importingResume = false
+                if added > 0 { toast = "Added \(added) \(added == 1 ? "thing" : "things") to your profile." }
             }
         }
         .toast($toast)
@@ -115,7 +116,7 @@ struct ProfileView: View {
 
     // MARK: Resume and education
 
-    /// Fills the profile from a resume or LinkedIn PDF (ResumeImport.swift).
+    /// Adds to the profile from a resume (Profile/Resume/ResumeFlow.swift).
     private var resumeImportCard: some View {
         Button {
             importingResume = true
@@ -125,10 +126,10 @@ struct ProfileView: View {
                     .font(.title2)
                     .foregroundStyle(Theme.agent)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Fill from my resume")
+                    Text("Update from my resume")
                         .font(.headline)
                         .foregroundStyle(Theme.ink)
-                    Text("Add a resume or LinkedIn PDF, and pick what to add to your profile.")
+                    Text("A PDF, photo, scan or pasted text. You check everything before it’s added.")
                         .font(.subheadline)
                         .foregroundStyle(Theme.ink2)
                         .multilineTextAlignment(.leading)

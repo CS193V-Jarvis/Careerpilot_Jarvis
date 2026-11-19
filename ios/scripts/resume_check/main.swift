@@ -1,0 +1,196 @@
+import Foundation
+
+// Tests for the resume reader (ResumeParser.swift) and the review list (ResumeFindings.swift) on
+// sample resumes written in different ways. Run from the project folder:
+//   npm run resume:check
+// Every sample is made up.
+
+var failures = 0
+func check(_ ok: Bool, _ what: String, _ got: Any) {
+    if ok { print("  ✓ \(what)") } else { failures += 1; print("  ✗ \(what) — got: \(got)") }
+}
+func has(_ list: [String], _ item: String) -> Bool { list.contains { $0.caseInsensitiveCompare(item) == .orderedSame } }
+let now = ISO8601DateFormatter().date(from: "2026-11-19T12:00:00Z")!
+
+let samples: [(name: String, text: String, test: (ParsedResume) -> Void)] = [
+("1. College student, classic layout", """
+JORDAN LEE
+Palo Alto, CA | jordan.lee@stanford.edu | (650) 555-0101 | linkedin.com/in/jordanlee
+EDUCATION
+Stanford University, Stanford, CA                                  Expected June 2027
+B.S. in Computer Science, Minor in Economics — GPA 3.8
+Relevant Coursework: Data Structures, Machine Learning
+EXPERIENCE
+Software Engineering Intern | Acme Health | San Francisco, CA          Jun 2025 – Sep 2025
+• Built a patient check-in feature in Swift used by 12 clinics, cutting wait times by 20%
+• Wrote SQL dashboards in Tableau for the operations team
+Teaching Assistant, Stanford Computer Science Department               Jan 2025 – Present
+• Led weekly sections for 30 students in Python
+PROJECTS
+StudyBuddy — iOS app with SwiftUI and Firebase
+• Shipped to 400 students in the first month
+SKILLS
+Languages: Python, Swift, Java, SQL, C++
+Tools: Git, Figma, Excel, Tableau
+""", { r in
+    check(r.education.level == .undergrad, "level undergraduate", r.education.level as Any)
+    check(r.education.field == "Computer Science", "field Computer Science", r.education.field)
+    check(r.education.school == "Stanford University", "school Stanford University", r.education.school)
+    check(r.education.graduation == "June 2027", "graduation June 2027", r.education.graduation)
+    check(has(r.titles, "Software Engineering Intern"), "title Software Engineering Intern", r.titles)
+    check(has(r.titles, "Teaching Assistant"), "title Teaching Assistant", r.titles)
+    check(has(r.skills, "Python") && has(r.skills, "Swift") && has(r.skills, "C++") && has(r.skills, "Figma"), "skills incl. Python, Swift, C++, Figma", r.skills)
+    check(!r.skills.contains { $0.contains("@") || $0.contains("555") }, "no email or phone in skills", r.skills)
+    check(has(r.locations, "Palo Alto, CA"), "location Palo Alto, CA", r.locations)
+    check(!has(r.locations, "Stanford, CA"), "not the school's own city", r.locations)
+    check(r.areaIDs.first == "software", "top area software", r.areaIDs)
+    check(r.bullets.contains { $0.text.contains("12 clinics") && $0.title == "Software Engineering Intern" }, "keeps the impact bullet, under its job", r.bullets)
+    check(r.bullets.contains { $0.text.contains("30 students") && $0.title == "Teaching Assistant" }, "second job's bullet is under that job", r.bullets)
+    check(!r.bullets.contains { $0.text.contains("|") }, "a job's header line isn't a bullet", r.bullets.map(\.text))
+}),
+("2. LinkedIn 'Save to PDF'", """
+Contact
+www.linkedin.com/in/maria-gomez
+Top Skills
+Financial Modeling
+Excel
+Public Speaking
+Languages
+Spanish (Native or Bilingual)
+Maria Gomez
+Economics student at UCLA | Aspiring investment banking analyst
+Los Angeles, California, United States
+Summary
+I love markets and helping small businesses grow.
+Experience
+Goldman Sachs
+Summer Analyst
+June 2025 - August 2025 (3 months)
+New York, New York, United States
+Built comparable company analyses for three deals.
+Bruin Investment Fund
+Equity Research Analyst
+September 2024 - Present (1 year 3 months)
+Education
+University of California, Los Angeles
+Bachelor of Arts - BA, Economics · (2023 - 2027)
+""", { r in
+    check(r.foundSections, "found LinkedIn's sections", r.foundSections)
+    check(r.education.level == .undergrad, "level undergraduate", r.education.level as Any)
+    check(r.education.field == "Economics", "field Economics", r.education.field)
+    check(r.education.school.hasPrefix("University of California"), "school University of California…", r.education.school)
+    check(r.education.graduation == "2027", "graduation 2027", r.education.graduation)
+    check(has(r.titles, "Summer Analyst") && has(r.titles, "Equity Research Analyst"), "titles Summer Analyst, Equity Research Analyst", r.titles)
+    check(r.organizations.first == "Goldman Sachs", "organization Goldman Sachs (line above)", r.organizations)
+    check(has(r.skills, "Financial Modeling") && has(r.skills, "Excel") && has(r.skills, "Spanish"), "skills incl. Financial Modeling, Excel, Spanish", r.skills)
+    check(!has(r.skills, "Maria Gomez") && !r.skills.contains { $0.contains("UCLA") || $0.contains("United States") || $0 == "California" }, "no name, headline or city in skills", r.skills)
+    check(has(r.locations, "Los Angeles, CA"), "location Los Angeles, CA (from the state name)", r.locations)
+    check(r.areaIDs.contains("finance"), "area finance", r.areaIDs)
+    check(!r.areaIDs.contains("socialjustice"), "\"Equity Research\" isn't social justice", r.areaIDs)
+}),
+("3. Career changer, finished school years ago", """
+Sam Patel
+Austin, TX · Open to remote
+PROFILE
+Former middle school teacher moving into UX design.
+EXPERIENCE
+UX Design Fellow — Austin Design Collective (2025 – Present)
+- Ran 15 user interviews and redesigned the volunteer sign-up flow; sign-ups rose 35%
+Science Teacher, Lakeview Middle School, 2016 – 2024
+- Designed a project-based curriculum for 120 students a year
+EDUCATION
+University of Texas at Austin — B.A., Biology, 2015
+CERTIFICATIONS
+Google UX Design Certificate
+SKILLS
+Figma • User research • Prototyping • Usability testing • Public speaking
+""", { r in
+    check(r.education.level == .notInSchool, "level Not in school (graduated 2015)", r.education.level as Any)
+    check(r.education.field.isEmpty, "no major kept for someone not in school", r.education.field)
+    check(r.education.school.hasPrefix("University of Texas"), "school University of Texas…", r.education.school)
+    check(has(r.titles, "UX Design Fellow") && has(r.titles, "Science Teacher"), "titles UX Design Fellow, Science Teacher", r.titles)
+    check(r.organizations.first == "Austin Design Collective", "organization Austin Design Collective (dates in brackets)", r.organizations)
+    check(has(r.skills, "Figma") && has(r.skills, "User research"), "skills incl. Figma, User research", r.skills)
+    check(has(r.locations, "Austin, TX") && has(r.locations, "Remote"), "locations Austin, TX and Remote", r.locations)
+    check(r.areaIDs.contains("uxdesign"), "area uxdesign", r.areaIDs)
+    check(r.areaIDs.contains("teaching"), "area teaching", r.areaIDs)
+}),
+("4. High school student", """
+Alex Kim
+Seattle, WA
+Education
+Roosevelt High School — Class of 2028
+Experience
+Barista, Bean There Cafe (Summer 2025)
+• Trained 3 new baristas and handled the morning rush
+Volunteer Tutor, Seattle Public Library
+• Tutor 6 middle schoolers in math every week
+Skills
+Customer service, Spanish, Canva
+""", { r in
+    check(r.education.level == .highSchool, "level High school", r.education.level as Any)
+    check(r.education.graduation == "2028", "graduation 2028", r.education.graduation)
+    check(r.education.school == "Roosevelt High School", "school Roosevelt High School", r.education.school)
+    check(has(r.titles, "Barista"), "title Barista", r.titles)
+    check(has(r.skills, "Customer service") && has(r.skills, "Canva"), "skills incl. Customer service, Canva", r.skills)
+    check(has(r.locations, "Seattle, WA"), "location Seattle, WA", r.locations)
+    check(r.areaIDs.contains("teaching"), "area teaching (from the Tutor title)", r.areaIDs)
+}),
+("5. Bootcamp graduate", """
+TAYLOR BROOKS | Denver, CO
+SUMMARY
+Full-stack developer who finished a coding bootcamp after five years in retail.
+TECHNICAL SKILLS
+JavaScript, React, Node.js, PostgreSQL, HTML/CSS, Git
+EDUCATION
+Turing School of Software & Design — Full Stack Bootcamp, 2026
+WORK HISTORY
+Store Manager — Target, Denver, CO — 2019 to 2025
+• Managed a team of 14 and grew holiday sales 12%
+""", { r in
+    check(r.education.level == .bootcamp, "level Bootcamp", r.education.level as Any)
+    check(r.education.school.hasPrefix("Turing School"), "school Turing School…", r.education.school)
+    check(has(r.skills, "JavaScript") && has(r.skills, "React") && has(r.skills, "Node.js"), "skills incl. JavaScript, React, Node.js", r.skills)
+    check(has(r.titles, "Store Manager"), "title Store Manager", r.titles)
+    check(!has(r.skills, "HTML") && !has(r.skills, "CSS"), "HTML/CSS not repeated as HTML and CSS", r.skills)
+    check(r.areaIDs.contains("software"), "area software", r.areaIDs)
+}),
+("6. Community college, nursing", """
+Priya Shah
+Fremont, CA
+EDUCATION
+Ohlone Community College — Associate of Science, Nursing (expected May 2027)
+EXPERIENCE
+Patient Care Volunteer, Washington Hospital, 2025 – Present
+- Support nurses with patient intake on weekends
+SKILLS
+CPR, First Aid, Customer service
+""", { r in
+    check(r.education.level == .communityCollege, "level Community college", r.education.level as Any)
+    check(r.education.field == "Nursing", "field Nursing", r.education.field)
+    check(r.education.graduation == "May 2027", "graduation May 2027", r.education.graduation)
+    check(has(r.skills, "CPR"), "skill CPR", r.skills)
+    check(r.locations == ["Fremont, CA"], "\"Washington Hospital\" isn't the state of Washington", r.locations)
+    check(r.areaIDs.contains("nursing") || r.areaIDs.contains("medicine"), "area nursing or medicine", r.areaIDs)
+}),
+("7. Pasted text, no headings", """
+I'm a junior studying Mechanical Engineering at Georgia Tech. Last summer I was a manufacturing engineering intern at Boeing in Seattle, WA, where I used SolidWorks and MATLAB to redesign a fixture.
+""", { r in
+    check(!r.foundSections, "no sections (searched everything)", r.foundSections)
+    check(r.education.field == "Mechanical Engineering" && r.education.level == .undergrad, "a junior studying Mechanical Engineering", r.education.summary)
+    check(has(r.skills, "SolidWorks") && has(r.skills, "MATLAB"), "skills SolidWorks, MATLAB", r.skills)
+    check(r.areaIDs.contains("mechanical"), "area mechanical", r.areaIDs)
+    check(has(r.locations, "Seattle, WA"), "location Seattle, WA", r.locations)
+}),
+("8. Nothing useful", "hello", { r in
+    check(r.education.isEmpty && r.skills.isEmpty && r.titles.isEmpty, "finds nothing, without crashing", r)
+}),
+]
+
+for sample in samples {
+    print(sample.name)
+    sample.test(ResumeParser.parse(sample.text, now: now))
+}
+runFindingsTests()
+print(failures == 0 ? "\nAll passed." : "\n\(failures) failed.")
+exit(failures == 0 ? 0 : 1)
