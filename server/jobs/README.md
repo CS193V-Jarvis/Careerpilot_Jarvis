@@ -16,7 +16,7 @@ A Neon Function that collects real student roles (internships, new grad, co-ops,
 
 | Command | What it does |
 | --- | --- |
-| `npm run prod:deploy` | Deploys production (`neon deploy --branch production --env .env.local`) |
+| `npm run prod:deploy` | Deploys production (`neon deploy --branch production --no-env-pull`; no secrets file needed) |
 | `npm run dev:deploy` | Deploys the development tier (its own Neon project; reads `.env.development`) |
 | `npm run jobs:refresh` | Refreshes every board right now, from your computer (takes about 30 minutes) |
 | `npm run jobs:refresh -- 20 fast` | Same, but skips the slow Workday companies (about 2 minutes) |

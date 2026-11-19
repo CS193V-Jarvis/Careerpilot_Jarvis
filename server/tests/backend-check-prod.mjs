@@ -1,13 +1,24 @@
 // Read-only check of PRODUCTION, using only the shared demo account:
 //   npm run backend:check:prod
 // Creates nothing and changes nothing (a refused save writes nothing). Checks sign-in, that the
-// two tiers don't accept each other's tokens, each function, and (if DATABASE_URL is set) that the
-// database holds only encrypted copies and no real names. Prints results only, never secrets.
+// two tiers don't accept each other's tokens, each function, and that the database holds only
+// encrypted copies and no real names. Prints results only, never secrets.
+//
+// It needs no production secrets: production's addresses are public (they're in the app). The
+// database part runs only with the READ-ONLY login, from the password manager, for this command:
+//   PROD_READONLY_DATABASE_URL='…' npm run backend:check:prod
+// (career_pilot_readonly can read the app's tables and a few sign-in columns, and change nothing.)
 import { readFileSync } from "node:fs";
 import pg from "pg";
 import { parseEnv } from "node:util";
 const env = (file) => parseEnv(readFileSync(file, "utf8"));
-const P = env(new URL("../../.env.local", import.meta.url)), D = env(new URL("../../.env.development", import.meta.url));
+// Production's public addresses (the same ones as ios/CareerPilot/Shared/AppEnvironment.swift).
+const P = {
+  NEON_AUTH_BASE_URL: "https://ep-square-sea-bel63g4s.neonauth.c-9.us-east-2.aws.neon.tech/neondb/auth",
+  NEON_BRANCH_ID: "br-old-salad-bethl439",
+  NEON_FUNCTION_HOST_SUFFIX: ".compute.c-9.us-east-2.aws.neon.tech",
+};
+const D = env(new URL("../../.env.development", import.meta.url));
 const FN = (e, s) => `https://${e.NEON_BRANCH_ID}-${s}${e.NEON_FUNCTION_HOST_SUFFIX}`;
 const ORIGIN = "http://localhost";
 let pass = 0, fail = 0, notes = [];
@@ -55,13 +66,13 @@ ok((await fetch(FN(P, "agent") + "/ai/assistant", { method: "POST" })).status ==
 const back = await fetch(FN(P, "authreturn") + "/return?neon_auth_session_verifier=abc", { redirect: "manual" });
 ok(back.status === 302, "Google return function up", back.status);
 
-if (!process.env.DATABASE_URL) {
-  console.log("\n(Database checks skipped: no DATABASE_URL.)");
+if (!process.env.PROD_READONLY_DATABASE_URL) {
+  console.log("\n(Database checks skipped: set PROD_READONLY_DATABASE_URL to the read-only login to run them.)");
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 }
 console.log("Production database (read only)");
-const db = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
+const db = new pg.Pool({ connectionString: process.env.PROD_READONLY_DATABASE_URL, max: 1 });
 const q = async (sql) => (await db.query(sql)).rows[0];
 const u = await q(`select count(*)::int total, count(*) filter (where data ? 'ct')::int encrypted,
   count(*) filter (where data ? 'ct' and (select count(*) from jsonb_object_keys(data)) = 3 and data->>'alg' = 'AES-GCM')::int clean
@@ -71,10 +82,8 @@ const readable = u.total - u.encrypted;
 console.log(`  • ${u.encrypted} of ${u.total} saved copies encrypted; ${readable} from before encryption still readable (#140)`);
 const n = await q(`select count(*)::int total, count(*) filter (where name <> 'Career Pilot user')::int real_names, count(*) filter (where image is not null)::int photos from neon_auth."user"`);
 ok(n.real_names === 0 && n.photos === 0, `no real names or photos in sign-in accounts (${n.total} accounts)`, n);
-const s = await q(`select count(*)::int sessions, count(*) filter (where "ipAddress" is not null and "ipAddress" <> '')::int with_ip, count(*) filter (where "userAgent" is not null and "userAgent" <> '')::int with_agent, count(*) filter (where "expiresAt" < now())::int expired from neon_auth.session`);
-console.log(`  • sign-in sessions: ${s.sessions} (${s.expired} expired); ${s.with_ip} store an IP address, ${s.with_agent} a device type (Neon Auth does this)`);
-const v = await q(`select count(*)::int pending from neon_auth.verification where "expiresAt" > now()`);
-console.log(`  • unexpired one-time codes waiting: ${v.pending}`);
+const s = await q(`select count(*)::int sessions, count(*) filter (where "expiresAt" < now())::int expired from neon_auth.session`);
+console.log(`  • sign-in sessions: ${s.sessions} (${s.expired} expired). Neon Auth also keeps each one's IP address and device type (#139); this login can't read them.`);
 const cols = (await db.query(`select table_name, string_agg(column_name, ', ' order by ordinal_position) cols from information_schema.columns where table_schema='public' group by table_name order by 1`)).rows;
 console.log("  • app tables:", cols.map((c) => `${c.table_name}(${c.cols})`).join("; "));
 await db.end();

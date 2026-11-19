@@ -6,7 +6,8 @@ import Foundation
 // Adding more:
 // - A new area: add an InterestSector below with a unique id. Then give it words to look for:
 //   in Events/InterestEvents.swift (`keywords`, for events) and in server/jobs/src/match.ts
-//   (`titleWords`, for job titles), and run `neon deploy --env .env.local`.
+//   (`titleWords`, for job titles), then `node ios/scripts/make_area_keywords.mjs`, and deploy
+//   (`npm run dev:deploy`, then `npm run prod:deploy`).
 // - A new field: add a case to InterestField (name, symbol, tile colors here; event subjects in
 //   Events/InterestEvents.swift), then its areas.
 // Area ids are saved in people's data, so don't rename an existing one.
