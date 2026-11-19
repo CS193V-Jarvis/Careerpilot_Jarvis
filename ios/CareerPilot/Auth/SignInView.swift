@@ -171,8 +171,13 @@ struct SignInView: View {
         return domain.contains(".") && !domain.hasPrefix(".") && !domain.hasSuffix(".")
     }
 
+    /// Creating an account: long enough and not easy to guess (PasswordStrength.swift).
+    private var strength: PasswordStrength.Verdict {
+        PasswordStrength.check(password, minimum: AuthConfig.minimumPasswordLength, email: trimmedEmail, name: name)
+    }
+
     private var passwordOK: Bool {
-        mode == .signIn ? !password.isEmpty : password.count >= AuthConfig.minimumPasswordLength
+        mode == .signIn ? !password.isEmpty : strength.acceptable
     }
 
     private var nameOK: Bool {
@@ -181,12 +186,19 @@ struct SignInView: View {
 
     private var canSubmit: Bool { emailOK && passwordOK && nameOK }
 
-    /// "5 of 8 characters" while too short (red once you've tried to continue), then a green check.
+    /// "5 of 8 characters" while too short (red once you've tried to continue), then whether it's
+    /// easy to guess, then a green check.
     private var passwordRule: some View {
         let needed = AuthConfig.minimumPasswordLength
+        let verdict = strength
         return Group {
-            if password.count >= needed {
-                Label("At least \(needed) characters", systemImage: "checkmark.circle.fill")
+            if password.count >= needed, let problem = verdict.problem {
+                Label(problem, systemImage: "exclamationmark.circle")
+                    .foregroundStyle(Theme.error)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else if password.count >= needed {
+                Label(verdict == .strong ? "Strong password" : "Good password. Longer is even better.",
+                      systemImage: "checkmark.circle.fill")
                     .foregroundStyle(Theme.kept)
             } else if showProblems {
                 Label("\(password.count) of \(needed) characters. Add \(needed - password.count) more.",
@@ -213,7 +225,7 @@ struct SignInView: View {
         if !nameOK { return "Add your name." }
         if !emailOK { return "Enter an email address like name@stanford.edu." }
         if mode == .signUp {
-            return "Your password needs at least \(AuthConfig.minimumPasswordLength) characters."
+            return strength.problem ?? "Your password needs at least \(AuthConfig.minimumPasswordLength) characters."
         }
         return "Enter your password."
     }
@@ -297,6 +309,14 @@ struct SignInView: View {
                 if mode == .signIn {
                     try await auth.signIn(email: email, password: password)
                 } else {
+                    // Leaked in a data breach? Only part of the password's hash is sent.
+                    if let breached = await PwnedPasswords.problem(password) {
+                        self.error = breached
+                        AccessibilityNotification.Announcement(breached).post()
+                        focus = .password
+                        working = false
+                        return
+                    }
                     try await auth.signUp(name: name, email: email, password: password)
                 }
             } catch {
