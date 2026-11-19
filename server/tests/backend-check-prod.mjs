@@ -1,0 +1,82 @@
+// Read-only check of PRODUCTION, using only the shared demo account:
+//   npm run backend:check:prod
+// Creates nothing and changes nothing (a refused save writes nothing). Checks sign-in, that the
+// two tiers don't accept each other's tokens, each function, and (if DATABASE_URL is set) that the
+// database holds only encrypted copies and no real names. Prints results only, never secrets.
+import { readFileSync } from "node:fs";
+import pg from "pg";
+import { parseEnv } from "node:util";
+const env = (file) => parseEnv(readFileSync(file, "utf8"));
+const P = env(new URL("../../.env.local", import.meta.url)), D = env(new URL("../../.env.development", import.meta.url));
+const FN = (e, s) => `https://${e.NEON_BRANCH_ID}-${s}${e.NEON_FUNCTION_HOST_SUFFIX}`;
+const ORIGIN = "http://localhost";
+let pass = 0, fail = 0, notes = [];
+const ok = (c, what, got) => { if (c) { pass++; console.log("  ✓", what); } else { fail++; console.log("  ✗", what, "— got:", got); } };
+const json = { "Content-Type": "application/json", Origin: ORIGIN };
+const cookieOf = (r) => r.headers.getSetCookie().filter((c) => /session_token=/.test(c)).map((c) => c.split(";")[0]).join("; ");
+async function demoToken(e) {
+  const r = await fetch(`${e.NEON_AUTH_BASE_URL}/sign-in/email`, { method: "POST", headers: json, body: JSON.stringify({ email: "test@example.com", password: "test1234" }) });
+  const t = await (await fetch(`${e.NEON_AUTH_BASE_URL}/token`, { headers: { Cookie: cookieOf(r), Origin: ORIGIN } })).json();
+  return { status: r.status, token: t.token };
+}
+
+console.log("Production sign-in");
+const demo = await demoToken(P);
+ok(demo.status === 200 && demo.token, "demo account signs in", demo.status);
+const wrong = await fetch(`${P.NEON_AUTH_BASE_URL}/sign-in/email`, { method: "POST", headers: json, body: JSON.stringify({ email: "test@example.com", password: "wrong-password" }) });
+ok(wrong.status === 401, "wrong password refused", wrong.status);
+const claims = JSON.parse(Buffer.from(demo.token.split(".")[1], "base64url").toString());
+ok(new URL(claims.iss).origin === new URL(P.NEON_AUTH_BASE_URL).origin && claims.exp - claims.iat <= 905, "token from production's Neon Auth, 15-minute life", claims.iss);
+const g = await fetch(`${P.NEON_AUTH_BASE_URL}/sign-in/social`, { method: "POST", headers: json, body: JSON.stringify({ provider: "google", callbackURL: FN(P, "authreturn") + "/return", disableRedirect: true }) });
+ok(g.status === 200, "Google sign-in starts", g.status);
+const evil = await fetch(`${P.NEON_AUTH_BASE_URL}/sign-in/social`, { method: "POST", headers: json, body: JSON.stringify({ provider: "google", callbackURL: "https://evil.example/x", disableRedirect: true }) });
+ok(evil.status >= 400, "untrusted return address refused", evil.status);
+
+console.log("Production tiers are separate");
+const dev = await demoToken(D);
+const DATA = FN(P, "userdata") + "/data";
+ok((await fetch(DATA, { headers: { Authorization: `Bearer ${dev.token}` } })).status === 401, "a development token is refused by production", "");
+ok((await fetch(FN(D, "userdata") + "/data", { headers: { Authorization: `Bearer ${demo.token}` } })).status === 401, "a production token is refused by development", "");
+
+console.log("Production functions");
+ok((await fetch(DATA)).status === 401, "saved data needs sign-in", "");
+const refused = await fetch(DATA, { method: "PUT", headers: { Authorization: `Bearer ${demo.token}`, "Content-Type": "application/json" }, body: JSON.stringify({ data: { name: "readable" }, savedAt: "2000-01-01T00:00:00Z" }) });
+ok(refused.status === 400, "readable save refused (nothing written)", refused.status);
+const health = await (await fetch(FN(P, "jobs") + "/")).json();
+ok(health.roles > 5000 && health.ok > 400, `jobs: ${health.roles} roles from ${health.ok}/${health.boards} boards`, health);
+const hours = (Date.now() - new Date(health.updated)) / 3600e3;
+ok(hours < 3, `jobs refreshed ${hours.toFixed(1)} h ago (schedule: every 2 h)`, health.updated);
+ok((await fetch(FN(P, "jobs") + "/roles?areas=software")).status === 401, "jobs list needs sign-in", "");
+const roles = await fetch(FN(P, "jobs") + "/roles?areas=software,data", { headers: { Authorization: `Bearer ${demo.token}`, "Accept-Encoding": "gzip" } });
+ok(roles.status === 200 && (await roles.json()).roles.length > 0, "jobs list works signed in", roles.status);
+const agent = await (await fetch(FN(P, "agent") + "/")).json();
+ok(agent.hermes === false, "AI agent up (Hermes key not set yet, so Apple Intelligence answers)", agent);
+ok((await fetch(FN(P, "agent") + "/ai/assistant", { method: "POST" })).status === 401, "AI agent needs sign-in", "");
+const back = await fetch(FN(P, "authreturn") + "/return?neon_auth_session_verifier=abc", { redirect: "manual" });
+ok(back.status === 302, "Google return function up", back.status);
+
+if (!process.env.DATABASE_URL) {
+  console.log("\n(Database checks skipped: no DATABASE_URL.)");
+  console.log(`\n${pass} passed, ${fail} failed`);
+  process.exit(fail ? 1 : 0);
+}
+console.log("Production database (read only)");
+const db = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
+const q = async (sql) => (await db.query(sql)).rows[0];
+const u = await q(`select count(*)::int total, count(*) filter (where data ? 'ct')::int encrypted,
+  count(*) filter (where data ? 'ct' and (select count(*) from jsonb_object_keys(data)) = 3 and data->>'alg' = 'AES-GCM')::int clean
+  from user_data`);
+ok(u.encrypted === u.clean, `every encrypted row has only {v, alg, ct} (${u.clean} rows)`, u);
+const readable = u.total - u.encrypted;
+console.log(`  • ${u.encrypted} of ${u.total} saved copies encrypted; ${readable} from before encryption still readable (#140)`);
+const n = await q(`select count(*)::int total, count(*) filter (where name <> 'Career Pilot user')::int real_names, count(*) filter (where image is not null)::int photos from neon_auth."user"`);
+ok(n.real_names === 0 && n.photos === 0, `no real names or photos in sign-in accounts (${n.total} accounts)`, n);
+const s = await q(`select count(*)::int sessions, count(*) filter (where "ipAddress" is not null and "ipAddress" <> '')::int with_ip, count(*) filter (where "userAgent" is not null and "userAgent" <> '')::int with_agent, count(*) filter (where "expiresAt" < now())::int expired from neon_auth.session`);
+console.log(`  • sign-in sessions: ${s.sessions} (${s.expired} expired); ${s.with_ip} store an IP address, ${s.with_agent} a device type (Neon Auth does this)`);
+const v = await q(`select count(*)::int pending from neon_auth.verification where "expiresAt" > now()`);
+console.log(`  • unexpired one-time codes waiting: ${v.pending}`);
+const cols = (await db.query(`select table_name, string_agg(column_name, ', ' order by ordinal_position) cols from information_schema.columns where table_schema='public' group by table_name order by 1`)).rows;
+console.log("  • app tables:", cols.map((c) => `${c.table_name}(${c.cols})`).join("; "));
+await db.end();
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
