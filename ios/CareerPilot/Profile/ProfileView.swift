@@ -26,8 +26,13 @@ struct ProfileView: View {
             VStack(alignment: .leading, spacing: 16) {
                 headerCard
 
+                SectionTitle("My progress")
+                ProfileDashboardCard()
+
                 ProfileStrengthCard(steps: store.profileSteps) { editor = $0 }
 
+                SectionTitle("Resume")
+                ResumeLinkRow()
                 resumeImportCard
 
                 sectionHeader("Career goals", editor: .basics)
