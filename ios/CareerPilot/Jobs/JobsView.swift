@@ -37,6 +37,17 @@ struct JobsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 summaryCard
+                NavigationLink {
+                    ApplicationTimelineView()
+                } label: {
+                    Label(timelineLabel, systemImage: "calendar.day.timeline.left")
+                        .fontWeight(.semibold)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(Theme.agent)
+                .card()
                 OpenRolesSection(state: openRoles,
                                  onRetry: { Task { await loadOpenRoles(refresh: true) } },
                                  onEditInterests: { sheet = .editInterests },
@@ -239,6 +250,13 @@ struct JobsView: View {
         .card()
     }
 
+    private var timelineLabel: String {
+        guard let next = store.nextTimelineItem else { return "Timeline: every date, week by week" }
+        let days = Demo.days(from: Demo.today, to: next.date)
+        let when = days == 0 ? "today" : days == 1 ? "tomorrow" : "in \(days) days"
+        return "Timeline · next: \(next.title), \(when)"
+    }
+
     private func save(_ posting: JobPosting) {
         withAnimation {
             store.save(posting)
@@ -343,6 +361,11 @@ struct StageSheet: View {
                 Section {
                     Text(subtitle)
                         .foregroundStyle(Theme.ink2)
+                }
+                Section {
+                    NavigationLink("Deadline, interview rounds and offer") {
+                        ApplicationDetailsForm(applicationID: application.id)
+                    }
                 }
                 Section("Move to") {
                     ForEach(Stage.allCases, id: \.self) { stage in

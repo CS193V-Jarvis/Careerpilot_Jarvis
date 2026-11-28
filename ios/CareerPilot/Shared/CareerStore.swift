@@ -24,6 +24,39 @@ struct JobApplication: Identifiable, Codable {
     /// The real posting it came from, when it was saved from "Open roles".
     var postingURL: URL? = nil
     var location: String? = nil
+    // Added for the timeline (Jobs/ApplicationTimelineView.swift). Optional so older saves still load.
+    /// The last day to apply.
+    var deadline: Date? = nil
+    /// Each interview round. `interview` above follows the next round (see setRounds).
+    var rounds: [InterviewRound]? = nil
+    var offer: OfferDetails? = nil
+}
+
+/// One interview round, like "Recruiter screen" or "Final round".
+struct InterviewRound: Identifiable, Codable, Equatable {
+    var id = UUID().uuidString
+    var name: String
+    var date: Date?
+    /// "Phone", "Video", "On site", or blank.
+    var format = ""
+    var done = false
+    var notes = ""
+}
+
+enum OfferDecision: String, Codable, CaseIterable {
+    case deciding, accepted, declined
+    var name: String { rawValue.capitalized }
+}
+
+/// What an offer says, typed in by the student. Pay is free text ("$45/hr", "$8k/month").
+struct OfferDetails: Codable, Equatable {
+    var pay = ""
+    var decideBy: Date?
+    var start: Date?
+    var location = ""
+    var benefits = ""
+    var notes = ""
+    var decision = OfferDecision.deciding
 }
 
 struct TopTask: Identifiable, Codable {

@@ -42,10 +42,18 @@ extension CareerStore {
             }
             return line
         case .offer:
+            guard let offer = app.offer else { return "Offer in hand" }
+            if offer.decision != .deciding { return "Offer · \(offer.decision.name.lowercased())" }
+            if let by = offer.decideBy { return "Offer · decide by \(by.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))" }
             return "Offer in hand"
         case .closed:
             return "Closed. It still counts."
         case .saved:
+            if let by = app.deadline {
+                let days = Demo.days(from: Demo.today, to: by)
+                if days < 0 { return "Saved · the deadline has passed" }
+                return "Saved · apply \(days == 0 ? "today" : days == 1 ? "by tomorrow" : "within \(days) days")"
+            }
             return "Saved · not applied yet"
         }
     }

@@ -169,7 +169,10 @@ struct ResumeFindings: Equatable {
         var out: [LineDraft] = []
         for b in bullets {
             let text = String(b.text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(160))
-            guard text.count >= 8, !seen.contains(where: { sameText($0, text) }) else { continue }
+            // At least 3 words (skips fragments like dates or headings), and not a repeat. Lines that
+            // differ only in capitals, spaces or end punctuation count as the same line.
+            let words = text.split(whereSeparator: \.isWhitespace).count
+            guard words >= 3, !seen.contains(where: { sameLine($0, text) }) else { continue }
             seen.append(text)
             let section = [b.title, b.organization].filter { !$0.isEmpty }.joined(separator: ", ")
             out.append(LineDraft(section: String((section.isEmpty ? "Projects and activities" : section).prefix(60)), text: text))
@@ -209,6 +212,11 @@ struct ResumeFindings: Equatable {
             if out.count == limit { break }
         }
         return out
+    }
+
+    static func sameLine(_ a: String, _ b: String) -> Bool {
+        let key = { (s: String) in s.lowercased().filter { $0.isLetter || $0.isNumber } }
+        return key(a) == key(b)
     }
 
     static func sameText(_ a: String, _ b: String) -> Bool {

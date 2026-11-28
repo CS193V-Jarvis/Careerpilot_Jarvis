@@ -1,0 +1,174 @@
+import Foundation
+
+// Checks for the data logic behind the new features: the Profile dashboard counts, the master resume,
+// and the timeline (deadlines, interview rounds, offers). Runs on the Mac, no simulator:
+//   npm run store:check
+// Includes the extreme cases: an empty account, old saves, huge accounts, odd text and dates.
+
+var failures = 0
+func check(_ ok: Bool, _ what: String, _ got: Any = "") {
+    if ok { print("  ✓ \(what)") } else { failures += 1; print("  ✗ \(what) — got: \(got)") }
+}
+func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
+
+/// A new account: like CareerStore.fresh(name:) in CareerStore+Saving.swift (not built here, it needs sign-in).
+@MainActor func emptyStore() -> CareerStore {
+    let s = CareerStore()
+    s.name = "Sam"; s.goalTitle = ""; s.headline = ""; s.education = Education(); s.cvSummary = ""
+    s.applications = []; s.bullets = []; s.stories = []; s.topThree = []; s.blocks = []; s.resumeVersion = 1
+    return s
+}
+
+@MainActor func run() {
+    Demo.isOn = true // the demo's fixed Tuesday, Nov 10 2026, so dates don't depend on when this runs
+
+    print("1. A brand-new, empty account")
+    let empty = emptyStore()
+    check(empty.timeline.isEmpty, "timeline is empty", empty.timeline.count)
+    check(empty.nextTimelineItem == nil, "nothing next")
+    check(empty.funnel == (0, 0, 0), "dashboard counts are all 0", empty.funnel)
+    check(empty.nextUpLine == nil, "no next-up line")
+    check(empty.resumePlainText == "Sam", "plain-text resume is just the name", empty.resumePlainText)
+    empty.updateApplication("does-not-exist") { $0.deadline = .now }
+    empty.setRounds("does-not-exist", [InterviewRound(name: "x")])
+    check(empty.applications.isEmpty, "changing a role that doesn't exist does nothing (no crash)")
+
+    print("2. Saves from before this update still load")
+    let old = #"{"id":"a1","company":"Acme","role":"PM Intern","stage":"interview","about":"","followedUp":false,"interview":810000000}"#
+    let decoded = try? JSONDecoder().decode(JobApplication.self, from: Data(old.utf8))
+    check(decoded != nil, "an application saved without deadline, rounds or offer still decodes")
+    check(decoded?.rounds == nil && decoded?.offer == nil && decoded?.deadline == nil, "the new fields start empty")
+
+    print("3. Rounds and offers survive saving and loading")
+    var full = JobApplication(id: "x", company: "Ünïcode Co 🚀", role: "Intern", stage: .offer)
+    full.deadline = day("2026-11-20")
+    full.rounds = [InterviewRound(name: "Screen", date: day("2026-11-12", "09:00"), format: "Phone", done: true, notes: "Went well"),
+                   InterviewRound(name: "Final round", date: nil)]
+    full.offer = OfferDetails(pay: "$45/hr", decideBy: day("2026-11-30"), start: day("2027-06-15"),
+                              location: "Remote", benefits: "", notes: "Ask about housing", decision: .deciding)
+    let again = (try? JSONEncoder().encode(full)).flatMap { try? JSONDecoder().decode(JobApplication.self, from: $0) }
+    check(again?.rounds == full.rounds && again?.offer == full.offer && again?.deadline == full.deadline,
+          "rounds, offer and deadline come back the same (emoji and accents too)")
+
+    print("4. Which round counts as \"the interview\"")
+    let s = emptyStore()
+    s.addApplication(company: "Orbit", role: "PM Intern")
+    let id = s.applications[0].id
+    let r1 = InterviewRound(name: "Screen", date: day("2026-11-12", "10:00"))
+    let r2 = InterviewRound(name: "Onsite", date: day("2026-11-19", "13:00"))
+    let r3 = InterviewRound(name: "Final", date: day("2026-11-26", "15:00"))
+    s.setRounds(id, [r3, r1, r2]) // out of order on purpose
+    check(s.application(id)?.interview == r1.date, "none done: the earliest round", s.application(id)?.interview ?? "nil")
+    var done1 = r1; done1.done = true
+    s.setRounds(id, [done1, r2, r3])
+    check(s.application(id)?.interview == r2.date, "first one done: the next one")
+    var done2 = r2; done2.done = true
+    var done3 = r3; done3.done = true
+    s.setRounds(id, [done1, done2, done3])
+    check(s.application(id)?.interview == r3.date, "all done: the last one")
+    let before = s.application(id)?.interview
+    s.setRounds(id, [InterviewRound(name: "No date yet")])
+    check(s.application(id)?.interview == before, "rounds without dates leave the interview date alone")
+    s.setRounds(id, [])
+    check(s.application(id)?.rounds == nil, "removing every round clears them")
+
+    print("5. The timeline")
+    let t = emptyStore()
+    t.addApplication(company: "Late", role: "R")
+    t.addApplication(company: "Soon", role: "R")
+    t.addApplication(company: "Offer", role: "R")
+    let (late, soon, offer) = (t.applications[0].id, t.applications[1].id, t.applications[2].id)
+    t.updateApplication(late) { $0.deadline = day("2026-11-01") }          // already passed
+    t.updateApplication(soon) { $0.deadline = day("2026-11-10") }          // today
+    t.updateApplication(offer) { a in
+        a.stage = .offer
+        a.offer = OfferDetails(decideBy: day("2026-11-24"), start: day("2027-06-01"))
+    }
+    let items = t.timeline
+    check(items.map(\.date) == items.map(\.date).sorted(), "in date order")
+    check(items.first { $0.applicationID == late }?.done == true, "a passed deadline is greyed out")
+    check(t.nextTimelineItem?.applicationID == soon, "a deadline today is next", t.nextTimelineItem?.title ?? "nil")
+    t.setStage(soon, to: .applied)
+    check(t.timeline.first { $0.id == "d-\(soon)" }?.done == true, "applying ticks off the deadline")
+    check(t.timeline.contains { $0.id == "a-\(soon)" }, "and adds an Applied step")
+    t.updateApplication(offer) { $0.offer?.decision = .declined }
+    check(!t.timeline.contains { $0.id == "s-\(offer)" }, "a declined offer's start date is hidden")
+    check(t.timeline.first { $0.id == "o-\(offer)" }?.done == true, "and its decision is ticked off")
+    t.removeApplication(offer)
+    check(!t.timeline.contains { $0.applicationID == offer }, "removing a role removes its dates")
+
+    print("6. Weeks start on Monday, also across the new year")
+    check(day("2026-11-15").weekStart == day("2026-11-09"), "Sunday belongs to the week before", day("2026-11-15").weekStart)
+    check(day("2026-11-16").weekStart == day("2026-11-16"), "Monday starts a new week")
+    check(day("2027-01-01").weekStart == day("2026-12-28"), "Jan 1 2027 is in the week of Dec 28", day("2027-01-01").weekStart)
+    check(day("2028-02-29").weekStart == day("2028-02-28"), "leap day works")
+
+    print("7. Dashboard counts")
+    let d = CareerStore() // the demo: 9 roles
+    check(d.funnel.sent == 7 && d.funnel.interviews == 2 && d.funnel.offers == 0, "demo: 7 sent, 2 interviews, 0 offers", d.funnel)
+    d.setStage("a4", to: .offer)
+    check(d.funnel.interviews == 2 && d.funnel.offers == 1, "an offer still counts as an interview", d.funnel)
+    check(d.nextUpLine?.contains("Fieldnote") == true, "next up skips the interview of a role that's now an offer", d.nextUpLine ?? "nil")
+    d.setStage("a7", to: .closed)
+    check(d.nextUpLine == nil, "and a closed role's interview isn't next either", d.nextUpLine ?? "nil")
+
+    print("8. The master resume")
+    let m = emptyStore()
+    m.addBullet(section: "Projects", text: "Built a thing")
+    let bid = m.bullets[0].id
+    let v = m.resumeVersion
+    m.editBullet(bid, to: "Built a thing")
+    check(m.resumeVersion == v, "saving the same words doesn't make a new version")
+    m.editBullet(bid, to: String(repeating: "é", count: 500))
+    check(m.bullets[0].text.count == 160, "a very long line is cut to 160 characters", m.bullets[0].text.count)
+    m.editBullet(bid, to: "Cut wait times by 20%")
+    check(m.bullets[0].strong, "a line with a number counts as strong")
+    m.editBullet(bid, to: "Helped out")
+    check(m.bullets[0].strong, "and stays strong if edited later (it was checked once)")
+    m.setSummary(String(repeating: "x", count: 1000))
+    check(m.cvSummary.count == 400, "the summary is cut to 400 characters")
+    m.setSummary("Builds things.")
+    let text = m.resumePlainText
+    check(text.hasPrefix("Sam\n\nBuilds things.") && text.contains("PROJECTS\n• Helped out"), "plain text has name, summary, sections and lines", text)
+    m.removeBullet("nope")
+    check(m.bullets.count == 1, "removing a line that doesn't exist does nothing")
+
+    print("9. Lines imported from a resume")
+    let bullets = [Bullet(text: "Led a team of 4 to ship an app", title: "Lead", organization: "Club"),
+                   Bullet(text: "led a team of 4 to ship an app.", title: "Lead", organization: "Club"), // same, other case
+                   Bullet(text: "Too short", title: "", organization: ""),
+                   Bullet(text: "Already on the master resume", title: "", organization: ""),
+                   Bullet(text: "Volunteered every week at the food bank", title: "", organization: "")]
+    let lines = ResumeFindings.lines(from: bullets, existing: ["already on the master resume"])
+    check(lines.map(\.text) == ["Led a team of 4 to ship an app", "Volunteered every week at the food bank"],
+          "no repeats, no very short lines, nothing already there", lines.map(\.text))
+    check(lines.first?.section == "Lead, Club" && lines.last?.section == "Projects and activities", "grouped by job", lines.map(\.section))
+    let many = (1...100).map { Bullet(text: "Did thing number \($0) very well", title: "", organization: "") }
+    check(ResumeFindings.lines(from: many, existing: []).count == 30, "at most 30 lines from one resume")
+    let a = emptyStore()
+    var f = ResumeFindings()
+    f.lines = lines
+    f.lines[1].included = false
+    let added = a.add(f)
+    check(a.bullets.map(\.text) == ["Led a team of 4 to ship an app"] && added == 1, "only the kept lines are added", a.bullets.map(\.text))
+    check(a.bullets[0].strong, "a line with a number counts as strong")
+
+    print("10. A huge account stays fast")
+    let big = emptyStore()
+    for n in 0..<500 {
+        big.addApplication(company: "Company \(n)", role: "Role")
+        let aid = big.applications[n].id
+        big.updateApplication(aid) { $0.deadline = Demo.calendar.date(byAdding: .day, value: n % 60 - 30, to: Demo.today) }
+        big.setRounds(aid, (0..<10).map { InterviewRound(name: "Round \($0)", date: Demo.calendar.date(byAdding: .day, value: $0 * 3, to: Demo.today)) })
+    }
+    let start = Date()
+    let all = big.timeline
+    _ = big.nextTimelineItem
+    let seconds = Date().timeIntervalSince(start)
+    check(all.count == 5500, "500 roles × 11 dates each = 5,500 steps", all.count)
+    check(seconds < 0.5, "built in under half a second", String(format: "%.3f s", seconds))
+}
+
+MainActor.assumeIsolated { run() }
+print(failures == 0 ? "\nAll store checks passed." : "\n\(failures) check(s) failed.")
+exit(failures == 0 ? 0 : 1)

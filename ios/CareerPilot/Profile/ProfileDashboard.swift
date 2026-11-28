@@ -3,24 +3,7 @@ import SwiftUI
 // The top of the Profile tab: how the job search is going (a small dashboard) and a way into the
 // Resume page. Everything is counted from the data already in the app, so nothing here is typed in.
 
-extension CareerStore {
-    /// How many applications got to each step. An application that moved on still counts for the
-    /// steps before it (an offer was also sent and interviewed).
-    var funnel: (sent: Int, interviews: Int, offers: Int) {
-        let sent = applications.filter { $0.applied != nil || [.applied, .interview, .offer].contains($0.stage) }.count
-        let interviews = applications.filter { $0.interview != nil || [.interview, .offer].contains($0.stage) }.count
-        let offers = applications.filter { $0.stage == .offer }.count
-        return (sent, interviews, offers)
-    }
-
-    /// The next dated thing coming up, for "Next up" on the dashboard.
-    var nextUpLine: String? {
-        guard let next = upcomingInterviews.first, let date = next.interview else { return nil }
-        let days = Demo.days(from: Demo.today, to: date)
-        let when = days == 0 ? "today" : days == 1 ? "tomorrow" : "in \(days) days"
-        return "\(next.company) interview \(when)"
-    }
-}
+// The counts are in Shared/CareerStore+Dashboard.swift.
 
 struct ProfileDashboardCard: View {
     @Environment(CareerStore.self) private var store
