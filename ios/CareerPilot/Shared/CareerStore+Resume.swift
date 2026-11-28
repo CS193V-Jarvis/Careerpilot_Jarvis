@@ -110,6 +110,39 @@ extension CareerStore {
         resumeUpdated = Demo.today
     }
 
+    /// Changes a line's words. It counts as strong when it has a number in it, like a new line.
+    func editBullet(_ bulletID: String, to text: String) {
+        guard let i = bullets.firstIndex(where: { $0.id == bulletID }) else { return }
+        let line = String(text.prefix(160))
+        guard line != bullets[i].text else { return }
+        bullets[i].text = line
+        bullets[i].strong = bullets[i].strong || line.contains(where: \.isNumber)
+        if bullets[i].strong { bullets[i].suggestion = nil }
+        resumeVersion += 1
+        resumeUpdated = Demo.today
+    }
+
+    func setSummary(_ text: String) {
+        let summary = String(text.prefix(400))
+        guard summary != cvSummary else { return }
+        cvSummary = summary
+        resumeVersion += 1
+        resumeUpdated = Demo.today
+    }
+
+    /// The master resume as plain text, to paste into a document or a job site.
+    var resumePlainText: String {
+        var parts = [name]
+        if !headline.isEmpty { parts.append(headline) }
+        if !cvSummary.isEmpty { parts.append("\n" + cvSummary) }
+        if !education.isEmpty { parts.append("\nEDUCATION\n" + education.summary) }
+        for section in resumeSections {
+            parts.append("\n" + section.uppercased())
+            parts += bullets.filter { $0.section == section }.map { "• " + $0.text }
+        }
+        return parts.joined(separator: "\n")
+    }
+
     func removeBullet(_ bulletID: String) {
         bullets.removeAll { $0.id == bulletID }
         resumeVersion += 1

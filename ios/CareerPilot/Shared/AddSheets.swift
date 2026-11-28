@@ -185,3 +185,50 @@ struct AddResumeLineSheet: View {
         text.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }
+
+/// Edit a piece of text you wrote, like a resume line or the resume summary.
+struct EditTextSheet: View {
+    let title: String
+    let initialText: String
+    var footer = ""
+    var maxLength = 160
+    let onSave: (String) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var text = ""
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField(title, text: $text, axis: .vertical)
+                        .lineLimit(3...10)
+                } footer: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        if !footer.isEmpty { Text(footer) }
+                        Text("\(cleaned.count) of \(maxLength) characters")
+                    }
+                }
+            }
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") {
+                        onSave(cleaned)
+                        dismiss()
+                    }
+                }
+            }
+            .onAppear { if text.isEmpty { text = initialText } }
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    private var cleaned: String {
+        String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(maxLength))
+    }
+}

@@ -46,6 +46,7 @@ extension CareerStore {
         var hiddenRoles: [String]?
         var appearance: SavedAppearance?
         var education: Education?
+        var cvSummary: String?
         /// When this data was last changed.
         var savedAt: Date?
     }
@@ -57,7 +58,7 @@ extension CareerStore {
                  blocks: blocks, resumeVersion: resumeVersion, resumeUpdated: resumeUpdated, bullets: bullets,
                  tailorID: tailorID, followUpsSent: followUpsSent, startedEmpty: startedEmpty,
                  interests: interests, interestsStepDone: interestsStepDone, jobsNear: jobsNear, roleFilters: roleFilters, hiddenRoles: hiddenRoles,
-                 appearance: appearance, education: education,
+                 appearance: appearance, education: education, cvSummary: cvSummary,
                  savedAt: savedAt == .distantPast ? nil : savedAt)
     }
 
@@ -92,6 +93,7 @@ extension CareerStore {
         hiddenRoles = saved.hiddenRoles ?? []
         // A copy saved before Education existed: none was entered (the demo keeps its example).
         education = saved.education ?? (isDemoAccount ? education : Education())
+        if let value = saved.cvSummary { cvSummary = value }
         if let value = saved.savedAt { savedAt = value }
         // Use this account's look (also when it arrives from another phone). Start over keeps it.
         if let value = saved.appearance {
@@ -106,7 +108,7 @@ extension CareerStore {
                  locations: [], startDate: "", skills: [], strengths: [], wants: [], stories: [],
                  practice: [:], applications: [], topThree: [], blocks: [], resumeVersion: 1,
                  resumeUpdated: Demo.today, bullets: [], tailorID: "", followUpsSent: [], startedEmpty: true,
-                 interests: [], interestsStepDone: false, education: Education())
+                 interests: [], interestsStepDone: false, education: Education(), cvSummary: "")
     }
 
     /// The file from before accounts existed (demo data). The demo account keeps it.

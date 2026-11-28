@@ -1,20 +1,27 @@
 import SwiftUI
 
-// The Resume & Cover Letters page, rebuilt from the website's renderResume():
-// a resume summary, every line grouped by section (weak ones can be made stronger),
-// tailoring to a job post, and a cover letter for each open application.
+// The Resume page (opened from Profile): the master resume, then tailoring and cover letters.
+// The master resume holds everything the student has done: a short summary and every line, grouped
+// by job. They type it here or import it from a resume file (Profile/Resume/ResumeFlow.swift), and
+// it stays encrypted with the rest of their data. Tailored versions for each job start from it.
 
 /// Which pop-up sheet the Resume page has open.
 enum ResumeSheet: Identifiable {
     case strengthen(bulletID: String)
     case coverLetter(applicationID: String)
     case addLine
+    case editLine(bulletID: String)
+    case editSummary
+    case importResume
 
     var id: String {
         switch self {
         case .strengthen(let id): return "strengthen-\(id)"
         case .coverLetter(let id): return "cover-\(id)"
         case .addLine: return "add-line"
+        case .editLine(let id): return "edit-\(id)"
+        case .editSummary: return "edit-summary"
+        case .importResume: return "import"
         }
     }
 }
@@ -28,6 +35,8 @@ struct ResumeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 summaryCard
+                SectionTitle("Summary")
+                cvSummaryCard
                 ForEach(store.resumeSections, id: \.self) { section in
                     SectionTitle(section)
                     sectionCard(section)
@@ -35,11 +44,13 @@ struct ResumeView: View {
                 HStack {
                     Button("Add a resume line") { sheet = .addLine }
                         .buttonStyle(ChipStyle())
-                    if !store.bullets.isEmpty {
-                        Text("Press and hold a line to remove it.")
-                            .font(.footnote)
-                            .foregroundStyle(Theme.ink2)
-                    }
+                    Button("Import from a file") { sheet = .importResume }
+                        .buttonStyle(ChipStyle())
+                }
+                if !store.bullets.isEmpty {
+                    Text("Press and hold a line to edit or remove it.")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.ink2)
                 }
                 if store.tailorApplication != nil {
                     SectionTitle("Tailor for a role")
@@ -53,6 +64,14 @@ struct ResumeView: View {
         .background(Theme.background)
         .foregroundStyle(Theme.ink)
         .navigationTitle("Resume")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                ShareLink(item: store.resumePlainText, subject: Text("Resume")) {
+                    Label("Share as text", systemImage: "square.and.arrow.up")
+                }
+                .disabled(store.bullets.isEmpty && store.cvSummary.isEmpty)
+            }
+        }
         .sheet(item: $sheet) { sheet in
             sheetContent(sheet)
         }
@@ -105,6 +124,25 @@ struct ResumeView: View {
         .card()
     }
 
+    // MARK: Summary
+
+    private var cvSummaryCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if store.cvSummary.isEmpty {
+                Text("Two lines on who you are and what you’ve done. It goes at the top of your resume.")
+                    .foregroundStyle(Theme.ink2)
+                Button("Write a summary") { sheet = .editSummary }
+                    .buttonStyle(.bordered)
+            } else {
+                Text(store.cvSummary)
+                Button("Edit") { sheet = .editSummary }
+                    .font(.subheadline.weight(.semibold))
+                    .frame(minHeight: 44)
+            }
+        }
+        .card()
+    }
+
     // MARK: Resume lines
 
     private func sectionCard(_ section: String) -> some View {
@@ -130,6 +168,11 @@ struct ResumeView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .contentShape(Rectangle())
                 .contextMenu {
+                    Button {
+                        sheet = .editLine(bulletID: bullet.id)
+                    } label: {
+                        Label("Edit", systemImage: "pencil")
+                    }
                     Button(role: .destructive) {
                         withAnimation { store.removeBullet(bullet.id) }
                     } label: {
@@ -243,6 +286,26 @@ struct ResumeView: View {
                     store.markApplied(applicationID)
                     toast = "\(app.company) moved to Applied."
                 }
+            }
+        case .editLine(let bulletID):
+            if let bullet = store.bullets.first(where: { $0.id == bulletID }) {
+                EditTextSheet(title: "Edit line", initialText: bullet.text,
+                              footer: "Say what you did and what changed, with a number if you have one.") { text in
+                    guard !text.isEmpty else { return }
+                    store.editBullet(bulletID, to: text)
+                    toast = "Saved as version \(store.resumeVersion)."
+                }
+            }
+        case .editSummary:
+            EditTextSheet(title: "Summary", initialText: store.cvSummary,
+                          footer: "Only what’s true. Tailored versions for each job start from this.", maxLength: 400) { text in
+                store.setSummary(text)
+                toast = "Summary saved."
+            }
+        case .importResume:
+            ResumeFlow(context: .profile) { added in
+                self.sheet = nil
+                if added > 0 { toast = "Added \(added) \(added == 1 ? "thing" : "things")." }
             }
         case .addLine:
             AddResumeLineSheet(sections: store.resumeSections) { section, text in

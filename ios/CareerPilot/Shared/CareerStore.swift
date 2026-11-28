@@ -271,6 +271,8 @@ final class CareerStore {
     ]
 
     // Resume & Cover Letters (see CareerStore+Resume.swift for the logic)
+    /// The master resume's short summary at the top. The lines below it are `bullets`.
+    var cvSummary = "Cognitive Science junior who turns user research into product decisions. Led a class app to 600 weekly users."
     var resumeVersion = 4
     var resumeUpdated = Demo.date("2026-11-06")
     var bullets: [ResumeBullet] = [
