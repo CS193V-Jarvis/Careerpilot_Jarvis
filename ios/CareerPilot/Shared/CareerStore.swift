@@ -30,6 +30,8 @@ struct JobApplication: Identifiable, Codable {
     /// Each interview round. `interview` above follows the next round (see setRounds).
     var rounds: [InterviewRound]? = nil
     var offer: OfferDetails? = nil
+    /// The job post's text, pasted or fetched from `postingURL`, for tailoring the resume.
+    var jobText: String? = nil
 }
 
 /// One interview round, like "Recruiter screen" or "Final round".
@@ -328,6 +330,8 @@ final class CareerStore {
     ]
     /// Which application the "Tailor for a role" card is showing.
     var tailorID = "a1"
+    /// Each job's tailored resume (Profile/Resume/Tailoring.swift), by application id.
+    var tailored: [String: TailoredResume] = [:]
 
     // Job Tracker (see CareerStore+Jobs.swift for the logic)
     let weeklyApplyTarget = 5

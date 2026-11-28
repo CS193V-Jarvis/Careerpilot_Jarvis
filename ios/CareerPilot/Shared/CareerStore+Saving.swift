@@ -49,6 +49,7 @@ extension CareerStore {
         var cvSummary: String?
         var memory: CareerMemory?
         var rememberActivity: Bool?
+        var tailored: [String: TailoredResume]?
         /// When this data was last changed.
         var savedAt: Date?
     }
@@ -61,7 +62,7 @@ extension CareerStore {
                  tailorID: tailorID, followUpsSent: followUpsSent, startedEmpty: startedEmpty,
                  interests: interests, interestsStepDone: interestsStepDone, jobsNear: jobsNear, roleFilters: roleFilters, hiddenRoles: hiddenRoles,
                  appearance: appearance, education: education, cvSummary: cvSummary,
-                 memory: memory, rememberActivity: rememberActivity,
+                 memory: memory, rememberActivity: rememberActivity, tailored: tailored,
                  savedAt: savedAt == .distantPast ? nil : savedAt)
     }
 
@@ -100,6 +101,7 @@ extension CareerStore {
         // Not "if let": starting over clears it.
         memory = saved.memory ?? CareerMemory()
         rememberActivity = saved.rememberActivity ?? true
+        tailored = saved.tailored ?? [:]
         if let value = saved.savedAt { savedAt = value }
         // Use this account's look (also when it arrives from another phone). Start over keeps it.
         if let value = saved.appearance {

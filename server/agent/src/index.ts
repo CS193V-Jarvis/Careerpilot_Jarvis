@@ -1,7 +1,7 @@
 // The "agent" Neon Function: the iPhone app's AI features, answered by Claude (Anthropic API).
 //
 //   POST /ai/<task>   Signed-in users only (a Neon Auth token). <task> is one of
-//                     assistant, top_picks, brief, daily_focus, suggest_tasks.
+//                     assistant, top_picks, brief, daily_focus, suggest_tasks, tailor.
 //                     The body is that task's data (see tasks.ts); the answer is JSON.
 //   GET  /            Whether the cloud AI is set up, for checking it's working.
 //

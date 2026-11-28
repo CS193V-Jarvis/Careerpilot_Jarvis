@@ -24,9 +24,50 @@ extension CareerStore {
         return seen
     }
 
-    /// Open applications that have a job post to tailor against.
+    /// Open applications, to tailor the resume for.
     var tailorableApplications: [JobApplication] {
-        applications.filter { $0.stage != .closed && CareerStore.jobKeywords[$0.id] != nil }
+        applications.filter { $0.stage != .closed }
+    }
+
+    /// The keywords of a job's post: from its text if they added it, else the demo's list.
+    func keywords(for app: JobApplication) -> [String] {
+        if let text = app.jobText, !text.isEmpty {
+            return Tailoring.keywords(in: text, studentSkills: skills.map(\.name))
+        }
+        return isDemoAccount ? CareerStore.jobKeywords[app.id] ?? [] : []
+    }
+
+    func setJobText(_ applicationID: String, _ text: String) {
+        let trimmed = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(Tailoring.maxJobText))
+        guard let i = applications.firstIndex(where: { $0.id == applicationID }) else { return }
+        applications[i].jobText = trimmed.isEmpty ? nil : trimmed
+    }
+
+    func saveTailored(_ applicationID: String, _ version: TailoredResume) {
+        let known = Set(bullets.map(\.id))
+        var v = version
+        v.lineIDs = v.lineIDs.filter { known.contains($0) }
+        v.summary = String(v.summary.prefix(400))
+        v.updated = Demo.today
+        tailored[applicationID] = v
+    }
+
+    /// A job's tailored resume as plain text. Lines removed from the master resume are skipped.
+    func tailoredPlainText(_ applicationID: String) -> String? {
+        guard let v = tailored[applicationID] else { return nil }
+        let byID = Dictionary(uniqueKeysWithValues: bullets.map { ($0.id, $0) })
+        let chosen = v.lineIDs.compactMap { byID[$0] }
+        var parts = [name]
+        if !headline.isEmpty { parts.append(headline) }
+        if !v.summary.isEmpty { parts.append("\n" + v.summary) }
+        if !education.isEmpty { parts.append("\nEDUCATION\n" + education.summary) }
+        var sections: [String] = []
+        for line in chosen where !sections.contains(line.section) { sections.append(line.section) }
+        for section in sections {
+            parts.append("\n" + section.uppercased())
+            parts += chosen.filter { $0.section == section }.map { "• " + $0.text }
+        }
+        return parts.joined(separator: "\n")
     }
 
     /// The application the tailor card shows, falling back to the first one if the chosen one closed.

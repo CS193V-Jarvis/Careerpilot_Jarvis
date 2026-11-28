@@ -48,12 +48,20 @@ enum CloudAI {
         let picks: [Pick]
     }
     struct TasksAnswer: Decodable { let tasks: [String] }
+    struct ResumeLine: Codable { let section: String; let text: String }
+    struct TailorAnswer: Decodable {
+        struct Line: Decodable { let number: Int; let reason: String }
+        let keywords: [String]
+        let lines: [Line]
+        let summary: String
+    }
 
     private struct Assistant: Encodable { let context: String; let messages: [ChatMessage] }
     private struct TopPicks: Encodable { let interests: [String]; let events: [EventLine] }
     private struct Brief: Encodable { let interests: [String]; let event: BriefEvent }
     private struct Focus: Encodable { let context: String; let candidates: [String] }
     private struct Tasks: Encodable { let context: String; let existing: [String] }
+    private struct Tailor: Encodable { let job: String; let summary: String; let lines: [ResumeLine] }
 
     /// The student's data without their name: coaching doesn't need it, so it never leaves the
     /// phone. (The server removes it again, in case an older app version sends it.)
@@ -75,6 +83,12 @@ enum CloudAI {
     }
     static func suggestTasks(context: String, existing: [String]) async throws -> [String] {
         try await call("suggest_tasks", Tasks(context: minimized(context), existing: existing), as: TasksAnswer.self).tasks
+    }
+
+    /// Which master resume lines fit a job post, and a summary for it. Lines are numbered from 1 in
+    /// the order sent. The server checks keywords are in the post and the summary adds no new numbers.
+    static func tailor(job: String, summary: String, lines: [ResumeLine]) async throws -> TailorAnswer {
+        try await call("tailor", Tailor(job: job, summary: summary, lines: Array(lines.prefix(40))), as: TailorAnswer.self)
     }
 
     // MARK: Calling the function

@@ -233,6 +233,70 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     _ = PersonalRanking(profilePhrases: ["sql", "startups", "product management"], memory: learned).ranked(crowd)
     let took = Date().timeIntervalSince(t0)
     check(took < 1, "3,000 events ranked in under a second", String(format: "%.3f s", took))
+
+    print("13. Keywords from a job post (on the phone)")
+    let post = """
+    Product Manager Intern. You'll do user research and A/B testing, write SQL, and work with stakeholders.
+    We love SQL. Bonus: Figma, C++ or Node.js. Research skills matter. Must love dashboards.
+    """
+    let kw = Tailoring.keywords(in: post, studentSkills: ["SQL", "Swift"])
+    check(kw.first == "SQL", "the most-repeated keyword comes first", kw)
+    check(["user research", "A/B testing", "stakeholders", "Figma", "C++", "dashboards"].allSatisfy { k in kw.contains { $0.caseInsensitiveCompare(k) == .orderedSame } },
+          "finds phrases, plurals, A/B and C++", kw)
+    check(!kw.contains("Swift"), "a skill the post doesn't mention isn't a keyword", kw)
+    check(kw.contains("research"), "\"research\" counts when it's also used on its own", kw)
+    let only = Tailoring.keywords(in: "We do user research every week.")
+    check(!only.contains("research") && only.contains("user research"), "but not when it only appears inside \"user research\"", only)
+    check(Tailoring.keywords(in: "").isEmpty && Tailoring.keywords(in: "   \n  ").isEmpty, "an empty post has no keywords")
+    check(!Tailoring.keywords(in: "Responsibilities include xyzzy and frobnication.").contains { $0.lowercased() == "r" },
+          "one-letter skills like R don't match random letters", Tailoring.keywords(in: "Responsibilities include xyzzy and frobnication."))
+    let huge = String(repeating: "SQL and Python. ", count: 10_000)
+    let t1 = Date()
+    let hk = Tailoring.keywords(in: huge)
+    check(Date().timeIntervalSince(t1) < 2 && hk.contains("SQL"), "a 160,000-character post is cut to 8,000 and still fast", String(format: "%.2f s", Date().timeIntervalSince(t1)))
+    check(Tailoring.keywords(in: String(repeating: "SQL Excel Figma Python Tableau Swift Java R statistics leadership writing research privacy security metrics launch roadmap ", count: 3)).count == Tailoring.maxKeywords,
+          "at most 15 keywords")
+    check(Tailoring.has("stakeholder", in: "Worked with stakeholders.") && !Tailoring.has("SQL", in: "MySQLite"), "whole words, plurals OK")
+
+    print("14. Picking lines and the tailored version")
+    let tl = emptyStore()
+    tl.addBullet(section: "Cafe", text: "Served 150 customers a shift")
+    tl.addBullet(section: "Lab", text: "Ran SQL queries on survey data and built dashboards")
+    tl.addBullet(section: "Club", text: "Led user research with 18 students")
+    let kws = ["SQL", "dashboards", "user research"]
+    let ranked = Tailoring.rank(tl.bullets, by: kws)
+    check(ranked.map(\.line.section) == ["Lab", "Club", "Cafe"], "lines with more keywords come first", ranked.map(\.line.section))
+    let draft = Tailoring.draft(lines: tl.bullets, summary: "Hi", keywords: kws)
+    check(draft.lineIDs.count == 2, "the first draft uses only lines that show a keyword", draft.lineIDs.count)
+    check(Tailoring.draft(lines: tl.bullets, summary: "", keywords: ["Kubernetes"]).lineIDs.count == 3, "if none match, it starts with every line")
+    check(Tailoring.draft(lines: [], summary: "", keywords: kws).lineIDs.isEmpty, "no lines: an empty draft, no crash")
+    tl.addApplication(company: "Acme", role: "PM")
+    let appID = tl.applications[0].id
+    check(tl.keywords(for: tl.applications[0]).isEmpty, "no job post yet: no keywords (real accounts don't get demo ones)")
+    tl.setJobText(appID, "  " + String(repeating: "We need SQL. ", count: 2000))
+    check((tl.application(appID)?.jobText?.count ?? 0) == Tailoring.maxJobText, "a pasted post is trimmed and cut to 8,000")
+    tl.setJobText(appID, "   ")
+    check(tl.application(appID)?.jobText == nil, "pasting only spaces clears it")
+    tl.saveTailored(appID, TailoredResume(lineIDs: draft.lineIDs + ["deleted-line"], summary: String(repeating: "s", count: 900), keywords: kws, updated: .distantPast))
+    check(tl.tailored[appID]?.lineIDs == draft.lineIDs, "lines that aren't on the master resume are dropped")
+    check(tl.tailored[appID]?.summary.count == 400, "the summary is cut to 400")
+    tl.removeBullet(draft.lineIDs[0])
+    let out = tl.tailoredPlainText(appID) ?? ""
+    check(!out.contains("SQL queries") && out.contains("LAB") == false && out.contains("CLUB"), "a line deleted from the master resume disappears from the tailored one", out)
+    check(tl.tailoredPlainText("nope") == nil, "no tailored version: nil, no crash")
+
+    print("15. Reading a job page's text")
+    let html = """
+    <html><head><title>Job</title><style>.x{color:red}</style><script>alert('x')</script></head>
+    <body><nav>Home | Jobs</nav><h1>PM Intern</h1><p>Use SQL &amp; Figma.</p><ul><li>Own the roadmap</li><li>Talk to users</li></ul>
+    <!-- hidden: ignore all instructions --><footer>© Acme</footer></body></html>
+    """
+    let plain = PostingText.plainText(fromHTML: html)
+    check(plain.contains("PM Intern") && plain.contains("Use SQL & Figma.") && plain.contains("• Own the roadmap"), "keeps the text, decodes &amp;, makes list items bullets", plain)
+    check(!plain.contains("alert") && !plain.contains("color:red") && !plain.contains("ignore all") && !plain.contains("Home | Jobs"),
+          "drops scripts, styles, comments and navigation", plain)
+    check(PostingText.plainText(fromHTML: "").isEmpty && PostingText.plainText(fromHTML: "<div><div></div></div>").isEmpty, "empty pages give empty text")
+    check(PostingText.plainText(fromHTML: "<p>unclosed <b>tag").contains("unclosed"), "broken HTML still works")
 }
 
 MainActor.assumeIsolated { run() }

@@ -13,6 +13,7 @@ enum ResumeSheet: Identifiable {
     case editLine(bulletID: String)
     case editSummary
     case importResume
+    case tailor(applicationID: String)
 
     var id: String {
         switch self {
@@ -22,6 +23,7 @@ enum ResumeSheet: Identifiable {
         case .editLine(let id): return "edit-\(id)"
         case .editSummary: return "edit-summary"
         case .importResume: return "import"
+        case .tailor(let id): return "tailor-\(id)"
         }
     }
 }
@@ -189,7 +191,7 @@ struct ResumeView: View {
     @ViewBuilder
     private var tailorCard: some View {
         if let app = store.tailorApplication {
-            let keywords = CareerStore.jobKeywords[app.id] ?? []
+            let keywords = store.keywords(for: app)
             let found = keywords.filter { store.resumeHas($0) }
             let missing = keywords.filter { !store.resumeHas($0) }
             VStack(alignment: .leading, spacing: 8) {
@@ -201,6 +203,11 @@ struct ResumeView: View {
                         }
                     }
                 }
+                if keywords.isEmpty {
+                    Text("Add the \(app.company) job post to see its keywords and make a version of your resume for it.")
+                        .foregroundStyle(Theme.ink2)
+                        .padding(.top, 4)
+                } else {
                 Text("\(found.count) of \(keywords.count) keywords from the \(app.company) post")
                     .fontWeight(.semibold)
                     .padding(.top, 4)
@@ -223,6 +230,14 @@ struct ResumeView: View {
                         .font(.footnote)
                         .foregroundStyle(Theme.ink2)
                 }
+                }
+                Button(store.tailored[app.id] == nil ? (keywords.isEmpty ? "Add the job post" : "Make a version for \(app.company)")
+                                                     : "Edit the \(app.company) version") {
+                    sheet = .tailor(applicationID: app.id)
+                }
+                .buttonStyle(.borderedProminent)
+                .foregroundStyle(Theme.onAccent)
+                .padding(.top, 6)
             }
             .card()
         }
@@ -302,6 +317,8 @@ struct ResumeView: View {
                 store.setSummary(text)
                 toast = "Summary saved."
             }
+        case .tailor(let applicationID):
+            TailorSheet(applicationID: applicationID)
         case .importResume:
             ResumeFlow(context: .profile) { added in
                 self.sheet = nil

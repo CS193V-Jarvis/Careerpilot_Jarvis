@@ -91,3 +91,20 @@ Suggest 3 different tasks for today that move their job search forward, based on
 Each task must be new: don't repeat or reword a task that's already on the list.` + json(
     `{"tasks": ["three tasks, each starting with a verb, under 9 words"] (exactly 3)}`);
 }
+
+export type ResumeLine = { section: string; text: string };
+
+export function tailorPrompt(job: string, summary: string, lines: ResumeLine[]): string {
+  const list = lines.map((l, i) => `${i + 1}. ${l.text} (${l.section})`).join("\n");
+  return `${fence("The job post", job)}
+
+${fence("The student's resume summary, written by them", summary || "None yet.")}
+
+${fence("The student's resume lines, written by them", list)}
+
+Help the student tailor their resume to this job. Use only facts from their summary and lines.
+Never add skills, tools, numbers, employers or results they didn't write.` + json(
+    `{"keywords": ["a skill or term the post asks for, copied exactly as the post writes it"] (up to 12),
+ "lines": [{"number": the line's number from the list, "reason": "what in the post it shows, under 12 words"}] (the 3 to 6 lines that fit best),
+ "summary": "their summary rewritten for this job in one or two sentences, using only their facts, or an empty string if there's nothing to work from"}`);
+}

@@ -1,4 +1,4 @@
-// The five things the app can ask for. Each one checks the request, builds the prompt on the
+// The six things the app can ask for. Each one checks the request, builds the prompt on the
 // server (the app never sends instructions), asks Claude, and checks the answer's shape before
 // anything goes back to the phone. Every string in an answer goes through noLinks().
 
@@ -17,7 +17,8 @@ function focusTitle(title: string, candidate: string): string {
 }
 
 // Limits. The app's own data is far smaller; these stop abuse and long-prompt tricks.
-const max = { context: 6000, question: 1000, history: 12, item: 300, details: 1500, list: 15, interests: 20 };
+const max = { context: 6000, question: 1000, history: 12, item: 300, details: 1500, list: 15, interests: 20,
+  job: 8000, summary: 400, lines: 40 };
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 const arr = (v: unknown) => (Array.isArray(v) ? v : []);
@@ -40,6 +41,32 @@ function validPicks(raw: unknown, count: number, limit: number) {
     used.add(n);
     return [{ number: n, title: text(pick.title), reason: text(pick.reason) }];
   }).slice(0, limit);
+}
+
+/** Lowercase words and numbers, for comparing texts. */
+const tokens = (s: string) => s.toLowerCase().split(/[^\p{L}\p{N}+#]+/u).filter(Boolean);
+
+/**
+ * Checks the model's tailoring answer against what the student and the post actually say:
+ * - keywords must appear in the job post (whole words), once each, at most 12;
+ * - line picks must be real line numbers, once each, at most 6;
+ * - the summary is dropped if it has a number that isn't in the student's own summary or lines
+ *   (a made-up "30%" or "5 years" is the most common way a rewrite invents facts).
+ */
+export function checkTailor(out: Record<string, unknown>, job: string, summary: string, lines: P.ResumeLine[]) {
+  const jobText = ` ${tokens(job).join(" ")} `;
+  const seen = new Set<string>();
+  const keywords = arr(out.keywords).map((k) => line(k, 60)).filter((k) => {
+    const key = tokens(k).join(" ");
+    if (!key || seen.has(key) || !jobText.includes(` ${key} `)) return false;
+    seen.add(key);
+    return true;
+  }).slice(0, 12).map(noLinks);
+  const picks = validPicks(out.lines, lines.length, 6).map(({ number, reason }) => ({ number, reason }));
+  const own = new Set(tokens([summary, ...lines.map((l) => l.text)].join(" ")).filter((t) => /\d/.test(t)));
+  let rewrite = text(out.summary).slice(0, 400);
+  if (tokens(rewrite).some((t) => /\d/.test(t) && !own.has(t))) rewrite = "";
+  return { keywords, lines: picks, summary: rewrite };
 }
 
 export async function run(task: string, body: Record<string, unknown>): Promise<unknown> {
@@ -99,6 +126,19 @@ export async function run(task: string, body: Record<string, unknown>): Promise<
       const context = withoutName(plain(body.context, max.context));
       const out = parseObject(await ask(P.coachInstructions, P.suggestTasksPrompt(context, strings(body.existing, 10))));
       return { tasks: arr(out.tasks).map(text).map((t) => t.slice(0, 120)).filter(Boolean).slice(0, 3) };
+    }
+
+    case "tailor": {
+      const job = plain(body.job, max.job);
+      const summary = plain(body.summary, max.summary);
+      const lines = arr(body.lines).slice(0, max.lines).map((l) => {
+        const item = (l ?? {}) as Record<string, unknown>;
+        return { section: line(item.section, 60), text: line(item.text, 200) };
+      }).filter((l) => l.text);
+      if (job.length < 50) throw new BadRequest("Send the job post.");
+      if (lines.length === 0) throw new BadRequest("Send at least one resume line.");
+      const out = parseObject(await ask(P.coachInstructions, P.tailorPrompt(job, summary, lines)));
+      return checkTailor(out, job, summary, lines);
     }
 
     default:
