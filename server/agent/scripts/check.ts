@@ -2,7 +2,8 @@
 //   npm run agent:test
 // The model's answers here are made up, including bad ones, to check what gets through.
 
-import { checkTailor } from "../src/tasks.ts";
+import { checkPrep, checkTailor } from "../src/tasks.ts";
+import { labelFor } from "../src/sources.ts";
 import { noLinks } from "../src/safety.ts";
 
 let failures = 0;
@@ -57,6 +58,51 @@ check(r.keywords.length === 0 && r.lines.length === 0 && r.summary === "", "an e
 r = checkTailor({ keywords: [{ evil: true }, 42, null], lines: "1,2", summary: 123 }, job, summary, lines);
 check(r.keywords.length === 0 && r.lines.length === 0 && r.summary === "", "wrong types everywhere: still no crash", r);
 check(noLinks("Apply at www.jobs.example now") === noLinks(noLinks("Apply at www.jobs.example now")), "removing links twice changes nothing more");
+
+
+console.log("5. Interview prep: which links are allowed");
+check(labelFor("https://www.glassdoor.com/Interview/x") === "Interview reports from candidates", "a subdomain of an allowed site is fine");
+check(labelFor("https://glassdoor.com.evil.io/x") === null, "a lookalike domain is refused");
+check(labelFor("https://evilglassdoor.com/x") === null, "a domain that only ends with the name is refused");
+check(labelFor("http://www.themuse.com/x") === null, "plain http is refused");
+check(labelFor("https://user:pw@themuse.com/x") === null, "links with a username in them are refused");
+check(labelFor("https://themuse.com:8443/x") === null, "links with an odd port are refused");
+check(labelFor("javascript:alert(1)") === null && labelFor("not a url") === null && labelFor("") === null, "junk isn't a link");
+check(labelFor("https://THEMUSE.COM./advice") === "Career guide", "capitals and a trailing dot still match");
+
+console.log("6. Interview prep: sources come only from the search results");
+const results = [
+  { url: "https://www.glassdoor.com/Interview/acme", title: "Acme interview questions" },
+  { url: "https://www.glassdoor.com/Interview/acme#reviews", title: "same page again" },
+  { url: "https://random-blog.example/acme", title: "Not allowed" },
+  { url: "https://www.themuse.com/advice/screen", title: "How to ace a screen" },
+  { url: "https://hbr.org/unused", title: "Not cited" },
+];
+let p = checkPrep({
+  overview: "Acme's screen is 30 minutes. Read more at https://evil.example",
+  tips: [
+    { text: "Prepare a 1-minute intro", source: "https://www.themuse.com/advice/screen" },
+    { text: "Know their product", source: "https://www.glassdoor.com/Interview/acme/" },
+    { text: "From a made-up page", source: "https://www.glassdoor.com/made-up" },
+    { text: "From a blocked site", source: "https://random-blog.example/acme" },
+    { text: "" }, { text: "Six" }, { text: "Seven" },
+  ],
+  questions: [{ text: "Why Acme?", source: "https://www.glassdoor.com/Interview/acme" }],
+}, results);
+check(p.sources.length === 2 && p.sources.every((s) => !s.url.includes("random-blog") && !s.url.includes("hbr.org")),
+  "only allowed, cited results become sources (no blocked site, nothing uncited)", p.sources);
+check(p.sources[0].url.includes("glassdoor") && p.tips[1].source === 1 && p.tips[0].source === 2,
+  "a link with a slash or #part at the end matches its result, and sources are numbered in result order", p);
+check(p.tips[2].source === 0 && p.tips[3].source === 0, "a tip citing a made-up or blocked page keeps no source", p.tips);
+check(p.tips.length === 5, "empty tips dropped, at most 5", p.tips.length);
+check(!p.overview.includes("evil.example") && !p.overview.includes("http"), "links in the model's text are removed", p.overview);
+p = checkPrep({ tips: [{ text: "Practice", source: "https://www.glassdoor.com/Interview/acme" }] }, []);
+check(p.sources.length === 0 && p.tips[0].source === 0, "no search results: no sources at all, even if the model names one", p);
+p = checkPrep({ tips: "nope", questions: [null, 5, { text: 7 }], overview: { x: 1 } }, results);
+check(p.tips.length === 0 && p.questions.length === 0 && p.overview === "", "junk answer: empty, no crash", p);
+const many = Array.from({ length: 30 }, (_, i) => ({ url: `https://www.indeed.com/a${i}`, title: `T${i}` }));
+p = checkPrep({ tips: many.map((m) => ({ text: m.title, source: m.url })) }, many);
+check(p.sources.length <= 5 && p.tips.length === 5, "30 results: at most 5 tips, so at most 5 sources", p.sources.length);
 
 console.log(failures === 0 ? "\nAll agent checks passed." : `\n${failures} check(s) failed.`);
 process.exit(failures === 0 ? 0 : 1);

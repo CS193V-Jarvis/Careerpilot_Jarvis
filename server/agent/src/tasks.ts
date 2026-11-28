@@ -1,8 +1,9 @@
-// The six things the app can ask for. Each one checks the request, builds the prompt on the
+// The seven things the app can ask for. Each one checks the request, builds the prompt on the
 // server (the app never sends instructions), asks Claude, and checks the answer's shape before
 // anything goes back to the phone. Every string in an answer goes through noLinks().
 
-import { complete, ModelError, parseObject, type Message } from "./model.ts";
+import { complete, completeWithSearch, ModelError, parseObject, type Message, type SearchResult } from "./model.ts";
+import { allowedDomains, labelFor } from "./sources.ts";
 import * as P from "./prompts.ts";
 import { crisisReply, isCrisis, line, noLinks, plain, withoutName } from "./safety.ts";
 
@@ -67,6 +68,45 @@ export function checkTailor(out: Record<string, unknown>, job: string, summary: 
   let rewrite = text(out.summary).slice(0, 400);
   if (tokens(rewrite).some((t) => /\d/.test(t) && !own.has(t))) rewrite = "";
   return { keywords, lines: picks, summary: rewrite };
+}
+
+/**
+ * Checks interview prep against the search results it came from. Links are never taken from the
+ * model's text: each tip names a result URL, and only results that came back from the search, on an
+ * allowed site (sources.ts), become numbered sources. A tip or question with an unknown source is
+ * kept without one (it's labeled "General advice" in the app).
+ */
+export function checkPrep(out: Record<string, unknown>, results: SearchResult[]) {
+  const sources: { title: string; url: string; label: string }[] = [];
+  const known = new Map<string, number>();
+  const key = (u: string) => u.replace(/#.*$/, "").replace(/\/$/, "");
+  for (const r of results) {
+    const label = labelFor(r.url);
+    if (!label || known.has(key(r.url)) || sources.length >= 8) continue;
+    known.set(key(r.url), sources.length + 1);
+    sources.push({ title: line(r.title, 120) || "Source", url: r.url, label });
+  }
+  const used = new Set<number>();
+  const items = (raw: unknown, limit: number) => {
+    const kept = arr(raw).flatMap((x) => {
+      const item = (x ?? {}) as Record<string, unknown>;
+      const t = text(item.text).slice(0, 300);
+      if (!t) return [];
+      const n = typeof item.source === "string" ? known.get(key(item.source)) : undefined;
+      return [{ text: t, source: n ?? 0 }];
+    }).slice(0, limit);
+    // Only items that are kept count their source as used.
+    for (const i of kept) if (i.source) used.add(i.source);
+    return kept;
+  };
+  const tips = items(out.tips, 5);
+  const questions = items(out.questions, 4);
+  // Keep only the sources something points to, renumbered from 1.
+  const order = [...used].sort((a, b) => a - b);
+  const renumber = new Map(order.map((n, i) => [n, i + 1]));
+  const fix = (list: { text: string; source: number }[]) => list.map((i) => ({ ...i, source: renumber.get(i.source) ?? 0 }));
+  return { overview: text(out.overview).slice(0, 400), tips: fix(tips), questions: fix(questions),
+    sources: order.map((n) => sources[n - 1]) };
 }
 
 export async function run(task: string, body: Record<string, unknown>): Promise<unknown> {
@@ -139,6 +179,15 @@ export async function run(task: string, body: Record<string, unknown>): Promise<
       if (lines.length === 0) throw new BadRequest("Send at least one resume line.");
       const out = parseObject(await ask(P.coachInstructions, P.tailorPrompt(job, summary, lines)));
       return checkTailor(out, job, summary, lines);
+    }
+
+    case "prep": {
+      // Only the company, role and round name are sent: nothing about the student, so a search
+      // query can't carry their data anywhere.
+      const company = line(body.company, 60), role = line(body.role, 80), round = line(body.round, 40) || "Interview";
+      if (!company || !role) throw new BadRequest("Send the company and role.");
+      const { text: answer, results } = await completeWithSearch(P.coachInstructions, P.prepPrompt(company, role, round), allowedDomains, 3);
+      return checkPrep(parseObject(answer), results);
     }
 
     default:

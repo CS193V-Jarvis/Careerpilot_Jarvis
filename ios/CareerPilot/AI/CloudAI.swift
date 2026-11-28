@@ -61,6 +61,15 @@ enum CloudAI {
     private struct Brief: Encodable { let interests: [String]; let event: BriefEvent }
     private struct Focus: Encodable { let context: String; let candidates: [String] }
     private struct Tasks: Encodable { let context: String; let existing: [String] }
+    struct PrepAnswer: Decodable {
+        struct Item: Decodable, Hashable { let text: String; let source: Int }
+        struct Source: Decodable, Hashable { let title: String; let url: URL; let label: String }
+        let overview: String
+        let tips: [Item]
+        let questions: [Item]
+        let sources: [Source]
+    }
+    private struct Prep: Encodable { let company: String; let role: String; let round: String }
     private struct Tailor: Encodable { let job: String; let summary: String; let lines: [ResumeLine] }
 
     /// The student's data without their name: coaching doesn't need it, so it never leaves the
@@ -89,6 +98,13 @@ enum CloudAI {
     /// the order sent. The server checks keywords are in the post and the summary adds no new numbers.
     static func tailor(job: String, summary: String, lines: [ResumeLine]) async throws -> TailorAnswer {
         try await call("tailor", Tailor(job: job, summary: summary, lines: Array(lines.prefix(40))), as: TailorAnswer.self)
+    }
+
+    /// Interview prep found with web search on the server's list of trusted sites. Sends only the
+    /// company, role and round name. Every link is checked on the server; sources are numbered from 1
+    /// and 0 means general advice.
+    static func prep(company: String, role: String, round: String) async throws -> PrepAnswer {
+        try await call("prep", Prep(company: company, role: role, round: round), as: PrepAnswer.self)
     }
 
     // MARK: Calling the function

@@ -155,6 +155,7 @@ struct RoundForm: View {
     let applicationID: String
     let roundID: String
     @Environment(CareerStore.self) private var store
+    @State private var findingPrep = false
 
     var body: some View {
         if let app = store.application(applicationID), let round = app.rounds?.first(where: { $0.id == roundID }) {
@@ -174,8 +175,22 @@ struct RoundForm: View {
                     Toggle("Done", isOn: Binding(get: { round.done }, set: { v in update { $0.done = v } }))
                 }
                 Section("Notes") {
-                    TextField("Who you’ll meet, what to prepare, how it went", text: binding(round, \.notes, limit: 1000), axis: .vertical)
+                    TextField("Who you’ll meet, what to prepare, how it went", text: binding(round, \.notes, limit: 2000), axis: .vertical)
                         .lineLimit(3...12)
+                }
+                Section {
+                    Button {
+                        findingPrep = true
+                    } label: {
+                        Label("Find prep online", systemImage: "magnifyingglass")
+                    }
+                } footer: {
+                    Text("Searches trusted career sites for how \(app.company) runs this kind of round. Sends only the company, role and round name.")
+                }
+                .sheet(isPresented: $findingPrep) {
+                    PrepSearchSheet(company: app.company, role: app.role, round: round.name) { text in
+                        update { $0.notes = String(($0.notes.isEmpty ? text : $0.notes + "\n\n" + text).prefix(2000)) }
+                    }
                 }
             }
             .navigationTitle(round.name)
