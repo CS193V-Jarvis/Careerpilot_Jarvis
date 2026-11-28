@@ -6,7 +6,7 @@ A Neon Function that answers the iPhone app's AI features with **Claude, through
 
 - **`POST /ai/<task>`**, signed-in users only (the app sends its Neon Auth token as `Authorization: Bearer`, like `jobs` and `userdata`). `<task>` is `assistant`, `top_picks`, `brief`, `daily_focus` or `suggest_tasks`. The body is that task's **data only**, never a prompt. The shapes are in `src/tasks.ts`, and the app side is `ios/CareerPilot/AI/CloudAI.swift`.
 - **The prompts live here**, in `src/prompts.ts`. They started as copies of the app's on-device prompts (`ios/CareerPilot/AI/AIPrompts.swift`), plus rules for text from websites and a description of the JSON to return.
-- **Claude is called** with the official Anthropic SDK (`src/model.ts`): model `claude-sonnet-5-5` by default, effort `medium`, not streamed, 45-second timeout. If Anthropic's safety classifiers decline a request, the API retries it on a fallback model in the same call (`fallbacks: "default"`); a final refusal is an error and the app uses Apple Intelligence.
+- **Claude is called** with the official Anthropic SDK (`src/model.ts`): model `claude-sonnet-5-5` by default, effort `medium`, not streamed, 45-second timeout. If Anthropic's safety classifiers decline a request, that's an error and the app uses Apple Intelligence instead (no fallback model).
 - **The answer is checked** before it goes back: the JSON has to have the right fields, pick numbers have to be on the list (once each), lists are cut to their limits, and every string goes through `noLinks`.
 - **`GET /`** says whether the cloud AI is set up (`{"ai": true}`), for checking it's working.
 

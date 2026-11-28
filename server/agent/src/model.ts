@@ -37,17 +37,14 @@ export async function complete(messages: Message[]): Promise<string> {
     .filter((m): m is Message & { role: "user" | "assistant" } => m.role !== "system")
     .map((m) => ({ role: m.role, content: m.content }));
 
-  let response: Anthropic.Beta.BetaMessage;
+  let response: Anthropic.Message;
   try {
-    response = await client.beta.messages.create({
+    response = await client.messages.create({
       model,
       max_tokens: 4096,
       system,
       messages: conversation,
       output_config: { effort },
-      // If a safety classifier declines, the API retries on a fallback model in the same call.
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
     });
   } catch (error) {
     if (error instanceof Anthropic.RateLimitError) throw new ModelError("The AI is busy. Try again in a moment.", 429);
