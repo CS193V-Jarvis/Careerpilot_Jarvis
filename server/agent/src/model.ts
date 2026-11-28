@@ -4,7 +4,7 @@
 // Settings (neon.ts):
 //   ANTHROPIC_API_KEY   required; without it the function answers "not set up" and the app uses
 //                       Apple Intelligence on the phone instead
-//   CLAUDE_MODEL        optional, default claude-opus-5-5
+//   CLAUDE_MODEL        optional, default claude-sonnet-5-5
 //   CLAUDE_EFFORT       optional: low | medium | high (default medium). Lower is faster and cheaper.
 
 import Anthropic from "@anthropic-ai/sdk";
@@ -12,7 +12,7 @@ import Anthropic from "@anthropic-ai/sdk";
 export type Message = { role: "system" | "user" | "assistant"; content: string };
 
 const apiKey = process.env.ANTHROPIC_API_KEY ?? "";
-const model = process.env.CLAUDE_MODEL || "claude-opus-5-5";
+const model = process.env.CLAUDE_MODEL || "claude-sonnet-5-5";
 const effort = (["low", "medium", "high"] as const).find((e) => e === process.env.CLAUDE_EFFORT) ?? "medium";
 /** An answer that takes longer than this is dropped; the app then falls back to Apple Intelligence. */
 const timeoutMs = 45_000;
