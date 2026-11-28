@@ -148,7 +148,7 @@ struct EventBriefCard: View {
             switch state {
             case .loading:
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(HermesAgent.isOn ? "Summarizing this event…" : "Summarizing this event on your iPhone…")
+                    Text(CloudAI.isOn ? "Summarizing this event…" : "Summarizing this event on your iPhone…")
                         .foregroundStyle(Theme.ink2)
                     Text("A two sentence summary of what happens at the event goes here for now.")
                     Text("Why it fits you goes here.")
@@ -175,7 +175,7 @@ struct EventBriefCard: View {
                     Text("“\(brief.questionToAsk)”")
                         .italic()
                 }
-                Text(HermesAgent.isOn ? "Written by Career Pilot’s cloud AI (or Apple Intelligence if it was unreachable). Check the details below before you go." : "Written on your iPhone by Apple Intelligence. Check the details below before you go.")
+                Text(CloudAI.isOn ? "Written by Career Pilot’s cloud AI (or Apple Intelligence if it was unreachable). Check the details below before you go." : "Written on your iPhone by Apple Intelligence. Check the details below before you go.")
                     .font(.footnote)
                     .foregroundStyle(Theme.ink2)
 

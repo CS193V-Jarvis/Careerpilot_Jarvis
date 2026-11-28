@@ -102,7 +102,7 @@ struct Tag: View {
 /// Marks text written by the AI (Career Pilot's cloud AI or Apple Intelligence), so it's never
 /// mistaken for the event's own words.
 struct AILabel: View {
-    var text = HermesAgent.sourceName
+    var text = CloudAI.sourceName
 
     var body: some View {
         Label(text, systemImage: "sparkles")

@@ -3,8 +3,8 @@ import SwiftUI
 import FoundationModels
 #endif
 
-// The AI career assistant on Home. It uses Career Pilot's cloud AI (the team's Hermes Agent,
-// HermesAgent.swift) when the student has turned it on, and Apple Intelligence on the phone
+// The AI career assistant on Home. It uses Career Pilot's cloud AI (Claude through the team's server,
+// CloudAI.swift) when the student has turned it on, and Apple Intelligence on the phone
 // (free, private) otherwise or when the cloud AI fails.
 //
 // It knows your job search because the app hands it a short summary of your data when a chat
@@ -141,17 +141,17 @@ final class AssistantChat {
     private enum ChatError: Error { case tooLong, blocked, unavailable }
 
     private func respond(to question: String) async throws -> String {
-        // Career Pilot's cloud AI (Hermes), when it's on. It gets the chat so far, so follow-ups work.
-        if HermesAgent.isOn {
-            let history = messages.compactMap { message -> HermesAgent.ChatMessage? in
+        // Career Pilot's cloud AI (Claude), when it's on. It gets the chat so far, so follow-ups work.
+        if CloudAI.isOn {
+            let history = messages.compactMap { message -> CloudAI.ChatMessage? in
                 switch message.role {
-                case .user: HermesAgent.ChatMessage(role: "user", content: message.text)
-                case .assistant: HermesAgent.ChatMessage(role: "assistant", content: message.text)
+                case .user: CloudAI.ChatMessage(role: "user", content: message.text)
+                case .assistant: CloudAI.ChatMessage(role: "assistant", content: message.text)
                 case .note: nil
                 }
             }
             do {
-                return try await HermesAgent.assistant(context: context, messages: history)
+                return try await CloudAI.assistant(context: context, messages: history)
             } catch where CareerAI.appleAvailability == .available {
                 print("[CareerAssistant] cloud AI failed, using Apple Intelligence. \(error.localizedDescription)")
             }
@@ -264,7 +264,7 @@ struct AssistantChatView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 6) {
-            AILabel(text: HermesAgent.isOn ? "Career Pilot cloud AI · Hermes" : "Apple Intelligence · on your iPhone")
+            AILabel(text: CloudAI.isOn ? "Career Pilot cloud AI · Claude" : "Apple Intelligence · on your iPhone")
             Text("I can see your applications, interviews, goals and today’s plan. I suggest next steps; you decide.")
                 .font(.subheadline)
                 .foregroundStyle(Theme.ink2)

@@ -1,15 +1,15 @@
 import Foundation
 
-// Career Pilot's cloud AI: the team's Hermes Agent, reached through the "agent" Neon Function
+// Career Pilot's cloud AI: Claude (Anthropic's AI model), reached through the "agent" Neon Function
 // (server/agent). The phone sends only the data a feature needs (never a prompt or instructions)
-// with the signed-in account's token. The function builds the prompt, asks Hermes, checks the
+// with the signed-in account's token. The function builds the prompt, asks Claude, checks the
 // answer and removes any links.
 //
 // It's off until the student turns it on in Profile → "Where your AI runs" (AIPrivacyCard.swift),
 // because it sends their job-search data off the phone. When it's off, or a request fails, the
 // app uses Apple Intelligence on the phone instead (CareerAI.swift).
 
-enum HermesAgent {
+enum CloudAI {
     /// The agent function for this tier (AppEnvironment).
     static let baseURL = AppEnvironment.current.agentBaseURL
 

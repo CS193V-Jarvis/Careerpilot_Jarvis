@@ -1,18 +1,18 @@
 import SwiftUI
 
 // "Where your AI runs" on Profile: the student picks Apple Intelligence (on the phone, nothing
-// leaves it) or Career Pilot's cloud AI (the team's Hermes Agent, HermesAgent.swift).
+// leaves it) or Career Pilot's cloud AI (Claude through the team's server, CloudAI.swift).
 //
 // Consent: the cloud AI is off until the student turns it on here. Turning it on first shows
 // exactly what is sent, what isn't, and where it goes, and asks them to confirm. They can turn
 // it off any time; the app then goes back to Apple Intelligence. The choice is saved on this
-// phone only (UserDefaults, HermesAgent.consentKey).
+// phone only (UserDefaults, CloudAI.consentKey).
 //
 // Keep the "Sent" and "Not sent" lists matching what server/agent actually receives
-// (HermesAgent.swift, CareerStore.assistantContext) and what AI-CONSENT.md says.
+// (CloudAI.swift, CareerStore.assistantContext) and what AI-CONSENT.md says.
 
 struct AIPrivacyCard: View {
-    @AppStorage(HermesAgent.consentKey) private var cloudOn = false
+    @AppStorage(CloudAI.consentKey) private var cloudOn = false
     @State private var confirming = false
 
     static let sent = [
@@ -32,12 +32,12 @@ struct AIPrivacyCard: View {
             option(selected: !cloudOn, title: "On this iPhone", subtitle: "Apple Intelligence", icon: "iphone") {
                 cloudOn = false
             }
-            option(selected: cloudOn, title: "Career Pilot cloud AI", subtitle: "Hermes Agent, on our server", icon: "cloud") {
+            option(selected: cloudOn, title: "Career Pilot cloud AI", subtitle: "Claude by Anthropic, through our server", icon: "cloud") {
                 if !cloudOn { confirming = true }
             }
             Divider()
             if cloudOn {
-                Text("When you use an AI feature, the details it needs go to our server and our Hermes Agent to write the answer. Your name isn’t sent. We don’t keep your questions or answers; we only count requests per hour to stop abuse.")
+                Text("When you use an AI feature, the details it needs go to our server and to Claude, Anthropic’s AI model, to write the answer. Your name isn’t sent. We don’t keep your questions or answers; we only count requests per hour to stop abuse.")
                     .font(.subheadline)
                     .foregroundStyle(Theme.ink2)
                     .fixedSize(horizontal: false, vertical: true)
@@ -98,7 +98,7 @@ struct AIPrivacyCard: View {
                 }
                 Section("Where it goes") {
                     Label("Our server (Neon, in the US) checks you’re signed in, using the same sign-in as the rest of the app.", systemImage: "server.rack")
-                    Label("Our Hermes Agent writes the answer. It’s hosted by Agent37, which doesn’t keep your conversations, and uses AI models from Nous Portal, OpenAI and Anthropic (Claude). We keep Nous Portal’s Privacy Mode on, so it doesn’t store or train on your questions or answers. OpenAI and Anthropic don’t train on them, and keep them for up to 30 days for safety checks.", systemImage: "cloud")
+                    Label("Claude, an AI model made by Anthropic, writes the answer. Under Anthropic’s API terms, it isn’t used to train their models, and it’s deleted within 30 days.", systemImage: "cloud")
                     Label("We don’t store your questions or the answers. We count how many requests you make each hour.", systemImage: "number")
                 }
                 Section {

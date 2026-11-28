@@ -1,9 +1,9 @@
-// The "agent" Neon Function: the iPhone app's AI features, answered by the team's Hermes Agent.
+// The "agent" Neon Function: the iPhone app's AI features, answered by Claude (Anthropic API).
 //
 //   POST /ai/<task>   Signed-in users only (a Neon Auth token). <task> is one of
 //                     assistant, top_picks, brief, daily_focus, suggest_tasks.
 //                     The body is that task's data (see tasks.ts); the answer is JSON.
-//   GET  /            Whether Hermes is set up, for checking it's working.
+//   GET  /            Whether the cloud AI is set up, for checking it's working.
 //
 // The app never sends instructions or prompts, only data; the prompts live in prompts.ts. When
 // this function fails or isn't set up, the app uses Apple Intelligence on the phone instead.
@@ -17,7 +17,7 @@
 import { attachDatabasePool } from "@neon/functions";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { Pool } from "pg";
-import { configured, HermesError } from "./hermes.ts";
+import { configured, ModelError } from "./model.ts";
 import { BadRequest, run } from "./tasks.ts";
 import { checkLimits, tooManyRequests } from "../../shared/rateLimit.ts";
 
@@ -72,7 +72,7 @@ export default {
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
 
-    if (request.method === "GET" && url.pathname === "/") return json({ hermes: configured() });
+    if (request.method === "GET" && url.pathname === "/") return json({ ai: configured() });
 
     const task = url.pathname.match(/^\/ai\/([a-z_]+)$/)?.[1];
     if (!task) return json({ error: "Not found." }, 404);
@@ -102,7 +102,7 @@ export default {
       return json(await run(task, body));
     } catch (error) {
       if (error instanceof BadRequest) return json({ error: error.message }, 400);
-      if (error instanceof HermesError) return json({ error: error.message }, error.status);
+      if (error instanceof ModelError) return json({ error: error.message }, error.status);
       console.error("agent", task, error);
       return json({ error: "Something went wrong." }, 500);
     }

@@ -1,4 +1,4 @@
-// The safety rules every request to Hermes goes through. See server/agent/README.md, "Safety".
+// The safety rules every request to the cloud model goes through. See server/agent/README.md, "Safety".
 
 /** Same words as ios/CareerPilot/AI/CrisisSafety.swift and CRISIS_RE in jarvis-prototype.html. */
 const crisis = /\b(suicid\w*|kill(ing)? myself|unaliv\w*|(?<![0-9] )(?<![0-9])kms|end(ing)? my life|end(ing)? it all|want(ed)? to die|wish i (was|were) dead|better off dead|no reason to live|self[- ]?harm\w*|hurt(ing)? myself|cut(ting)? myself|can'?t go on|don'?t want to (live|exist|be here(?! (at|in|for|on|with|after)\b))|(hope|wish) i (just )?(don'?t|never|won'?t) wake up(?! (late|early|on time|in time|too|before|at|for)\b)|disappear forever|overdos\w*|(take|taking|took|swallow(ing)?) all (of )?my pills)\b/i;
