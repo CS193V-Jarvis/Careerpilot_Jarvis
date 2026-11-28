@@ -47,6 +47,8 @@ extension CareerStore {
         var appearance: SavedAppearance?
         var education: Education?
         var cvSummary: String?
+        var memory: CareerMemory?
+        var rememberActivity: Bool?
         /// When this data was last changed.
         var savedAt: Date?
     }
@@ -59,6 +61,7 @@ extension CareerStore {
                  tailorID: tailorID, followUpsSent: followUpsSent, startedEmpty: startedEmpty,
                  interests: interests, interestsStepDone: interestsStepDone, jobsNear: jobsNear, roleFilters: roleFilters, hiddenRoles: hiddenRoles,
                  appearance: appearance, education: education, cvSummary: cvSummary,
+                 memory: memory, rememberActivity: rememberActivity,
                  savedAt: savedAt == .distantPast ? nil : savedAt)
     }
 
@@ -94,6 +97,9 @@ extension CareerStore {
         // A copy saved before Education existed: none was entered (the demo keeps its example).
         education = saved.education ?? (isDemoAccount ? education : Education())
         if let value = saved.cvSummary { cvSummary = value }
+        // Not "if let": starting over clears it.
+        memory = saved.memory ?? CareerMemory()
+        rememberActivity = saved.rememberActivity ?? true
         if let value = saved.savedAt { savedAt = value }
         // Use this account's look (also when it arrives from another phone). Start over keeps it.
         if let value = saved.appearance {

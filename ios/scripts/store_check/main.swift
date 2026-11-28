@@ -1,7 +1,7 @@
 import Foundation
 
 // Checks for the data logic behind the new features: the Profile dashboard counts, the master resume,
-// and the timeline (deadlines, interview rounds, offers). Runs on the Mac, no simulator:
+// the timeline (deadlines, interview rounds, offers), and memory and ranking on Discover. Runs on the Mac, no simulator:
 //   npm run store:check
 // Includes the extreme cases: an empty account, old saves, huge accounts, odd text and dates.
 
@@ -167,6 +167,72 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     let seconds = Date().timeIntervalSince(start)
     check(all.count == 5500, "500 roles × 11 dates each = 5,500 steps", all.count)
     check(seconds < 0.5, "built in under half a second", String(format: "%.3f s", seconds))
+
+    print("11. Memory: what the app learns")
+    let mem = emptyStore()
+    mem.rememberOpened(tags: ["Startups", "Startups"], kind: "Workshop", eventID: 1)
+    mem.rememberOpened(tags: ["Startups"], kind: "Workshop", eventID: 1) // the same event again
+    check(mem.memory.tagCounts["Startups"] == 1 && mem.memory.kindCounts["Workshop"] == 1,
+          "an event counts once, even opened twice or with a repeated tag", mem.memory.tagCounts)
+    let ev = SavedEvent(id: 2, title: "Founders panel", start: day("2026-11-12"), url: nil)
+    mem.toggleSaved(ev, tags: ["Startups"], kind: nil)
+    check(mem.isSaved(2) && mem.memory.tagCounts["Startups"] == 3, "saving counts double", mem.memory.tagCounts)
+    mem.toggleSaved(ev, tags: ["Startups"], kind: nil)
+    check(!mem.isSaved(2), "tapping save again unsaves")
+    mem.hideEvent(3, tags: ["Marketing"], kind: nil)
+    check(mem.memory.hiddenIDs == [3] && mem.memory.tagCounts["Marketing"] == nil, "hiding never makes a count go below 0", mem.memory.tagCounts)
+    mem.toggleSaved(SavedEvent(id: 3, title: "x", start: .now, url: nil), tags: [], kind: nil)
+    check(mem.memory.hiddenIDs.isEmpty, "saving a hidden event un-hides it")
+    mem.rememberActivity = false
+    mem.rememberOpened(tags: ["Law"], kind: nil, eventID: 4)
+    mem.toggleSaved(SavedEvent(id: 5, title: "y", start: .now, url: nil), tags: ["Law"], kind: nil)
+    check(mem.memory.tagCounts["Law"] == nil && mem.isSaved(5), "learning off: nothing counted, but saving still works", mem.memory.tagCounts)
+    mem.rememberActivity = true
+    for i in 0..<1000 { mem.rememberOpened(tags: ["AI"], kind: "Talk", eventID: 10_000 + i) }
+    check(mem.memory.openedIDs.count == CareerMemory.maxIDs && mem.memory.tagCounts["AI"] == CareerMemory.maxCount,
+          "1,000 opens: the memory stays capped (300 ids, counts up to 50)", (mem.memory.openedIDs.count, mem.memory.tagCounts["AI"] ?? 0))
+    for i in 0..<500 { mem.toggleSaved(SavedEvent(id: 50_000 + i, title: "e", start: .now, url: nil), tags: [], kind: nil) }
+    check(mem.memory.saved.count == CareerMemory.maxSaved, "500 saves: keeps the newest 100", mem.memory.saved.count)
+    mem.forgetMemory(includingSaved: false)
+    check(mem.memory.tagCounts.isEmpty && mem.memory.saved.count == 100, "forget keeps saved events if asked")
+    mem.forgetMemory(includingSaved: true)
+    check(mem.memory.isEmpty && mem.memory.openedIDs.isEmpty, "forget everything empties it")
+    let memJSON = try? JSONDecoder().decode(CareerMemory.self, from: JSONEncoder().encode(CareerMemory(tagCounts: ["A": 2], saved: [ev])))
+    check(memJSON?.tagCounts == ["A": 2] && memJSON?.saved == [ev], "memory survives saving and loading")
+
+    print("12. Ranking Discover for one student")
+    func event(_ id: Int, _ title: String, details: String = "", days: Int = 1, types: [String] = []) -> CampusEvent {
+        CampusEvent(id: id, title: title, details: details, url: nil, photoURL: nil, place: "", start: Demo.calendar.date(byAdding: .day, value: days, to: Demo.today)!,
+                    end: nil, allDay: false, isFree: true, format: .inPerson, subjects: [], types: types, tags: [])
+    }
+    func matchOf(_ e: CampusEvent, _ tags: [String], _ score: Int) -> MatchedEvent {
+        MatchedEvent(event: e, matches: tags.map { MatchTag(name: $0, color: 0) }, score: score)
+    }
+    let a1 = matchOf(event(1, "Marketing mixer", days: 1), ["Marketing"], 4)
+    let a2 = matchOf(event(2, "Startup founders panel", days: 5), ["Startups"], 4)
+    let a3 = matchOf(event(3, "SQL for product managers", days: 3), ["Analytics"], 1)
+    let none = PersonalRanking(profilePhrases: [], memory: CareerMemory())
+    check(none.ranked([a2, a1, a3]).map(\.id) == [1, 2, 3], "no profile, no memory: interest score, then sooner first", none.ranked([a2, a1, a3]).map(\.id))
+    let profile = PersonalRanking(profilePhrases: ["sql", "product managers", "edtech"], memory: CareerMemory())
+    check(profile.ranked([a1, a2, a3]).first?.id == 3, "profile words lift the SQL event to the top", profile.ranked([a1, a2, a3]).map(\.id))
+    check(profile.profileBoost(event(9, "SQLite tips")) == 0, "\"sql\" doesn't match inside \"SQLite\" (whole words)")
+    let manyWords = PersonalRanking(profilePhrases: (1...50).map { "word\($0)" }, memory: CareerMemory())
+    check(manyWords.profileBoost(event(9, (1...50).map { "word\($0)" }.joined(separator: " "))) == 6, "the profile boost is capped at 6")
+    var learned = CareerMemory(); learned.tagCounts = ["Startups": 50]
+    let mem2 = PersonalRanking(profilePhrases: [], memory: learned)
+    check(mem2.ranked([a1, a2, a3]).first?.id == 2, "opening lots of Startups events lifts them", mem2.ranked([a1, a2, a3]).map(\.id))
+    check(mem2.memoryBoost(a2) == 4, "but the memory boost per tag is capped, so it can't take over", mem2.memoryBoost(a2))
+    check(mem2.reason(a2) == "You often open Startups events", "and the For you list says why", mem2.reason(a2) ?? "nil")
+    learned.hiddenIDs = [2]
+    check(!PersonalRanking(profilePhrases: [], memory: learned).ranked([a1, a2, a3]).contains { $0.id == 2 }, "a hidden event never shows")
+    check(none.ranked([]).isEmpty, "no events: an empty list, no crash")
+    let odd = PersonalRanking(profilePhrases: ["", " ", "c++", "c#", "über"], memory: CareerMemory())
+    check(odd.profileBoost(event(9, "Intro to C++ and Über design")) == 4, "blank phrases ignored; C++ and accents still match", odd.profileBoost(event(9, "Intro to C++ and Über design")))
+    let crowd = (0..<3000).map { matchOf(event($0, "Event \($0) about startups and SQL", days: $0 % 21), ["Startups"], $0 % 7) }
+    let t0 = Date()
+    _ = PersonalRanking(profilePhrases: ["sql", "startups", "product management"], memory: learned).ranked(crowd)
+    let took = Date().timeIntervalSince(t0)
+    check(took < 1, "3,000 events ranked in under a second", String(format: "%.3f s", took))
 }
 
 MainActor.assumeIsolated { run() }

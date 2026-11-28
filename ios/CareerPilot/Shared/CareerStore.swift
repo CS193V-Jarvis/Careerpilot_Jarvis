@@ -228,6 +228,10 @@ final class CareerStore {
     var roleFilters = RoleFilters()
     /// Open roles you swiped away ("Hide"), by id.
     var hiddenRoles: [String] = []
+    /// What the app learned from what you open and save, for ranking Discover (CareerMemory.swift).
+    var memory = CareerMemory()
+    /// Whether the app keeps learning. They can turn it off in Profile; saving events still works.
+    var rememberActivity = true
     /// The look picked in Appearance, saved with the account so it follows you to another phone.
     /// nil until you change it (the phone's current look is used).
     var appearance: SavedAppearance?

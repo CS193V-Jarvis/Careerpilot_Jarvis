@@ -59,6 +59,9 @@ struct ProfileView: View {
                 SectionTitle("Where your AI runs")
                 AIPrivacyCard()
 
+                SectionTitle("What Career Pilot remembers")
+                MemoryCard()
+
                 SectionTitle("Appearance")
                 AppearanceCard()
 
