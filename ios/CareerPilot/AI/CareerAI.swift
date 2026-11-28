@@ -3,7 +3,7 @@ import Foundation
 import FoundationModels
 #endif
 
-// The app's AI: Career Pilot's cloud AI (the team's Hermes Agent, HermesAgent.swift) when the
+// The app's AI: Career Pilot's cloud AI (Claude through the team's server, CloudAI.swift) when the
 // student has turned it on, and Apple Intelligence on the phone otherwise, or whenever the cloud
 // AI fails.
 //
@@ -44,7 +44,7 @@ struct TopPicksResult: Equatable {
 enum CareerAI {
     /// Whether the AI parts can show: the cloud AI is on, or Apple Intelligence works here.
     static var availability: AIAvailability {
-        HermesAgent.isOn ? .available : appleAvailability
+        CloudAI.isOn ? .available : appleAvailability
     }
 
     static var appleAvailability: AIAvailability {
@@ -76,7 +76,7 @@ enum CareerAI {
     /// back to `onPhone`; otherwise the cloud error is shown.
     static func withFallback<T>(_ feature: String, cloud: () async throws -> T,
                                 onPhone: () async throws -> T) async throws -> T {
-        if HermesAgent.isOn {
+        if CloudAI.isOn {
             do {
                 return try await cloud()
             } catch where appleAvailability == .available {
@@ -104,8 +104,8 @@ enum CareerAI {
             }
         }
         return try await withFallback("Top picks", cloud: {
-            let answer = try await HermesAgent.topPicks(interests: interests, events: lines.map {
-                HermesAgent.EventLine(title: $0.title, whenText: $0.whenText, about: $0.about)
+            let answer = try await CloudAI.topPicks(interests: interests, events: lines.map {
+                CloudAI.EventLine(title: $0.title, whenText: $0.whenText, about: $0.about)
             })
             return TopPicksResult(headline: AIDisplay.clean(answer.headline),
                                   picks: picks(answer.picks.map { ($0.number, $0.reason) }))
@@ -131,7 +131,7 @@ enum CareerAI {
     /// A short briefing for one event.
     static func brief(for event: CampusEvent, interests: [String]) async throws -> EventBriefResult {
         try await withFallback("Event brief", cloud: {
-            let answer = try await HermesAgent.brief(interests: interests, event: HermesAgent.BriefEvent(
+            let answer = try await CloudAI.brief(interests: interests, event: CloudAI.BriefEvent(
                 title: event.title, whenText: event.whenText, place: event.place, format: event.format.rawValue,
                 types: event.types, details: String(event.details.prefix(AIPrompts.maxDetails))))
             return EventBriefResult(summary: AIDisplay.clean(answer.summary), whyForYou: AIDisplay.clean(answer.whyForYou),

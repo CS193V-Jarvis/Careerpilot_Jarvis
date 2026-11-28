@@ -1,8 +1,8 @@
-// The instructions and prompts for each AI feature, sent to Hermes.
+// The instructions and prompts for each AI feature, sent to the model.
 //
 // These started as copies of ios/CareerPilot/AI/AIPrompts.swift (the on-device fallback). Two
-// things are added for Hermes: every prompt says how to treat text from websites, and that text
-// is fenced (safety.ts). Hermes answers in plain text, so the structured tasks also describe the
+// things are added for the cloud model: every prompt says how to treat text from websites, and that text
+// is fenced (safety.ts). The cloud model answers in plain text, so the structured tasks also describe the
 // JSON to return; tasks.ts checks the answer against it.
 
 import { fence } from "./safety.ts";

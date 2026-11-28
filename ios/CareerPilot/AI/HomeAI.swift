@@ -74,7 +74,7 @@ extension CareerAI {
     static func dailyFocus(candidates: [FocusCandidate], context: String) async throws -> DailyFocus {
         guard !candidates.isEmpty else { return DailyFocus(summary: "", items: []) }
         return try await withFallback("Today's focus", cloud: {
-            let answer = try await HermesAgent.dailyFocus(context: context, candidates: candidates.map(\.text))
+            let answer = try await CloudAI.dailyFocus(context: context, candidates: candidates.map(\.text))
             var used = Set<Int>()
             let items = answer.picks.compactMap { pick -> FocusItem? in
                 let index = pick.number - 1
@@ -108,7 +108,7 @@ extension CareerAI {
 
     static func suggestTasks(context: String, existing: [String]) async throws -> [String] {
         try await withFallback("Suggest my top 3", cloud: {
-            try await HermesAgent.suggestTasks(context: context, existing: existing)
+            try await CloudAI.suggestTasks(context: context, existing: existing)
                 .map { AIDisplay.clean($0).trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
         }, onPhone: {
             try await appleSuggestTasks(context: context, existing: existing)

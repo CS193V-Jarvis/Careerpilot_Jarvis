@@ -1,8 +1,8 @@
 // The five things the app can ask for. Each one checks the request, builds the prompt on the
-// server (the app never sends instructions), asks Hermes, and checks the answer's shape before
+// server (the app never sends instructions), asks Claude, and checks the answer's shape before
 // anything goes back to the phone. Every string in an answer goes through noLinks().
 
-import { complete, HermesError, parseObject, type Message } from "./hermes.ts";
+import { complete, ModelError, parseObject, type Message } from "./model.ts";
 import * as P from "./prompts.ts";
 import { crisisReply, isCrisis, line, noLinks, plain, withoutName } from "./safety.ts";
 
@@ -80,7 +80,7 @@ export async function run(task: string, body: Record<string, unknown>): Promise<
       if (!event.title) throw new BadRequest("Send an event.");
       const out = parseObject(await ask(P.eventInstructions, P.briefPrompt(strings(body.interests, max.interests, 60), event)));
       const takeaways = arr(out.takeaways).map(text).filter(Boolean).slice(0, 3);
-      if (!str(out.summary)) throw new HermesError("Hermes left out the summary.");
+      if (!str(out.summary)) throw new ModelError("The AI left out the summary.");
       return { summary: text(out.summary), whyForYou: text(out.whyForYou), takeaways, questionToAsk: text(out.questionToAsk) };
     }
 

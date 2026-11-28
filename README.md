@@ -4,7 +4,7 @@ A voice-driven **career accountability agent** for iPhone. You tell it where you
 
 > Formerly codenamed "Jarvis". The prototype file keeps its old name, `jarvis-prototype.html`, so links and open branches don't break. The version before the Career Pilot redesign is saved as the git tag `v1-before-homepage-redesign`.
 
-This repo holds the **product spec**, a **clickable web prototype**, the **native iPhone app** (SwiftUI, in [`ios/`](ios/)), and its **backend**: Neon Functions in [`server/`](server/) for open roles (`jobs`), saving (`userdata`) and the AI (`agent`, which asks the team's **Hermes Agent**). The iPhone app's AI uses Hermes when you turn it on, and Apple Intelligence on the phone otherwise.
+This repo holds the **product spec**, a **clickable web prototype**, the **native iPhone app** (SwiftUI, in [`ios/`](ios/)), and its **backend**: Neon Functions in [`server/`](server/) for open roles (`jobs`), saving (`userdata`) and the AI (`agent`, which asks **Claude** through the Anthropic API). The iPhone app's AI uses Claude when you turn it on, and Apple Intelligence on the phone otherwise.
 
 | File | What it is |
 | --- | --- |
@@ -12,8 +12,8 @@ This repo holds the **product spec**, a **clickable web prototype**, the **nativ
 | [`jarvis-prototype.html`](jarvis-prototype.html) | The prototype: one self-contained HTML file with an iPhone-sized UI, demo data for one week, and an optional live AI chat |
 | [`TECHNICAL.md`](TECHNICAL.md) | How the prototype works inside, and how to add to it without breaking other people's work |
 | [`ios/`](ios/) | The native iPhone app: an Xcode project with all five tabs and saving. See [`ios/README.md`](ios/README.md) for full setup steps |
-| [`server/`](server/) | The Neon Functions: `jobs` (open roles), `userdata` (saving) and `agent` (the AI, through Hermes; see [`server/agent/README.md`](server/agent/README.md)) |
-| [`evals/`](evals/) | The AI evals: test cases, scoring and results, for Apple Intelligence and for the Hermes `agent` function ([`evals/README.md`](evals/README.md)) |
+| [`server/`](server/) | The Neon Functions: `jobs` (open roles), `userdata` (saving) and `agent` (the AI, through Claude; see [`server/agent/README.md`](server/agent/README.md)) |
+| [`evals/`](evals/) | The AI evals: test cases, scoring and results, for Apple Intelligence and for the `agent` function ([`evals/README.md`](evals/README.md)) |
 | [`AI-EVALS.md`](AI-EVALS.md), [`AI-SAFETY.md`](AI-SAFETY.md), [`AI-CONSENT.md`](AI-CONSENT.md) | Checkpoint 2 write-ups (written by hand). Technical facts for them: [`docs/ai-checkpoint-notes.md`](docs/ai-checkpoint-notes.md) |
 
 ## Run the prototype
@@ -73,10 +73,10 @@ The earlier life modules (Health, Money, Mind & Meaning, Friends, Family & Commu
 | Resume & cover letters | ✅ | ✅ |
 | Interview prep | ✅ | ✅ |
 | Job tracker | ✅ | ✅ |
-| AI chat | ✅ (scripted, or live as an Artifact) | ✅ Hermes (opt-in) or Apple Intelligence |
+| AI chat | ✅ (scripted, or live as an Artifact) | ✅ Claude (opt-in) or Apple Intelligence |
 | Saving | ✅ (in the browser) | ✅ (on the phone) |
 
-The next milestones are in the spec under *Milestones*. Hermes now answers the app's AI features through the `agent` function; its memory, automations and voice aren't used yet.
+The next milestones are in the spec under *Milestones*. Claude now answers the app's AI features through the `agent` function. Memory, scheduled check-ins and tools are planned, built on our own backend.
 
 ## Working on this repo
 
@@ -89,7 +89,7 @@ The next milestones are in the spec under *Milestones*. Hermes now answers the a
 | Tier | What it is | App | Secrets |
 | --- | --- | --- | --- |
 | **Development** | Neon project `jarvis-development`: its own database, sign-in and functions, no real users | Run with `-useDevelopment YES` (Xcode → Edit Scheme → Arguments) | Its database password is in your gitignored `.env.development` |
-| **Production** | Neon project `spring-thunder-94368150`: the real app | Default | **None on laptops.** `npm run prod:deploy` signs in with your Neon account; Neon gives the functions their database connection; production's Hermes key is set on Neon |
+| **Production** | Neon project `spring-thunder-94368150`: the real app | Default | **None on laptops.** `npm run prod:deploy` signs in with your Neon account; Neon gives the functions their database connection; production's Anthropic API key is set on Neon |
 
 - `.env.example` lists the variable names. Never commit a `.env` file; the gitleaks rules block it.
 - **Coding agents can't read secrets or touch Neon:** `.claude/settings.json` blocks reading `.env` files, running `neon`, `psql` and the deploy and check scripts, and the Neon tools. People run deploys; the agent writes and tests code.
@@ -103,7 +103,7 @@ The next milestones are in the spec under *Milestones*. Hermes now answers the a
 4. Fill the job tables once (later the schedule does it): `npm run jobs:refresh -- 25 fast`.
 5. Point the app at it: put your function and Neon Auth addresses in `ios/CareerPilot/Shared/AppEnvironment.swift`. They aren't secrets; `neon functions list` prints them.
 6. For "Continue with Google", trust the return function: `neon neon-auth domain add https://<branch-id>-authreturn.compute.<region>.neon.tech`.
-7. Optional: Hermes cloud AI. See [`server/agent/README.md`](server/agent/README.md).
+7. Optional: Claude cloud AI. See [`server/agent/README.md`](server/agent/README.md).
 
 ## Running the tests
 
