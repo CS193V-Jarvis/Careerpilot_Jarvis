@@ -1,11 +1,12 @@
 import Foundation
 
 // The application timeline (Jobs/ApplicationTimelineView.swift): every dated step of every application —
-// deadlines, applying, each interview round and offer dates — in one list, grouped by week.
+// deadlines, applying, each interview round, offer dates and coffee-chat follow-ups — in one list,
+// grouped by week.
 
 /// One dated step on the timeline.
 struct TimelineItem: Identifiable {
-    enum Kind { case deadline, applied, round, offerDecision, start }
+    enum Kind { case deadline, applied, round, offerDecision, start, followUp }
     let id: String
     let applicationID: String
     let date: Date
@@ -14,6 +15,8 @@ struct TimelineItem: Identifiable {
     let detail: String
     /// Done or in the past (shown greyed out).
     let done: Bool
+    /// For a follow-up: the person (Contact) it's with.
+    var contactID: String? = nil
 }
 
 extension CareerStore {
@@ -58,6 +61,14 @@ extension CareerStore {
                                               title: "Start at \(app.company)", detail: app.role, done: date < Demo.today))
                 }
             }
+        }
+        for contact in contacts {
+            guard let date = contact.followUp else { continue }
+            let at = contact.company.isEmpty ? "" : " (\(contact.company))"
+            items.append(TimelineItem(id: "p-\(contact.id)", applicationID: contact.applicationID ?? "", date: date,
+                                      kind: .followUp, title: "Follow up with \(contact.name)\(at)",
+                                      detail: contact.howMet.isEmpty ? "Coffee chat" : "Coffee chat · \(contact.howMet)",
+                                      done: false, contactID: contact.id))
         }
         return items.sorted { $0.date < $1.date }
     }

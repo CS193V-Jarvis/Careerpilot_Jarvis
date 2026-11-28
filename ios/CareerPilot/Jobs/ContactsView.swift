@@ -1,0 +1,140 @@
+import SwiftUI
+
+// Coffee chats: people the student met (alumni, career fairs, intros), when to follow up, and notes.
+// Opened from the Jobs tab. Follow-ups also show on the timeline.
+// No phone numbers or emails are kept: it's someone else's information, and the student already has
+// it in their own contacts or LinkedIn.
+
+struct ContactsView: View {
+    @Environment(CareerStore.self) private var store
+    @State private var adding = false
+    @State private var newName = ""
+
+    var body: some View {
+        List {
+            if store.contacts.isEmpty {
+                Section {
+                    Text("Add people you meet at career fairs, alumni events or through friends. Set a follow-up, and it shows on your timeline.")
+                        .foregroundStyle(Theme.ink2)
+                }
+            }
+            Section {
+                ForEach(store.sortedContacts) { contact in
+                    NavigationLink {
+                        ContactForm(contactID: contact.id)
+                    } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(contact.name).fontWeight(.medium)
+                            Text(subtitle(contact))
+                                .font(.footnote)
+                                .foregroundStyle(Theme.ink2)
+                            if let line = followUpLine(contact) {
+                                Text(line)
+                                    .font(.footnote.weight(.semibold))
+                                    .foregroundStyle(Theme.awake)
+                            }
+                        }
+                    }
+                }
+                .onDelete { offsets in
+                    let list = store.sortedContacts
+                    for i in offsets { store.removeContact(list[i].id) }
+                }
+            } footer: {
+                if !store.contacts.isEmpty {
+                    Text("Kept with your data on this phone and your encrypted account copy. Never sent to the cloud AI.")
+                }
+            }
+        }
+        .navigationTitle("Coffee chats")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { adding = true } label: { Label("Add a person", systemImage: "person.badge.plus") }
+            }
+        }
+        .sheet(isPresented: $adding) {
+            AddTextSheet(title: "Add a person", placeholder: "Their name", maxLength: 60) { name in
+                store.addContact(name: name)
+            }
+        }
+    }
+
+    private func subtitle(_ c: Contact) -> String {
+        let work = [c.role, c.company].filter { !$0.isEmpty }.joined(separator: " at ")
+        let chats = c.chats.isEmpty ? "No chat yet" : "\(c.chats.count) chat\(c.chats.count == 1 ? "" : "s")"
+        return [work, c.howMet, chats].filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    private func followUpLine(_ c: Contact) -> String? {
+        guard let date = c.followUp else { return nil }
+        let days = Demo.days(from: Demo.today, to: date)
+        if days < 0 { return "Follow-up was due \(-days) day\(days == -1 ? "" : "s") ago" }
+        return days == 0 ? "Follow up today" : days == 1 ? "Follow up tomorrow" : "Follow up in \(days) days"
+    }
+}
+
+/// One person: details, follow-up date, chats and notes.
+struct ContactForm: View {
+    let contactID: String
+    @Environment(CareerStore.self) private var store
+    @State private var drafting = false
+
+    var body: some View {
+        if let c = store.contact(contactID) {
+            Form {
+                Section {
+                    TextField("Name", text: field(\.name))
+                    TextField("Role, like Product Manager", text: field(\.role))
+                    TextField("Company", text: field(\.company))
+                    Picker("How you met", selection: field(\.howMet)) {
+                        ForEach(["", "Alum", "Career fair", "Info session", "Friend’s intro", "Class or club", "LinkedIn", "Other"], id: \.self) {
+                            Text($0.isEmpty ? "Not set" : $0).tag($0)
+                        }
+                    }
+                    Picker("About this role", selection: Binding(
+                        get: { c.applicationID ?? "" },
+                        set: { v in store.updateContact(contactID) { $0.applicationID = v.isEmpty ? nil : v } }
+                    )) {
+                        Text("None").tag("")
+                        ForEach(store.applications) { app in Text("\(app.company) · \(app.role)").tag(app.id) }
+                    }
+                }
+                Section {
+                    Toggle("Follow up", isOn: Binding(
+                        get: { c.followUp != nil },
+                        set: { on in store.updateContact(contactID) { $0.followUp = on ? Demo.calendar.date(byAdding: .day, value: 7, to: Demo.today) : nil } }
+                    ))
+                    if let date = c.followUp {
+                        DatePicker("On", selection: Binding(get: { date }, set: { d in store.updateContact(contactID) { $0.followUp = d } }),
+                                   displayedComponents: .date)
+                    }
+                    Button("We had a chat today") { store.logChat(contactID) }
+                    Button("Draft a coffee chat request") { drafting = true }
+                } header: {
+                    Text("Chats")
+                } footer: {
+                    Text(c.chats.isEmpty ? "No chats yet." : "Chats: " + c.chats.sorted().map { $0.formatted(.dateTime.month(.abbreviated).day()) }.joined(separator: ", "))
+                }
+                Section("Notes") {
+                    TextField("What you talked about, advice, who they’d introduce you to", text: field(\.notes), axis: .vertical)
+                        .lineLimit(3...12)
+                }
+            }
+            .navigationTitle(c.name.isEmpty ? "Person" : c.name)
+            .navigationBarTitleDisplayMode(.inline)
+            .sheet(isPresented: $drafting) {
+                DraftSheet(title: "Coffee chat: \(c.name)", initialText: store.coffeeChatDraft(for: c),
+                           confirmTitle: "Copy, then set a follow-up in a week") {
+                    store.updateContact(contactID) { $0.followUp = Demo.calendar.date(byAdding: .day, value: 7, to: Demo.today) }
+                }
+            }
+        } else {
+            ContentUnavailableView("This person was removed", systemImage: "person")
+        }
+    }
+
+    private func field(_ path: WritableKeyPath<Contact, String>) -> Binding<String> {
+        Binding(get: { store.contact(contactID)?[keyPath: path] ?? "" },
+                set: { v in store.updateContact(contactID) { $0[keyPath: path] = String(v.prefix(path == \Contact.notes ? 2000 : 60)) } })
+    }
+}

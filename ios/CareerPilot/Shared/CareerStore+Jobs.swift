@@ -84,6 +84,8 @@ extension CareerStore {
 
     func removeApplication(_ applicationID: String) {
         applications.removeAll { $0.id == applicationID }
+        tailored[applicationID] = nil
+        for i in contacts.indices where contacts[i].applicationID == applicationID { contacts[i].applicationID = nil }
     }
 
     func addApplication(company: String, role: String) {

@@ -6,7 +6,8 @@ import SwiftUI
 struct ApplicationTimelineView: View {
     @Environment(CareerStore.self) private var store
     @State private var showEarlier = false
-    @State private var editing: String?
+    /// The step tapped: opens its application, or the person for a follow-up.
+    @State private var editing: TimelineItem?
 
     var body: some View {
         let all = store.timeline
@@ -53,9 +54,15 @@ struct ApplicationTimelineView: View {
         .background(Theme.background)
         .foregroundStyle(Theme.ink)
         .navigationTitle("Timeline")
-        .sheet(item: Binding(get: { editing.map(EditingID.init) }, set: { editing = $0?.id })) { edit in
+        .sheet(item: $editing) { item in
             NavigationStack {
-                ApplicationDetailsForm(applicationID: edit.id)
+                Group {
+                    if let contactID = item.contactID {
+                        ContactForm(contactID: contactID)
+                    } else {
+                        ApplicationDetailsForm(applicationID: item.applicationID)
+                    }
+                }
                     .toolbar {
                         ToolbarItem(placement: .confirmationAction) {
                             Button("Done") { editing = nil }
@@ -65,11 +72,9 @@ struct ApplicationTimelineView: View {
         }
     }
 
-    private struct EditingID: Identifiable { let id: String }
-
     private func row(_ item: TimelineItem) -> some View {
         Button {
-            editing = item.applicationID
+            editing = item
         } label: {
             HStack(alignment: .top, spacing: 12) {
                 VStack(spacing: 0) {
@@ -102,7 +107,7 @@ struct ApplicationTimelineView: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
-        .accessibilityHint("Opens this application's dates")
+        .accessibilityHint(item.contactID == nil ? "Opens this application's dates" : "Opens this person")
     }
 
     private func symbol(_ item: TimelineItem) -> String {
@@ -112,6 +117,7 @@ struct ApplicationTimelineView: View {
         case .round: return "person.2"
         case .offerDecision: return "envelope.open"
         case .start: return "star"
+        case .followUp: return "cup.and.saucer"
         }
     }
 
@@ -121,6 +127,7 @@ struct ApplicationTimelineView: View {
         case .applied: return Theme.agent
         case .round: return Theme.agent
         case .start: return Theme.kept
+        case .followUp: return Theme.awake
         }
     }
 

@@ -34,6 +34,23 @@ struct JobApplication: Identifiable, Codable {
     var jobText: String? = nil
 }
 
+/// Someone met for networking, like a coffee chat. Only what the student needs to follow up: no
+/// phone numbers or emails, since it's someone else's information (Jobs/ContactsView.swift).
+struct Contact: Identifiable, Codable, Equatable {
+    var id = UUID().uuidString
+    var name: String
+    var company = ""
+    var role = ""
+    /// "Career fair", "Alum", "Friend's intro"…
+    var howMet = ""
+    var followUp: Date?
+    /// The days they had a coffee chat.
+    var chats: [Date] = []
+    var notes = ""
+    /// The application it's about, if any.
+    var applicationID: String?
+}
+
 /// One interview round, like "Recruiter screen" or "Final round".
 struct InterviewRound: Identifiable, Codable, Equatable {
     var id = UUID().uuidString
@@ -332,6 +349,14 @@ final class CareerStore {
     var tailorID = "a1"
     /// Each job's tailored resume (Profile/Resume/Tailoring.swift), by application id.
     var tailored: [String: TailoredResume] = [:]
+
+    /// People met for coffee chats and networking (CareerStore+Contacts.swift).
+    var contacts: [Contact] = [
+        Contact(id: "p1", name: "Maya Chen", company: "Lumen Labs", role: "Product Manager", howMet: "Alum",
+                followUp: Demo.date("2026-11-12"), chats: [Demo.date("2026-11-03")],
+                notes: "Said the PM intern team looks for user research. Offered to refer me.", applicationID: "a1"),
+        Contact(id: "p2", name: "Jordan Park", company: "Kestrel Health", role: "Designer", howMet: "Career fair"),
+    ]
 
     // Job Tracker (see CareerStore+Jobs.swift for the logic)
     let weeklyApplyTarget = 5

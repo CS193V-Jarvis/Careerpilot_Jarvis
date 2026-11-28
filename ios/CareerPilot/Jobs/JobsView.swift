@@ -48,6 +48,17 @@ struct JobsView: View {
                 .buttonStyle(.plain)
                 .foregroundStyle(Theme.agent)
                 .card()
+                NavigationLink {
+                    ContactsView()
+                } label: {
+                    Label(contactsLabel, systemImage: "cup.and.saucer")
+                        .fontWeight(.semibold)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(Theme.agent)
+                .card()
                 OpenRolesSection(state: openRoles,
                                  onRetry: { Task { await loadOpenRoles(refresh: true) } },
                                  onEditInterests: { sheet = .editInterests },
@@ -248,6 +259,12 @@ struct JobsView: View {
             }
         }
         .card()
+    }
+
+    private var contactsLabel: String {
+        let due = store.contacts.filter { ($0.followUp ?? .distantFuture) <= Demo.today }.count
+        if due > 0 { return "Coffee chats · \(due) follow-up\(due == 1 ? "" : "s") due" }
+        return store.contacts.isEmpty ? "Coffee chats: people you’ve met" : "Coffee chats · \(store.contacts.count) people"
     }
 
     private var timelineLabel: String {

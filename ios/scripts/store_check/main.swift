@@ -15,7 +15,7 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
 @MainActor func emptyStore() -> CareerStore {
     let s = CareerStore()
     s.name = "Sam"; s.goalTitle = ""; s.headline = ""; s.education = Education(); s.cvSummary = ""
-    s.applications = []; s.bullets = []; s.stories = []; s.topThree = []; s.blocks = []; s.resumeVersion = 1
+    s.applications = []; s.bullets = []; s.contacts = []; s.stories = []; s.topThree = []; s.blocks = []; s.resumeVersion = 1
     return s
 }
 
@@ -105,6 +105,7 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
 
     print("7. Dashboard counts")
     let d = CareerStore() // the demo: 9 roles
+    d.contacts = [] // follow-ups are checked in section 16
     check(d.funnel.sent == 7 && d.funnel.interviews == 2 && d.funnel.offers == 0, "demo: 7 sent, 2 interviews, 0 offers", d.funnel)
     d.setStage("a4", to: .offer)
     check(d.funnel.interviews == 2 && d.funnel.offers == 1, "an offer still counts as an interview", d.funnel)
@@ -297,6 +298,43 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
           "drops scripts, styles, comments and navigation", plain)
     check(PostingText.plainText(fromHTML: "").isEmpty && PostingText.plainText(fromHTML: "<div><div></div></div>").isEmpty, "empty pages give empty text")
     check(PostingText.plainText(fromHTML: "<p>unclosed <b>tag").contains("unclosed"), "broken HTML still works")
+
+    print("16. Coffee chats")
+    let c = emptyStore()
+    check(c.contacts.isEmpty && c.sortedContacts.isEmpty, "a new account has no contacts")
+    let maya = c.addContact(name: String(repeating: "M", count: 500), company: "Lumen")
+    check(c.contact(maya)?.name.count == 60, "a very long name is cut to 60 characters")
+    let bo = c.addContact(name: "bo")
+    let al = c.addContact(name: "Al")
+    c.updateContact(bo) { $0.followUp = day("2026-11-20") }
+    c.updateContact(maya) { $0.followUp = day("2026-11-12") }
+    check(c.sortedContacts.map(\.id) == [maya, bo, al], "follow-ups first (soonest first), then by name", c.sortedContacts.map(\.name))
+    check(c.timeline.filter { $0.kind == .followUp }.count == 2, "each follow-up is on the timeline")
+    check(c.timeline.first { $0.kind == .followUp }?.contactID == maya, "and opens the right person")
+    c.logChat(maya)
+    c.logChat(maya) // twice on the same day
+    check(c.contact(maya)?.chats.count == 1 && c.contact(maya)?.followUp == nil, "logging a chat clears the follow-up, once a day")
+    check(!c.timeline.contains { $0.contactID == maya }, "so it leaves the timeline")
+    c.addApplication(company: "Lumen", role: "PM")
+    let app = c.applications[0].id
+    c.updateContact(bo) { $0.applicationID = app }
+    c.tailored[app] = TailoredResume(lineIDs: [], summary: "", keywords: [], updated: .now)
+    c.removeApplication(app)
+    check(c.contact(bo)?.applicationID == nil && c.tailored[app] == nil, "removing a role unlinks its people and deletes its tailored resume")
+    c.updateContact(al) { $0.notes = String(repeating: "n", count: 9000) }
+    check(c.contact(al)?.notes.count == 2000, "notes are cut to 2,000 characters")
+    c.updateContact("nobody") { $0.name = "x" }
+    c.logChat("nobody")
+    c.removeContact("nobody")
+    check(c.contacts.count == 3, "changing someone who doesn't exist does nothing")
+    let blank = c.coffeeChatDraft(for: Contact(name: "", company: ""))
+    check(blank.hasPrefix("Hi ") && blank.contains("your work.") && blank.contains("a student"), "a person with no name or company still gets a sensible draft (no crash)", blank)
+    let d2 = c.coffeeChatDraft(for: Contact(name: "Maya Chen", company: "Lumen Labs"))
+    check(d2.hasPrefix("Hi Maya,") && d2.contains("your work at Lumen Labs") && d2.contains("Sam"), "the draft uses first names and the company", d2)
+    let cj = try? JSONDecoder().decode([Contact].self, from: JSONEncoder().encode(c.contacts))
+    check(cj == c.contacts, "contacts survive saving and loading")
+    let demo = CareerStore()
+    check(demo.timeline.contains { $0.title == "Follow up with Maya Chen (Lumen Labs)" }, "the demo has a follow-up on its timeline")
 }
 
 MainActor.assumeIsolated { run() }
