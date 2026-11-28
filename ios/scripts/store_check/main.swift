@@ -15,7 +15,7 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
 @MainActor func emptyStore() -> CareerStore {
     let s = CareerStore()
     s.name = "Sam"; s.goalTitle = ""; s.headline = ""; s.education = Education(); s.cvSummary = ""
-    s.applications = []; s.bullets = []; s.contacts = []; s.stories = []; s.topThree = []; s.blocks = []; s.resumeVersion = 1
+    s.applications = []; s.bullets = []; s.contacts = []; s.skills = []; s.roles = []; s.interests = []; s.stories = []; s.topThree = []; s.blocks = []; s.resumeVersion = 1
     return s
 }
 
@@ -335,6 +335,59 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     check(cj == c.contacts, "contacts survive saving and loading")
     let demo = CareerStore()
     check(demo.timeline.contains { $0.title == "Follow up with Maya Chen (Lumen Labs)" }, "the demo has a follow-up on its timeline")
+
+    print("17. Role guides: matching a role title")
+    let cases: [(String, String)] = [("Product Manager Intern", "product"), ("Associate PM Intern", "product"), ("APM", "product"),
+        ("Software Engineering Intern", "software"), ("iOS Developer", "software"), ("Product Analyst Intern", "data"),
+        ("Data Science Intern", "data"), ("Business Analyst", "consulting"), ("Investment Banking Analyst", "finance"),
+        ("UX Design Intern", "design"), ("Growth Marketing Intern", "marketing"), ("Research Assistant", "research"),
+        ("Barista", "general"), ("", "general"), ("🚀🚀🚀", "general"), ("PRODUCT MANAGER", "product"), ("Pmm", "general")]
+    for (role, want) in cases {
+        let got = RoleGuides.guide(for: role).id
+        check(got == want, "“\(role)” → \(want)", got)
+    }
+    check(RoleGuides.guide(for: "Webmaster").id == "general", "words match whole words only (web ≠ webmaster)", RoleGuides.guide(for: "Webmaster").id)
+    check(RoleGuides.all.allSatisfy { !$0.skills.isEmpty && $0.questions.count >= 3 && !$0.exampleLines.isEmpty },
+          "every guide has skills, at least 3 questions and example lines")
+    check(RoleGuides.all.flatMap(\.exampleLines).allSatisfy { $0.contains("[") }, "every example line has [brackets] to fill in (no made-up facts)")
+    check(Set(RoleGuides.all.map(\.id)).count == RoleGuides.all.count, "guide ids are unique")
+    let catalog = Set(InterestCatalog.sectors.map(\.id))
+    check(RoleGuides.all.flatMap(\.interestIDs).allSatisfy { catalog.contains($0) }, "every guide's interests exist in the catalog",
+          RoleGuides.all.flatMap(\.interestIDs).filter { !catalog.contains($0) })
+
+    print("18. Suggestions for a tracked job")
+    let sg = emptyStore()
+    check(sg.suggestions(for: "nope") == nil, "a job that doesn't exist: nil, no crash")
+    sg.addApplication(company: "Acme", role: "Product Manager Intern")
+    let job = sg.applications[0].id
+    var s1 = sg.suggestions(for: job)!
+    check(s1.guide.id == "product" && s1.skillsToLeadWith.isEmpty && s1.skillsToShow.count == 6, "empty profile: every guide skill is to show (up to 6)", s1.skillsToShow)
+    check(s1.stories.isEmpty && s1.people.isEmpty && s1.peopleTip?.contains("Acme") == true, "no stories or people: a tip to find someone at Acme")
+    check(s1.nextStep.hasPrefix("Make a resume version for Acme"), "saved, no tailored resume: make one first", s1.nextStep)
+    sg.skills = [Skill(name: "SQL", level: 2)]
+    sg.addBullet(section: "Club", text: "Helped with user research")
+    s1 = sg.suggestions(for: job)!
+    check(s1.skillsToLeadWith.contains("SQL") && s1.skillsToLeadWith.contains("User research"), "skills on the profile or resume are to lead with", s1.skillsToLeadWith)
+    check(s1.linesToStrengthen == [sg.bullets[0].id], "a weak line that fits the role is suggested to strengthen")
+    sg.setJobText(job, "We need Figma and SQL. Figma daily.")
+    s1 = sg.suggestions(for: job)!
+    check(s1.skillsToShow == ["Figma"] && s1.skillsToLeadWith == ["SQL"], "with a job post: its keywords replace the guide's skills", (s1.skillsToShow, s1.skillsToLeadWith))
+    sg.updateApplication(job) { $0.deadline = day("2026-11-01") }
+    check(sg.suggestions(for: job)!.nextStep.contains("deadline has passed"), "a passed deadline says so")
+    sg.setStage(job, to: .interview)
+    sg.setRounds(job, [InterviewRound(name: "Recruiter screen", date: day("2026-11-12"))])
+    check(sg.suggestions(for: job)!.nextStep.contains("recruiter screen"), "interview: points at the next round", sg.suggestions(for: job)!.nextStep)
+    sg.setStage(job, to: .offer)
+    sg.updateApplication(job) { $0.offer = OfferDetails(decideBy: day("2026-11-20")) }
+    check(sg.suggestions(for: job)!.nextStep.hasPrefix("Decide by"), "offer: the decide-by date")
+    let other = sg.addContact(name: "Lee", company: "ACME")
+    check(sg.suggestions(for: job)!.people == [other] && sg.suggestions(for: job)!.peopleTip == nil, "someone at the same company (any case) is suggested")
+    for stage in Stage.allCases {
+        sg.setStage(job, to: stage)
+        check(!(sg.suggestions(for: job)!.nextStep.isEmpty), "a next step for \(stage.name)")
+    }
+    let demoS = CareerStore().suggestions(for: "a4")!
+    check(demoS.guide.id == "product" && !demoS.stories.isEmpty, "the demo's Orbit job gets product suggestions and stories", demoS.stories)
 }
 
 MainActor.assumeIsolated { run() }

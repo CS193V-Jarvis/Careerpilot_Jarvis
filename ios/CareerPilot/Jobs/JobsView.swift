@@ -381,6 +381,9 @@ struct StageSheet: View {
                         .foregroundStyle(Theme.ink2)
                 }
                 Section {
+                    NavigationLink("Suggested for this role") {
+                        RoleSuggestionsView(applicationID: application.id)
+                    }
                     NavigationLink("Deadline, interview rounds and offer") {
                         ApplicationDetailsForm(applicationID: application.id)
                     }
