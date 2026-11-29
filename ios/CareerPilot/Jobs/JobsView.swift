@@ -48,9 +48,7 @@ struct JobsView: View {
                 filterChips
                 let list = store.jobs(in: filter)
                 if list.isEmpty {
-                    Text("Nothing here yet.")
-                        .foregroundStyle(Theme.ink2)
-                        .card()
+                    emptyApplications
                 } else {
                     ForEach(list) { app in
                         jobCard(app)
@@ -126,6 +124,44 @@ struct JobsView: View {
                 .foregroundStyle(Theme.ink2)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    // MARK: No applications
+
+    /// What "Your applications" shows when the list is empty (issue #161). Plain text and an icon on the
+    /// page, with no card or border: the old "Nothing here yet." in a white bordered box looked like a
+    /// text field, so a tester tried to type in it. It says what to do instead.
+    private var emptyApplications: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: "tray")
+                .font(.title2)
+                .foregroundStyle(Theme.ink2)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 4) {
+                    // "Active" leaves out Closed, so someone whose roles are all closed has some, just none active.
+                    Text(filter.map { "Nothing in \($0.name) yet" }
+                         ?? (store.applications.isEmpty ? "No applications yet" : "No active applications"))
+                        .font(.headline)
+                    // With no filter, "Add a role" is the button right below, so there isn't a second one here.
+                    Text(filter == nil
+                         ? "Save a role from Open roles above, or add one with Add a role below."
+                         : "Tap a role to move it to another stage, or show all your roles.")
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.ink2)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                // VoiceOver reads the title and the line as one message.
+                .accessibilityElement(children: .combine)
+
+                if filter != nil {
+                    Button("Show all") { withAnimation { filter = nil } }
+                        .buttonStyle(.bordered)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 8)
     }
 
     // MARK: Filters
