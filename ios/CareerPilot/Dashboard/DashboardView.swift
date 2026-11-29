@@ -621,6 +621,14 @@ struct DashboardView: View {
         let time = block.start.formatted(date: .omitted, time: .shortened)
         let large = typeSize.isAccessibilitySize
         return VStack(alignment: .leading, spacing: 10) {
+            // A small label naming what this is, with an ⓘ that explains it only when tapped (issue #158).
+            HStack(spacing: 4) {
+                Text("Next time block")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Theme.ink2)
+                    .textCase(.uppercase)
+                InfoButton(title: "What’s a time block?", text: CalendarBlock.explanation)
+            }
             // VoiceOver reads this part as one item:
             // "Next up: Application block, 9:00 AM, 90 minutes. First step: …"
             rowLayout(spacing: 14) {
@@ -787,7 +795,13 @@ struct DashboardView: View {
         case .addBlock:
             AddBlockSheet { title, start, minutes, firstStep in
                 store.addBlock(title: title, start: start, minutes: minutes, firstStep: firstStep)
-                show("Planned for \(start.formatted(date: .omitted, time: .shortened)).")
+                // Home only shows today's blocks, so say when a later one will appear.
+                if Demo.calendar.isDate(start, inSameDayAs: Demo.today) {
+                    show("Planned for \(start.formatted(date: .omitted, time: .shortened)).")
+                } else {
+                    show("Planned for \(start.formatted(.dateTime.weekday(.wide).month().day().hour().minute())). "
+                         + "It shows on Home that day.")
+                }
             }
         case .attention:
             AttentionSheet(onAction: openAttention)
@@ -829,6 +843,41 @@ struct DashboardView: View {
 }
 
 // MARK: - Small pieces
+
+/// A small ⓘ that shows a short explanation in a bubble when tapped, and nothing otherwise.
+private struct InfoButton: View {
+    let title: String
+    let text: String
+    @State private var showing = false
+
+    var body: some View {
+        Button {
+            showing = true
+        } label: {
+            Image(systemName: "info.circle")
+                .font(.subheadline)
+                .foregroundStyle(Theme.agent)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .popover(isPresented: $showing) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(title)
+                    .font(.headline)
+                Text(text)
+                    .font(.subheadline)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(16)
+            .frame(idealWidth: 300)
+            .foregroundStyle(Theme.ink)
+            // A small bubble next to the ⓘ on iPhone too, not a full-screen sheet.
+            .presentationCompactAdaptation(.popover)
+        }
+    }
+}
 
 // Tap areas: Apple asks for at least 44×44pt; WCAG 2.5.8 asks for at least 24×24pt.
 

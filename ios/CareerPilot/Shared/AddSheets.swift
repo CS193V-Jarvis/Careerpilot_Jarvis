@@ -49,28 +49,32 @@ struct AddTextSheet: View {
     }
 }
 
-/// Plan a block of time today. It shows up as "Next up" on the Dashboard.
+/// Plan a block of time, today or a later day. On its day it shows as "Next time block" on Home.
+/// The start is a date and a time, and the picker only offers times from now on, so it's never
+/// "already passed". (It used to be a time today only, so late in the day nothing could be added.)
 struct AddBlockSheet: View {
     let onAdd: (_ title: String, _ start: Date, _ minutes: Int, _ firstStep: String) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var title = ""
-    @State private var start = Demo.calendar.date(bySettingHour: 18, minute: 0, second: 0, of: Demo.today) ?? Demo.today
+    @State private var start = AddBlockSheet.suggestedStart
     @State private var minutes = 60
     @State private var firstStep = ""
 
     var body: some View {
         NavigationStack {
             Form {
+                // You only see this after choosing "Plan a time block", so it explains without crowding Home.
+                Section {
+                    Label(CalendarBlock.explanation, systemImage: "calendar.badge.clock")
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.ink2)
+                }
                 Section {
                     TextField("What it's for, e.g. Application block", text: $title)
-                    DatePicker("Start", selection: $start, displayedComponents: .hourAndMinute)
+                    DatePicker("Start", selection: $start, in: AddBlockSheet.earliest...,
+                               displayedComponents: [.date, .hourAndMinute])
                     Stepper("\(minutes) min", value: $minutes, in: 15...240, step: 15)
-                } footer: {
-                    if isInPast {
-                        Label("That time has already passed today. Pick a later time.", systemImage: "exclamationmark.circle")
-                            .foregroundStyle(Theme.error)
-                    }
                 }
                 Section {
                     TextField("e.g. Open the job post and read it once", text: $firstStep, axis: .vertical)
@@ -88,10 +92,10 @@ struct AddBlockSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Add") {
-                        onAdd(clean(title), todayAt(start), minutes, clean(firstStep))
+                        onAdd(clean(title), max(start, AddBlockSheet.earliest), minutes, clean(firstStep))
                         dismiss()
                     }
-                    .disabled(clean(title).isEmpty || clean(firstStep).isEmpty || isInPast)
+                    .disabled(clean(title).isEmpty || clean(firstStep).isEmpty)
                 }
             }
         }
@@ -101,16 +105,24 @@ struct AddBlockSheet: View {
         text.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    /// A start time that has already passed today (real accounts; the demo's day is fixed).
-    private var isInPast: Bool {
-        !Demo.isOn && todayAt(start) < Date.now
+    /// The earliest start the picker offers: now on real accounts; the start of the demo's fixed
+    /// Tuesday on the demo, whose "today" isn't the real date.
+    private static var earliest: Date {
+        Demo.isOn ? Demo.today : Date.now
     }
 
-    /// The block goes on the app's "today" (the real date, or the demo's fixed Tuesday on the demo).
-    private func todayAt(_ time: Date) -> Date {
-        let parts = Demo.calendar.dateComponents([.hour, .minute], from: time)
-        return Demo.calendar.date(bySettingHour: parts.hour ?? 18, minute: parts.minute ?? 0, second: 0,
-                                  of: Demo.today) ?? Demo.today
+    /// Where the picker starts: 6 PM on the demo's day; otherwise the next half hour from now
+    /// (7:12 → 7:30), which rolls into tomorrow late at night.
+    private static var suggestedStart: Date {
+        if Demo.isOn {
+            return Demo.calendar.date(bySettingHour: 18, minute: 0, second: 0, of: Demo.today) ?? Demo.today
+        }
+        let now = Date.now
+        let minute = Demo.calendar.component(.minute, from: now)
+        let toAdd = minute < 30 ? 30 - minute : 60 - minute
+        let next = Demo.calendar.date(byAdding: .minute, value: toAdd, to: now) ?? now
+        // Drop the seconds, so it's 7:30, not 7:30 and 14 seconds.
+        return Demo.calendar.dateInterval(of: .minute, for: next)?.start ?? next
     }
 }
 
