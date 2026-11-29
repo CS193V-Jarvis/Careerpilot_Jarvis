@@ -12,6 +12,10 @@ import SwiftUI
 // - Your picks show as chips at the top; tap one to remove it.
 // Pick at least InterestCatalog.minimumPicks to continue. Jobs and Discover are built from the picks.
 // New accounts see it right after signing up; anyone can change it later from Jobs or Profile.
+//
+// Two steps, so the first screen isn't a long scroll (issue #160): first the 8 fields (STEM,
+// Business, …) on one screen, then only the areas inside the fields you picked. Changing picks later
+// opens on the areas, with "Add or change fields" to go back.
 
 struct InterestsPicker: View {
     /// Areas already picked (when changing picks later).
@@ -23,6 +27,10 @@ struct InterestsPicker: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
+    enum Step { case fields, areas }
+    @State private var step = Step.fields
+    /// The fields picked in step 1. Step 2 shows only their areas.
+    @State private var fields: Set<InterestField> = []
     /// Picked area ids, in the order they were picked.
     @State private var picked: [String] = []
     /// The last area picked, for "Because you picked …".
@@ -30,35 +38,35 @@ struct InterestsPicker: View {
     @State private var search = ""
     @State private var loaded = false
 
+    /// The picked fields, in the usual order.
+    private var chosenFields: [InterestField] {
+        InterestField.allCases.filter { fields.contains($0) }
+    }
+
     var body: some View {
         NavigationStack {
-            ScrollViewReader { proxy in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 24) {
-                        header
-                        if !search.trimmingCharacters(in: .whitespaces).isEmpty {
-                            searchResults
-                        } else {
-                            jumpTo(proxy)
-                            if !picked.isEmpty { pickedChips }
-                            if !suggestions.isEmpty { suggestionsRow }
-                            ForEach(InterestField.allCases) { field in
-                                fieldRow(field)
-                                    .id(field.id)
-                            }
-                        }
-                    }
-                    .padding(.vertical, 16)
+            Group {
+                switch step {
+                case .fields: fieldsStep
+                case .areas: areasStep
                 }
             }
             .background(Theme.background)
             .foregroundStyle(Theme.ink)
-            .searchable(text: $search, prompt: "Search, like “design”, “law” or “climate”")
-            .safeAreaInset(edge: .bottom) { continueBar }
             .toolbar {
                 if !isFirstTime {
                     ToolbarItem(placement: .cancellationAction) {
                         Button("Cancel") { dismiss() }
+                    }
+                } else if step == .areas {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button {
+                            go(to: .fields)
+                        } label: {
+                            Label("Fields", systemImage: "chevron.left")
+                                .labelStyle(.titleAndIcon)
+                        }
+                        .accessibilityLabel("Back to fields")
                     }
                 }
             }
@@ -66,17 +74,138 @@ struct InterestsPicker: View {
         }
     }
 
+    // MARK: Step 1: fields
+
+    /// The 8 fields as big tiles, two across: all on one screen at the usual text sizes.
+    private var fieldsStep: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(isFirstTime && !name.isEmpty ? "Hi \(name). What fields interest you?"
+                                                      : "What fields interest you?")
+                        .font(.title.bold())
+                    Text("Pick one or more. Next, you’ll choose areas inside them.")
+                        .foregroundStyle(Theme.ink2)
+                }
+                .padding(.top, isFirstTime ? 16 : 0)
+                LazyVGrid(columns: fieldColumns, spacing: 12) {
+                    ForEach(InterestField.allCases) { field in
+                        fieldTile(field)
+                    }
+                }
+            }
+            .padding(16)
+        }
+        .safeAreaInset(edge: .bottom) {
+            bottomBar(note: fields.isEmpty ? "Pick at least one field"
+                                           : fields.count == 1 ? "1 field picked" : "\(fields.count) fields picked",
+                      title: "Next", ready: !fields.isEmpty) {
+                go(to: .areas)
+            }
+        }
+    }
+
+    private var fieldColumns: [GridItem] {
+        typeSize.isAccessibilitySize ? [GridItem(.flexible())]
+                                     : [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
+    }
+
+    private func fieldTile(_ field: InterestField) -> some View {
+        let selected = fields.contains(field)
+        let color = Color(light: field.tileColors[0], dark: field.tileColors[0])
+        return Button {
+            withAnimation(.spring(duration: 0.3)) {
+                if selected { fields.remove(field) } else { fields.insert(field) }
+            }
+        } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                Image(systemName: field.symbol)
+                    .font(.title2)
+                Spacer(minLength: 0)
+                Text(field.name)
+                    .font(.headline)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("\(InterestCatalog.sectors(in: field).count) areas")
+                    .font(.caption)
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, minHeight: 100, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 16).fill(color))
+            .foregroundStyle(.white)
+            .overlay(alignment: .topTrailing) {
+                if selected {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.title2)
+                        .symbolRenderingMode(.palette)
+                        .foregroundStyle(color, .white)
+                        .padding(8)
+                        .transition(.scale.combined(with: .opacity))
+                }
+            }
+            .overlay(RoundedRectangle(cornerRadius: 16).stroke(Theme.ink, lineWidth: selected ? 3 : 0))
+            .scaleEffect(selected ? 0.96 : 1)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(field.name), \(InterestCatalog.sectors(in: field).count) areas")
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    // MARK: Step 2: areas in those fields
+
+    private var areasStep: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    header
+                    if !search.trimmingCharacters(in: .whitespaces).isEmpty {
+                        searchResults
+                    } else {
+                        // Only worth it with several fields; with one or two they're right there.
+                        if chosenFields.count > 2 { jumpTo(proxy) }
+                        if !picked.isEmpty { pickedChips }
+                        if !suggestions.isEmpty { suggestionsRow }
+                        ForEach(chosenFields) { field in
+                            fieldRow(field)
+                                .id(field.id)
+                        }
+                        Button {
+                            go(to: .fields)
+                        } label: {
+                            Label("Add or change fields", systemImage: "square.grid.2x2")
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                        }
+                        .buttonStyle(.bordered)
+                        .padding(.horizontal, 16)
+                    }
+                }
+                .padding(.vertical, 16)
+            }
+        }
+        .searchable(text: $search, prompt: "Search, like “design”, “law” or “climate”")
+        .safeAreaInset(edge: .bottom) { continueBar }
+    }
+
+    /// Moves between the steps. Going to the areas drops picks from fields that were un-picked.
+    private func go(to next: Step) {
+        search = ""
+        if next == .areas {
+            picked.removeAll { id in InterestCatalog.sector(id).map { !fields.contains($0.field) } ?? true }
+            if let last = lastPicked, !picked.contains(last) { lastPicked = picked.last }
+        }
+        withAnimation(.easeInOut(duration: 0.25)) { step = next }
+    }
+
     // MARK: Sections
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(isFirstTime && !name.isEmpty ? "Hi \(name). What are you interested in?" : "What are you interested in?")
+            Text("Which areas?")
                 .font(.title.bold())
             Text("Pick at least \(InterestCatalog.minimumPicks). Your Jobs and Discover tabs are built from what you pick.")
                 .foregroundStyle(Theme.ink2)
         }
         .padding(.horizontal, 16)
-        .padding(.top, isFirstTime ? 16 : 0)
     }
 
     /// The fields as buttons that wrap onto more lines. Tap one to scroll to it.
@@ -85,7 +214,7 @@ struct InterestsPicker: View {
             Text("Jump to")
                 .font(.headline)
             FlowLayout(spacing: 8) {
-                ForEach(InterestField.allCases) { field in
+                ForEach(chosenFields) { field in
                     Button {
                         withAnimation { proxy.scrollTo(field.id, anchor: .top) }
                     } label: {
@@ -240,17 +369,23 @@ struct InterestsPicker: View {
     private var continueBar: some View {
         let count = picked.count
         let ready = count >= InterestCatalog.minimumPicks
-        return VStack(spacing: 8) {
-            Text(ready ? "\(count) picked. Pick more if you like."
-                       : "\(count) of \(InterestCatalog.minimumPicks) picked")
+        return bottomBar(note: ready ? "\(count) picked. Pick more if you like."
+                                     : "\(count) of \(InterestCatalog.minimumPicks) picked",
+                         title: isFirstTime ? "Continue" : "Save", ready: ready) {
+            onDone(picked)
+            if !isFirstTime { dismiss() }
+        }
+    }
+
+    /// The bar at the bottom of both steps: a short status line and the main button.
+    private func bottomBar(note: String, title: String, ready: Bool, action: @escaping () -> Void) -> some View {
+        VStack(spacing: 8) {
+            Text(note)
                 .font(.subheadline)
                 .foregroundStyle(Theme.ink2)
                 .monospacedDigit()
-            Button {
-                onDone(picked)
-                if !isFirstTime { dismiss() }
-            } label: {
-                Text(isFirstTime ? "Continue" : "Save")
+            Button(action: action) {
+                Text(title)
                     .fontWeight(.semibold)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 14)
@@ -273,6 +408,10 @@ struct InterestsPicker: View {
         loaded = true
         picked = initial.filter { InterestCatalog.sector($0) != nil }
         lastPicked = picked.last
+        fields = Set(picked.compactMap { InterestCatalog.sector($0)?.field })
+        // The first time, start with the fields (any found in a resume are already picked).
+        // Later, go straight to the areas: the fields are already chosen.
+        step = isFirstTime || fields.isEmpty ? .fields : .areas
     }
 
     private func toggle(_ sector: InterestSector) {
@@ -283,6 +422,8 @@ struct InterestsPicker: View {
             } else {
                 picked.append(sector.id)
                 lastPicked = sector.id
+                // Picked from search or "Because you picked" in another field: show that field too.
+                fields.insert(sector.field)
             }
         }
     }
