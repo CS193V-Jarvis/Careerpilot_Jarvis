@@ -69,9 +69,6 @@ struct InterestSector: Identifiable {
 }
 
 enum InterestCatalog {
-    /// How many areas someone has to pick before continuing.
-    static let minimumPicks = 5
-
     static func sector(_ id: String) -> InterestSector? {
         byID[id]
     }

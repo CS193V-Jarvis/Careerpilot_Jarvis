@@ -180,6 +180,9 @@ final class CareerStore {
     var education = Education(level: .undergrad, school: "", field: "Cognitive Science", graduation: "2028")
     /// Areas picked on the "What are you interested in?" screen (InterestCatalog ids), in pick order.
     var interests = ["product", "analytics", "startups", "marketing", "data"]
+    /// Set once someone has been through the interests screen after signing up, with any number of
+    /// picks (none is fine). Before, the screen came back until there were 5.
+    var interestsStepDone = true
     /// The city or ZIP typed on Jobs, for showing open roles near you. Stays on the phone.
     var jobsNear: NearPlace?
     /// The filters on "Open student roles", remembered between visits.

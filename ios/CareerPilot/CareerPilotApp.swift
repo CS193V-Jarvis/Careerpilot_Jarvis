@@ -71,7 +71,10 @@ struct RootView: View {
                 } else if store.needsInterests {
                     // First time: "What are you interested in?" before the app.
                     InterestsPicker(initial: store.interests, isFirstTime: true, name: store.name) { picks in
-                        withAnimation { store.interests = picks }
+                        withAnimation {
+                            store.interests = picks
+                            store.interestsStepDone = true
+                        }
                     }
                 } else {
                     ContentView()
