@@ -5,7 +5,8 @@ import SwiftUI
 // Thousands of roles are too many to scroll, so the list is built to narrow down fast:
 // - A filter bar pinned at the top: Type, Term, Where, Degree, Area, Posted, Sort. Each menu shows
 //   how many roles each choice has. Filters are saved with your account.
-// - Short rows instead of big cards. Tap one for the details, Apply and Save.
+// - Short rows instead of big cards. Tap one for the details. Each row has its own Save (bookmark)
+//   and Applied buttons, so you can track a role without opening it (PostingActions).
 // - Swipe right to save to your tracker, left to hide a role you're not interested in.
 // - "Companies" groups the roles by company, so you can scan names instead of titles.
 
@@ -25,6 +26,10 @@ struct OpenRolesSection: View {
     let onRetry: () -> Void
     let onEditInterests: () -> Void
     let onSaved: (JobPosting) -> Void
+    /// Shows a short message, like "Applied. 2 of 5 this week."
+    var onMessage: (String) -> Void = { _ in }
+    /// Opens "Add a role", for a role that isn't in this list.
+    var onAddRole: () -> Void = {}
 
     @Environment(CareerStore.self) private var store
     @State private var detail: JobPosting?
@@ -99,10 +104,12 @@ struct OpenRolesSection: View {
                         ForEach(shown.prefix(3)) { posting in
                             Divider()
                             Button { detail = posting } label: {
-                                PostingRow(posting: posting, place: store.jobsNear, saved: store.hasSaved(posting),
+                                PostingRow(posting: posting, place: store.jobsNear,
                                            fit: store.profileMatcher.match(posting).reasons)
                             }
                             .buttonStyle(.plain)
+                            PostingActions(posting: posting, onSaved: onSaved, onMessage: onMessage)
+                                .padding(.bottom, 8)
                         }
                     }
                     .card()
@@ -118,6 +125,16 @@ struct OpenRolesSection: View {
                     .controlSize(.large)
                 }
             }
+
+            // For a role found somewhere else: a friend's referral, a career fair, another site.
+            HStack(spacing: 4) {
+                Text("Not in this list?")
+                    .foregroundStyle(Theme.ink2)
+                Button("Add a role yourself", action: onAddRole)
+                    .fontWeight(.semibold)
+            }
+            .font(.subheadline)
+            .frame(minHeight: 44)
         }
         .sheet(item: $detail) { posting in
             PostingDetailSheet(posting: posting, onSaved: onSaved)
@@ -226,12 +243,16 @@ struct OpenRolesList: View {
 
     private func row(_ posting: JobPosting) -> some View {
         let hidden = store.hiddenRoles.contains(posting.id)
-        return Button { detail = posting } label: {
-            PostingRow(posting: posting, place: store.jobsNear, saved: store.hasSaved(posting),
-                       fit: store.profileMatcher.match(posting).reasons)
-                .opacity(hidden ? 0.5 : 1)
+        return VStack(alignment: .leading, spacing: 4) {
+            Button { detail = posting } label: {
+                PostingRow(posting: posting, place: store.jobsNear,
+                           fit: store.profileMatcher.match(posting).reasons)
+            }
+            .buttonStyle(.plain)
+            PostingActions(posting: posting, onSaved: onSaved, onMessage: announceForVoiceOver)
+                .padding(.bottom, 4)
         }
-        .buttonStyle(.plain)
+        .opacity(hidden ? 0.5 : 1)
         .swipeActions(edge: .leading) {
             if !store.hasSaved(posting) {
                 Button { onSaved(posting) } label: { Label("Save", systemImage: "bookmark") }
@@ -293,11 +314,15 @@ struct CompanyRolesList: View {
 
     var body: some View {
         List(postings) { posting in
-            Button { detail = posting } label: {
-                PostingRow(posting: posting, place: store.jobsNear, saved: store.hasSaved(posting), showCompany: false,
-                           fit: store.profileMatcher.match(posting).reasons)
+            VStack(alignment: .leading, spacing: 4) {
+                Button { detail = posting } label: {
+                    PostingRow(posting: posting, place: store.jobsNear, showCompany: false,
+                               fit: store.profileMatcher.match(posting).reasons)
+                }
+                .buttonStyle(.plain)
+                PostingActions(posting: posting, onSaved: onSaved, onMessage: announceForVoiceOver)
+                    .padding(.bottom, 4)
             }
-            .buttonStyle(.plain)
         }
         .listStyle(.plain)
         .navigationTitle(company)
@@ -487,7 +512,6 @@ private struct FilterPillStyle: ButtonStyle {
 struct PostingRow: View {
     let posting: JobPosting
     let place: NearPlace?
-    let saved: Bool
     var showCompany = true
     /// Why it fits your profile, like ["Product Manager Intern", "Summer 2027"] (ProfileMatch.swift).
     var fit: [String] = []
@@ -520,11 +544,6 @@ struct PostingRow: View {
                 }
             }
             Spacer(minLength: 0)
-            if saved {
-                Image(systemName: "bookmark.fill")
-                    .foregroundStyle(Theme.kept)
-                    .accessibilityLabel("Saved")
-            }
         }
         .padding(.vertical, 6)
         .contentShape(Rectangle())
@@ -537,6 +556,89 @@ struct PostingRow: View {
         if let distance = posting.distanceText(from: place) { parts.append(distance) }
         if let posted = posting.posted, let text = JobPosting.ago(posted) { parts.append(text) }
         return parts.joined(separator: " · ")
+    }
+}
+
+// MARK: - Save and Applied buttons
+
+/// The two buttons under each open role:
+/// - Save (bookmark): empty until you tap it, then filled, and the role is in your tracker as Saved.
+///   Tap again to take it out (only while it's still Saved).
+/// - Applied: marks it as applied (saving it first if needed), so it counts toward this week.
+///   Tap again to undo. Once it's past Applied (Interview, Offer), it shows that stage instead.
+struct PostingActions: View {
+    let posting: JobPosting
+    let onSaved: (JobPosting) -> Void
+    let onMessage: (String) -> Void
+
+    @Environment(CareerStore.self) private var store
+
+    var body: some View {
+        let stage = store.application(for: posting)?.stage
+        HStack(spacing: 8) {
+            Button {
+                withAnimation {
+                    if stage == .saved {
+                        store.unsave(posting)
+                        onMessage("Removed from your tracker.")
+                    } else {
+                        onSaved(posting)
+                    }
+                }
+            } label: {
+                Label(stage == nil ? "Save" : "Saved", systemImage: stage == nil ? "bookmark" : "bookmark.fill")
+            }
+            .buttonStyle(SelectableChipStyle(selected: stage != nil))
+            // Past Saved, removing it here would lose the application; do that from its card instead.
+            .disabled(stage != nil && stage != .saved)
+            .accessibilityLabel(stage == nil ? "Save" : "Saved")
+            .accessibilityAddTraits(stage == nil ? [] : .isSelected)
+            .accessibilityHint(stage == nil ? "Adds this role to your tracker"
+                               : stage == .saved ? "Takes it out of your tracker" : "")
+
+            Button {
+                withAnimation {
+                    if stage == .applied {
+                        store.unmarkApplied(posting)
+                        onMessage("Moved back to Saved.")
+                    } else {
+                        onMessage(store.markApplied(posting))
+                    }
+                }
+            } label: {
+                Label(appliedTitle(stage), systemImage: isAppliedOrLater(stage) ? "checkmark.circle.fill" : "checkmark.circle")
+            }
+            .buttonStyle(SelectableChipStyle(selected: isAppliedOrLater(stage)))
+            .disabled(isAppliedOrLater(stage) && stage != .applied)
+            .accessibilityLabel(appliedTitle(stage))
+            .accessibilityAddTraits(isAppliedOrLater(stage) ? .isSelected : [])
+            .accessibilityHint(stage == .applied ? "Moves it back to Saved"
+                               : isAppliedOrLater(stage) ? "" : "Marks this role as applied")
+
+            Spacer(minLength: 0)
+        }
+        .font(.subheadline)
+    }
+
+    private func isAppliedOrLater(_ stage: Stage?) -> Bool {
+        stage == .applied || stage == .interview || stage == .offer || stage == .closed
+    }
+
+    private func appliedTitle(_ stage: Stage?) -> String {
+        switch stage {
+        case .applied: return "Applied"
+        case .interview, .offer, .closed: return stage?.name ?? "Applied"
+        default: return "Mark applied"
+        }
+    }
+}
+
+/// Has VoiceOver read a message aloud. Used where there's no toast to show it. Without VoiceOver, does nothing.
+func announceForVoiceOver(_ message: String) {
+    guard !message.isEmpty else { return }
+    Task { @MainActor in
+        try? await Task.sleep(for: .milliseconds(300))
+        AccessibilityNotification.Announcement(message).post()
     }
 }
 

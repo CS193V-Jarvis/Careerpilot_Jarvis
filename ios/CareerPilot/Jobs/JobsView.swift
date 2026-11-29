@@ -40,7 +40,9 @@ struct JobsView: View {
                 OpenRolesSection(state: openRoles,
                                  onRetry: { Task { await loadOpenRoles(refresh: true) } },
                                  onEditInterests: { sheet = .editInterests },
-                                 onSaved: { save($0) })
+                                 onSaved: { save($0) },
+                                 onMessage: { toast = $0 },
+                                 onAddRole: { sheet = .addRole })
                 SectionTitle("Your applications")
                     .padding(.top, 8)
                 filterChips
