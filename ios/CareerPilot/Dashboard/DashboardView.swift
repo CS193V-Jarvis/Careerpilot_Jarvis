@@ -54,6 +54,7 @@ struct DashboardView: View {
     @State private var sheet: DashboardSheet?
     @State private var toast: String?
     @State private var confirmingReset = false
+    @State private var confirmingSignOut = false
     @State private var showingAppearance = false
     @State private var showingHelp = false
     /// Set by "Got it" on the tip that explains the + button. Remembered on this phone.
@@ -108,6 +109,12 @@ struct DashboardView: View {
                     ButtonWithIcon(resetTitle, systemImage: "arrow.counterclockwise", role: .destructive) {
                         confirmingReset = true
                     }
+                    // Its own section, so it isn't mistaken for Reset. Goes back to Sign in / Create account.
+                    Section {
+                        ButtonWithIcon("Sign out", systemImage: "rectangle.portrait.and.arrow.right") {
+                            confirmingSignOut = true
+                        }
+                    }
                 } label: {
                     Label("More", systemImage: "ellipsis.circle")
                 }
@@ -125,6 +132,7 @@ struct DashboardView: View {
                  ? "This erases your changes on every page and puts back Olivia’s demo data."
                  : "This erases everything you’ve added on every page. Your account stays.")
         }
+        .signOutConfirmation(isPresented: $confirmingSignOut)
         .sheet(item: $sheet) { sheet in
             sheetContent(sheet)
         }
@@ -869,6 +877,7 @@ struct FirstStepBox: View {
         DashboardView()
     }
     .environment(CareerStore())
+    .environment(AuthModel())
 }
 
 /// A menu button with a title and an icon (works the same on every supported iOS version).
