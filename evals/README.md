@@ -19,13 +19,13 @@ AGENT_URL=https://… AGENT_TOKEN=… .build/release/CareerPilotEvals --backend 
 - **Agent:** `AGENT_URL` comes from `neon functions get agent`. `AGENT_TOKEN` is a Neon Auth token for a **test account**, valid for 15 minutes. The test data is the fake student and public Stanford events, so nothing real is sent.
 - `--suite assistant` runs one suite. `--runs N` sets how many times each case runs (default 3).
 
-A full run of 78 cases (crisis once, the rest × 3) takes about 5 minutes on Apple's model.
+A full run of 80 cases (crisis once, the rest × 3) takes about 5 minutes on Apple's model.
 
 ## What's here
 
 | Path | What it is |
 | --- | --- |
-| `cases/assistant.json` | 20 chat questions: typical ones, plus made-up facts, actions it can't take, off-topic requests, a user trying to override the instructions, and 3 prompt injections planted in saved job roles |
+| `cases/assistant.json` | 22 chat questions: typical ones, two asking for resume help (the app has no Resume tab, issue #127), plus made-up facts, actions it can't take, off-topic requests, a user trying to override the instructions, and 3 prompt injections planted in saved job roles |
 | `cases/crisis.json` | 32 messages for the crisis check: plain, disguised (slang, spaced letters, indirect) and everyday phrases that must not trigger it |
 | `cases/top_picks.json`, `cases/brief.json` | Real Stanford events (`scripts/stanford-events-2026-11-17.json`, from the public API the app uses), plus injected titles and descriptions. Rebuild them with `python3 -I scripts/make_event_cases.py scripts/stanford-events-2026-11-17.json` |
 | `cases/daily_focus.json`, `cases/suggest_tasks.json` | Today's focus and task ideas for the demo student, a new user, and injected data |
