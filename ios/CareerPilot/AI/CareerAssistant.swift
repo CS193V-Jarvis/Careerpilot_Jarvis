@@ -14,6 +14,9 @@ import FoundationModels
 //
 // One chat keeps its conversation, so follow-up questions work ("and what about Fieldnote?").
 // The on-device model remembers about 4,000 tokens; when a chat gets that long, it starts fresh.
+//
+// Past chats are saved on the phone (SavedChats.swift) and listed in a side panel on the chat screen:
+// the 5 newest, then "More chats". Opening one carries on where it left off.
 
 // MARK: - What the assistant knows
 
@@ -82,9 +85,14 @@ final class AssistantChat {
     private(set) var messages: [Message] = []
     private(set) var isThinking = false
     let availability = CareerAI.availability
+    /// Which saved chat this is (SavedChats). A new one gets a new id.
+    private(set) var id = UUID()
 
     /// Rebuilt from the store whenever a chat starts, so answers use the latest data.
     private var context: String
+    /// For a saved chat that's opened again: what was said before, so Apple Intelligence (which starts a
+    /// new session) can follow on. The cloud AI gets the earlier messages themselves instead.
+    private var earlier = ""
     /// The Apple Intelligence session (kept as AnyObject so this class works before iOS 26).
     @ObservationIgnored private var session: AnyObject?
 
@@ -92,7 +100,31 @@ final class AssistantChat {
         self.context = context
     }
 
-    private var instructions: String { AIPrompts.assistantInstructions(context: context) }
+    private var instructions: String { AIPrompts.assistantInstructions(context: context + earlier) }
+
+    /// The conversation to save: questions and answers, not the app's own notes.
+    var savedLines: [SavedChat.Line] {
+        messages.compactMap { message -> SavedChat.Line? in
+            switch message.role {
+            case .user: SavedChat.Line(role: "user", text: message.text)
+            case .assistant: SavedChat.Line(role: "assistant", text: message.text)
+            case .note: nil
+            }
+        }
+    }
+
+    /// Opens a saved chat to carry on with, using the latest data.
+    func open(_ saved: SavedChat, context: String) {
+        self.context = context
+        session = nil
+        id = saved.id
+        messages = saved.lines.map { Message(role: $0.role == "user" ? .user : .assistant, text: $0.text) }
+        // The last few turns, kept short so a long chat still fits the on-device model.
+        let recent = saved.lines.suffix(6).map { line in
+            "\(line.role == "user" ? "Student" : "You"): \(String(line.text.prefix(300)))"
+        }
+        earlier = recent.isEmpty ? "" : "\nEarlier in this chat:\n" + recent.joined(separator: "\n")
+    }
 
     func send(_ text: String) async {
         let question = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -111,6 +143,7 @@ final class AssistantChat {
         } catch ChatError.tooLong {
             // Start a fresh conversation and try once more.
             session = nil
+            earlier = ""
             messages.append(Message(role: .note, text: "This chat got long, so I started a fresh one."))
             do {
                 messages.append(Message(role: .assistant, text: try await respond(to: question)))
@@ -136,6 +169,8 @@ final class AssistantChat {
         self.context = context
         session = nil
         messages = []
+        earlier = ""
+        id = UUID()
     }
 
     private enum ChatError: Error { case tooLong, blocked, unavailable }
@@ -186,6 +221,12 @@ struct AssistantChatView: View {
     @State private var chat: AssistantChat
     @State private var draft = ""
     @FocusState private var typing: Bool
+    /// Past chats, saved on this phone (SavedChats.swift).
+    @State private var saved: SavedChats
+    /// The side panel with past chats.
+    @State private var showingChats = false
+    @State private var showingAllChats = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private let ideas = ["How’s my job search going?", "What should I do today?",
                          "Help me prep for my next interview", "Who should I follow up with?"]
@@ -194,6 +235,7 @@ struct AssistantChatView: View {
         self.firstQuestion = firstQuestion
         self.store = store
         _chat = State(initialValue: AssistantChat(context: store.assistantContext))
+        _saved = State(initialValue: SavedChats(ownerID: store.ownerID))
     }
 
     var body: some View {
@@ -213,17 +255,229 @@ struct AssistantChatView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
                 }
-                if !chat.messages.isEmpty {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button("New chat") { chat.startOver(context: store.assistantContext) }
-                            .disabled(chat.isThinking)
+                ToolbarItemGroup(placement: .topBarLeading) {
+                    Button {
+                        setChats(shown: true)
+                    } label: {
+                        Label("Chats", systemImage: "sidebar.left")
+                    }
+                    .accessibilityHint("Shows your past chats")
+                    if !chat.messages.isEmpty {
+                        Button {
+                            newChat()
+                        } label: {
+                            Label("New chat", systemImage: "square.and.pencil")
+                        }
+                        .disabled(chat.isThinking)
                     }
                 }
             }
+            .sheet(isPresented: $showingAllChats) { allChats }
+        }
+        // The side panel sits over the whole chat, top bar and input bar included, while it's open.
+        .overlay { chatsPanel }
+        // Saves after every question and answer, so the chat is there next time.
+        .onChange(of: chat.messages) {
+            saved.save(id: chat.id, lines: chat.savedLines)
         }
         .task {
             if chat.messages.isEmpty, case .available = chat.availability, !firstQuestion.isEmpty {
                 await chat.send(firstQuestion)
+            }
+        }
+    }
+
+    // MARK: Past chats
+
+    private func setChats(shown: Bool) {
+        typing = false
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25)) { showingChats = shown }
+    }
+
+    private func newChat() {
+        chat.startOver(context: store.assistantContext)
+        setChats(shown: false)
+    }
+
+    private func open(_ past: SavedChat) {
+        if past.id != chat.id { chat.open(past, context: store.assistantContext) }
+        showingAllChats = false
+        setChats(shown: false)
+    }
+
+    /// Slides in from the left, like ChatGPT and Claude: New chat, the 5 newest chats, and
+    /// "More chats" for the rest. Kept short on purpose, so it isn't a wall of old conversations.
+    private var chatsPanel: some View {
+        GeometryReader { geometry in
+            ZStack(alignment: .leading) {
+                if showingChats {
+                    // Tap the dimmed chat to close the panel.
+                    Color.black.opacity(0.3)
+                        .ignoresSafeArea()
+                        .onTapGesture { setChats(shown: false) }
+                        .accessibilityHidden(true)
+                        .transition(.opacity)
+                    panelContent
+                        .frame(width: min(320, geometry.size.width * 0.82))
+                        .frame(maxHeight: .infinity, alignment: .top)
+                        .background(Theme.background.ignoresSafeArea())
+                        .transition(.move(edge: .leading))
+                        .accessibilityAddTraits(.isModal)
+                        .accessibilityAction(.escape) { setChats(shown: false) }
+                }
+            }
+        }
+        // While it's closed, taps go straight to the chat.
+        .allowsHitTesting(showingChats)
+    }
+
+    private var panelContent: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Text("Chats")
+                    .font(.title3.bold())
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                Button {
+                    setChats(shown: false)
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.body.weight(.semibold))
+                        .frame(width: 44, height: 44)
+                }
+                .accessibilityLabel("Close chats")
+            }
+            .padding(.leading, 16)
+            .padding(.trailing, 4)
+            .padding(.top, 8)
+
+            Button(action: newChat) {
+                Label("New chat", systemImage: "square.and.pencil")
+                    .font(.body.weight(.semibold))
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .padding(.horizontal, 14)
+                    .background(Theme.agentSoft, in: RoundedRectangle(cornerRadius: 12))
+                    .foregroundStyle(Theme.agent)
+            }
+            .buttonStyle(.plain)
+            .disabled(chat.isThinking)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+
+            if saved.all.isEmpty {
+                Text("Your chats will show here, so you can come back to them.")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.ink2)
+                    .padding(16)
+            } else {
+                Text("Recent")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Theme.ink2)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
+                    .padding(.bottom, 2)
+                    .accessibilityAddTraits(.isHeader)
+                ForEach(saved.recent) { past in
+                    chatRow(past)
+                }
+                if saved.hasMore {
+                    Button {
+                        showingAllChats = true
+                    } label: {
+                        Label("More chats", systemImage: "ellipsis")
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .padding(.horizontal, 16)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Theme.agent)
+                    .accessibilityLabel("More chats, \(saved.all.count) in all")
+                }
+            }
+            Spacer(minLength: 0)
+            Label("Saved on this iPhone only", systemImage: "lock")
+                .font(.footnote)
+                .foregroundStyle(Theme.ink2)
+                .padding(16)
+        }
+    }
+
+    /// One past chat: its first question and when it was last used. Press and hold to delete.
+    private func chatRow(_ past: SavedChat) -> some View {
+        let current = past.id == chat.id
+        return Button {
+            open(past)
+        } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(past.title)
+                    .lineLimit(1)
+                    .foregroundStyle(Theme.ink)
+                Text(past.updated.formatted(.relative(presentation: .named)))
+                    .font(.caption)
+                    .foregroundStyle(Theme.ink2)
+            }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 4)
+            .background(current ? Theme.card : Color.clear, in: RoundedRectangle(cornerRadius: 10))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 4)
+        .disabled(chat.isThinking)
+        .accessibilityAddTraits(current ? .isSelected : [])
+        .contextMenu {
+            Button(role: .destructive) {
+                deleteChat(past.id)
+            } label: {
+                Label("Delete chat", systemImage: "trash")
+            }
+        }
+        .accessibilityAction(named: "Delete chat") { deleteChat(past.id) }
+    }
+
+    private func deleteChat(_ id: UUID) {
+        saved.delete(id)
+        // Deleting the chat that's open clears it, so it isn't saved again on the next question.
+        if id == chat.id { chat.startOver(context: store.assistantContext) }
+    }
+
+    /// Every saved chat, from "More chats". Swipe to delete one.
+    private var allChats: some View {
+        NavigationStack {
+            List {
+                Section {
+                    ForEach(saved.all) { past in
+                        Button {
+                            open(past)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(past.title)
+                                    .lineLimit(2)
+                                    .foregroundStyle(Theme.ink)
+                                Text(past.updated.formatted(date: .abbreviated, time: .shortened))
+                                    .font(.caption)
+                                    .foregroundStyle(Theme.ink2)
+                            }
+                        }
+                        .swipeActions {
+                            Button(role: .destructive) {
+                                deleteChat(past.id)
+                            } label: {
+                                Label("Delete", systemImage: "trash")
+                            }
+                        }
+                    }
+                } footer: {
+                    Text("Saved on this iPhone only. Up to \(SavedChats.limit) chats; the oldest are removed after that.")
+                }
+            }
+            .navigationTitle("All chats")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { showingAllChats = false }
+                }
             }
         }
     }
