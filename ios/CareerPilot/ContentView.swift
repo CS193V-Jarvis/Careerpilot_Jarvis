@@ -12,11 +12,17 @@ enum AppTab: Hashable {
 // shows up on the others.
 struct ContentView: View {
     @State private var tab: AppTab = .dashboard
+    /// An editor for Profile to open when it appears, for example the Career goal editor from Home.
+    @State private var profileEditorRequest: ProfileEditor?
 
     var body: some View {
         TabView(selection: $tab) {
             NavigationStack {
-                DashboardView(openTab: { tab = $0 })
+                DashboardView(openTab: { tab = $0 },
+                              openProfileEditor: { editor in
+                                  profileEditorRequest = editor
+                                  tab = .profile
+                              })
             }
             .tabItem { Label("Home", systemImage: "house") }
             .tag(AppTab.dashboard)
@@ -28,7 +34,7 @@ struct ContentView: View {
             .tag(AppTab.discover)
 
             NavigationStack {
-                ProfileView()
+                ProfileView(editorRequest: $profileEditorRequest)
             }
             .tabItem { Label("Profile", systemImage: "person.crop.circle") }
             .tag(AppTab.profile)

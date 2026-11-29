@@ -10,6 +10,8 @@ import SwiftUI
 
 struct ProfileView: View {
     @Environment(CareerStore.self) private var store
+    /// An editor another tab asked to open (the "Goals" number on Home). Cleared once it's shown.
+    @Binding var editorRequest: ProfileEditor?
     /// The small editor that's open, if any.
     @State private var editor: ProfileEditor?
     @State private var toast: String?
@@ -65,6 +67,12 @@ struct ProfileView: View {
         .navigationTitle("Profile")
         .sheet(item: $editor) { editor in
             editorSheet(editor)
+        }
+        // `initial: true` covers the first visit, when Profile is created after the request is made.
+        .onChange(of: editorRequest, initial: true) { _, request in
+            guard let request else { return }
+            editor = request
+            editorRequest = nil
         }
         .sheet(isPresented: $importingResume) {
             ResumeFlow(context: .profile) { added in
@@ -444,7 +452,7 @@ struct ProfileView: View {
 
 #Preview {
     NavigationStack {
-        ProfileView()
+        ProfileView(editorRequest: .constant(nil))
     }
     .environment(CareerStore())
     .environment(AuthModel())

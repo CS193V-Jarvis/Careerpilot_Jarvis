@@ -49,6 +49,8 @@ struct PendingUndo: Identifiable {
 struct DashboardView: View {
     /// Switches to another tab, for example when a number at the top is tapped.
     var openTab: (AppTab) -> Void = { _ in }
+    /// Opens Profile with one of its editors showing, for example the Career goal editor from "Goals".
+    var openProfileEditor: (ProfileEditor) -> Void = { _ in }
 
     @Environment(CareerStore.self) private var store
     @State private var sheet: DashboardSheet?
@@ -262,14 +264,36 @@ struct DashboardView: View {
     // MARK: Numbers at a glance
 
     /// Three numbers in one row; one above another at the largest text sizes.
+    /// Each one is a shortcut (issue #100): the "›" and the line under the label say where it goes,
+    /// and at 0 that line says where to add one instead.
     private var statsRow: some View {
-        let goals = store.careerGoals.filter(\.inProgress)
+        let applications = store.activeApplications.count
+        let interviews = store.upcomingInterviews.count
+        let goals = store.careerGoals.filter(\.inProgress).count
+        let noGoal = store.careerGoals.isEmpty
         return rowLayout(spacing: 0) {
-            stat(store.activeApplications.count, "Applications", tabName: "Jobs") { openTab(.jobs) }
+            // Applications are added on Jobs ("Add a role").
+            stat(applications, "Applications",
+                 hint: applications == 0 ? "Add on Jobs" : "See on Jobs",
+                 accessibilityHint: applications == 0
+                    ? "Opens the Jobs tab, where you add a role" : "Opens the Jobs tab") { openTab(.jobs) }
             statDivider
-            stat(store.upcomingInterviews.count, "Interviews", tabName: "Interview") { openTab(.interview) }
+            // An interview is a role moved to the Interview stage on Jobs, so with none, go there.
+            stat(interviews, "Interviews",
+                 hint: interviews == 0 ? "Add on Jobs" : "See on Interview",
+                 accessibilityHint: interviews == 0
+                    ? "Opens the Jobs tab. Move a role to Interview to add one"
+                    : "Opens the Interview tab") {
+                openTab(interviews == 0 ? .jobs : .interview)
+            }
             statDivider
-            stat(goals.count, "Goals", tabName: "Profile") { openTab(.profile) }
+            // With no goal set, open the Career goal editor on Profile instead of just the tab.
+            stat(goals, "Goals",
+                 hint: noGoal ? "Set one" : "See on Profile",
+                 accessibilityHint: noGoal
+                    ? "Opens the Career goal editor on Profile" : "Opens the Profile tab") {
+                if noGoal { openProfileEditor(.basics) } else { openTab(.profile) }
+            }
         }
         .padding(.vertical, 8)
         .background(Theme.card, in: RoundedRectangle(cornerRadius: 16))
@@ -281,27 +305,36 @@ struct DashboardView: View {
         if typeSize.isAccessibilitySize {
             Divider().padding(.horizontal, 16)
         } else {
-            Divider().frame(height: 36)
+            Divider().frame(height: 48)
         }
     }
 
-    private func stat(_ number: Int, _ label: String, tabName: String,
+    /// One number: the count, its label with a "›", and a line saying where tapping it goes.
+    private func stat(_ number: Int, _ label: String, hint: String, accessibilityHint: String,
                       action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(spacing: 2) {
                 Text("\(number)")
                     .font(.title2.bold())
                     .monospacedDigit()
-                Text(label)
-                    .font(.footnote)
-                    .foregroundStyle(Theme.ink2)
+                HStack(spacing: 2) {
+                    Text(label)
+                    Image(systemName: "chevron.right")
+                        .imageScale(.small)
+                }
+                .font(.footnote)
+                .foregroundStyle(Theme.ink2)
+                Text(hint)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.tint)
+                    .multilineTextAlignment(.center)
             }
             .frame(maxWidth: .infinity, minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(number) \(label)")
-        .accessibilityHint("Opens the \(tabName) tab")
+        .accessibilityHint(accessibilityHint)
     }
 
     // MARK: Needs your attention (without Apple Intelligence)
