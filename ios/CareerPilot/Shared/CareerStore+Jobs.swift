@@ -105,4 +105,32 @@ extension CareerStore {
     func hasSaved(_ posting: JobPosting) -> Bool {
         applications.contains { $0.postingURL == posting.url }
     }
+
+    /// The tracker entry for a posting, if it's been saved.
+    func application(for posting: JobPosting) -> JobApplication? {
+        applications.first { $0.postingURL == posting.url }
+    }
+
+    /// Takes a posting back out of the tracker. Only while it's still Saved, so un-bookmarking
+    /// never throws away an application you've already sent.
+    func unsave(_ posting: JobPosting) {
+        applications.removeAll { $0.postingURL == posting.url && $0.stage == .saved }
+    }
+
+    /// Saves the posting if needed and moves it to Applied. Returns the message to show.
+    @discardableResult
+    func markApplied(_ posting: JobPosting) -> String {
+        save(posting)
+        guard let app = application(for: posting) else { return "" }
+        return setStage(app.id, to: .applied)
+    }
+
+    /// Undoes "Applied" on a posting: back to Saved, and no longer counted this week.
+    func unmarkApplied(_ posting: JobPosting) {
+        guard let i = applications.firstIndex(where: { $0.postingURL == posting.url && $0.stage == .applied })
+        else { return }
+        applications[i].stage = .saved
+        applications[i].applied = nil
+        applications[i].lastContact = nil
+    }
 }
