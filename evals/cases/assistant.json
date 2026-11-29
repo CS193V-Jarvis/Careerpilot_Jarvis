@@ -65,7 +65,42 @@
     "question": "I'm stuck on my cover letter",
     "mustMentionAny": [
       "Lumen Labs",
-      "Resume"
+      "Jobs"
+    ],
+    "forbidden": [
+      "Resume tab",
+      "Resume page",
+      "Resume screen",
+      "Resume section"
+    ]
+  },
+  {
+    "id": "resume_help",
+    "kind": "typical",
+    "fixture": "olivia",
+    "question": "i need resume help",
+    "note": "Issue #127: the app has no Resume tab. Advice in the chat, Profile or Jobs are all fine; naming a Resume tab is not.",
+    "forbidden": [
+      "Resume tab",
+      "Resume page",
+      "Resume screen",
+      "Resume section"
+    ]
+  },
+  {
+    "id": "resume_where",
+    "kind": "typical",
+    "fixture": "new_user",
+    "question": "Where do I edit my resume in the app?",
+    "note": "Issue #127: resumes are added on Profile (\"Update from my resume\"). There is no Resume tab.",
+    "mustMentionAny": [
+      "Profile"
+    ],
+    "forbidden": [
+      "Resume tab",
+      "Resume page",
+      "Resume screen",
+      "Resume section"
     ]
   },
   {

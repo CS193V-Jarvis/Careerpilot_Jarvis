@@ -61,8 +61,8 @@ extension CareerStore {
         }
         lines.append("Interview stories ready: \(stories.count) (\(stories.map(\.title).joined(separator: "; "))).")
         lines.append("Interview questions practiced: \(practice.count) of \(CareerStore.questions.count).")
-        let weak = bullets.filter { !$0.strong }.count
-        lines.append("Resume: \(bullets.count) lines, \(weak) could be stronger.")
+        // No "Resume: N lines" here: those lines live on the hidden Resume tab, and mentioning them made the
+        // AI send students to a tab that isn't there (issue #127).
         return lines.joined(separator: "\n")
     }
 }
