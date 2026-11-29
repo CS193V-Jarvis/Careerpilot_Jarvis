@@ -38,6 +38,12 @@ enum BlockStatus: String, Codable {
 
 /// A block of time booked on the calendar, like "Application block, 9:00, 90 min".
 struct CalendarBlock: Identifiable, Codable {
+    /// What a time block is, for the ⓘ on Home and the top of "Plan a time block" (issue #158).
+    /// Testers didn't know the term, and asked for an explanation only when they tap for it.
+    static let explanation = "A time block is a set time to work on one thing, like sending applications. "
+        + "Give it a tiny first step so it's easy to begin. When it's time, tap Start for a focus timer, "
+        + "Done when you finish, or Can’t today to move it to tomorrow."
+
     var id: String
     var start: Date
     var minutes: Int
