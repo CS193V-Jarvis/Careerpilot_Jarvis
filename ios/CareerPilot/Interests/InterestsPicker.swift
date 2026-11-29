@@ -6,11 +6,9 @@ import SwiftUI
 // - Every area is on screen: a grid of tiles under each field (STEM, Business, Health & Medicine, …).
 //   Nothing is hidden behind "Show all", and nothing scrolls sideways.
 // - "Jump to" at the top lists the fields; tap one to go straight to it.
-// - "Because you picked …" at the top updates the moment you pick something, with related areas
-//   from any field.
 // - Search finds an area by name or topic ("design", "law", "climate").
 // - Your picks show as chips at the top; tap one to remove it.
-// Pick at least InterestCatalog.minimumPicks to continue. Jobs and Discover are built from the picks.
+// Picking is optional: any number, or none (Skip for now). Jobs and Discover are built from the picks.
 // New accounts see it right after signing up; anyone can change it later from Jobs or Profile.
 //
 // Two steps, so the first screen isn't a long scroll (issue #160): first the 8 fields (STEM,
@@ -33,8 +31,6 @@ struct InterestsPicker: View {
     @State private var fields: Set<InterestField> = []
     /// Picked area ids, in the order they were picked.
     @State private var picked: [String] = []
-    /// The last area picked, for "Because you picked …".
-    @State private var lastPicked: String?
     @State private var search = ""
     @State private var loaded = false
 
@@ -97,10 +93,16 @@ struct InterestsPicker: View {
             .padding(16)
         }
         .safeAreaInset(edge: .bottom) {
-            bottomBar(note: fields.isEmpty ? "Pick at least one field"
+            // With no fields picked, it finishes with no interests: picking is optional.
+            bottomBar(note: fields.isEmpty ? "Pick any you like, or skip. You can change this later."
                                            : fields.count == 1 ? "1 field picked" : "\(fields.count) fields picked",
-                      title: "Next", ready: !fields.isEmpty) {
-                go(to: .areas)
+                      title: fields.isEmpty ? (isFirstTime ? "Skip for now" : "Save") : "Next") {
+                if fields.isEmpty {
+                    picked = []
+                    finish()
+                } else {
+                    go(to: .areas)
+                }
             }
         }
     }
@@ -164,7 +166,6 @@ struct InterestsPicker: View {
                         // Only worth it with several fields; with one or two they're right there.
                         if chosenFields.count > 2 { jumpTo(proxy) }
                         if !picked.isEmpty { pickedChips }
-                        if !suggestions.isEmpty { suggestionsRow }
                         ForEach(chosenFields) { field in
                             fieldRow(field)
                                 .id(field.id)
@@ -191,7 +192,6 @@ struct InterestsPicker: View {
         search = ""
         if next == .areas {
             picked.removeAll { id in InterestCatalog.sector(id).map { !fields.contains($0.field) } ?? true }
-            if let last = lastPicked, !picked.contains(last) { lastPicked = picked.last }
         }
         withAnimation(.easeInOut(duration: 0.25)) { step = next }
     }
@@ -202,7 +202,7 @@ struct InterestsPicker: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Which areas?")
                 .font(.title.bold())
-            Text("Pick at least \(InterestCatalog.minimumPicks). Your Jobs and Discover tabs are built from what you pick.")
+            Text("Pick any that interest you. Your Jobs and Discover tabs are built from what you pick.")
                 .foregroundStyle(Theme.ink2)
         }
         .padding(.horizontal, 16)
@@ -266,37 +266,6 @@ struct InterestsPicker: View {
             }
         }
         .padding(.horizontal, 16)
-    }
-
-    /// Related areas, from the latest pick first. Updates as soon as you pick something.
-    private var suggestions: [InterestSector] {
-        var order = picked.reversed().map { $0 }
-        if let lastPicked, let i = order.firstIndex(of: lastPicked) {
-            order.remove(at: i)
-            order.insert(lastPicked, at: 0)
-        }
-        var seen = Set(picked)
-        var result: [InterestSector] = []
-        for id in order {
-            for related in InterestCatalog.sector(id)?.related ?? [] where !seen.contains(related) {
-                seen.insert(related)
-                if let sector = InterestCatalog.sector(related) { result.append(sector) }
-            }
-        }
-        return Array(result.prefix(6))
-    }
-
-    private var suggestionsRow: some View {
-        let title = lastPicked.flatMap { InterestCatalog.sector($0) }.map { "Because you picked \($0.name)" }
-            ?? "Suggested for you"
-        return VStack(alignment: .leading, spacing: 10) {
-            Label(title, systemImage: "sparkles")
-                .font(.headline)
-                .foregroundStyle(Theme.agent)
-                .padding(.horizontal, 16)
-                .animation(nil, value: title)
-            tiles(suggestions)
-        }
     }
 
     private func fieldRow(_ field: InterestField) -> some View {
@@ -368,17 +337,18 @@ struct InterestsPicker: View {
 
     private var continueBar: some View {
         let count = picked.count
-        let ready = count >= InterestCatalog.minimumPicks
-        return bottomBar(note: ready ? "\(count) picked. Pick more if you like."
-                                     : "\(count) of \(InterestCatalog.minimumPicks) picked",
-                         title: isFirstTime ? "Continue" : "Save", ready: ready) {
-            onDone(picked)
-            if !isFirstTime { dismiss() }
-        }
+        return bottomBar(note: count == 0 ? "None picked yet. That’s okay; you can add some later."
+                                          : count == 1 ? "1 picked" : "\(count) picked",
+                         title: isFirstTime ? "Continue" : "Save", action: finish)
+    }
+
+    private func finish() {
+        onDone(picked)
+        if !isFirstTime { dismiss() }
     }
 
     /// The bar at the bottom of both steps: a short status line and the main button.
-    private func bottomBar(note: String, title: String, ready: Bool, action: @escaping () -> Void) -> some View {
+    private func bottomBar(note: String, title: String, action: @escaping () -> Void) -> some View {
         VStack(spacing: 8) {
             Text(note)
                 .font(.subheadline)
@@ -389,11 +359,10 @@ struct InterestsPicker: View {
                     .fontWeight(.semibold)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 14)
-                    .background(Theme.agent.opacity(ready ? 1 : 0.4), in: RoundedRectangle(cornerRadius: 12))
+                    .background(Theme.agent, in: RoundedRectangle(cornerRadius: 12))
                     // White would be too faint on the lighter dark-mode theme colors.
                     .foregroundStyle(Theme.onAccent)
             }
-            .disabled(!ready)
         }
         .padding(.horizontal, 16)
         .padding(.top, 10)
@@ -407,7 +376,6 @@ struct InterestsPicker: View {
         guard !loaded else { return }
         loaded = true
         picked = initial.filter { InterestCatalog.sector($0) != nil }
-        lastPicked = picked.last
         fields = Set(picked.compactMap { InterestCatalog.sector($0)?.field })
         // The first time, start with the fields (any found in a resume are already picked).
         // Later, go straight to the areas: the fields are already chosen.
@@ -418,11 +386,9 @@ struct InterestsPicker: View {
         withAnimation(.spring(duration: 0.3)) {
             if let index = picked.firstIndex(of: sector.id) {
                 picked.remove(at: index)
-                if lastPicked == sector.id { lastPicked = picked.last }
             } else {
                 picked.append(sector.id)
-                lastPicked = sector.id
-                // Picked from search or "Because you picked" in another field: show that field too.
+                // Picked from search in another field: show that field too.
                 fields.insert(sector.field)
             }
         }

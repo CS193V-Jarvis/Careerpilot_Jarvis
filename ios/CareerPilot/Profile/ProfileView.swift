@@ -195,7 +195,7 @@ struct ProfileView: View {
     private var interestsCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             if store.interestSectors.isEmpty {
-                Text("No interests picked yet. Tap Edit to pick at least \(InterestCatalog.minimumPicks).")
+                Text("No interests picked yet. Tap Edit to pick some; Jobs and Discover use them.")
                     .foregroundStyle(Theme.ink2)
             } else {
                 ChipList(items: store.interestSectors.map(\.name), tint: .agent)

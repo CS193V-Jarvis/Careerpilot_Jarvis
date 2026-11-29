@@ -40,6 +40,7 @@ extension CareerStore {
         /// Set on accounts that started empty (see CareerStore.startedEmpty).
         var startedEmpty: Bool?
         var interests: [String]?
+        var interestsStepDone: Bool?
         var jobsNear: NearPlace?
         var roleFilters: RoleFilters?
         var hiddenRoles: [String]?
@@ -55,7 +56,7 @@ extension CareerStore {
                  stories: stories, practice: practice, applications: applications, topThree: topThree,
                  blocks: blocks, resumeVersion: resumeVersion, resumeUpdated: resumeUpdated, bullets: bullets,
                  tailorID: tailorID, followUpsSent: followUpsSent, startedEmpty: startedEmpty,
-                 interests: interests, jobsNear: jobsNear, roleFilters: roleFilters, hiddenRoles: hiddenRoles,
+                 interests: interests, interestsStepDone: interestsStepDone, jobsNear: jobsNear, roleFilters: roleFilters, hiddenRoles: hiddenRoles,
                  appearance: appearance, education: education,
                  savedAt: savedAt == .distantPast ? nil : savedAt)
     }
@@ -83,6 +84,8 @@ extension CareerStore {
         if let value = saved.followUpsSent { followUpsSent = value }
         startedEmpty = saved.startedEmpty ?? false
         if let value = saved.interests { interests = value }
+        // Saves from before this setting: the screen counted as done once 5 were picked.
+        interestsStepDone = saved.interestsStepDone ?? ((saved.interests?.count ?? 0) >= 5)
         // Not "if let": starting over clears it.
         jobsNear = saved.jobsNear
         roleFilters = saved.roleFilters ?? RoleFilters()
@@ -103,7 +106,7 @@ extension CareerStore {
                  locations: [], startDate: "", skills: [], strengths: [], wants: [], stories: [],
                  practice: [:], applications: [], topThree: [], blocks: [], resumeVersion: 1,
                  resumeUpdated: Demo.today, bullets: [], tailorID: "", followUpsSent: [], startedEmpty: true,
-                 interests: [], education: Education())
+                 interests: [], interestsStepDone: false, education: Education())
     }
 
     /// The file from before accounts existed (demo data). The demo account keeps it.

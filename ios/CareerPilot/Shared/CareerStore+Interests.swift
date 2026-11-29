@@ -3,9 +3,10 @@ import Foundation
 // The areas picked on the interests screen. Jobs uses them to find open roles.
 
 extension CareerStore {
-    /// A new account picks its interests before seeing the app. The demo account already has them.
+    /// A new account sees the interests screen once before the app. Picking is optional: Continue or
+    /// Skip with any number of picks, and it doesn't come back. The demo account already has interests.
     var needsInterests: Bool {
-        !isDemoAccount && interests.count < InterestCatalog.minimumPicks
+        !isDemoAccount && !interestsStepDone
     }
 
     var interestSectors: [InterestSector] {

@@ -197,7 +197,7 @@ struct DiscoverView: View {
 
     private var noInterests: some View {
         message(title: "Find events for you",
-                detail: "You haven’t picked interests yet. Pick at least \(InterestCatalog.minimumPicks), and this page will show Stanford events that match them.",
+                detail: "You haven’t picked interests yet. Pick a few, and this page will show Stanford events that match them.",
                 button: "Pick interests") { editingInterests = true }
             .padding(.top, 8)
     }

@@ -25,7 +25,7 @@ extension CareerStore {
         return [
             ProfileStep(id: "headline", done: !headline.isEmpty, todo: "Add a headline", editor: .basics),
             ProfileStep(id: "goal", done: !goalTitle.isEmpty, todo: "Set your career goal", editor: .basics),
-            ProfileStep(id: "interests", done: interests.count >= InterestCatalog.minimumPicks,
+            ProfileStep(id: "interests", done: !interests.isEmpty,
                         todo: "Pick your interests", editor: .interests),
             ProfileStep(id: "roles", done: !roles.isEmpty, todo: "Pick the roles you want", editor: .lookingFor),
             ProfileStep(id: "where", done: !locations.isEmpty, todo: "Pick where you want to work", editor: .lookingFor),
