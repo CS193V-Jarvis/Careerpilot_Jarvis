@@ -65,6 +65,27 @@ struct ProfileView: View {
         .background(Theme.background)
         .foregroundStyle(Theme.ink)
         .navigationTitle("Profile")
+        .toolbar {
+            // Small and at the top, like the account icon in Handshake: who's signed in, and Sign out.
+            // The Account card at the bottom has the same Sign out for anyone who scrolls there.
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    if let email = auth.user?.email {
+                        // Plain text in a menu shows as a line you can read but not tap.
+                        Section { Text("Signed in as \(email)") }
+                    }
+                    Button(role: .destructive) {
+                        confirmingSignOut = true
+                    } label: {
+                        Label("Sign out", systemImage: "rectangle.portrait.and.arrow.right")
+                    }
+                } label: {
+                    Label("Account", systemImage: "person.crop.circle")
+                }
+                .accessibilityHint("Shows who's signed in, and Sign out")
+            }
+        }
+        .signOutConfirmation(isPresented: $confirmingSignOut)
         .sheet(item: $editor) { editor in
             editorSheet(editor)
         }
@@ -242,14 +263,6 @@ struct ProfileView: View {
                 .sheet(isPresented: $aboutDemo) { AboutDemoSheet() }
             }
             Button("Sign out", role: .destructive) { confirmingSignOut = true }
-                .confirmationDialog("Sign out of Career Pilot?", isPresented: $confirmingSignOut,
-                                    titleVisibility: .visible) {
-                    Button("Sign out", role: .destructive) {
-                        Task { await auth.signOut() }
-                    }
-                } message: {
-                    Text("Your data stays saved on this phone for when you sign back in.")
-                }
         }
         .card()
     }
