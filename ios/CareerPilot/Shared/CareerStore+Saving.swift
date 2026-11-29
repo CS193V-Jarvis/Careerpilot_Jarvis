@@ -175,6 +175,8 @@ extension CareerStore {
     /// Starts over: the demo account gets the demo data back; any other account is emptied,
     /// keeping just the name on the account. Then saves.
     func startOver() {
+        // Saved chats are kept in their own file on the phone (SavedChats.swift); start over erases them too.
+        SavedChats.erase(ownerID: ownerID)
         if isDemoAccount {
             apply(CareerStore().snapshot())
         } else {
