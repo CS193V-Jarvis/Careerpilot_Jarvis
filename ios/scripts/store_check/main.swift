@@ -1144,6 +1144,23 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     let oldDraft = #"{"text":"Hi"}"#
     check((try? JSONDecoder().decode(CoverLetterDraft.self, from: Data(oldDraft.utf8)))?.source == "Template", "a saved letter missing keys still loads")
     check((try? JSONDecoder().decode(JobRead.self, from: Data("{}".utf8)))?.source == "Built in", "a saved read missing keys still loads")
+
+    print("27. Make it stronger: a real suggestion for every line")
+    let weak = ResumeCoach.suggestion(for: "Responsible for managing the club's social media")
+    check(weak?.hasPrefix("Managed the club's social media") == true, "“Responsible for managing” becomes “Managed”", weak ?? "nil")
+    check(weak?.contains("[what changed, with a number") == true, "no result or number: a bracket to fill in", weak ?? "nil")
+    let helped = ResumeCoach.suggestion(for: "helped with onboarding for 30 new members")
+    check(helped?.hasPrefix("Contributed to onboarding for 30 new members") == true && helped?.contains("[what changed because of it]") == true,
+          "has a number but no result: asks what changed", helped ?? "nil")
+    let noNumber = ResumeCoach.suggestion(for: "Grew the newsletter's readership")
+    check(noNumber?.contains("[add a number") == true, "a result without a number asks for one", noNumber ?? "nil")
+    check(ResumeCoach.suggestion(for: "Grew the newsletter from 200 to 900 readers in one term") == nil, "an already strong line gets no suggestion")
+    check(ResumeCoach.suggestion(for: "   ") == nil, "empty: nothing")
+    check(ResumeCoach.tips(for: "Responsible for the website").count == 3, "tips name each missing part", ResumeCoach.tips(for: "Responsible for the website"))
+    check(ResumeCoach.tips(for: "Grew sign-ups 40% by rewriting onboarding").isEmpty, "a strong line needs no tips", ResumeCoach.tips(for: "Grew sign-ups 40% by rewriting onboarding"))
+    let demoWeak = CareerStore().bullets.first { $0.suggestion != nil }!
+    check(ResumeCoach.suggestion(for: demoWeak.text) != nil, "the demo's weak lines get a rules suggestion too (its written one still wins)")
+
 }
 
 MainActor.assumeIsolated { run() }

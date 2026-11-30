@@ -129,6 +129,21 @@ enum JobAgents {
         return CoverLetterDraft(text: checked.text, made: Demo.today, source: source, checks: checked.checks)
     }
 
+    /// "Make it stronger with AI" on the Resume page: one line, rewritten by the Writer with the same
+    /// checks (it keeps the line's numbers and can't add skills). Not tied to a job.
+    @MainActor
+    static func strengthen(_ line: String, store: CareerStore) async throws -> String {
+        let request = RewriteRequest(company: "", role: String(store.goalTitle.prefix(80)), keywords: [], mustHave: [],
+                                     lines: [NumberedLine(number: 1, text: String(line.prefix(200)))],
+                                     skills: Array(store.skills.map(\.name).prefix(20)))
+        let (answer, _) = try await cloudThenPhone({ try await CloudAI.agent("rewrite_lines", request, as: RewriteAnswer.self).lines },
+                                                   phone: { try await rewritesOnDevice(request) })
+        guard let text = answer.first(where: { $0.number == 1 }).flatMap({
+            Writer.checkRewrite(original: line, rewrite: $0.text, studentText: store.studentText, read: nil)
+        }) else { throw CloudAI.Failure(message: "The AI’s version didn’t pass the checks (it can’t add numbers or skills you don’t have). Try the suggestion above.") }
+        return text
+    }
+
     /// Rewrites of the best-fitting master resume lines for this job, each checked (Writer.checkRewrite).
     @MainActor
     static func rewrites(_ applicationID: String, store: CareerStore) async throws -> [LineRewrite] {

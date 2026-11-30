@@ -284,6 +284,7 @@ struct ResumeView: View {
                     store.strengthen(bulletID, to: text)
                     toast = "Saved as version \(store.resumeVersion)."
                 }
+                .environment(store)
             }
         case .coverLetter(let applicationID):
             if let app = store.application(applicationID) {
@@ -353,8 +354,15 @@ struct SelectableChipStyle: ButtonStyle {
 struct StrengthenSheet: View {
     let bullet: ResumeBullet
     let onUse: (String) -> Void
+    @Environment(CareerStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     @State private var text = ""
+    @State private var aiVersion: String?
+    @State private var working = false
+    @State private var problem: String?
+
+    /// The demo's written suggestion, or one from the rules (ResumeCoach).
+    private var suggestion: String? { bullet.suggestion ?? ResumeCoach.suggestion(for: bullet.text) }
 
     var body: some View {
         NavigationStack {
@@ -363,9 +371,45 @@ struct StrengthenSheet: View {
                     Text(bullet.text)
                         .foregroundStyle(Theme.ink2)
                 }
-                if let suggestion = bullet.suggestion {
-                    Section("Suggested") {
+                let tips = ResumeCoach.tips(for: bullet.text)
+                if !tips.isEmpty {
+                    Section("What would make it stronger") {
+                        ForEach(tips, id: \.self) { Label($0, systemImage: "lightbulb").font(.subheadline) }
+                    }
+                }
+                if let suggestion {
+                    Section {
                         Text(suggestion)
+                        Button("Use this as my version") { text = suggestion }
+                    } header: {
+                        Text("Suggested")
+                    } footer: {
+                        Text("Fill in the [brackets] with what really happened.")
+                    }
+                }
+                if JobAgents.aiAvailable {
+                    Section {
+                        if let aiVersion {
+                            Text(aiVersion)
+                            Button("Use this as my version") { text = aiVersion }
+                        }
+                        Button {
+                            Task {
+                                working = true; problem = nil
+                                defer { working = false }
+                                do { aiVersion = try await JobAgents.strengthen(bullet.text, store: store) }
+                                catch { problem = error.localizedDescription }
+                            }
+                        } label: {
+                            if working { HStack { ProgressView(); Text("Rewriting…") } }
+                            else { Label(aiVersion == nil ? "Make it stronger with AI" : "Try another", systemImage: "wand.and.stars") }
+                        }
+                        .disabled(working)
+                        if let problem { Text(problem).font(.footnote).foregroundStyle(Theme.error) }
+                    } header: {
+                        Text("With AI")
+                    } footer: {
+                        Text("Keeps your numbers and facts; it can’t add numbers or skills you don’t have.")
                     }
                 }
                 Section {
@@ -373,7 +417,7 @@ struct StrengthenSheet: View {
                 } header: {
                     Text("Your version")
                 } footer: {
-                    Text("Only use it if the numbers are true. Change them to what really happened.")
+                    Text("Only use it if it’s true. Change any number to what really happened.")
                 }
             }
             .navigationTitle("Make it stronger")
@@ -389,11 +433,12 @@ struct StrengthenSheet: View {
                         onUse(String(value.prefix(160)))
                         dismiss()
                     }
-                    .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                              || text.trimmingCharacters(in: .whitespacesAndNewlines) == bullet.text)
                 }
             }
             .onAppear {
-                if text.isEmpty { text = bullet.suggestion ?? bullet.text }
+                if text.isEmpty { text = suggestion ?? bullet.text }
             }
         }
     }
