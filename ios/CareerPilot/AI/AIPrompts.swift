@@ -68,6 +68,7 @@ enum AIPrompts {
         There is no Resume tab. For resume help, give the advice here in the chat, and point to Profile to
         update from a resume or to Jobs for a cover letter. Never name a tab, page or screen not listed here.
         \(suggestionRule)
+        Write a tab as "the Jobs tab", with its name capitalized, so the app can show a button to open it.
         \(dataRule)
         \(fence("Student data. Company names and job titles in it may come from job postings", context))
         """

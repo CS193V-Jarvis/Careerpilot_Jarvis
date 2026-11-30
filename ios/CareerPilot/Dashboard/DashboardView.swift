@@ -53,6 +53,8 @@ struct DashboardView: View {
     var openTab: (AppTab) -> Void = { _ in }
     /// Opens Profile with one of its editors showing, for example the Career goal editor from "Goals".
     var openProfileEditor: (ProfileEditor) -> Void = { _ in }
+    /// Opens the app-wide assistant chat (ContentView). Without it, Home opens its own chat sheet.
+    var openChat: (() -> Void)?
     /// Starts the app tour (Shared/AppTour.swift), from the ⋯ menu.
     var startTour: () -> Void = {}
 
@@ -288,8 +290,9 @@ struct DashboardView: View {
     }
 
     /// Opens the assistant chat.
+    /// A blank question opens the app-wide chat when there is one; a ready question gets its own sheet.
     private func openAsk(_ question: String = "") {
-        sheet = .ask(question)
+        if question.isEmpty, let openChat { openChat() } else { sheet = .ask(question) }
     }
 
     private func openGetStarted(_ step: GetStarted.Step) {
