@@ -251,6 +251,8 @@ final class CareerStore {
     var memory = CareerMemory()
     /// Whether the app keeps learning. They can turn it off in Profile; saving events still works.
     var rememberActivity = true
+    /// What the interview coach remembers: scores and weak spots, never what was said (CoachRules.swift).
+    var coaching = CoachMemory()
     /// The look picked in Appearance, saved with the account so it follows you to another phone.
     /// nil until you change it (the phone's current look is used).
     var appearance: SavedAppearance?

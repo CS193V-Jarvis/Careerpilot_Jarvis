@@ -12,7 +12,7 @@ The prototype is a **throwaway web mock-up** of the iPhone app. It exists so we 
 | Agent | Scripted replies, or a live model when hosted as a claude.ai Artifact | Claude (Anthropic API) behind the `agent` Neon Function, no tools, opt-in; Apple Intelligence on the phone as the fallback. Memory, check-ins and tools planned on our own backend |
 | Data | One JavaScript object saved to `localStorage` | Supabase (Postgres, auth, row-level security) for shared data; per-user agent memory |
 | Calendar / Health | Fake, seeded data | EventKit and HealthKit (HealthKit passed to the agent as MCP tools) |
-| Voice | The browser's Web Speech API (speech in, optional speech out) | Hermes voice mode behind our own interface |
+| Voice | The browser's Web Speech API (speech in, optional speech out) | Apple speech recognition on the phone (record a coffee chat or a practice answer); the audio is never saved |
 
 When you add a prototype feature, keep its rules close to the spec's data model (Goal, Commitment, Evidence, and so on). That way the logic carries over to the real app even though the code won't.
 

@@ -222,6 +222,52 @@ final class AuthModel {
         return (try? JSONDecoder().decode([Linked].self, from: answer.0))?.compactMap { $0.providerId ?? $0.provider }
     }
 
+    /// Connects another way to sign in (like Google) to the account that's signed in now, from
+    /// Profile (#150). Safer than joining accounts just because the emails match: you're already
+    /// signed in, so only you can connect it. Neon Auth only connects a provider account with the
+    /// same, verified email. Afterwards, the list of sign-in methods is checked, since that's what
+    /// counts, whatever the sign-in window says when it closes.
+    func connect(_ provider: SignInProvider, using web: WebAuthenticationSession) async throws {
+        guard let user, user.email.lowercased() != AuthConfig.demoEmail, let cookie = Keychain.read() else {
+            throw AuthError(message: "Sign in to your own account to connect \(provider.name).")
+        }
+        let (start, _) = try await AuthAPI.request("link-social", json: [
+            "provider": provider.rawValue,
+            "callbackURL": AppEnvironment.current.socialReturnURL.absoluteString,
+            "disableRedirect": true,
+        ], cookie: cookie)
+        guard let link = (try? JSONDecoder().decode(AuthAPI.Body.self, from: start))?.url,
+              let providerURL = URL(string: link) else {
+            throw AuthError(message: "Connecting \(provider.name) didn't start. Try again.")
+        }
+        do {
+            _ = try await web.authenticate(using: providerURL, callbackURLScheme: "careerpilot")
+        } catch let error as ASWebAuthenticationSessionError where error.code == .canceledLogin {
+            throw CancellationError()
+        } catch {
+            // The window can close with an error even when connecting worked; the check below decides.
+        }
+        guard let methods = await signInMethods(), methods.contains(provider.rawValue) else {
+            throw AuthError(message: "\(provider.name) wasn't connected. Use the \(provider.name) account with the same email as this one (\(user.email)).")
+        }
+    }
+
+    /// Removes a way to sign in, like Google. Your password can't be removed: it's what unlocks your
+    /// encrypted data on a new phone. Neither can your last way to sign in.
+    func disconnect(_ providerID: String) async throws {
+        guard providerID != "credential" else {
+            throw AuthError(message: "Your password can't be removed: it unlocks your saved data.")
+        }
+        guard let cookie = Keychain.read() else { throw AuthError(message: "Sign in again to continue.") }
+        guard let methods = await signInMethods() else {
+            throw AuthError(message: "Couldn't check your sign-in methods. Try again.")
+        }
+        guard methods.count > 1 else {
+            throw AuthError(message: "This is your only way to sign in, so it can't be removed.")
+        }
+        _ = try await AuthAPI.send("unlink-account", json: ["providerId": providerID], cookie: cookie)
+    }
+
     /// For an account with a password but no key on this phone (signed in before encryption, or
     /// with Google): checks the password with Neon Auth, then makes the key from it.
     func unlockWithPassword(_ password: String) async throws {

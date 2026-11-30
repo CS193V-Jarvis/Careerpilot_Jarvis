@@ -388,6 +388,75 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     }
     let demoS = CareerStore().suggestions(for: "a4")!
     check(demoS.guide.id == "product" && !demoS.stories.isEmpty, "the demo's Orbit job gets product suggestions and stories", demoS.stories)
+
+    print("19. Practicing out loud: pace and filler words")
+    let quiet = SpeakingStats(text: "", seconds: 0)
+    check(quiet.words == 0 && quiet.wordsPerMinute == 0 && quiet.fillerCount == 0, "nothing said: no crash, all zero")
+    check(quiet.paceNote.hasPrefix("Too short"), "nothing said: too short to judge", quiet.paceNote)
+    let um = SpeakingStats(text: "Um, um. So I, uh, basically led the project, you know?", seconds: 6)
+    check(um.fillers["um"] == 2 && um.fillers["uh"] == 1 && um.fillers["basically"] == 1 && um.fillers["you know"] == 1,
+          "fillers counted, back-to-back ones too, two-word ones too", um.fillers)
+    check(SpeakingStats(text: "I'd like to lead teams I like", seconds: 3).fillerCount == 0, "\"like\" isn't counted as a filler")
+    check(SpeakingStats(text: "Umbrella and uhuru are words", seconds: 3).fillerCount == 0, "only whole words count (umbrella isn't um)")
+    let normal = SpeakingStats(text: Array(repeating: "word", count: 280).joined(separator: " "), seconds: 120)
+    check(normal.wordsPerMinute == 140 && normal.paceNote.hasPrefix("A good pace"), "140 words a minute is a good pace", normal.paceNote)
+    let fast = SpeakingStats(text: Array(repeating: "word", count: 400).joined(separator: " "), seconds: 120)
+    check(fast.paceNote.hasPrefix("A bit fast"), "200 words a minute is fast", fast.paceNote)
+    check(SpeakingStats(text: "a b c", seconds: 200).lengthNote.contains("about 2 minutes"), "over 2.5 minutes: suggests about 2")
+    check(SpeakingStats(text: "a", seconds: 65).lengthNote == "1 min 5 s long.", "length reads naturally", SpeakingStats(text: "a", seconds: 65).lengthNote)
+
+    print("20. The interview coach's rules")
+    let star = "Last spring our study app had only 40 users. I noticed students dropped off after the first week, so I interviewed 12 of them, I rewrote the onboarding myself and I set up weekly reminders with my teammate. As a result, sign-ups grew to 600 in two months and weekly retention doubled. I learned to talk to users before building anything new, and I still do that on every project I lead today."
+    let good = AnswerCheck(answer: star, seconds: 50, category: "Behavioral")
+    check(good.hasResult && good.hasNumbers && good.iCount > good.weCount, "a STAR answer: result, numbers, own part", (good.hasResult, good.hasNumbers, good.iCount, good.weCount))
+    check(good.weakSpots.isEmpty, "a STAR answer has no weak spots", good.weakSpots)
+    check(good.scores.structure >= 4 && good.scores.specifics >= 4 && good.scores.delivery == 5, "a STAR answer scores high", good.scores)
+    check(good.scores.suggestedRating == .strong, "a STAR answer is rated strong", good.scores.suggestedRating)
+    let vague = "So basically we had this project and we worked on it as a team and we talked a lot about what we wanted to do and our manager gave us feedback and we kind of changed things around and we presented it at the end of the quarter to the whole group and everyone seemed to think it was pretty good overall and we were happy with how it went in the end for the team"
+    let vg = AnswerCheck(answer: vague, seconds: 30, category: "Behavioral")
+    check(vg.weakSpots.contains(.teamNotYou) && vg.weakSpots.contains(.noNumbers), "a vague team answer: says we, no numbers", vg.weakSpots)
+    check(vg.scores.specifics <= 2, "a vague answer scores low on specifics", vg.scores)
+    let f1 = vg.followUp(category: "Behavioral", asked: [])
+    check(f1 != nil, "the coach asks a follow-up", f1 ?? "nil")
+    let f2 = vg.followUp(category: "Behavioral", asked: [f1!])
+    check(f2 != nil && f2 != f1, "a second follow-up is different", f2 ?? "nil")
+    let every = ["Can you tell me more about what you did, step by step?", "What was the result? Can you put a number on it?", "What was your part, not the team’s?",
+                 "How would you measure that? Give me one number.", "What would you do differently next time?"]
+    check(vg.followUp(category: "Behavioral", asked: every) == nil, "no follow-up left once all were asked (never repeats)")
+    check(good.followUp(category: "Product sense", asked: [])?.contains("worked") == true, "product questions get a product follow-up")
+    let short = AnswerCheck(answer: "I did it.", seconds: 2, category: "Behavioral")
+    check(short.weakSpots.first == .tooShort, "a one-line answer is too short, asked about first", short.weakSpots)
+    check(short.followUp(category: "Behavioral", asked: [])?.contains("step by step") == true, "and the follow-up asks for more")
+    let rushed = AnswerCheck(answer: Array(repeating: "um I did the thing um", count: 40).joined(separator: " "), seconds: 40, category: "Metrics")
+    check(rushed.weakSpots.contains(.tooFast) && rushed.weakSpots.contains(.fillers) && rushed.scores.delivery <= 2, "rushed and full of ums: low delivery", (rushed.weakSpots, rushed.scores))
+    check(!AnswerCheck(answer: star, seconds: 50, category: "Metrics").weakSpots.contains(.noResult), "result is only required for behavioral questions")
+    check(AnswerCheck(answer: "", seconds: 0, category: "Behavioral").scores.structure >= 1, "an empty answer: no crash, scores stay 1 to 5")
+    check(AnswerCheck(answer: "I’d say I’ve led it", seconds: 3, category: "Behavioral").iCount == 2, "curly apostrophes still count as I", AnswerCheck(answer: "I’d say I’ve led it", seconds: 3, category: "Behavioral").iCount)
+
+    var cm = CoachMemory()
+    check(cm.isEmpty && cm.focus.isEmpty && cm.trend == nil, "new coach memory is empty")
+    cm.record(questionID: "q1", scores: CoachScores(structure: 2, specifics: 2, delivery: 3), spots: [.noResult, .fillers])
+    check(cm.sessions == 1 && Set(cm.focus) == Set<WeakSpot>([.noResult, .fillers]), "a weak spot is remembered", cm.focus)
+    for _ in 0..<6 { cm.record(questionID: "q2", scores: CoachScores(structure: 4, specifics: 4, delivery: 5), spots: [.noResult]) }
+    check(cm.focus == [.noResult], "a fixed weak spot fades; one that keeps coming up stays", cm.focus)
+    check(cm.trend?.hasPrefix("Up from") == true, "the trend shows improvement", cm.trend ?? "nil")
+    check(cm.questionIDs == ["q1", "q2"], "questions practiced, no repeats", cm.questionIDs)
+    for _ in 0..<20 { cm.record(questionID: "q3", scores: CoachScores(structure: 3, specifics: 3, delivery: 3), spots: []) }
+    check(cm.recent.count == CoachMemory.maxRecent, "only the last 10 sessions' scores are kept", cm.recent.count)
+    var off = CoachMemory(); off.isOn = false
+    off.record(questionID: "q1", scores: CoachScores(structure: 1, specifics: 1, delivery: 1), spots: [.noResult])
+    check(off.isEmpty, "with memory off, nothing is remembered")
+    let encoded = try? JSONEncoder().encode(cm)
+    check(encoded.flatMap { try? JSONDecoder().decode(CoachMemory.self, from: $0) } == cm, "coach memory saves and loads")
+
+    let cs = emptyStore()
+    check(cs.nextCoachQuestion.id == "q1", "first session: the first question", cs.nextCoachQuestion.id)
+    cs.rate("q1", .strong); cs.coaching.record(questionID: "q1", scores: CoachScores(structure: 5, specifics: 5, delivery: 5), spots: [])
+    check(cs.nextCoachQuestion.id == "q2", "then a question not practiced yet", cs.nextCoachQuestion.id)
+    for q in CareerStore.questions { cs.rate(q.id, .okay) }
+    cs.coaching.record(questionID: "q2", scores: CoachScores(structure: 2, specifics: 2, delivery: 4), spots: [.noResult])
+    check(CareerStore.questions.first { $0.id == cs.nextCoachQuestion.id }?.category == "Behavioral", "a weak spot about stories picks a behavioral question", cs.nextCoachQuestion.id)
+    check(cs.nextCoachQuestion.id != "q2", "and not the one just practiced", cs.nextCoachQuestion.id)
 }
 
 MainActor.assumeIsolated { run() }
