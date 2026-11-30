@@ -96,6 +96,17 @@ extension CareerStore {
                 app.interview = next
             }
         }
+        // A round with a date on a saved or applied job means an interview is coming: move it to
+        // Interview, so Home, the timeline and the Interview tab all pick it up. The Interview tab then
+        // follows the soonest interview again (a choice made before is cleared).
+        guard let app = application(id), app.stage == .saved || app.stage == .applied,
+              rounds.contains(where: { !$0.done && ($0.date ?? .distantPast) >= Demo.today }) else { return }
+        updateApplication(id) { a in
+            a.stage = .interview
+            if a.applied == nil { a.applied = Demo.today }
+            if a.lastContact == nil { a.lastContact = Demo.today }
+        }
+        prepFocusKey = nil
     }
 }
 

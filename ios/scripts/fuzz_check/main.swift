@@ -240,6 +240,27 @@ func timed(_ what: String, limit: TimeInterval, _ work: () -> Void) {
     timed("a 100,000-character resume is read", limit: 10) { _ = ResumeParser.parse(hugeText(100_000)) }
     timed("coach scores a 30-minute answer", limit: 3) { _ = AnswerCheck(answer: hugeText(60_000), seconds: 1800, category: "Behavioral") }
 
+    // MARK: Interview question sets
+    print("• Interview question sets (QuestionSets)")
+    for _ in 0..<rounds {
+        let raw = (0..<Int.random(in: 0...25, using: &rng)).map { _ in
+            GeneratedQuestion(text: randomText(maxPieces: 25), kind: ["role", "ROLE", "x", "", "industry"].randomElement(using: &rng)!, why: randomText(maxPieces: 10))
+        }
+        let kept = QuestionSets.check(raw, existing: [randomText(maxPieces: 8)])
+        expect(kept.count <= QuestionSets.maxQuestions, "at most 10 AI questions kept", kept.count)
+        for q in kept {
+            expect(QuestionSets.kinds.contains(q.kind), "only known kinds", q.kind)
+            expect(!q.text.lowercased().contains("http") || !q.text.contains("://"), "no links in a question", q.text)
+            expect(!q.text.contains("www.") && !q.text.contains("@") && !q.why.contains("://"), "no links or emails", q.text)
+            expect(q.text.hasSuffix("?") || q.text.hasSuffix("."), "ends like a question or an instruction", q.text)
+            expect((4...40).contains(q.text.split(whereSeparator: \.isWhitespace).count), "4 to 40 words", q.text)
+        }
+        let built = QuestionSets.builtIn(key: "job:x", company: randomText(maxPieces: 3), role: randomText(maxPieces: 4), round: randomText(maxPieces: 3),
+                                         format: randomText(maxPieces: 2), post: randomText(maxPieces: 80), profileIndustries: [randomText(maxPieces: 3)])
+        expect(!built.questions.isEmpty && built.questions.count <= QuestionSets.maxQuestions, "a built-in set always has 1–10 questions", built.questions.count)
+    }
+    timed("industry from an 8,000-character post", limit: 2) { _ = QuestionSets.industry(post: hugeText(8_000), role: "PM", company: "X", profileIndustries: []) }
+
     // MARK: Links in AI text the app shows
     print("• Links in AI answers (AIDisplay)")
     let linkPieces = ["http://evil.example", "nowhttps://evil.com/x", "xwww.evil.com", "evil.com", "evil.io/steal?d=1", "a.b.c.example",

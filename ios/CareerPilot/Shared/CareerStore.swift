@@ -257,6 +257,8 @@ final class CareerStore {
     var askedQuestions: [AskedQuestion] = []
     /// What the Interview tab prepares for (InterviewPrep.swift): "job:<id>" or "role:<title>".
     var prepFocusKey: String?
+    /// Interview question sets made with AI, by PrepFocus.key (QuestionSets.swift).
+    var questionSets: [String: QuestionSet] = [:]
     /// Whether the app keeps learning. They can turn it off in Profile; saving events still works.
     var rememberActivity = true
     /// What the interview coach remembers: scores and weak spots, never what was said (CoachRules.swift).

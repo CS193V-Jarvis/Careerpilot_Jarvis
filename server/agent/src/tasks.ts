@@ -1,4 +1,4 @@
-// The seven things the app can ask for. Each one checks the request, builds the prompt on the
+// The eight things the app can ask for. Each one checks the request, builds the prompt on the
 // server (the app never sends instructions), asks Claude, and checks the answer's shape before
 // anything goes back to the phone. Every string in an answer goes through noLinks().
 
@@ -109,6 +109,27 @@ export function checkPrep(out: Record<string, unknown>, results: SearchResult[])
     sources: order.map((n) => sources[n - 1]) };
 }
 
+const questionKinds = new Set(["role", "industry", "company", "round", "behavioral", "technical"]);
+
+/**
+ * Checks a question set: known kinds only (anything else becomes "role"), real questions of 4 to 40
+ * words, no links, no repeats, at most 10. The app checks again (QuestionSets.check).
+ */
+export function checkQuestions(out: Record<string, unknown>) {
+  const seen = new Set<string>();
+  const questions = arr(out.questions).flatMap((q) => {
+    const item = (q ?? {}) as Record<string, unknown>;
+    const t = line(noLinks(str(item.text)), 220);
+    const words = tokens(t);
+    const key = words.join(" ");
+    if (words.length < 4 || words.length > 40 || /\[link removed\]/.test(t) || seen.has(key)) return [];
+    seen.add(key);
+    const kind = str(item.kind).toLowerCase();
+    return [{ text: t, kind: questionKinds.has(kind) ? kind : "role", why: line(noLinks(str(item.why)), 120) }];
+  }).slice(0, 10);
+  return { questions };
+}
+
 export async function run(task: string, body: Record<string, unknown>): Promise<unknown> {
   switch (task) {
     case "assistant": {
@@ -188,6 +209,14 @@ export async function run(task: string, body: Record<string, unknown>): Promise<
       if (!company || !role) throw new BadRequest("Send the company and role.");
       const { text: answer, results } = await completeWithSearch(P.coachInstructions, P.prepPrompt(company, role, round), allowedDomains, 3);
       return checkPrep(parseObject(answer), results);
+    }
+
+    case "interview_questions": {
+      // Only the job's own details: nothing about the student. The post is someone else's text (fenced).
+      const r = { company: line(body.company, 60), role: line(body.role, 80), round: line(body.round, 40),
+        format: line(body.format, 20), industry: line(body.industry, 40), job: plain(body.job, 3000) };
+      if (!r.role && !r.company) throw new BadRequest("Send the role or the company.");
+      return checkQuestions(parseObject(await ask(P.coachInstructions, P.interviewQuestionsPrompt(r))));
     }
 
     default:

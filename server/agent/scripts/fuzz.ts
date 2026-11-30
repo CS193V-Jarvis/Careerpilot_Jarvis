@@ -3,7 +3,7 @@
 // Throws random, huge and strange text at them (hidden characters, homograph hosts, nested markup,
 // broken URLs, made-up numbers) and checks that the rules always hold and nothing gets slow.
 
-import { checkPrep, checkTailor } from "../src/tasks.ts";
+import { checkPrep, checkQuestions, checkTailor } from "../src/tasks.ts";
 import { labelFor } from "../src/sources.ts";
 import { fence, isCrisis, line, noLinks, plain } from "../src/safety.ts";
 
@@ -128,6 +128,15 @@ for (let i = 0; i < rounds; i++) {
   expect([...p.tips, ...p.questions].every((t) => t.source >= 0 && t.source <= n), "every source number points to a listed source", [p.tips, n]);
   expect(p.sources.every((_, i) => [...p.tips, ...p.questions].some((t) => t.source === i + 1)), "no listed source goes unused", p);
   expect([...p.tips, ...p.questions].every((t) => !/https?:\/\/|www\./i.test(t.text)) && !/https?:\/\/|www\./i.test(p.overview), "prep text has no links", p);
+}
+for (let i = 0; i < rounds; i++) {
+  const out = rand() < 0.1 ? (pick([null, 5, "x", { questions: {} }]) as never) : { questions: Array.from({ length: Math.floor(rand() * 30) }, () =>
+    rand() < 0.1 ? randomText(5) : { text: randomText(20), kind: pick(["role", "ROLE", "x", 5, null]), why: randomText(8) }) };
+  let q: ReturnType<typeof checkQuestions> | undefined;
+  try { q = checkQuestions((out && typeof out === "object" ? out : {}) as Record<string, unknown>); } catch (e) { expect(false, "checkQuestions never throws", [out, String(e)]); continue; }
+  expect(q.questions.length <= 10, "at most 10 questions", q.questions.length);
+  expect(q.questions.every((x) => ["role", "industry", "company", "round", "behavioral", "technical"].includes(x.kind)), "only known kinds", q.questions);
+  expect(q.questions.every((x) => !/https?:\/\/|www\./i.test(x.text + x.why) && x.text.length <= 220 && x.why.length <= 120), "short, link-free questions", q.questions);
 }
 timed("checkTailor with an 8,000-character post and 50 keywords", 1000, () =>
   checkTailor({ keywords: Array.from({ length: 50 }, () => randomText(3)), summary: huge(400) }, huge(8_000), "x", lines));

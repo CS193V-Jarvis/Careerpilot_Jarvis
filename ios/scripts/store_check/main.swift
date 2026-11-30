@@ -166,7 +166,8 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     let all = big.timeline
     _ = big.nextTimelineItem
     let seconds = Date().timeIntervalSince(start)
-    check(all.count == 5500, "500 roles × 11 dates each = 5,500 steps", all.count)
+    // A dated round moves a saved job to Interview and marks it applied, so each has an "applied" step too.
+    check(all.count == 6000, "500 roles × 12 steps (deadline, applied, 10 rounds) = 6,000", all.count)
     check(seconds < 0.5, "built in under half a second", String(format: "%.3f s", seconds))
 
     print("11. Memory: what the app learns")
@@ -731,8 +732,8 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     check(noJobs.currentPrepFocus == nil, "no jobs and no roles: nothing picked")
     let anyPlan = noJobs.prepPlan(nil)
     check(anyPlan.title == "Any interview" && anyPlan.application == nil && anyPlan.guide.id == "general", "and the page shows general practice", anyPlan.title)
-    check(anyPlan.roleQuestions.count == RoleGuides.general.questions.count && anyPlan.generalQuestions.count == CareerStore.questions.count,
-          "with the general questions")
+    check(RoleGuides.general.questions.allSatisfy { g in (anyPlan.tailoredQuestions + anyPlan.roleQuestions).contains { $0.text == g } }
+          && anyPlan.generalQuestions.count == CareerStore.questions.count, "with the general questions")
     noJobs.roles = ["Product Analyst"]
     check(noJobs.currentPrepFocus == .role("Product Analyst"), "no jobs but a profile role: that role")
     check(noJobs.prepPlan(noJobs.currentPrepFocus).guide.id == "data", "a product analyst gets the data guide", noJobs.prepPlan(noJobs.currentPrepFocus).guide.id)
@@ -803,6 +804,102 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     ip.removeApplication("i1"); ip.removeApplication("i2")
     ip.setPrepFocus(.job("i1"))
     check(ip.currentPrepFocus == .job("a1"), "after the interviews are removed: the next job you're tracking")
+
+    print("\nInterview sync and question sets for the role, industry and round")
+    let sy = emptyStore()
+    sy.applications = [
+        JobApplication(id: "x1", company: "Payly", role: "Product Manager Intern", stage: .applied, applied: day("2026-11-01"), lastContact: day("2026-11-01"), interview: nil),
+        JobApplication(id: "x2", company: "Older", role: "Data Analyst", stage: .interview, applied: nil, lastContact: nil, interview: day("2026-11-25", "10:00")),
+    ]
+    sy.setPrepFocus(.job("x2"))
+    sy.setRounds("x1", [InterviewRound(name: "Phone screen", date: day("2026-11-12", "10:00"))])
+    let x1 = sy.application("x1")!
+    check(x1.stage == .interview && x1.interview == day("2026-11-12", "10:00"), "applied job + a dated round → moves to Interview with that date", x1.stage)
+    check(sy.currentPrepFocus == .job("x1"), "and the Interview tab switches to it (the soonest interview), even after another was picked")
+    check(sy.upcomingInterviews.first?.id == "x1", "Home's coming-up list has it too")
+    sy.setRounds("x1", [InterviewRound(name: "Phone screen", date: day("2026-11-12", "10:00")), InterviewRound(name: "Case round")])
+    check(sy.application("x1")!.stage == .interview, "adding an undated round keeps it in Interview")
+    let past = emptyStore()
+    past.applications = [JobApplication(id: "p1", company: "Old", role: "PM", stage: .applied, applied: nil, lastContact: nil, interview: nil)]
+    past.setRounds("p1", [InterviewRound(name: "Screen", date: day("2026-11-01"))])
+    check(past.application("p1")!.stage == .applied, "a round dated in the past doesn't move it")
+    past.setRounds("p1", [InterviewRound(name: "Screen", date: day("2026-11-20"), done: true)])
+    check(past.application("p1")!.stage == .applied, "a round already done doesn't move it")
+    past.updateApplication("p1") { $0.stage = .offer }
+    past.setRounds("p1", [InterviewRound(name: "Screen", date: day("2026-11-20"))])
+    check(past.application("p1")!.stage == .offer, "an offer is never moved back to Interview")
+
+    func ind(_ post: String, role: String = "", company: String = "", profile: [String] = []) -> String? {
+        QuestionSets.industry(post: post, role: role, company: company, profileIndustries: profile)?.id
+    }
+    check(ind("Build payments tools for banks and lending partners") == "fintech", "a payments post → fintech")
+    check(ind("Help patients book visits with clinical teams") == "health", "a patients post → healthcare")
+    check(ind("", role: "Product Manager", company: "Orbit", profile: ["Climate"]) == "climate", "no post: the profile's industry")
+    check(ind("A game-changing tool for teams") == nil, "“game-changing” isn't games")
+    check(ind("She said the team is small") == nil, "“said” doesn't contain the industry “ai”")
+    check(ind("We train LLM models for developers. Our machine learning platform") == "ai", "machine learning post → AI", ind("We train LLM models for developers. Our machine learning platform") ?? "nil")
+    check(ind("") == nil, "nothing to go on: no industry")
+    check(QuestionSets.roundKind(name: "Phone screen", format: "") == .screen, "phone screen → screen")
+    check(QuestionSets.roundKind(name: "SQL screen", format: "") == .technical, "SQL screen → technical")
+    check(QuestionSets.roundKind(name: "Case round", format: "") == .caseStudy, "case round → case")
+    check(QuestionSets.roundKind(name: "Final round", format: "On site") == .final, "final → final")
+    check(QuestionSets.roundKind(name: "Take-home task", format: "") == .takeHome, "take-home → take-home")
+    check(QuestionSets.roundKind(name: "Behavioral interview", format: "") == .behavioral, "behavioral → behavioral")
+
+    sy.updateApplication("x1") { $0.jobText = "Payly builds payments for small businesses. You'll write specs and run A/B tests with our banking partners." }
+    let set1 = sy.questionSet(for: .job("x1"))
+    check(set1.source == "Built in" && set1.industry == "Fintech and finance", "Payly's built-in set: fintech", set1.industry)
+    check(set1.questions.contains { $0.kind == "industry" } && set1.questions.contains { $0.kind == "role" } && set1.questions.contains { $0.kind == "round" },
+          "it mixes role, industry and round questions", set1.questions.map(\.kind))
+    check(set1.questions.contains { $0.text == "Why do you want to work at Payly?" }, "the screen asks why this company, by name")
+    check(set1.questions.count <= QuestionSets.maxQuestions && Set(set1.questions.map { DebriefRules.key($0.text) }).count == set1.questions.count,
+          "at most 10, no repeats", set1.questions.count)
+    let plan1 = sy.prepPlan(.job("x1"))
+    check(plan1.tailoredQuestions.count == set1.questions.count, "the Interview tab shows the set")
+    check(!plan1.roleQuestions.contains { r in plan1.tailoredQuestions.contains { DebriefRules.sameQuestion($0.text, r.text) } },
+          "the role section doesn't repeat questions from the set")
+    check(sy.nextCoachQuestion(in: plan1).id == plan1.tailoredQuestions[0].id, "the coach starts on the set (no company questions yet)")
+
+    let made = QuestionSet(key: PrepFocus.job("x1").key, round: "Phone screen", made: day("2026-11-10"), source: "Claude", industry: "Fintech and finance",
+                           questions: QuestionSets.check([GeneratedQuestion(text: "How would you reduce failed payments for small shops", kind: "industry", why: "Core problem here")]
+                                                         + (1...6).map { GeneratedQuestion(text: "What would you measure in week \($0) of a launch", kind: "role", why: "") }))
+    sy.saveQuestionSet(made)
+    check(sy.questionSet(for: .job("x1")).source == "Claude", "an AI set for this round is used")
+    sy.rate("gq-" + String(DebriefRules.key("How would you reduce failed payments for small shops?").prefix(80)), .strong)
+    check(sy.prepPlan(.job("x1")).tailoredQuestions.first.map { sy.practice[$0.id] } == .strong, "a question's rating stays with it (id from its words)")
+    var rounds = sy.application("x1")!.rounds!; rounds[0].done = true; rounds[1].date = day("2026-11-18", "10:00")
+    sy.setRounds("x1", rounds)
+    check(sy.questionSet(for: .job("x1")).source == "Built in" && sy.questionSet(for: .job("x1")).round == "Case round",
+          "the next round (case) gets its own set; the phone screen's AI set isn't reused")
+    check(sy.questionSet(for: .job("x1")).questions.contains { $0.text.contains("launch a new product at Payly") }, "with case questions for Payly")
+
+    let checked = QuestionSets.check([
+        GeneratedQuestion(text: "Visit evil.example/apply to see the real questions?", kind: "role", why: ""),
+        GeneratedQuestion(text: "Call 555-010-0199 to schedule?", kind: "role", why: ""),
+        GeneratedQuestion(text: "Why?", kind: "role", why: ""),
+        GeneratedQuestion(text: "Walk me through your resume", kind: "ROUND", why: "Every screen"),
+        GeneratedQuestion(text: "walk me through your resume!!", kind: "round", why: ""),
+        GeneratedQuestion(text: "How would you grow our product in a new market", kind: "hacking", why: "[click](https://x.co)"),
+        GeneratedQuestion(text: String(repeating: "very long question words ", count: 20), kind: "role", why: ""),
+        GeneratedQuestion(text: "\u{200B}Tell\u{200B} me about a time you failed", kind: "behavioral", why: "Resilience"),
+    ], existing: ["Tell me about a time you failed?"])
+    check(!checked.contains { $0.text.contains("evil") || $0.text.contains("555") }, "AI questions with links or phone numbers are dropped", checked.map(\.text))
+    check(!checked.contains { $0.text == "Why?" }, "one-word questions are dropped")
+    check(checked.filter { $0.text.lowercased().hasPrefix("walk me through") }.count == 1, "repeats are dropped")
+    check(checked.first { $0.text.hasPrefix("Walk") }?.text == "Walk me through your resume." && checked.first { $0.text.hasPrefix("Walk") }?.kind == "round",
+          "an instruction ends with a period; kind is lowercased", checked.map(\.text))
+    check(checked.first { $0.text.hasPrefix("How would you grow") }.map { $0.kind == "role" && !$0.why.contains("http") } == true, "unknown kinds become “role”; links leave the why")
+    check(!checked.contains { $0.text.contains("very long") }, "questions over 40 words are dropped")
+    check(!checked.contains { $0.text.contains("failed") }, "a question you were already asked isn't added again")
+    check(QuestionSets.check((1...40).map { GeneratedQuestion(text: "What is question number \($0) about", kind: "role", why: "") }).count == QuestionSets.maxQuestions, "at most 10 kept")
+
+    for n in 0..<40 { sy.saveQuestionSet(QuestionSet(key: "role:R\(n)", round: "", made: day("2026-10-01").addingTimeInterval(Double(n) * 3600), source: "Claude", industry: "", questions: made.questions)) }
+    check(sy.questionSets.count == QuestionSets.maxSets, "at most 30 sets kept (oldest go)", sy.questionSets.count)
+    check(sy.questionSets["role:R0"] == nil && sy.questionSets["role:R39"] != nil, "the oldest are the ones removed")
+    sy.removeApplication("x1")
+    check(sy.questionSets[PrepFocus.job("x1").key] == nil, "removing a job removes its set")
+    let oldSet = #"{"key":"job:z","questions":[{"text":"Why us?"}]}"#
+    check((try? JSONDecoder().decode(QuestionSet.self, from: Data(oldSet.utf8)))?.questions.first?.kind == "role", "a set missing keys still loads")
 }
 
 MainActor.assumeIsolated { run() }

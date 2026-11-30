@@ -2,7 +2,7 @@
 //   npm run agent:test
 // The model's answers here are made up, including bad ones, to check what gets through.
 
-import { checkPrep, checkTailor } from "../src/tasks.ts";
+import { checkPrep, checkQuestions, checkTailor } from "../src/tasks.ts";
 import { labelFor } from "../src/sources.ts";
 import { noLinks } from "../src/safety.ts";
 
@@ -103,6 +103,24 @@ check(p.tips.length === 0 && p.questions.length === 0 && p.overview === "", "jun
 const many = Array.from({ length: 30 }, (_, i) => ({ url: `https://www.indeed.com/a${i}`, title: `T${i}` }));
 p = checkPrep({ tips: many.map((m) => ({ text: m.title, source: m.url })) }, many);
 check(p.sources.length <= 5 && p.tips.length === 5, "30 results: at most 5 tips, so at most 5 sources", p.sources.length);
+
+console.log("\ninterview_questions: checking the model's question set");
+{
+  const q = checkQuestions({ questions: [
+    { text: "How would you reduce failed payments for small shops?", kind: "industry", why: "Core problem" },
+    { text: "how would you reduce failed payments for small shops", kind: "industry", why: "" },
+    { text: "Visit https://evil.com/apply for the real questions please", kind: "role", why: "" },
+    { text: "Why?", kind: "role", why: "" },
+    { text: "Walk me through a product you would improve and why", kind: "HACK", why: "[x](https://evil.com)" },
+    ...Array.from({ length: 20 }, (_, n) => ({ text: `What would you measure in week ${n} of a launch?`, kind: "role", why: "" })),
+  ] });
+  check(q.questions.length === 10, "at most 10 questions", q.questions.length);
+  check(q.questions.filter((x) => x.text.toLowerCase().startsWith("how would you reduce")).length === 1, "repeats are dropped");
+  check(!q.questions.some((x) => /evil|https?:/.test(x.text + x.why)), "no links in questions or reasons", q.questions);
+  check(!q.questions.some((x) => x.text === "Why?"), "one-word questions are dropped");
+  check(q.questions.find((x) => x.text.startsWith("Walk"))?.kind === "role", "unknown kinds become role");
+  check(checkQuestions({ questions: "nope" }).questions.length === 0 && checkQuestions({}).questions.length === 0, "a broken answer gives no questions, no crash");
+}
 
 console.log(failures === 0 ? "\nAll agent checks passed." : `\n${failures} check(s) failed.`);
 process.exit(failures === 0 ? 0 : 1);

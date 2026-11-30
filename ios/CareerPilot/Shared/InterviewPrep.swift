@@ -51,6 +51,9 @@ struct PrepPlan {
     let nextRound: PrepRound?
     /// Asked at this company before (your debriefs).
     let companyQuestions: [PracticeQuestion]
+    /// For this role, industry and round (QuestionSets.swift): built in, or made with AI.
+    let questionSet: QuestionSet
+    let tailoredQuestions: [PracticeQuestion]
     /// For this kind of role: the guide's questions, then ones you were asked for similar roles elsewhere.
     let roleQuestions: [PracticeQuestion]
     /// Behavioral and general questions every interview has.
@@ -60,7 +63,7 @@ struct PrepPlan {
     let skillsToLeadWith: [String]
     let skillsToShow: [String]
 
-    var allQuestions: [PracticeQuestion] { companyQuestions + roleQuestions + generalQuestions }
+    var allQuestions: [PracticeQuestion] { companyQuestions + tailoredQuestions + roleQuestions + generalQuestions }
 }
 
 extension CareerStore {
@@ -150,7 +153,17 @@ extension CareerStore {
                              tip: "Tie your answer to what \(guide.name.lowercased()) roles need: \(guide.skills.prefix(3).joined(separator: ", ")).",
                              storyID: nil)
         }
-        let roleQuestions = guideQuestions + similar.prefix(Self.prepMaxAskedPerSection).map { asked($0, "Asked for similar roles") }
+        // The set for this role, industry and round. Ids come from the words, so a question keeps its
+        // practice rating when the set is made again.
+        let set = questionSet(for: focus)
+        let shownBefore = companyQuestions.map(\.text)
+        let tailored = set.questions.filter { q in !shownBefore.contains { DebriefRules.sameQuestion($0, q.text) } }.map { q in
+            PracticeQuestion(id: "gq-" + String(DebriefRules.key(q.text).prefix(80)), category: q.kind.capitalized,
+                             text: q.text, tip: q.why.isEmpty ? "Answer with one real example." : q.why, storyID: nil)
+        }
+        let inSet = tailored.map(\.text)
+        let roleQuestions = (guideQuestions + similar.prefix(Self.prepMaxAskedPerSection).map { asked($0, "Asked for similar roles") })
+            .filter { q in !inSet.contains { DebriefRules.sameQuestion($0, q.text) } }
 
         // Stories and skills: from the job's suggestions when there's a job, else from the guide.
         var stories: [String] = []
@@ -184,6 +197,7 @@ extension CareerStore {
         }
         return PrepPlan(focus: focus, application: app, title: title, subtitle: subtitle, guide: guide,
                         nextRound: app.flatMap(prepRound(for:)), companyQuestions: Array(companyQuestions),
+                        questionSet: set, tailoredQuestions: tailored,
                         roleQuestions: roleQuestions, generalQuestions: CareerStore.questions,
                         stories: stories, skillsToLeadWith: lead, skillsToShow: missing)
     }
@@ -196,7 +210,7 @@ extension CareerStore {
     /// The coach's next question for this plan: not practiced yet first, then shaky ones; questions asked
     /// at the company come before the role's, which come before the general ones; least recently coached.
     func nextCoachQuestion(in plan: PrepPlan) -> PracticeQuestion {
-        let sections = [plan.companyQuestions, plan.roleQuestions, plan.generalQuestions]
+        let sections = [plan.companyQuestions, plan.tailoredQuestions, plan.roleQuestions, plan.generalQuestions]
         var best: (PracticeQuestion, (Int, Int, Int))?
         for (s, list) in sections.enumerated() {
             for q in list {

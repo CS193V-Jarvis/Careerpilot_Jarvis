@@ -39,6 +39,9 @@ struct InterviewView: View {
     @Environment(\.openTab) private var openTab
     @State private var sheet: InterviewSheet?
     @State private var toast: String?
+    @State private var makingSet = false
+    @State private var setProblem: String?
+    @State private var showingNotes = false
 
     var body: some View {
         let plan = store.prepPlan(store.currentPrepFocus)
@@ -61,8 +64,13 @@ struct InterviewView: View {
                     SectionTitle("Asked at \(plan.application?.company ?? "this company") before")
                     questionsCard(plan.companyQuestions)
                 }
-                SectionTitle("For \(plan.guide.id == "general" ? "any role" : plan.guide.name.lowercased() + " roles")")
-                questionsCard(plan.roleQuestions)
+                SectionTitle(tailoredTitle(plan))
+                tailoredCard(plan)
+
+                if !plan.roleQuestions.isEmpty {
+                    SectionTitle("More for \(plan.guide.id == "general" ? "any role" : plan.guide.name.lowercased() + " roles")")
+                    questionsCard(plan.roleQuestions)
+                }
                 ForEach(CareerStore.questionCategories, id: \.self) { category in
                     SectionTitle(category == "Behavioral" ? "Behavioral (every interview)" : category)
                     questionsCard(plan.generalQuestions.filter { $0.category == category })
@@ -103,6 +111,27 @@ struct InterviewView: View {
                 }
                 Spacer(minLength: 8)
                 focusMenu
+            }
+            let others = store.prepCandidates.filter { $0.id != plan.application?.id && $0.stage == .interview && store.prepRound(for: $0)?.date != nil }
+            if !others.isEmpty {
+                Divider()
+                Text("Also coming up").font(.caption.bold()).foregroundStyle(Theme.ink2)
+                ForEach(others.prefix(3)) { app in
+                    Button {
+                        store.setPrepFocus(.job(app.id))
+                    } label: {
+                        HStack {
+                            Text("\(app.company) · \(store.prepRound(for: app).map { "\($0.name), \(whenText($0.date).lowercased())" } ?? "")")
+                                .foregroundStyle(Theme.ink)
+                                .multilineTextAlignment(.leading)
+                            Spacer()
+                            Text("Switch").font(.footnote.weight(.semibold))
+                        }
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
             }
             if plan.application == nil {
                 if store.prepCandidates.isEmpty {
@@ -191,6 +220,17 @@ struct InterviewView: View {
                     .foregroundStyle(Theme.ink2)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            if let roundID = plan.nextRound?.roundID,
+               let notes = app.rounds?.first(where: { $0.id == roundID })?.notes, !notes.isEmpty {
+                DisclosureGroup("Your prep notes for this round", isExpanded: $showingNotes) {
+                    Text(notes)
+                        .font(.callout)
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.top, 4)
+                }
+                .font(.subheadline.weight(.semibold))
+            }
             NavigationLink("Rounds, deadline and offer for \(app.company)") {
                 ApplicationDetailsForm(applicationID: app.id)
             }
@@ -208,6 +248,72 @@ struct InterviewView: View {
         case 0: return "Today"
         case 1: return "Tomorrow"
         default: return "In \(days) days"
+        }
+    }
+
+    // MARK: Questions for this role, industry and round
+
+    private func tailoredTitle(_ plan: PrepPlan) -> String {
+        let role = plan.application?.role ?? (plan.guide.id == "general" ? "" : plan.guide.name.lowercased())
+        if let round = plan.nextRound?.name, plan.application != nil { return "For your \(round.lowercased())" }
+        return role.isEmpty ? "Questions to practice" : "For \(role)"
+    }
+
+    private func tailoredCard(_ plan: PrepPlan) -> some View {
+        let set = plan.questionSet
+        return VStack(alignment: .leading, spacing: 12) {
+            Text([set.source == "Built in" ? "Picked for" : "Made by \(set.source) for",
+                  [plan.application?.role ?? plan.title, set.industry.isEmpty ? nil : set.industry.lowercased(),
+                   plan.nextRound?.name.lowercased()].compactMap { $0 }.joined(separator: " · ")].joined(separator: " "))
+                .font(.footnote)
+                .foregroundStyle(Theme.ink2)
+                .fixedSize(horizontal: false, vertical: true)
+            questionsList(plan.tailoredQuestions)
+            if QuestionAI.isAvailable {
+                Button {
+                    Task { await makeSet(plan) }
+                } label: {
+                    if makingSet {
+                        HStack { ProgressView(); Text("Making questions…") }
+                    } else {
+                        Label(set.source == "Built in" ? "Make a set with AI" : "Make a new set", systemImage: "sparkles")
+                    }
+                }
+                .buttonStyle(.bordered)
+                .disabled(makingSet)
+                Text(CloudAI.isOn
+                     ? "Uses Claude with only this job’s company, role, round and post. Nothing about you is sent."
+                     : "Made on this iPhone with Apple Intelligence from this job’s role, round and post.")
+                    .font(.caption)
+                    .foregroundStyle(Theme.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if plan.application?.jobText == nil, let app = plan.application {
+                Text("Add \(app.company)’s job post (Jobs → the job → Tailor my resume) for questions that match it.")
+                    .font(.caption)
+                    .foregroundStyle(Theme.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if let setProblem {
+                Label(setProblem, systemImage: "exclamationmark.circle")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.error)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
+    }
+
+    private func makeSet(_ plan: PrepPlan) async {
+        makingSet = true
+        setProblem = nil
+        defer { makingSet = false }
+        do {
+            let set = try await QuestionAI.makeSet(for: plan.focus, store: store)
+            store.saveQuestionSet(set)
+            toast = "\(set.questions.count) new questions."
+        } catch {
+            setProblem = "Couldn’t make questions right now. The ones here still fit this job."
         }
     }
 
@@ -258,6 +364,10 @@ struct InterviewView: View {
     // MARK: Practice questions
 
     private func questionsCard(_ questions: [PracticeQuestion]) -> some View {
+        questionsList(questions).card()
+    }
+
+    private func questionsList(_ questions: [PracticeQuestion]) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             ForEach(questions) { question in
                 let rating = store.practice[question.id]
@@ -280,7 +390,7 @@ struct InterviewView: View {
                 }
             }
         }
-        .card()
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: Skills and stories
