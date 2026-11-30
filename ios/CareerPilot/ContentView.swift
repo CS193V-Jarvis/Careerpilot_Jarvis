@@ -2,8 +2,43 @@ import SwiftUI
 
 /// The tabs along the bottom. Five, so iPhone shows them all (a sixth would add a "More" tab).
 /// The Resume page (Resume/ResumeView.swift) opens from the Profile tab, not its own tab.
-enum AppTab: Hashable {
+enum AppTab: Hashable, CaseIterable {
     case dashboard, discover, profile, interview, jobs
+
+    /// The name on the tab bar.
+    var name: String {
+        switch self {
+        case .dashboard: "Home"
+        case .discover: "Discover"
+        case .profile: "Profile"
+        case .interview: "Interview"
+        case .jobs: "Jobs"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .dashboard: "house"
+        case .discover: "sparkle.magnifyingglass"
+        case .profile: "person.crop.circle"
+        case .interview: "bubble.left.and.bubble.right"
+        case .jobs: "briefcase"
+        }
+    }
+
+    /// The tabs an AI answer points to, in the order it names them: "the Jobs tab", "on Profile",
+    /// "open Discover", "Profile → Where your AI runs". Only the tab's name with a capital letter
+    /// counts, so "your interview on Friday" or "to discover more" aren't links.
+    static func mentioned(in text: String) -> [AppTab] {
+        let found = allCases.compactMap { tab -> (AppTab, String.Index)? in
+            let name = NSRegularExpression.escapedPattern(for: tab.name)
+            let pattern = "\\b(?:[Tt]he|[Oo]n|[Ii]n|[Tt]o|[Oo]pen|[Gg]o to|[Cc]heck|[Vv]isit|[Uu]se)\\s+\\*{0,2}\(name)\\*{0,2}\\b"
+                + "|\\b\(name)\\*{0,2}\\s+(?:[Tt]ab|→|->)"
+            guard let range = text.range(of: pattern, options: .regularExpression) else { return nil }
+            return (tab, range.lowerBound)
+        }
+        return found.sorted { $0.1 < $1.1 }.map(\.0)
+    }
 }
 
 /// Switches tabs from inside a page, like Jobs → "Prepare for the interview" → Interview.
@@ -20,6 +55,7 @@ extension EnvironmentValues {
 // All tabs share one CareerStore (created in CareerPilotApp), so a change on one page
 // shows up on the others.
 struct ContentView: View {
+    @Environment(CareerStore.self) private var store
     @State private var tab: AppTab = .dashboard
     /// An editor for Profile to open when it appears, for example the Career goal editor from Home.
     @State private var profileEditorRequest: ProfileEditor?
@@ -31,6 +67,13 @@ struct ContentView: View {
         _tourIndex = State(initialValue: startsTour ? 0 : nil)
     }
 
+    // The assistant chat, reachable from every tab (issue #167). One conversation for the whole app,
+    // so moving between tabs doesn't lose it. At half height the page behind it still works, so you
+    // can read the steps and do them; "Go to Jobs" under an answer switches tab and shrinks the chat.
+    @State private var chat: AssistantChat?
+    @State private var showingChat = false
+    @State private var chatHeight: PresentationDetent = .large
+
     var body: some View {
         TabView(selection: $tab) {
             NavigationStack {
@@ -39,6 +82,7 @@ struct ContentView: View {
                                   profileEditorRequest = editor
                                   tab = .profile
                               },
+                              openChat: openChat,
                               startTour: { goToTourStep(0) })
             }
             .safeAreaInset(edge: .bottom) { tourCard(on: .dashboard) }
@@ -73,6 +117,23 @@ struct ContentView: View {
             .tabItem { Label("Jobs", systemImage: "briefcase") }
             .tag(AppTab.jobs)
         }
+        .overlay(alignment: .bottomTrailing) {
+            if !showingChat && tourIndex == nil { chatButton }
+        }
+        .sheet(isPresented: $showingChat) {
+            if let chat {
+                AssistantChatView(firstQuestion: "", store: store, chat: chat) { next in
+                    withAnimation {
+                        tab = next
+                        chatHeight = .medium
+                    }
+                }
+                .presentationDetents([.medium, .large], selection: $chatHeight)
+                // At half height, the tab behind the chat can still be scrolled and tapped.
+                .presentationBackgroundInteraction(.enabled(upThrough: .medium))
+                .presentationDragIndicator(.visible)
+            }
+        }
         .environment(\.openTab, OpenTabAction { tab = $0 })
         .onChange(of: tab) { _, newTab in
             // Tapping another tab during the tour moves the tour there, so its card always fits the page.
@@ -80,6 +141,34 @@ struct ContentView: View {
                 tourIndex = index
             }
         }
+    }
+
+    /// The small ✨ button above the tab bar, on every tab.
+    private var chatButton: some View {
+        Button(action: openChat) {
+            Image(systemName: "sparkles")
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(Theme.onAccent)
+                .frame(width: 52, height: 52)
+                .background(Theme.agent, in: Circle())
+                .shadow(color: .black.opacity(0.18), radius: 6, y: 3)
+        }
+        .padding(.trailing, 16)
+        // Clears the tab bar (about 49 points) with a little space.
+        .padding(.bottom, 60)
+        .accessibilityLabel("Ask Career Pilot")
+        .accessibilityHint("Opens the AI career assistant. It stays open while you use the app.")
+    }
+
+    /// Opens the chat, full height. Picks up the latest data if the chat hasn't started yet.
+    private func openChat() {
+        if let chat {
+            if chat.messages.isEmpty { chat.startOver(context: store.assistantContext) }
+        } else {
+            chat = AssistantChat(context: store.assistantContext, store: store)
+        }
+        chatHeight = .large
+        showingChat = true
     }
 
     // MARK: Tour

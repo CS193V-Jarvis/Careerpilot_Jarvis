@@ -245,6 +245,9 @@ struct AssistantChatView: View {
     /// The question typed or tapped on Home, sent as soon as the chat opens.
     let firstQuestion: String
     let store: CareerStore
+    /// Switches the app to a tab, for the "Go to Jobs" buttons under answers (issue #167). Without
+    /// it (a chat opened on its own), the buttons don't show.
+    var openTab: ((AppTab) -> Void)?
 
     @Environment(\.dismiss) private var dismiss
     /// The send button grows with the Text Size setting, like the text next to it.
@@ -262,10 +265,14 @@ struct AssistantChatView: View {
     private let ideas = ["How’s my job search going?", "What should I do today?",
                          "Help me prep for my next interview", "Who should I follow up with?"]
 
-    init(firstQuestion: String, store: CareerStore) {
+    /// `chat` is the conversation to show; pass the same one each time to keep it while moving
+    /// between tabs (ContentView does). Without one, a new chat starts.
+    init(firstQuestion: String, store: CareerStore, chat: AssistantChat? = nil,
+         openTab: ((AppTab) -> Void)? = nil) {
         self.firstQuestion = firstQuestion
         self.store = store
-        _chat = State(initialValue: AssistantChat(context: store.assistantContext, store: store))
+        self.openTab = openTab
+        _chat = State(initialValue: chat ?? AssistantChat(context: store.assistantContext, store: store))
         _saved = State(initialValue: SavedChats(ownerID: store.ownerID))
     }
 
@@ -284,7 +291,7 @@ struct AssistantChatView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
+                    Button("Close") { dismiss() }
                 }
                 ToolbarItemGroup(placement: .topBarLeading) {
                     Button {
@@ -505,7 +512,7 @@ struct AssistantChatView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { showingAllChats = false }
+                    Button("Close") { showingAllChats = false }
                 }
             }
         }
@@ -586,6 +593,7 @@ struct AssistantChatView: View {
                 ForEach(message.actions) { action in
                     ProposedActionButton(action: action, store: store)
                 }
+                tabLinks(in: message.text)
             }
         case .note:
             Text(message.text)
@@ -593,6 +601,39 @@ struct AssistantChatView: View {
                 .foregroundStyle(Theme.ink2)
                 .frame(maxWidth: .infinity)
                 .multilineTextAlignment(.center)
+        }
+    }
+
+    /// "Go to Jobs ›" for each tab the answer names, so you don't have to remember and find it
+    /// (issue #167). These are app buttons, not links in the AI's text, which never has tappable links.
+    @ViewBuilder
+    private func tabLinks(in text: String) -> some View {
+        let tabs = AppTab.mentioned(in: text)
+        if let openTab, !tabs.isEmpty {
+            FlowLayout(spacing: 6) {
+                ForEach(tabs, id: \.self) { tab in
+                    Button {
+                        typing = false
+                        openTab(tab)
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: tab.symbol)
+                            Text("Go to \(tab.name)")
+                            Image(systemName: "chevron.right")
+                                .font(.caption2.weight(.bold))
+                        }
+                        .font(.subheadline.weight(.semibold))
+                        .padding(.horizontal, 12)
+                        .frame(minHeight: 36)
+                        .background(Theme.agentSoft, in: Capsule())
+                        .foregroundStyle(Theme.agent)
+                        .padding(.vertical, 4)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Shows the \(tab.name) tab, with the chat at half height")
+                }
+            }
         }
     }
 
