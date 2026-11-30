@@ -24,6 +24,58 @@ struct JobApplication: Identifiable, Codable {
     /// The real posting it came from, when it was saved from "Open roles".
     var postingURL: URL? = nil
     var location: String? = nil
+    // Added for the timeline (Jobs/ApplicationTimelineView.swift). Optional so older saves still load.
+    /// The last day to apply.
+    var deadline: Date? = nil
+    /// Each interview round. `interview` above follows the next round (see setRounds).
+    var rounds: [InterviewRound]? = nil
+    var offer: OfferDetails? = nil
+    /// The job post's text, pasted or fetched from `postingURL`, for tailoring the resume.
+    var jobText: String? = nil
+}
+
+/// Someone met for networking, like a coffee chat. Only what the student needs to follow up: no
+/// phone numbers or emails, since it's someone else's information (Jobs/ContactsView.swift).
+struct Contact: Identifiable, Codable, Equatable {
+    var id = UUID().uuidString
+    var name: String
+    var company = ""
+    var role = ""
+    /// "Career fair", "Alum", "Friend's intro"…
+    var howMet = ""
+    var followUp: Date?
+    /// The days they had a coffee chat.
+    var chats: [Date] = []
+    var notes = ""
+    /// The application it's about, if any.
+    var applicationID: String?
+}
+
+/// One interview round, like "Recruiter screen" or "Final round".
+struct InterviewRound: Identifiable, Codable, Equatable {
+    var id = UUID().uuidString
+    var name: String
+    var date: Date?
+    /// "Phone", "Video", "On site", or blank.
+    var format = ""
+    var done = false
+    var notes = ""
+}
+
+enum OfferDecision: String, Codable, CaseIterable {
+    case deciding, accepted, declined
+    var name: String { rawValue.capitalized }
+}
+
+/// What an offer says, typed in by the student. Pay is free text ("$45/hr", "$8k/month").
+struct OfferDetails: Codable, Equatable {
+    var pay = ""
+    var decideBy: Date?
+    var start: Date?
+    var location = ""
+    var benefits = ""
+    var notes = ""
+    var decision = OfferDecision.deciding
 }
 
 struct TopTask: Identifiable, Codable {
@@ -197,6 +249,10 @@ final class CareerStore {
     var hiddenRoles: [String] = []
     /// Stanford events you ticked "I registered" on (Events/RegisteredEvents.swift).
     var registeredEvents: [RegisteredEvent] = []
+    /// What the app learned from what you open and save, for ranking Discover (CareerMemory.swift).
+    var memory = CareerMemory()
+    /// Whether the app keeps learning. They can turn it off in Profile; saving events still works.
+    var rememberActivity = true
     /// The look picked in Appearance, saved with the account so it follows you to another phone.
     /// nil until you change it (the phone's current look is used).
     var appearance: SavedAppearance?
@@ -275,6 +331,8 @@ final class CareerStore {
     ]
 
     // Resume & Cover Letters (see CareerStore+Resume.swift for the logic)
+    /// The master resume's short summary at the top. The lines below it are `bullets`.
+    var cvSummary = "Cognitive Science junior who turns user research into product decisions. Led a class app to 600 weekly users."
     var resumeVersion = 4
     var resumeUpdated = Demo.date("2026-11-06")
     var bullets: [ResumeBullet] = [
@@ -293,6 +351,16 @@ final class CareerStore {
     ]
     /// Which application the "Tailor for a role" card is showing.
     var tailorID = "a1"
+    /// Each job's tailored resume (Profile/Resume/Tailoring.swift), by application id.
+    var tailored: [String: TailoredResume] = [:]
+
+    /// People met for coffee chats and networking (CareerStore+Contacts.swift).
+    var contacts: [Contact] = [
+        Contact(id: "p1", name: "Maya Chen", company: "Lumen Labs", role: "Product Manager", howMet: "Alum",
+                followUp: Demo.date("2026-11-12"), chats: [Demo.date("2026-11-03")],
+                notes: "Said the PM intern team looks for user research. Offered to refer me.", applicationID: "a1"),
+        Contact(id: "p2", name: "Jordan Park", company: "Kestrel Health", role: "Designer", howMet: "Career fair"),
+    ]
 
     // Job Tracker (see CareerStore+Jobs.swift for the logic)
     let weeklyApplyTarget = 5

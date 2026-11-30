@@ -1,7 +1,7 @@
 import Foundation
 
 // Saving what the student kept on the review screen (ResumeFlow.swift) into their profile.
-// Lists only grow (nothing is removed or replaced); the headline, education and start term change
+// Lists only grow (nothing is removed or replaced; resume lines join the master CV); the headline, education and start term change
 // only if the review says to (on by default when the profile doesn't have one yet).
 
 extension CareerStore {
@@ -9,7 +9,8 @@ extension CareerStore {
     var profileBasics: ProfileBasics {
         ProfileBasics(headline: headline, education: education, startDate: startDate, roles: roles,
                       industries: industries, locations: locations, interests: interests,
-                      skills: skills.map(\.name), strengths: strengths, storyTitles: stories.map(\.title))
+                      skills: skills.map(\.name), strengths: strengths, storyTitles: stories.map(\.title),
+                      resumeLines: bullets.map(\.text))
     }
 
     /// Adds the findings the student kept. Returns how many things were added or changed.
@@ -32,6 +33,15 @@ extension CareerStore {
         stories += f.stories.filter(\.included).map {
             Story(id: UUID().uuidString, title: $0.title, tags: [], practiced: 0,
                   situation: $0.situation, action: $0.action, result: $0.result)
+        }
+        let lines = f.lines.filter(\.included)
+        for line in lines {
+            bullets.append(ResumeBullet(id: "b-\(UUID().uuidString)", section: line.section, text: line.text,
+                                        strong: line.text.contains(where: \.isNumber)))
+        }
+        if !lines.isEmpty {
+            resumeVersion += 1
+            resumeUpdated = Demo.today
         }
         return count
     }

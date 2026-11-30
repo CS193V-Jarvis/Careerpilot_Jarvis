@@ -1,8 +1,7 @@
 import SwiftUI
 
 /// The tabs along the bottom. Five, so iPhone shows them all (a sixth would add a "More" tab).
-/// The Resume tab is hidden for now; its page is still in Resume/ResumeView.swift. To bring it
-/// back, add `resume` here and its NavigationStack below.
+/// The Resume page (Resume/ResumeView.swift) opens from the Profile tab, not its own tab.
 enum AppTab: Hashable {
     case dashboard, discover, profile, interview, jobs
 }

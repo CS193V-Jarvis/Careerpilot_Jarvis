@@ -29,7 +29,7 @@ struct ResumeFlow: View {
     @State private var pasted = ""
     @State private var choosingFile = false
     @State private var scanning = false
-    @State private var findings = ResumeFindings()
+    @State fileprivate var findings = ResumeFindings()
     @State private var canSkipAI = false
     @State private var skipAI = false
     @State private var newRole = ""
@@ -271,6 +271,7 @@ struct ResumeFlow: View {
             chips("Industries", \.industries)
             chips("Where you’d like to work", \.locations)
             storiesCard
+            linesCard
 
             Button {
                 onFinish(store.add(findings))
@@ -455,6 +456,45 @@ struct ResumeFlow: View {
                     .accessibilityAddTraits(story.included ? .isSelected : [])
                 }
                 Text("They’re drafts: finish them in Interview prep.")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.ink2)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .card()
+        }
+    }
+}
+
+extension ResumeFlow {
+    /// Lines for the master CV (the Resume page), grouped by job. All on; tap one to leave it out.
+    @ViewBuilder
+    var linesCard: some View {
+        if !findings.lines.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Lines for your resume page").font(.headline)
+                ForEach($findings.lines) { $line in
+                    Button {
+                        line.included.toggle()
+                    } label: {
+                        HStack(alignment: .top, spacing: 12) {
+                            Image(systemName: line.included ? "checkmark.square.fill" : "square")
+                                .font(.title3)
+                                .foregroundStyle(line.included ? Theme.agent : Theme.ink2)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(line.text).foregroundStyle(Theme.ink)
+                                Text(line.section).font(.footnote).foregroundStyle(Theme.ink2)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .multilineTextAlignment(.leading)
+                        }
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(line.included ? .isSelected : [])
+                }
+                Text("Copied word for word from your resume. Edit them on the Resume page in Profile.")
                     .font(.footnote)
                     .foregroundStyle(Theme.ink2)
             }

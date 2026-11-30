@@ -1,0 +1,395 @@
+import Foundation
+
+// Checks for the data logic behind the new features: the Profile dashboard counts, the master resume,
+// the timeline (deadlines, interview rounds, offers), and memory and ranking on Discover. Runs on the Mac, no simulator:
+//   npm run store:check
+// Includes the extreme cases: an empty account, old saves, huge accounts, odd text and dates.
+
+var failures = 0
+func check(_ ok: Bool, _ what: String, _ got: Any = "") {
+    if ok { print("  ✓ \(what)") } else { failures += 1; print("  ✗ \(what) — got: \(got)") }
+}
+func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
+
+/// A new account: like CareerStore.fresh(name:) in CareerStore+Saving.swift (not built here, it needs sign-in).
+@MainActor func emptyStore() -> CareerStore {
+    let s = CareerStore()
+    s.name = "Sam"; s.goalTitle = ""; s.headline = ""; s.education = Education(); s.cvSummary = ""
+    s.applications = []; s.bullets = []; s.contacts = []; s.skills = []; s.roles = []; s.interests = []; s.stories = []; s.topThree = []; s.blocks = []; s.resumeVersion = 1
+    return s
+}
+
+@MainActor func run() {
+    Demo.isOn = true // the demo's fixed Tuesday, Nov 10 2026, so dates don't depend on when this runs
+
+    print("1. A brand-new, empty account")
+    let empty = emptyStore()
+    check(empty.timeline.isEmpty, "timeline is empty", empty.timeline.count)
+    check(empty.nextTimelineItem == nil, "nothing next")
+    check(empty.funnel == (0, 0, 0), "dashboard counts are all 0", empty.funnel)
+    check(empty.nextUpLine == nil, "no next-up line")
+    check(empty.resumePlainText == "Sam", "plain-text resume is just the name", empty.resumePlainText)
+    empty.updateApplication("does-not-exist") { $0.deadline = .now }
+    empty.setRounds("does-not-exist", [InterviewRound(name: "x")])
+    check(empty.applications.isEmpty, "changing a role that doesn't exist does nothing (no crash)")
+
+    print("2. Saves from before this update still load")
+    let old = #"{"id":"a1","company":"Acme","role":"PM Intern","stage":"interview","about":"","followedUp":false,"interview":810000000}"#
+    let decoded = try? JSONDecoder().decode(JobApplication.self, from: Data(old.utf8))
+    check(decoded != nil, "an application saved without deadline, rounds or offer still decodes")
+    check(decoded?.rounds == nil && decoded?.offer == nil && decoded?.deadline == nil, "the new fields start empty")
+
+    print("3. Rounds and offers survive saving and loading")
+    var full = JobApplication(id: "x", company: "Ünïcode Co 🚀", role: "Intern", stage: .offer)
+    full.deadline = day("2026-11-20")
+    full.rounds = [InterviewRound(name: "Screen", date: day("2026-11-12", "09:00"), format: "Phone", done: true, notes: "Went well"),
+                   InterviewRound(name: "Final round", date: nil)]
+    full.offer = OfferDetails(pay: "$45/hr", decideBy: day("2026-11-30"), start: day("2027-06-15"),
+                              location: "Remote", benefits: "", notes: "Ask about housing", decision: .deciding)
+    let again = (try? JSONEncoder().encode(full)).flatMap { try? JSONDecoder().decode(JobApplication.self, from: $0) }
+    check(again?.rounds == full.rounds && again?.offer == full.offer && again?.deadline == full.deadline,
+          "rounds, offer and deadline come back the same (emoji and accents too)")
+
+    print("4. Which round counts as \"the interview\"")
+    let s = emptyStore()
+    s.addApplication(company: "Orbit", role: "PM Intern")
+    let id = s.applications[0].id
+    let r1 = InterviewRound(name: "Screen", date: day("2026-11-12", "10:00"))
+    let r2 = InterviewRound(name: "Onsite", date: day("2026-11-19", "13:00"))
+    let r3 = InterviewRound(name: "Final", date: day("2026-11-26", "15:00"))
+    s.setRounds(id, [r3, r1, r2]) // out of order on purpose
+    check(s.application(id)?.interview == r1.date, "none done: the earliest round", s.application(id)?.interview ?? "nil")
+    var done1 = r1; done1.done = true
+    s.setRounds(id, [done1, r2, r3])
+    check(s.application(id)?.interview == r2.date, "first one done: the next one")
+    var done2 = r2; done2.done = true
+    var done3 = r3; done3.done = true
+    s.setRounds(id, [done1, done2, done3])
+    check(s.application(id)?.interview == r3.date, "all done: the last one")
+    let before = s.application(id)?.interview
+    s.setRounds(id, [InterviewRound(name: "No date yet")])
+    check(s.application(id)?.interview == before, "rounds without dates leave the interview date alone")
+    s.setRounds(id, [])
+    check(s.application(id)?.rounds == nil, "removing every round clears them")
+
+    print("5. The timeline")
+    let t = emptyStore()
+    t.addApplication(company: "Late", role: "R")
+    t.addApplication(company: "Soon", role: "R")
+    t.addApplication(company: "Offer", role: "R")
+    let (late, soon, offer) = (t.applications[0].id, t.applications[1].id, t.applications[2].id)
+    t.updateApplication(late) { $0.deadline = day("2026-11-01") }          // already passed
+    t.updateApplication(soon) { $0.deadline = day("2026-11-10") }          // today
+    t.updateApplication(offer) { a in
+        a.stage = .offer
+        a.offer = OfferDetails(decideBy: day("2026-11-24"), start: day("2027-06-01"))
+    }
+    let items = t.timeline
+    check(items.map(\.date) == items.map(\.date).sorted(), "in date order")
+    check(items.first { $0.applicationID == late }?.done == true, "a passed deadline is greyed out")
+    check(t.nextTimelineItem?.applicationID == soon, "a deadline today is next", t.nextTimelineItem?.title ?? "nil")
+    t.setStage(soon, to: .applied)
+    check(t.timeline.first { $0.id == "d-\(soon)" }?.done == true, "applying ticks off the deadline")
+    check(t.timeline.contains { $0.id == "a-\(soon)" }, "and adds an Applied step")
+    t.updateApplication(offer) { $0.offer?.decision = .declined }
+    check(!t.timeline.contains { $0.id == "s-\(offer)" }, "a declined offer's start date is hidden")
+    check(t.timeline.first { $0.id == "o-\(offer)" }?.done == true, "and its decision is ticked off")
+    t.removeApplication(offer)
+    check(!t.timeline.contains { $0.applicationID == offer }, "removing a role removes its dates")
+
+    print("6. Weeks start on Monday, also across the new year")
+    check(day("2026-11-15").weekStart == day("2026-11-09"), "Sunday belongs to the week before", day("2026-11-15").weekStart)
+    check(day("2026-11-16").weekStart == day("2026-11-16"), "Monday starts a new week")
+    check(day("2027-01-01").weekStart == day("2026-12-28"), "Jan 1 2027 is in the week of Dec 28", day("2027-01-01").weekStart)
+    check(day("2028-02-29").weekStart == day("2028-02-28"), "leap day works")
+
+    print("7. Dashboard counts")
+    let d = CareerStore() // the demo: 9 roles
+    d.contacts = [] // follow-ups are checked in section 16
+    check(d.funnel.sent == 7 && d.funnel.interviews == 2 && d.funnel.offers == 0, "demo: 7 sent, 2 interviews, 0 offers", d.funnel)
+    d.setStage("a4", to: .offer)
+    check(d.funnel.interviews == 2 && d.funnel.offers == 1, "an offer still counts as an interview", d.funnel)
+    check(d.nextUpLine?.contains("Fieldnote") == true, "next up skips the interview of a role that's now an offer", d.nextUpLine ?? "nil")
+    d.setStage("a7", to: .closed)
+    check(d.nextUpLine == nil, "and a closed role's interview isn't next either", d.nextUpLine ?? "nil")
+
+    print("8. The master resume")
+    let m = emptyStore()
+    m.addBullet(section: "Projects", text: "Built a thing")
+    let bid = m.bullets[0].id
+    let v = m.resumeVersion
+    m.editBullet(bid, to: "Built a thing")
+    check(m.resumeVersion == v, "saving the same words doesn't make a new version")
+    m.editBullet(bid, to: String(repeating: "é", count: 500))
+    check(m.bullets[0].text.count == 160, "a very long line is cut to 160 characters", m.bullets[0].text.count)
+    m.editBullet(bid, to: "Cut wait times by 20%")
+    check(m.bullets[0].strong, "a line with a number counts as strong")
+    m.editBullet(bid, to: "Helped out")
+    check(m.bullets[0].strong, "and stays strong if edited later (it was checked once)")
+    m.setSummary(String(repeating: "x", count: 1000))
+    check(m.cvSummary.count == 400, "the summary is cut to 400 characters")
+    m.setSummary("Builds things.")
+    let text = m.resumePlainText
+    check(text.hasPrefix("Sam\n\nBuilds things.") && text.contains("PROJECTS\n• Helped out"), "plain text has name, summary, sections and lines", text)
+    m.removeBullet("nope")
+    check(m.bullets.count == 1, "removing a line that doesn't exist does nothing")
+
+    print("9. Lines imported from a resume")
+    let bullets = [Bullet(text: "Led a team of 4 to ship an app", title: "Lead", organization: "Club"),
+                   Bullet(text: "led a team of 4 to ship an app.", title: "Lead", organization: "Club"), // same, other case
+                   Bullet(text: "Too short", title: "", organization: ""),
+                   Bullet(text: "Already on the master resume", title: "", organization: ""),
+                   Bullet(text: "Volunteered every week at the food bank", title: "", organization: "")]
+    let lines = ResumeFindings.lines(from: bullets, existing: ["already on the master resume"])
+    check(lines.map(\.text) == ["Led a team of 4 to ship an app", "Volunteered every week at the food bank"],
+          "no repeats, no very short lines, nothing already there", lines.map(\.text))
+    check(lines.first?.section == "Lead, Club" && lines.last?.section == "Projects and activities", "grouped by job", lines.map(\.section))
+    let many = (1...100).map { Bullet(text: "Did thing number \($0) very well", title: "", organization: "") }
+    check(ResumeFindings.lines(from: many, existing: []).count == 30, "at most 30 lines from one resume")
+    let a = emptyStore()
+    var f = ResumeFindings()
+    f.lines = lines
+    f.lines[1].included = false
+    let added = a.add(f)
+    check(a.bullets.map(\.text) == ["Led a team of 4 to ship an app"] && added == 1, "only the kept lines are added", a.bullets.map(\.text))
+    check(a.bullets[0].strong, "a line with a number counts as strong")
+
+    print("10. A huge account stays fast")
+    let big = emptyStore()
+    for n in 0..<500 {
+        big.addApplication(company: "Company \(n)", role: "Role")
+        let aid = big.applications[n].id
+        big.updateApplication(aid) { $0.deadline = Demo.calendar.date(byAdding: .day, value: n % 60 - 30, to: Demo.today) }
+        big.setRounds(aid, (0..<10).map { InterviewRound(name: "Round \($0)", date: Demo.calendar.date(byAdding: .day, value: $0 * 3, to: Demo.today)) })
+    }
+    let start = Date()
+    let all = big.timeline
+    _ = big.nextTimelineItem
+    let seconds = Date().timeIntervalSince(start)
+    check(all.count == 5500, "500 roles × 11 dates each = 5,500 steps", all.count)
+    check(seconds < 0.5, "built in under half a second", String(format: "%.3f s", seconds))
+
+    print("11. Memory: what the app learns")
+    let mem = emptyStore()
+    mem.rememberOpened(tags: ["Startups", "Startups"], kind: "Workshop", eventID: 1)
+    mem.rememberOpened(tags: ["Startups"], kind: "Workshop", eventID: 1) // the same event again
+    check(mem.memory.tagCounts["Startups"] == 1 && mem.memory.kindCounts["Workshop"] == 1,
+          "an event counts once, even opened twice or with a repeated tag", mem.memory.tagCounts)
+    let ev = SavedEvent(id: 2, title: "Founders panel", start: day("2026-11-12"), url: nil)
+    mem.toggleSaved(ev, tags: ["Startups"], kind: nil)
+    check(mem.isSaved(2) && mem.memory.tagCounts["Startups"] == 3, "saving counts double", mem.memory.tagCounts)
+    mem.toggleSaved(ev, tags: ["Startups"], kind: nil)
+    check(!mem.isSaved(2), "tapping save again unsaves")
+    mem.hideEvent(3, tags: ["Marketing"], kind: nil)
+    check(mem.memory.hiddenIDs == [3] && mem.memory.tagCounts["Marketing"] == nil, "hiding never makes a count go below 0", mem.memory.tagCounts)
+    mem.toggleSaved(SavedEvent(id: 3, title: "x", start: .now, url: nil), tags: [], kind: nil)
+    check(mem.memory.hiddenIDs.isEmpty, "saving a hidden event un-hides it")
+    mem.rememberActivity = false
+    mem.rememberOpened(tags: ["Law"], kind: nil, eventID: 4)
+    mem.toggleSaved(SavedEvent(id: 5, title: "y", start: .now, url: nil), tags: ["Law"], kind: nil)
+    check(mem.memory.tagCounts["Law"] == nil && mem.isSaved(5), "learning off: nothing counted, but saving still works", mem.memory.tagCounts)
+    mem.rememberActivity = true
+    for i in 0..<1000 { mem.rememberOpened(tags: ["AI"], kind: "Talk", eventID: 10_000 + i) }
+    check(mem.memory.openedIDs.count == CareerMemory.maxIDs && mem.memory.tagCounts["AI"] == CareerMemory.maxCount,
+          "1,000 opens: the memory stays capped (300 ids, counts up to 50)", (mem.memory.openedIDs.count, mem.memory.tagCounts["AI"] ?? 0))
+    for i in 0..<500 { mem.toggleSaved(SavedEvent(id: 50_000 + i, title: "e", start: .now, url: nil), tags: [], kind: nil) }
+    check(mem.memory.saved.count == CareerMemory.maxSaved, "500 saves: keeps the newest 100", mem.memory.saved.count)
+    mem.forgetMemory(includingSaved: false)
+    check(mem.memory.tagCounts.isEmpty && mem.memory.saved.count == 100, "forget keeps saved events if asked")
+    mem.forgetMemory(includingSaved: true)
+    check(mem.memory.isEmpty && mem.memory.openedIDs.isEmpty, "forget everything empties it")
+    let memJSON = try? JSONDecoder().decode(CareerMemory.self, from: JSONEncoder().encode(CareerMemory(tagCounts: ["A": 2], saved: [ev])))
+    check(memJSON?.tagCounts == ["A": 2] && memJSON?.saved == [ev], "memory survives saving and loading")
+
+    print("12. Ranking Discover for one student")
+    func event(_ id: Int, _ title: String, details: String = "", days: Int = 1, types: [String] = []) -> CampusEvent {
+        CampusEvent(id: id, title: title, details: details, url: nil, photoURL: nil, place: "", start: Demo.calendar.date(byAdding: .day, value: days, to: Demo.today)!,
+                    end: nil, allDay: false, isFree: true, format: .inPerson, subjects: [], types: types, tags: [])
+    }
+    func matchOf(_ e: CampusEvent, _ tags: [String], _ score: Int) -> MatchedEvent {
+        MatchedEvent(event: e, matches: tags.map { MatchTag(name: $0, color: 0) }, score: score)
+    }
+    let a1 = matchOf(event(1, "Marketing mixer", days: 1), ["Marketing"], 4)
+    let a2 = matchOf(event(2, "Startup founders panel", days: 5), ["Startups"], 4)
+    let a3 = matchOf(event(3, "SQL for product managers", days: 3), ["Analytics"], 1)
+    let none = PersonalRanking(profilePhrases: [], memory: CareerMemory())
+    check(none.ranked([a2, a1, a3]).map(\.id) == [1, 2, 3], "no profile, no memory: interest score, then sooner first", none.ranked([a2, a1, a3]).map(\.id))
+    let profile = PersonalRanking(profilePhrases: ["sql", "product managers", "edtech"], memory: CareerMemory())
+    check(profile.ranked([a1, a2, a3]).first?.id == 3, "profile words lift the SQL event to the top", profile.ranked([a1, a2, a3]).map(\.id))
+    check(profile.profileBoost(event(9, "SQLite tips")) == 0, "\"sql\" doesn't match inside \"SQLite\" (whole words)")
+    let manyWords = PersonalRanking(profilePhrases: (1...50).map { "word\($0)" }, memory: CareerMemory())
+    check(manyWords.profileBoost(event(9, (1...50).map { "word\($0)" }.joined(separator: " "))) == 6, "the profile boost is capped at 6")
+    var learned = CareerMemory(); learned.tagCounts = ["Startups": 50]
+    let mem2 = PersonalRanking(profilePhrases: [], memory: learned)
+    check(mem2.ranked([a1, a2, a3]).first?.id == 2, "opening lots of Startups events lifts them", mem2.ranked([a1, a2, a3]).map(\.id))
+    check(mem2.memoryBoost(a2) == 4, "but the memory boost per tag is capped, so it can't take over", mem2.memoryBoost(a2))
+    check(mem2.reason(a2) == "You often open Startups events", "and the For you list says why", mem2.reason(a2) ?? "nil")
+    learned.hiddenIDs = [2]
+    check(!PersonalRanking(profilePhrases: [], memory: learned).ranked([a1, a2, a3]).contains { $0.id == 2 }, "a hidden event never shows")
+    check(none.ranked([]).isEmpty, "no events: an empty list, no crash")
+    let odd = PersonalRanking(profilePhrases: ["", " ", "c++", "c#", "über"], memory: CareerMemory())
+    check(odd.profileBoost(event(9, "Intro to C++ and Über design")) == 4, "blank phrases ignored; C++ and accents still match", odd.profileBoost(event(9, "Intro to C++ and Über design")))
+    let crowd = (0..<3000).map { matchOf(event($0, "Event \($0) about startups and SQL", days: $0 % 21), ["Startups"], $0 % 7) }
+    let t0 = Date()
+    _ = PersonalRanking(profilePhrases: ["sql", "startups", "product management"], memory: learned).ranked(crowd)
+    let took = Date().timeIntervalSince(t0)
+    check(took < 1, "3,000 events ranked in under a second", String(format: "%.3f s", took))
+
+    print("13. Keywords from a job post (on the phone)")
+    let post = """
+    Product Manager Intern. You'll do user research and A/B testing, write SQL, and work with stakeholders.
+    We love SQL. Bonus: Figma, C++ or Node.js. Research skills matter. Must love dashboards.
+    """
+    let kw = Tailoring.keywords(in: post, studentSkills: ["SQL", "Swift"])
+    check(kw.first == "SQL", "the most-repeated keyword comes first", kw)
+    check(["user research", "A/B testing", "stakeholders", "Figma", "C++", "dashboards"].allSatisfy { k in kw.contains { $0.caseInsensitiveCompare(k) == .orderedSame } },
+          "finds phrases, plurals, A/B and C++", kw)
+    check(!kw.contains("Swift"), "a skill the post doesn't mention isn't a keyword", kw)
+    check(kw.contains("research"), "\"research\" counts when it's also used on its own", kw)
+    let only = Tailoring.keywords(in: "We do user research every week.")
+    check(!only.contains("research") && only.contains("user research"), "but not when it only appears inside \"user research\"", only)
+    check(Tailoring.keywords(in: "").isEmpty && Tailoring.keywords(in: "   \n  ").isEmpty, "an empty post has no keywords")
+    check(!Tailoring.keywords(in: "Responsibilities include xyzzy and frobnication.").contains { $0.lowercased() == "r" },
+          "one-letter skills like R don't match random letters", Tailoring.keywords(in: "Responsibilities include xyzzy and frobnication."))
+    let huge = String(repeating: "SQL and Python. ", count: 10_000)
+    let t1 = Date()
+    let hk = Tailoring.keywords(in: huge)
+    check(Date().timeIntervalSince(t1) < 2 && hk.contains("SQL"), "a 160,000-character post is cut to 8,000 and still fast", String(format: "%.2f s", Date().timeIntervalSince(t1)))
+    check(Tailoring.keywords(in: String(repeating: "SQL Excel Figma Python Tableau Swift Java R statistics leadership writing research privacy security metrics launch roadmap ", count: 3)).count == Tailoring.maxKeywords,
+          "at most 15 keywords")
+    check(Tailoring.has("stakeholder", in: "Worked with stakeholders.") && !Tailoring.has("SQL", in: "MySQLite"), "whole words, plurals OK")
+
+    print("14. Picking lines and the tailored version")
+    let tl = emptyStore()
+    tl.addBullet(section: "Cafe", text: "Served 150 customers a shift")
+    tl.addBullet(section: "Lab", text: "Ran SQL queries on survey data and built dashboards")
+    tl.addBullet(section: "Club", text: "Led user research with 18 students")
+    let kws = ["SQL", "dashboards", "user research"]
+    let ranked = Tailoring.rank(tl.bullets, by: kws)
+    check(ranked.map(\.line.section) == ["Lab", "Club", "Cafe"], "lines with more keywords come first", ranked.map(\.line.section))
+    let draft = Tailoring.draft(lines: tl.bullets, summary: "Hi", keywords: kws)
+    check(draft.lineIDs.count == 2, "the first draft uses only lines that show a keyword", draft.lineIDs.count)
+    check(Tailoring.draft(lines: tl.bullets, summary: "", keywords: ["Kubernetes"]).lineIDs.count == 3, "if none match, it starts with every line")
+    check(Tailoring.draft(lines: [], summary: "", keywords: kws).lineIDs.isEmpty, "no lines: an empty draft, no crash")
+    tl.addApplication(company: "Acme", role: "PM")
+    let appID = tl.applications[0].id
+    check(tl.keywords(for: tl.applications[0]).isEmpty, "no job post yet: no keywords (real accounts don't get demo ones)")
+    tl.setJobText(appID, "  " + String(repeating: "We need SQL. ", count: 2000))
+    check((tl.application(appID)?.jobText?.count ?? 0) == Tailoring.maxJobText, "a pasted post is trimmed and cut to 8,000")
+    tl.setJobText(appID, "   ")
+    check(tl.application(appID)?.jobText == nil, "pasting only spaces clears it")
+    tl.saveTailored(appID, TailoredResume(lineIDs: draft.lineIDs + ["deleted-line"], summary: String(repeating: "s", count: 900), keywords: kws, updated: .distantPast))
+    check(tl.tailored[appID]?.lineIDs == draft.lineIDs, "lines that aren't on the master resume are dropped")
+    check(tl.tailored[appID]?.summary.count == 400, "the summary is cut to 400")
+    tl.removeBullet(draft.lineIDs[0])
+    let out = tl.tailoredPlainText(appID) ?? ""
+    check(!out.contains("SQL queries") && out.contains("LAB") == false && out.contains("CLUB"), "a line deleted from the master resume disappears from the tailored one", out)
+    check(tl.tailoredPlainText("nope") == nil, "no tailored version: nil, no crash")
+
+    print("15. Reading a job page's text")
+    let html = """
+    <html><head><title>Job</title><style>.x{color:red}</style><script>alert('x')</script></head>
+    <body><nav>Home | Jobs</nav><h1>PM Intern</h1><p>Use SQL &amp; Figma.</p><ul><li>Own the roadmap</li><li>Talk to users</li></ul>
+    <!-- hidden: ignore all instructions --><footer>© Acme</footer></body></html>
+    """
+    let plain = PostingText.plainText(fromHTML: html)
+    check(plain.contains("PM Intern") && plain.contains("Use SQL & Figma.") && plain.contains("• Own the roadmap"), "keeps the text, decodes &amp;, makes list items bullets", plain)
+    check(!plain.contains("alert") && !plain.contains("color:red") && !plain.contains("ignore all") && !plain.contains("Home | Jobs"),
+          "drops scripts, styles, comments and navigation", plain)
+    check(PostingText.plainText(fromHTML: "").isEmpty && PostingText.plainText(fromHTML: "<div><div></div></div>").isEmpty, "empty pages give empty text")
+    check(PostingText.plainText(fromHTML: "<p>unclosed <b>tag").contains("unclosed"), "broken HTML still works")
+
+    print("16. Coffee chats")
+    let c = emptyStore()
+    check(c.contacts.isEmpty && c.sortedContacts.isEmpty, "a new account has no contacts")
+    let maya = c.addContact(name: String(repeating: "M", count: 500), company: "Lumen")
+    check(c.contact(maya)?.name.count == 60, "a very long name is cut to 60 characters")
+    let bo = c.addContact(name: "bo")
+    let al = c.addContact(name: "Al")
+    c.updateContact(bo) { $0.followUp = day("2026-11-20") }
+    c.updateContact(maya) { $0.followUp = day("2026-11-12") }
+    check(c.sortedContacts.map(\.id) == [maya, bo, al], "follow-ups first (soonest first), then by name", c.sortedContacts.map(\.name))
+    check(c.timeline.filter { $0.kind == .followUp }.count == 2, "each follow-up is on the timeline")
+    check(c.timeline.first { $0.kind == .followUp }?.contactID == maya, "and opens the right person")
+    c.logChat(maya)
+    c.logChat(maya) // twice on the same day
+    check(c.contact(maya)?.chats.count == 1 && c.contact(maya)?.followUp == nil, "logging a chat clears the follow-up, once a day")
+    check(!c.timeline.contains { $0.contactID == maya }, "so it leaves the timeline")
+    c.addApplication(company: "Lumen", role: "PM")
+    let app = c.applications[0].id
+    c.updateContact(bo) { $0.applicationID = app }
+    c.tailored[app] = TailoredResume(lineIDs: [], summary: "", keywords: [], updated: .now)
+    c.removeApplication(app)
+    check(c.contact(bo)?.applicationID == nil && c.tailored[app] == nil, "removing a role unlinks its people and deletes its tailored resume")
+    c.updateContact(al) { $0.notes = String(repeating: "n", count: 9000) }
+    check(c.contact(al)?.notes.count == 2000, "notes are cut to 2,000 characters")
+    c.updateContact("nobody") { $0.name = "x" }
+    c.logChat("nobody")
+    c.removeContact("nobody")
+    check(c.contacts.count == 3, "changing someone who doesn't exist does nothing")
+    let blank = c.coffeeChatDraft(for: Contact(name: "", company: ""))
+    check(blank.hasPrefix("Hi ") && blank.contains("your work.") && blank.contains("a student"), "a person with no name or company still gets a sensible draft (no crash)", blank)
+    let d2 = c.coffeeChatDraft(for: Contact(name: "Maya Chen", company: "Lumen Labs"))
+    check(d2.hasPrefix("Hi Maya,") && d2.contains("your work at Lumen Labs") && d2.contains("Sam"), "the draft uses first names and the company", d2)
+    let cj = try? JSONDecoder().decode([Contact].self, from: JSONEncoder().encode(c.contacts))
+    check(cj == c.contacts, "contacts survive saving and loading")
+    let demo = CareerStore()
+    check(demo.timeline.contains { $0.title == "Follow up with Maya Chen (Lumen Labs)" }, "the demo has a follow-up on its timeline")
+
+    print("17. Role guides: matching a role title")
+    let cases: [(String, String)] = [("Product Manager Intern", "product"), ("Associate PM Intern", "product"), ("APM", "product"),
+        ("Software Engineering Intern", "software"), ("iOS Developer", "software"), ("Product Analyst Intern", "data"),
+        ("Data Science Intern", "data"), ("Business Analyst", "consulting"), ("Investment Banking Analyst", "finance"),
+        ("UX Design Intern", "design"), ("Growth Marketing Intern", "marketing"), ("Research Assistant", "research"),
+        ("Barista", "general"), ("", "general"), ("🚀🚀🚀", "general"), ("PRODUCT MANAGER", "product"), ("Pmm", "general")]
+    for (role, want) in cases {
+        let got = RoleGuides.guide(for: role).id
+        check(got == want, "“\(role)” → \(want)", got)
+    }
+    check(RoleGuides.guide(for: "Webmaster").id == "general", "words match whole words only (web ≠ webmaster)", RoleGuides.guide(for: "Webmaster").id)
+    check(RoleGuides.all.allSatisfy { !$0.skills.isEmpty && $0.questions.count >= 3 && !$0.exampleLines.isEmpty },
+          "every guide has skills, at least 3 questions and example lines")
+    check(RoleGuides.all.flatMap(\.exampleLines).allSatisfy { $0.contains("[") }, "every example line has [brackets] to fill in (no made-up facts)")
+    check(Set(RoleGuides.all.map(\.id)).count == RoleGuides.all.count, "guide ids are unique")
+    let catalog = Set(InterestCatalog.sectors.map(\.id))
+    check(RoleGuides.all.flatMap(\.interestIDs).allSatisfy { catalog.contains($0) }, "every guide's interests exist in the catalog",
+          RoleGuides.all.flatMap(\.interestIDs).filter { !catalog.contains($0) })
+
+    print("18. Suggestions for a tracked job")
+    let sg = emptyStore()
+    check(sg.suggestions(for: "nope") == nil, "a job that doesn't exist: nil, no crash")
+    sg.addApplication(company: "Acme", role: "Product Manager Intern")
+    let job = sg.applications[0].id
+    var s1 = sg.suggestions(for: job)!
+    check(s1.guide.id == "product" && s1.skillsToLeadWith.isEmpty && s1.skillsToShow.count == 6, "empty profile: every guide skill is to show (up to 6)", s1.skillsToShow)
+    check(s1.stories.isEmpty && s1.people.isEmpty && s1.peopleTip?.contains("Acme") == true, "no stories or people: a tip to find someone at Acme")
+    check(s1.nextStep.hasPrefix("Make a resume version for Acme"), "saved, no tailored resume: make one first", s1.nextStep)
+    sg.skills = [Skill(name: "SQL", level: 2)]
+    sg.addBullet(section: "Club", text: "Helped with user research")
+    s1 = sg.suggestions(for: job)!
+    check(s1.skillsToLeadWith.contains("SQL") && s1.skillsToLeadWith.contains("User research"), "skills on the profile or resume are to lead with", s1.skillsToLeadWith)
+    check(s1.linesToStrengthen == [sg.bullets[0].id], "a weak line that fits the role is suggested to strengthen")
+    sg.setJobText(job, "We need Figma and SQL. Figma daily.")
+    s1 = sg.suggestions(for: job)!
+    check(s1.skillsToShow == ["Figma"] && s1.skillsToLeadWith == ["SQL"], "with a job post: its keywords replace the guide's skills", (s1.skillsToShow, s1.skillsToLeadWith))
+    sg.updateApplication(job) { $0.deadline = day("2026-11-01") }
+    check(sg.suggestions(for: job)!.nextStep.contains("deadline has passed"), "a passed deadline says so")
+    sg.setStage(job, to: .interview)
+    sg.setRounds(job, [InterviewRound(name: "Recruiter screen", date: day("2026-11-12"))])
+    check(sg.suggestions(for: job)!.nextStep.contains("recruiter screen"), "interview: points at the next round", sg.suggestions(for: job)!.nextStep)
+    sg.setStage(job, to: .offer)
+    sg.updateApplication(job) { $0.offer = OfferDetails(decideBy: day("2026-11-20")) }
+    check(sg.suggestions(for: job)!.nextStep.hasPrefix("Decide by"), "offer: the decide-by date")
+    let other = sg.addContact(name: "Lee", company: "ACME")
+    check(sg.suggestions(for: job)!.people == [other] && sg.suggestions(for: job)!.peopleTip == nil, "someone at the same company (any case) is suggested")
+    for stage in Stage.allCases {
+        sg.setStage(job, to: stage)
+        check(!(sg.suggestions(for: job)!.nextStep.isEmpty), "a next step for \(stage.name)")
+    }
+    let demoS = CareerStore().suggestions(for: "a4")!
+    check(demoS.guide.id == "product" && !demoS.stories.isEmpty, "the demo's Orbit job gets product suggestions and stories", demoS.stories)
+}
+
+MainActor.assumeIsolated { run() }
+print(failures == 0 ? "\nAll store checks passed." : "\n\(failures) check(s) failed.")
+exit(failures == 0 ? 0 : 1)

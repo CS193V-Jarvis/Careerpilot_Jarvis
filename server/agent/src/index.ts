@@ -1,7 +1,7 @@
 // The "agent" Neon Function: the iPhone app's AI features, answered by Claude (Anthropic API).
 //
 //   POST /ai/<task>   Signed-in users only (a Neon Auth token). <task> is one of
-//                     assistant, top_picks, brief, daily_focus, suggest_tasks.
+//                     assistant, top_picks, brief, daily_focus, suggest_tasks, tailor, prep.
 //                     The body is that task's data (see tasks.ts); the answer is JSON.
 //   GET  /            Whether the cloud AI is set up, for checking it's working.
 //
@@ -13,6 +13,7 @@
 // - each account: AGENT_HOURLY_LIMIT an hour (default 60; counted in agent_usage)
 // - each account: 300 a day (server/shared/rateLimit.ts)
 // - everyone together: 2,000 a day, a ceiling on the whole bill (server/shared/rateLimit.ts)
+// - interview prep (web search): 20 a day for each account
 
 import { attachDatabasePool } from "@neon/functions";
 import { createRemoteJWKSet, jwtVerify } from "jose";
@@ -84,6 +85,8 @@ export default {
     const daily = await checkLimits(pool, [
       { name: "agent", key: user, max: 300, window: "day" },
       { name: "agent-all", key: "*", max: 2000, window: "day" },
+      // Prep runs web searches ($10 per 1,000, up to 3 each), so it has its own, lower cap.
+      ...(task === "prep" ? [{ name: "agent-prep", key: user, max: 20, window: "day" as const }] : []),
     ]);
     if (!daily.ok) return tooManyRequests(daily);
 

@@ -34,3 +34,23 @@ extension CareerStore {
         }
     }
 }
+
+// The Profile tab's dashboard (Profile/ProfileDashboard.swift).
+extension CareerStore {
+    /// How many applications got to each step. An application that moved on still counts for the
+    /// steps before it (an offer was also sent and interviewed).
+    var funnel: (sent: Int, interviews: Int, offers: Int) {
+        let sent = applications.filter { $0.applied != nil || [.applied, .interview, .offer].contains($0.stage) }.count
+        let interviews = applications.filter { $0.interview != nil || [.interview, .offer].contains($0.stage) }.count
+        let offers = applications.filter { $0.stage == .offer }.count
+        return (sent, interviews, offers)
+    }
+
+    /// The next dated thing coming up, for "Next up" on the dashboard.
+    var nextUpLine: String? {
+        guard let next = nextTimelineItem else { return nil }
+        let days = Demo.days(from: Demo.today, to: next.date)
+        let when = days == 0 ? "today" : days == 1 ? "tomorrow" : "in \(days) days"
+        return "Next: \(next.title), \(when)"
+    }
+}

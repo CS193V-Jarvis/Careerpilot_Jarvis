@@ -26,8 +26,13 @@ struct ProfileView: View {
             VStack(alignment: .leading, spacing: 16) {
                 headerCard
 
+                SectionTitle("My progress")
+                ProfileDashboardCard()
+
                 ProfileStrengthCard(steps: store.profileSteps) { editor = $0 }
 
+                SectionTitle("Resume")
+                ResumeLinkRow()
                 resumeImportCard
 
                 sectionHeader("Career goals", editor: .basics)
@@ -53,6 +58,9 @@ struct ProfileView: View {
 
                 SectionTitle("Where your AI runs")
                 AIPrivacyCard()
+
+                SectionTitle("What Career Pilot remembers")
+                MemoryCard()
 
                 SectionTitle("Appearance")
                 AppearanceCard()
@@ -356,13 +364,45 @@ struct ProfileView: View {
 
     private var lookingForCard: some View {
         VStack(alignment: .leading, spacing: 14) {
-            lookingForRow("Roles", systemImage: "briefcase", items: store.roles, tint: .agent)
+            rolesRow
             lookingForRow("Industries", systemImage: "building.2", items: store.industries)
             lookingForRow("Locations", systemImage: "mappin.and.ellipse", items: store.locations)
             lookingForRow("Start", systemImage: "calendar", items: store.startDate.isEmpty ? [] : [store.startDate])
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .card()
+    }
+
+    /// Each role opens its guide (RoleGuideViews.swift).
+    private var rolesRow: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label("Roles", systemImage: "briefcase")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Theme.ink2)
+            if store.roles.isEmpty {
+                Button("Add roles") { editor = .lookingFor }
+                    .font(.subheadline)
+            } else {
+                FlowLayout {
+                    ForEach(store.roles, id: \.self) { role in
+                        NavigationLink {
+                            RoleGuideView(role: role)
+                        } label: {
+                            Label(role, systemImage: "book")
+                                .font(.subheadline)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 6)
+                                .background(Theme.agentSoft, in: Capsule())
+                                .foregroundStyle(Theme.agent)
+                        }
+                        .accessibilityHint("Opens a guide to this kind of role")
+                    }
+                }
+                Text("Tap a role for its guide: skills, example lines and questions.")
+                    .font(.caption)
+                    .foregroundStyle(Theme.ink2)
+            }
+        }
     }
 
     private func lookingForRow(_ title: String, systemImage: String, items: [String], tint: ChipTint = .plain) -> some View {

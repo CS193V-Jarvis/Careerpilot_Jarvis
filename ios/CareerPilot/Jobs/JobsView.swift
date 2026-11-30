@@ -39,6 +39,28 @@ struct JobsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 summaryCard
+                NavigationLink {
+                    ApplicationTimelineView()
+                } label: {
+                    Label(timelineLabel, systemImage: "calendar.day.timeline.left")
+                        .fontWeight(.semibold)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(Theme.agent)
+                .card()
+                NavigationLink {
+                    ContactsView()
+                } label: {
+                    Label(contactsLabel, systemImage: "cup.and.saucer")
+                        .fontWeight(.semibold)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(Theme.agent)
+                .card()
                 OpenRolesSection(state: openRoles,
                                  onRetry: { Task { await loadOpenRoles(refresh: true) } },
                                  onEditInterests: { sheet = .editInterests },
@@ -250,6 +272,19 @@ struct JobsView: View {
         .card()
     }
 
+    private var contactsLabel: String {
+        let due = store.contacts.filter { ($0.followUp ?? .distantFuture) <= Demo.today }.count
+        if due > 0 { return "Coffee chats · \(due) follow-up\(due == 1 ? "" : "s") due" }
+        return store.contacts.isEmpty ? "Coffee chats: people you’ve met" : "Coffee chats · \(store.contacts.count) people"
+    }
+
+    private var timelineLabel: String {
+        guard let next = store.nextTimelineItem else { return "Timeline: every date, week by week" }
+        let days = Demo.days(from: Demo.today, to: next.date)
+        let when = days == 0 ? "today" : days == 1 ? "tomorrow" : "in \(days) days"
+        return "Timeline · next: \(next.title), \(when)"
+    }
+
     private func save(_ posting: JobPosting) {
         withAnimation {
             store.save(posting)
@@ -355,6 +390,7 @@ struct StageSheet: View {
     let onRemove: () -> Void
     @State private var confirmingRemove = false
     @State private var askingDate = false
+    @State private var tailoring = false
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -363,6 +399,16 @@ struct StageSheet: View {
                 Section {
                     Text(subtitle)
                         .foregroundStyle(Theme.ink2)
+                }
+                Section {
+                    NavigationLink("Suggested for this role") {
+                        RoleSuggestionsView(applicationID: application.id)
+                    }
+                    NavigationLink("Deadline, interview rounds and offer") {
+                        ApplicationDetailsForm(applicationID: application.id)
+                    }
+                    Button("Tailor my resume for this role") { tailoring = true }
+                        .sheet(isPresented: $tailoring) { TailorSheet(applicationID: application.id) }
                 }
                 Section("Move to") {
                     ForEach(Stage.allCases, id: \.self) { stage in

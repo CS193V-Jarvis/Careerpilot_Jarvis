@@ -1,8 +1,9 @@
-// The five things the app can ask for. Each one checks the request, builds the prompt on the
+// The seven things the app can ask for. Each one checks the request, builds the prompt on the
 // server (the app never sends instructions), asks Claude, and checks the answer's shape before
 // anything goes back to the phone. Every string in an answer goes through noLinks().
 
-import { complete, ModelError, parseObject, type Message } from "./model.ts";
+import { complete, completeWithSearch, ModelError, parseObject, type Message, type SearchResult } from "./model.ts";
+import { allowedDomains, labelFor } from "./sources.ts";
 import * as P from "./prompts.ts";
 import { crisisReply, isCrisis, line, noLinks, plain, withoutName } from "./safety.ts";
 
@@ -17,7 +18,8 @@ function focusTitle(title: string, candidate: string): string {
 }
 
 // Limits. The app's own data is far smaller; these stop abuse and long-prompt tricks.
-const max = { context: 6000, question: 1000, history: 12, item: 300, details: 1500, list: 15, interests: 20 };
+const max = { context: 6000, question: 1000, history: 12, item: 300, details: 1500, list: 15, interests: 20,
+  job: 8000, summary: 400, lines: 40 };
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 const arr = (v: unknown) => (Array.isArray(v) ? v : []);
@@ -40,6 +42,71 @@ function validPicks(raw: unknown, count: number, limit: number) {
     used.add(n);
     return [{ number: n, title: text(pick.title), reason: text(pick.reason) }];
   }).slice(0, limit);
+}
+
+/** Lowercase words and numbers, for comparing texts. */
+const tokens = (s: string) => s.toLowerCase().split(/[^\p{L}\p{N}+#]+/u).filter(Boolean);
+
+/**
+ * Checks the model's tailoring answer against what the student and the post actually say:
+ * - keywords must appear in the job post (whole words), once each, at most 12;
+ * - line picks must be real line numbers, once each, at most 6;
+ * - the summary is dropped if it has a number that isn't in the student's own summary or lines
+ *   (a made-up "30%" or "5 years" is the most common way a rewrite invents facts).
+ */
+export function checkTailor(out: Record<string, unknown>, job: string, summary: string, lines: P.ResumeLine[]) {
+  const jobText = ` ${tokens(job).join(" ")} `;
+  const seen = new Set<string>();
+  const keywords = arr(out.keywords).map((k) => line(k, 60)).filter((k) => {
+    const key = tokens(k).join(" ");
+    if (!key || seen.has(key) || !jobText.includes(` ${key} `)) return false;
+    seen.add(key);
+    return true;
+  }).slice(0, 12).map(noLinks);
+  const picks = validPicks(out.lines, lines.length, 6).map(({ number, reason }) => ({ number, reason }));
+  const own = new Set(tokens([summary, ...lines.map((l) => l.text)].join(" ")).filter((t) => /\d/.test(t)));
+  let rewrite = text(out.summary).slice(0, 400);
+  if (tokens(rewrite).some((t) => /\d/.test(t) && !own.has(t))) rewrite = "";
+  return { keywords, lines: picks, summary: rewrite };
+}
+
+/**
+ * Checks interview prep against the search results it came from. Links are never taken from the
+ * model's text: each tip names a result URL, and only results that came back from the search, on an
+ * allowed site (sources.ts), become numbered sources. A tip or question with an unknown source is
+ * kept without one (it's labeled "General advice" in the app).
+ */
+export function checkPrep(out: Record<string, unknown>, results: SearchResult[]) {
+  const sources: { title: string; url: string; label: string }[] = [];
+  const known = new Map<string, number>();
+  const key = (u: string) => u.replace(/#.*$/, "").replace(/\/$/, "");
+  for (const r of results) {
+    const label = labelFor(r.url);
+    if (!label || known.has(key(r.url)) || sources.length >= 8) continue;
+    known.set(key(r.url), sources.length + 1);
+    sources.push({ title: line(r.title, 120) || "Source", url: r.url, label });
+  }
+  const used = new Set<number>();
+  const items = (raw: unknown, limit: number) => {
+    const kept = arr(raw).flatMap((x) => {
+      const item = (x ?? {}) as Record<string, unknown>;
+      const t = text(item.text).slice(0, 300);
+      if (!t) return [];
+      const n = typeof item.source === "string" ? known.get(key(item.source)) : undefined;
+      return [{ text: t, source: n ?? 0 }];
+    }).slice(0, limit);
+    // Only items that are kept count their source as used.
+    for (const i of kept) if (i.source) used.add(i.source);
+    return kept;
+  };
+  const tips = items(out.tips, 5);
+  const questions = items(out.questions, 4);
+  // Keep only the sources something points to, renumbered from 1.
+  const order = [...used].sort((a, b) => a - b);
+  const renumber = new Map(order.map((n, i) => [n, i + 1]));
+  const fix = (list: { text: string; source: number }[]) => list.map((i) => ({ ...i, source: renumber.get(i.source) ?? 0 }));
+  return { overview: text(out.overview).slice(0, 400), tips: fix(tips), questions: fix(questions),
+    sources: order.map((n) => sources[n - 1]) };
 }
 
 export async function run(task: string, body: Record<string, unknown>): Promise<unknown> {
@@ -99,6 +166,28 @@ export async function run(task: string, body: Record<string, unknown>): Promise<
       const context = withoutName(plain(body.context, max.context));
       const out = parseObject(await ask(P.coachInstructions, P.suggestTasksPrompt(context, strings(body.existing, 10))));
       return { tasks: arr(out.tasks).map(text).map((t) => t.slice(0, 120)).filter(Boolean).slice(0, 3) };
+    }
+
+    case "tailor": {
+      const job = plain(body.job, max.job);
+      const summary = plain(body.summary, max.summary);
+      const lines = arr(body.lines).slice(0, max.lines).map((l) => {
+        const item = (l ?? {}) as Record<string, unknown>;
+        return { section: line(item.section, 60), text: line(item.text, 200) };
+      }).filter((l) => l.text);
+      if (job.length < 50) throw new BadRequest("Send the job post.");
+      if (lines.length === 0) throw new BadRequest("Send at least one resume line.");
+      const out = parseObject(await ask(P.coachInstructions, P.tailorPrompt(job, summary, lines)));
+      return checkTailor(out, job, summary, lines);
+    }
+
+    case "prep": {
+      // Only the company, role and round name are sent: nothing about the student, so a search
+      // query can't carry their data anywhere.
+      const company = line(body.company, 60), role = line(body.role, 80), round = line(body.round, 40) || "Interview";
+      if (!company || !role) throw new BadRequest("Send the company and role.");
+      const { text: answer, results } = await completeWithSearch(P.coachInstructions, P.prepPrompt(company, role, round), allowedDomains, 3);
+      return checkPrep(parseObject(answer), results);
     }
 
     default:
