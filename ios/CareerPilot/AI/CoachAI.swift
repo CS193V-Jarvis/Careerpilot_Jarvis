@@ -35,9 +35,9 @@ enum CoachAI {
                 .joined(separator: "\n\n")
             let focusLine = focus.isEmpty ? "" : "\nThe student is working on: \(focus.map(\.name).joined(separator: ", ")). Mention it if it applies.\n"
             let prompt = """
-                Question type: \(question.category)
+                Question type: \(QuestionKind.of(question.text, category: question.category).label)
                 Main question: \(question.text)
-                A good answer: \(question.tip)
+                A good answer: \(QuestionKind.of(question.text, category: question.category).goodAnswer)\(question.tip.isEmpty ? "" : "\nAlso: \(question.tip)")
                 \(focusLine)
                 \(followUpsLeft > 0 ? "You may ask one follow-up question." : "Don't ask a follow-up: this question is finished.")
 

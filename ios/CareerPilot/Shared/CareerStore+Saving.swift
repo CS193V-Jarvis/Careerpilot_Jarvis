@@ -52,6 +52,12 @@ extension CareerStore {
         var tailored: [String: TailoredResume]?
         var contacts: [Contact]?
         var coaching: CoachMemory?
+        var checkIns: CheckInSettings?
+        var askedQuestions: [AskedQuestion]?
+        var prepFocusKey: String?
+        var questionSets: [String: QuestionSet]?
+        var jobReads: [String: JobRead]?
+        var coverLetters: [String: CoverLetterDraft]?
         /// When this data was last changed.
         var savedAt: Date?
     }
@@ -65,7 +71,7 @@ extension CareerStore {
                  interests: interests, interestsStepDone: interestsStepDone, jobsNear: jobsNear, roleFilters: roleFilters, hiddenRoles: hiddenRoles,
                  appearance: appearance, education: education, cvSummary: cvSummary,
                  memory: memory, rememberActivity: rememberActivity, tailored: tailored,
-                 contacts: contacts, coaching: coaching,
+                 contacts: contacts, coaching: coaching, checkIns: checkIns, askedQuestions: askedQuestions, prepFocusKey: prepFocusKey, questionSets: questionSets, jobReads: jobReads, coverLetters: coverLetters,
                  savedAt: savedAt == .distantPast ? nil : savedAt)
     }
 
@@ -109,6 +115,14 @@ extension CareerStore {
         contacts = saved.contacts ?? (isDemoAccount ? contacts : [])
         // Not "if let": starting over clears it.
         coaching = saved.coaching ?? CoachMemory()
+        // "if let": a copy from an older version of the app (on another phone) doesn't have these, and
+        // mustn't wipe them. Starting over clears them on purpose (fresh() sets them).
+        if let value = saved.checkIns { checkIns = value }
+        if let value = saved.askedQuestions { askedQuestions = value }
+        if let value = saved.prepFocusKey { prepFocusKey = value }
+        if let value = saved.questionSets { questionSets = value }
+        if let value = saved.jobReads { jobReads = value }
+        if let value = saved.coverLetters { coverLetters = value }
         if let value = saved.savedAt { savedAt = value }
         // Use this account's look (also when it arrives from another phone). Start over keeps it.
         if let value = saved.appearance {
@@ -123,7 +137,8 @@ extension CareerStore {
                  locations: [], startDate: "", skills: [], strengths: [], wants: [], stories: [],
                  practice: [:], applications: [], topThree: [], blocks: [], resumeVersion: 1,
                  resumeUpdated: Demo.today, bullets: [], tailorID: "", followUpsSent: [], startedEmpty: true,
-                 interests: [], interestsStepDone: false, education: Education(), cvSummary: "", contacts: [])
+                 interests: [], interestsStepDone: false, education: Education(), cvSummary: "", contacts: [],
+                 checkIns: CheckInSettings(), askedQuestions: [], questionSets: [:], jobReads: [:], coverLetters: [:])
     }
 
     /// The file from before accounts existed (demo data). The demo account keeps it.

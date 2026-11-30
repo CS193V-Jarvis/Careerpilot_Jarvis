@@ -1,7 +1,15 @@
 import SwiftUI
 
-// The Interview Prep page, rebuilt from the website's renderInterview():
-// upcoming interviews, readiness, practice questions by category, and the story bank.
+// The Interview tab, built around one choice at the top: "Preparing for" a job you're tracking on the
+// Jobs tab (your soonest interview by default) or a kind of role. Everything below follows that choice
+// (Shared/InterviewPrep.swift):
+//   1. Preparing for: the job or role, and a menu to switch
+//   2. Next round: when it is, Find prep online, the prep brief, and "How did it go?" afterwards
+//   3. The coach, on the best next question for this job
+//   4. Readiness for this job
+//   5. Questions: asked at this company before, for this kind of role, and behavioral (any interview)
+//   6. Stories to use (best fit first) and skills to bring up
+// Jobs → a job → "Prepare for the interview" opens this tab on that job.
 
 /// Which pop-up sheet the Interview page has open.
 enum InterviewSheet: Identifiable {
@@ -10,6 +18,8 @@ enum InterviewSheet: Identifiable {
     case story(storyID: String)
     case addStory
     case coach(questionID: String)
+    case prep(applicationID: String, roundID: String?)
+    case debrief(applicationID: String, roundID: String)
 
     var id: String {
         switch self {
@@ -18,34 +28,66 @@ enum InterviewSheet: Identifiable {
         case .story(let id): return "story-\(id)"
         case .addStory: return "add-story"
         case .coach(let id): return "coach-\(id)"
+        case .prep(let id, let r): return "prep-\(id)-\(r ?? "")"
+        case .debrief(let id, let r): return "debrief-\(id)-\(r)"
         }
     }
 }
 
 struct InterviewView: View {
     @Environment(CareerStore.self) private var store
+    @Environment(\.openTab) private var openTab
     @State private var sheet: InterviewSheet?
     @State private var toast: String?
+    @State private var makingSet = false
+    @State private var setProblem: String?
+    @State private var showingNotes = false
 
     var body: some View {
+        let plan = store.prepPlan(store.currentPrepFocus)
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                SectionTitle("Coming up")
-                comingUp
+                focusCard(plan)
 
-                SectionTitle("Your coach")
-                coachCard
-
-                SectionTitle("Readiness")
-                readinessCard
-
-                ForEach(CareerStore.questionCategories, id: \.self) { category in
-                    SectionTitle(category)
-                    questionsCard(category)
+                if let app = plan.application {
+                    SectionTitle("Next round")
+                    roundCard(plan, app)
                 }
 
-                SectionTitle("Story bank")
-                storyBankCard
+                if !plan.chatInsights.isEmpty {
+                    SectionTitle("From your coffee chats")
+                    chatsCard(plan)
+                }
+
+                SectionTitle("Your coach")
+                coachCard(plan)
+
+                SectionTitle("Readiness")
+                readinessCard(plan)
+
+                if !plan.companyQuestions.isEmpty {
+                    SectionTitle("Asked at \(plan.application?.company ?? "this company") before")
+                    questionsCard(plan.companyQuestions)
+                }
+                SectionTitle(tailoredTitle(plan))
+                tailoredCard(plan)
+
+                if !plan.roleQuestions.isEmpty {
+                    SectionTitle("More for \(plan.guide.id == "general" ? "any role" : plan.guide.name.lowercased() + " roles")")
+                    questionsCard(plan.roleQuestions)
+                }
+                ForEach(CareerStore.questionCategories, id: \.self) { category in
+                    SectionTitle(category == "Behavioral" ? "Behavioral (every interview)" : category)
+                    questionsCard(plan.generalQuestions.filter { $0.category == category })
+                }
+
+                if !plan.skillsToLeadWith.isEmpty || !plan.skillsToShow.isEmpty {
+                    SectionTitle("Skills to bring up")
+                    skillsCard(plan)
+                }
+
+                SectionTitle("Stories to use")
+                storyBankCard(plan)
             }
             .padding(16)
         }
@@ -53,71 +95,277 @@ struct InterviewView: View {
         .foregroundStyle(Theme.ink)
         .navigationTitle("Interview")
         .sheet(item: $sheet) { sheet in
-            sheetContent(sheet)
+            sheetContent(sheet, plan: plan)
+        }
+        // Preparing for a crawled job without its post yet: fetch it, so the questions match the post.
+        .task(id: plan.application?.id) {
+            if let id = plan.application?.id { await JobPostImporter.importIfNeeded(id, store: store) }
         }
         .toast($toast)
     }
 
-    // MARK: Coming up
+    // MARK: Preparing for
 
-    @ViewBuilder
-    private var comingUp: some View {
-        let interviews = store.upcomingInterviews
-        if interviews.isEmpty {
-            Text("No interviews scheduled yet. Practice now and you’ll be ready when one comes.")
+    private func focusCard(_ plan: PrepPlan) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Preparing for")
+                .font(.caption.bold())
                 .foregroundStyle(Theme.ink2)
-                .card()
-        } else {
-            ForEach(interviews) { app in
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(whenText(app.interview))
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(plan.title)
+                        .font(.title2.bold())
+                    Text(plan.subtitle)
+                        .foregroundStyle(Theme.ink2)
+                }
+                Spacer(minLength: 8)
+                focusMenu
+            }
+            let others = store.prepCandidates.filter { $0.id != plan.application?.id && $0.stage == .interview && store.prepRound(for: $0)?.date != nil }
+            if !others.isEmpty {
+                Divider()
+                Text("Also coming up").font(.caption.bold()).foregroundStyle(Theme.ink2)
+                ForEach(others.prefix(3)) { app in
+                    Button {
+                        store.setPrepFocus(.job(app.id))
+                    } label: {
+                        HStack {
+                            Text("\(app.company) · \(store.prepRound(for: app).map { "\($0.name), \(whenText($0.date).lowercased())" } ?? "")")
+                                .foregroundStyle(Theme.ink)
+                                .multilineTextAlignment(.leading)
+                            Spacer()
+                            Text("Switch").font(.footnote.weight(.semibold))
+                        }
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            if plan.application == nil {
+                if store.prepCandidates.isEmpty {
+                    Text("Add a job you’re applying to, and this page prepares you for that company and role.")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.ink2)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button("Go to Jobs") { openTab(.jobs) }
+                        .buttonStyle(.bordered)
+                } else {
+                    Text("General practice for this kind of role. Pick a job to see its rounds and what that company asked before.")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.ink2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
+    }
+
+    private var focusMenu: some View {
+        Menu {
+            let jobs = store.prepCandidates
+            if !jobs.isEmpty {
+                Section("Your jobs") {
+                    ForEach(jobs) { app in
+                        Button {
+                            store.setPrepFocus(.job(app.id))
+                        } label: {
+                            let round = store.prepRound(for: app)
+                            Text("\(app.company), \(app.role)")
+                            Text(round.flatMap { r in r.date.map { "\(r.name) · \(whenText($0))" } } ?? app.stage.name)
+                        }
+                    }
+                }
+            }
+            Section("A kind of role") {
+                ForEach(store.prepRoleChoices, id: \.self) { role in
+                    Button(role) { store.setPrepFocus(.role(role)) }
+                }
+            }
+        } label: {
+            Label("Change", systemImage: "arrow.triangle.2.circlepath")
+                .font(.subheadline.weight(.semibold))
+                .frame(minHeight: 44)
+        }
+        .accessibilityLabel("Change what you’re preparing for")
+    }
+
+    // MARK: Next round
+
+    private func roundCard(_ plan: PrepPlan, _ app: JobApplication) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if let round = plan.nextRound {
+                if let date = round.date {
+                    Text(whenText(date))
                         .font(.caption.bold())
                         .padding(.horizontal, 10)
                         .padding(.vertical, 4)
                         .background(Theme.agentSoft, in: Capsule())
                         .foregroundStyle(Theme.agent)
-                    Text(app.company)
-                        .font(.title3.bold())
-                    Text("\(app.role) · \(app.interview?.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute()) ?? "")")
+                }
+                Text(round.name).font(.headline)
+                if let date = round.date {
+                    Text(date.formatted(.dateTime.weekday(.wide).month(.abbreviated).day().hour().minute()))
                         .font(.subheadline)
                         .foregroundStyle(Theme.ink2)
-                    Button("Open the prep brief") { sheet = .brief(applicationID: app.id) }
+                }
+                HStack(spacing: 8) {
+                    Button("Find prep online") { sheet = .prep(applicationID: app.id, roundID: round.roundID) }
                         .buttonStyle(.borderedProminent)
                         .foregroundStyle(Theme.onAccent)
+                    Button("Prep brief") { sheet = .brief(applicationID: app.id) }
+                        .buttonStyle(.bordered)
+                }
+                if let roundID = round.roundID {
+                    Button("Done? How did it go?") { sheet = .debrief(applicationID: app.id, roundID: roundID) }
+                        .font(.subheadline.weight(.semibold))
+                        .frame(minHeight: 44)
+                }
+            } else {
+                Text(app.stage == .interview
+                     ? "No upcoming round has a date yet. Add your rounds so this page can count down to them."
+                     : "No interview yet. Practice now, so you’re ready when \(app.company) calls.")
+                    .foregroundStyle(Theme.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if let roundID = plan.nextRound?.roundID,
+               let notes = app.rounds?.first(where: { $0.id == roundID })?.notes, !notes.isEmpty {
+                DisclosureGroup("Your prep notes for this round", isExpanded: $showingNotes) {
+                    Text(notes)
+                        .font(.callout)
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.top, 4)
                 }
-                .card()
+                .font(.subheadline.weight(.semibold))
             }
+            NavigationLink("Rounds, deadline and offer for \(app.company)") {
+                ApplicationDetailsForm(applicationID: app.id)
+            }
+            .font(.subheadline)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
     }
 
     private func whenText(_ date: Date?) -> String {
         guard let date else { return "" }
         let days = Demo.days(from: Demo.today, to: date)
         switch days {
+        case ..<0: return "Passed"
         case 0: return "Today"
         case 1: return "Tomorrow"
         default: return "In \(days) days"
         }
     }
 
+    // MARK: Questions for this role, industry and round
+
+    private func tailoredTitle(_ plan: PrepPlan) -> String {
+        let role = plan.application?.role ?? (plan.guide.id == "general" ? "" : plan.guide.name.lowercased())
+        if let round = plan.nextRound?.name, plan.application != nil { return "For your \(round.lowercased())" }
+        return role.isEmpty ? "Questions to practice" : "For \(role)"
+    }
+
+    private func tailoredCard(_ plan: PrepPlan) -> some View {
+        let set = plan.questionSet
+        return VStack(alignment: .leading, spacing: 12) {
+            Text([set.source == "Built in" ? "Picked for" : "Made by \(set.source) for",
+                  [plan.application?.role ?? plan.title, set.industry.isEmpty ? nil : set.industry.lowercased(),
+                   plan.nextRound?.name.lowercased()].compactMap { $0 }.joined(separator: " · ")].joined(separator: " "))
+                .font(.footnote)
+                .foregroundStyle(Theme.ink2)
+                .fixedSize(horizontal: false, vertical: true)
+            questionsList(plan.tailoredQuestions)
+            if QuestionAI.isAvailable {
+                Button {
+                    Task { await makeSet(plan) }
+                } label: {
+                    if makingSet {
+                        HStack { ProgressView(); Text("Making questions…") }
+                    } else {
+                        Label(set.source == "Built in" ? "Make a set with AI" : "Make a new set", systemImage: "sparkles")
+                    }
+                }
+                .buttonStyle(.bordered)
+                .disabled(makingSet)
+                Text(CloudAI.isOn
+                     ? "Uses Claude with only this job’s company, role, round and post. Nothing about you is sent."
+                     : "Made on this iPhone with Apple Intelligence from this job’s role, round and post.")
+                    .font(.caption)
+                    .foregroundStyle(Theme.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if plan.application?.jobText == nil, let app = plan.application {
+                Text("Add \(app.company)’s job post (Jobs → the job → Tailor my resume) for questions that match it.")
+                    .font(.caption)
+                    .foregroundStyle(Theme.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if let setProblem {
+                Label(setProblem, systemImage: "exclamationmark.circle")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.error)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
+    }
+
+    private func makeSet(_ plan: PrepPlan) async {
+        makingSet = true
+        setProblem = nil
+        defer { makingSet = false }
+        do {
+            let set = try await QuestionAI.makeSet(for: plan.focus, store: store)
+            store.saveQuestionSet(set)
+            toast = "\(set.questions.count) new questions."
+        } catch {
+            setProblem = "Couldn’t make questions right now. The ones here still fit this job."
+        }
+    }
+
+    // MARK: Coffee chats
+
+    private func chatsCard(_ plan: PrepPlan) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ForEach(plan.chatInsights) { insight in
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(insight.role.isEmpty ? insight.firstName : "\(insight.firstName) · \(insight.role)")
+                        .font(.subheadline.weight(.semibold))
+                    ForEach(insight.points, id: \.self) { Text("• \($0)").font(.callout) }
+                }
+            }
+            Text("Bring one of these up in the interview: it shows you did your homework. Mention who told you only if they’re fine with it.")
+                .font(.footnote)
+                .foregroundStyle(Theme.ink2)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
+    }
+
     // MARK: Readiness
 
-    private var readinessCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
+    private func readinessCard(_ plan: PrepPlan) -> some View {
+        let r = store.readiness(plan)
+        let ready = plan.stories.prefix(3).compactMap { store.story($0) }.filter { $0.practiced > 0 }.count
+        return VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top, spacing: 16) {
-                stat("\(store.practice.count)/\(CareerStore.questions.count)", "questions practiced")
-                stat("\(store.strongAnswerCount)", "feel strong")
-                stat("\(store.stories.count)", "stories ready")
+                stat("\(r.practiced)/\(r.total)", "questions practiced")
+                stat("\(r.strong)", "feel strong")
+                stat("\(ready)/\(min(3, plan.stories.count))", "top stories practiced")
             }
             // One segment per question: green = strong, blue = practiced, grey = not yet.
-            HStack(spacing: 4) {
-                ForEach(CareerStore.questions) { question in
+            HStack(spacing: 3) {
+                ForEach(plan.allQuestions) { question in
                     Capsule()
                         .fill(color(for: store.practice[question.id]))
                         .frame(height: 6)
                 }
             }
+            .accessibilityHidden(true)
         }
         .card()
     }
@@ -144,9 +392,13 @@ struct InterviewView: View {
 
     // MARK: Practice questions
 
-    private func questionsCard(_ category: String) -> some View {
+    private func questionsCard(_ questions: [PracticeQuestion]) -> some View {
+        questionsList(questions).card()
+    }
+
+    private func questionsList(_ questions: [PracticeQuestion]) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            ForEach(CareerStore.questions.filter { $0.category == category }) { question in
+            ForEach(questions) { question in
                 let rating = store.practice[question.id]
                 HStack(spacing: 10) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -167,21 +419,41 @@ struct InterviewView: View {
                 }
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    // MARK: Skills and stories
+
+    private func skillsCard(_ plan: PrepPlan) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if !plan.skillsToLeadWith.isEmpty {
+                Text("You have these: work them into your answers").font(.footnote).foregroundStyle(Theme.ink2)
+                ChipList(items: plan.skillsToLeadWith, tint: .kept)
+            }
+            if !plan.skillsToShow.isEmpty {
+                Text("They’ll look for these: have an example, or a plan to learn").font(.footnote).foregroundStyle(Theme.ink2)
+                ChipList(items: plan.skillsToShow)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .card()
     }
 
-    // MARK: Story bank
-
-    private var storyBankCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            ForEach(store.stories) { story in
+    private func storyBankCard(_ plan: PrepPlan) -> some View {
+        let best = Set(plan.stories.prefix(3))
+        return VStack(alignment: .leading, spacing: 14) {
+            ForEach(plan.stories.compactMap { store.story($0) }) { story in
                 Button {
                     sheet = .story(storyID: story.id)
                 } label: {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(story.title)
-                                .foregroundStyle(Theme.ink)
+                            HStack(spacing: 6) {
+                                Text(story.title).foregroundStyle(Theme.ink)
+                                if best.contains(story.id) {
+                                    Text("Good fit").font(.caption2.bold()).foregroundStyle(Theme.agent)
+                                }
+                            }
                             Text("\(story.tags.joined(separator: " · ")) · practiced \(story.practiced)×")
                                 .font(.footnote)
                                 .foregroundStyle(Theme.ink2)
@@ -191,6 +463,7 @@ struct InterviewView: View {
                             .font(.footnote.bold())
                             .foregroundStyle(Theme.ink2)
                     }
+                    .frame(minHeight: 44)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -206,13 +479,14 @@ struct InterviewView: View {
 
     // MARK: Coach
 
-    private var coachCard: some View {
-        let next = store.nextCoachQuestion
+    private func coachCard(_ plan: PrepPlan) -> some View {
+        let next = store.nextCoachQuestion(in: plan)
         let memory = store.coaching
         return VStack(alignment: .leading, spacing: 10) {
-            Text("A mock interview out loud: the coach asks, listens, asks follow-ups like a real interviewer, then scores you and plans what’s next.")
+            Text("A mock interview out loud\(plan.application.map { " for \($0.company)" } ?? ""): the coach asks, listens, asks follow-ups like a real interviewer, then scores you and plans what’s next.")
                 .font(.subheadline)
                 .foregroundStyle(Theme.ink2)
+                .fixedSize(horizontal: false, vertical: true)
             if memory.isOn, !memory.isEmpty {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(memory.sessions) session\(memory.sessions == 1 ? "" : "s")\(memory.trend.map { " · \($0)" } ?? "")")
@@ -253,21 +527,21 @@ struct InterviewView: View {
     // MARK: Sheets
 
     @ViewBuilder
-    private func sheetContent(_ sheet: InterviewSheet) -> some View {
+    private func sheetContent(_ sheet: InterviewSheet, plan: PrepPlan) -> some View {
         switch sheet {
         case .brief(let applicationID):
             if let app = store.application(applicationID) {
                 BriefSheet(application: app)
             }
         case .practice(let questionID):
-            if let question = CareerStore.questions.first(where: { $0.id == questionID }) {
-                PracticeSheet(question: question, story: store.story(question.storyID),
+            if let question = plan.allQuestions.first(where: { $0.id == questionID }) {
+                PracticeSheet(question: question, story: store.story(question.storyID ?? plan.stories.first),
                               onCoach: { self.sheet = .coach(questionID: questionID) }) { rating in
                     rated(questionID, rating)
                 }
             }
         case .coach(let questionID):
-            if let question = CareerStore.questions.first(where: { $0.id == questionID }) {
+            if let question = plan.allQuestions.first(where: { $0.id == questionID }) {
                 CoachSessionView(question: question) { rating in
                     rated(questionID, rating)
                 }
@@ -285,6 +559,18 @@ struct InterviewView: View {
                 store.addStory(title: title, situation: situation, action: action, result: result)
                 toast = "Story saved."
             }
+        case .prep(let applicationID, let roundID):
+            if let app = store.application(applicationID) {
+                let roundName = roundID.flatMap { id in app.rounds?.first { $0.id == id }?.name } ?? "Interview"
+                PrepSearchSheet(company: app.company, role: app.role, round: roundName) { text in
+                    guard let roundID, var rounds = store.application(applicationID)?.rounds,
+                          let i = rounds.firstIndex(where: { $0.id == roundID }) else { return }
+                    rounds[i].notes = String((rounds[i].notes.isEmpty ? text : rounds[i].notes + "\n\n" + text).prefix(2000))
+                    store.setRounds(applicationID, rounds)
+                }
+            }
+        case .debrief(let applicationID, let roundID):
+            DebriefSheet(applicationID: applicationID, kind: .interview(roundID: roundID))
         }
     }
 }

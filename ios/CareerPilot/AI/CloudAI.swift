@@ -70,6 +70,10 @@ enum CloudAI {
         let sources: [Source]
     }
     private struct Prep: Encodable { let company: String; let role: String; let round: String }
+    struct QuestionsRequest: Encodable {
+        let company: String; let role: String; let round: String; let format: String; let industry: String; let job: String
+    }
+    struct QuestionsAnswer: Decodable { let questions: [GeneratedQuestion] }
     private struct Tailor: Encodable { let job: String; let summary: String; let lines: [ResumeLine] }
 
     /// The student's data without their name: coaching doesn't need it, so it never leaves the
@@ -105,6 +109,16 @@ enum CloudAI {
     /// and 0 means general advice.
     static func prep(company: String, role: String, round: String) async throws -> PrepAnswer {
         try await call("prep", Prep(company: company, role: role, round: round), as: PrepAnswer.self)
+    }
+
+    /// Interview questions for a role, industry and round (QuestionAI.swift). Nothing about the student.
+    static func interviewQuestions(_ request: QuestionsRequest) async throws -> [GeneratedQuestion] {
+        try await call("interview_questions", request, as: QuestionsAnswer.self).questions
+    }
+
+    /// The job agents' tasks (JobAgents.swift): read_job, write_cover_letter, rewrite_lines.
+    static func agent<Body: Encodable, Answer: Decodable>(_ task: String, _ body: Body, as: Answer.Type) async throws -> Answer {
+        try await call(task, body, as: Answer.self)
     }
 
     // MARK: Calling the function

@@ -13,6 +13,8 @@ struct TailoredResume: Codable, Equatable {
     var summary: String
     var keywords: [String]
     var updated: Date
+    /// Lines the Writer rewrote for this job (Writer.swift), by line id. The master resume isn't changed.
+    var rewrites: [String: String]? = nil
 }
 
 enum Tailoring {

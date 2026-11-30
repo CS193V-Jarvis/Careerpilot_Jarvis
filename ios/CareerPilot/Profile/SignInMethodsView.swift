@@ -27,10 +27,10 @@ struct SignInMethodsView: View {
                 .foregroundStyle(Theme.ink2)
             if let methods {
                 if methods.isEmpty {
-                    row(symbol: "envelope", name: "Codes sent to your email", removable: nil)
+                    row(symbol: "envelope", name: "Codes sent to your email", provider: nil, removable: nil)
                 }
                 ForEach(methods, id: \.self) { method in
-                    row(symbol: Self.symbol(for: method), name: Self.name(for: method),
+                    row(symbol: Self.symbol(for: method), name: Self.name(for: method), provider: SignInProvider(rawValue: method),
                         removable: method != "credential" && methods.count > 1 ? method : nil)
                 }
                 if store.isDemoAccount {
@@ -42,7 +42,7 @@ struct SignInMethodsView: View {
                         Button {
                             Task { await connect(provider) }
                         } label: {
-                            Label("Connect \(provider.name)", systemImage: provider.symbol)
+                            Label { Text("Connect \(provider.name)") } icon: { ProviderIcon(provider: provider) }
                                 .frame(minHeight: 32)
                         }
                         .buttonStyle(.bordered)
@@ -76,9 +76,13 @@ struct SignInMethodsView: View {
         }
     }
 
-    private func row(symbol: String, name: String, removable: String?) -> some View {
+    private func row(symbol: String, name: String, provider: SignInProvider?, removable: String?) -> some View {
         HStack {
-            Label(name, systemImage: symbol)
+            if let provider, provider.logo != nil {
+                Label { Text(name) } icon: { ProviderIcon(provider: provider) }
+            } else {
+                Label(name, systemImage: symbol)
+            }
             Spacer()
             if let removable {
                 Button("Disconnect") { removing = removable }

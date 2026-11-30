@@ -1,4 +1,4 @@
-// The seven things the app can ask for. Each one checks the request, builds the prompt on the
+// The eleven things the app can ask for. Each one checks the request, builds the prompt on the
 // server (the app never sends instructions), asks Claude, and checks the answer's shape before
 // anything goes back to the phone. Every string in an answer goes through noLinks().
 
@@ -109,6 +109,84 @@ export function checkPrep(out: Record<string, unknown>, results: SearchResult[])
     sources: order.map((n) => sources[n - 1]) };
 }
 
+const questionKinds = new Set(["role", "industry", "company", "round", "behavioral", "technical"]);
+
+/**
+ * Checks a question set: known kinds only (anything else becomes "role"), real questions of 4 to 40
+ * words, no links, no repeats, at most 10. The app checks again (QuestionSets.check).
+ */
+export function checkQuestions(out: Record<string, unknown>) {
+  const seen = new Set<string>();
+  const questions = arr(out.questions).flatMap((q) => {
+    const item = (q ?? {}) as Record<string, unknown>;
+    const t = line(noLinks(str(item.text)), 220);
+    const words = tokens(t);
+    const key = words.join(" ");
+    if (words.length < 4 || words.length > 40 || /\[link removed\]/.test(t) || seen.has(key)) return [];
+    seen.add(key);
+    const kind = str(item.kind).toLowerCase();
+    return [{ text: t, kind: questionKinds.has(kind) ? kind : "role", why: line(noLinks(str(item.why)), 120) }];
+  }).slice(0, 10);
+  return { questions };
+}
+
+/** Numbers in a text, with thousands commas ignored and decimals kept ("8,000" = "8000", "3.5" ≠ "35"). */
+const numbersIn = (s: string) => (s.replace(/(\d),(\d{3})(?!\d)/g, "$1$2").match(/\d+(?:\.\d+)?/g) ?? []).map((n) => n.replace(/^0+(?=\d)/, ""));
+const numbersFrom = (s: string, source: string) => { const have = new Set(numbersIn(source)); return numbersIn(s).every((n) => have.has(n)); };
+
+/**
+ * Checks the Job Reader's answer against the post: keywords must be in it (whole words), list items must
+ * share a real word with it, numbers must come from it, values and level from fixed lists, no links.
+ */
+export function checkJobRead(out: Record<string, unknown>, job: string) {
+  const postText = ` ${tokens(job).join(" ")} `;
+  const postWords = new Set(tokens(job).filter((w) => w.length >= 4));
+  const clean = (v: unknown, n: number) => line(noLinks(str(v)), n);
+  const ok = (t: string) => t && !/\[link removed\]/.test(t) && numbersFrom(t, job) && tokens(t).some((w) => postWords.has(w));
+  const list = (v: unknown, limit: number) => {
+    const seen = new Set<string>();
+    return arr(v).map((x) => clean(x, 160)).filter((t) => ok(t) && !seen.has(t.toLowerCase()) && seen.add(t.toLowerCase())).slice(0, limit);
+  };
+  const seenK = new Set<string>();
+  const keywords = arr(out.keywords).map((k) => clean(k, 40)).filter((k) => {
+    const key = tokens(k).join(" ");
+    if (!key || seenK.has(key) || !postText.includes(` ${key} `)) return false;
+    seenK.add(key);
+    return true;
+  }).slice(0, 15);
+  const lookingFor = clean(out.lookingFor, 400);
+  return {
+    lookingFor: lookingFor && !/\[link removed\]/.test(lookingFor) && numbersFrom(lookingFor, job) ? lookingFor : "",
+    mustHave: list(out.mustHave, 8), niceToHave: list(out.niceToHave, 6), responsibilities: list(out.responsibilities, 6),
+    keywords, values: arr(out.values).map(str).filter((v) => P.valueNames.includes(v)).slice(0, 4),
+    level: ["Internship", "New grad", "Early career"].includes(str(out.level)) ? str(out.level) : "",
+  };
+}
+
+/** The Writer's letter: links removed, and any sentence with a number the student or post didn't have is dropped. */
+export function checkLetter(out: Record<string, unknown>, facts: string) {
+  const letter = noLinks(str(out.letter)).replace(/\[link removed\]/g, "").slice(0, 4000);
+  const kept = (letter.match(/[^.!?\n]+(?:[.!?]+|\n|$)|\n/g) ?? []).filter((s) => numbersFrom(s, facts));
+  return { letter: kept.join("").replace(/\n{3,}/g, "\n\n").trim().slice(0, 3000) };
+}
+
+/** The Writer's line rewrites: real line numbers, once each, same numbers as the original line, no links. */
+export function checkRewrites(out: Record<string, unknown>, lines: { number: number; text: string }[]) {
+  const used = new Set<number>();
+  const result = arr(out.lines).flatMap((x) => {
+    const item = (x ?? {}) as Record<string, unknown>;
+    const n = int(item.number);
+    const original = lines.find((l) => l.number === n);
+    const t = line(noLinks(str(item.text)), 220);
+    if (!original || used.has(n) || !t || /\[link removed\]/.test(t)) return [];
+    const a = [...numbersIn(t)].sort().join(","), b = [...numbersIn(original.text)].sort().join(",");
+    if (a !== b) return [];
+    used.add(n);
+    return [{ number: n, text: t }];
+  });
+  return { lines: result.slice(0, 8) };
+}
+
 export async function run(task: string, body: Record<string, unknown>): Promise<unknown> {
   switch (task) {
     case "assistant": {
@@ -188,6 +266,49 @@ export async function run(task: string, body: Record<string, unknown>): Promise<
       if (!company || !role) throw new BadRequest("Send the company and role.");
       const { text: answer, results } = await completeWithSearch(P.coachInstructions, P.prepPrompt(company, role, round), allowedDomains, 3);
       return checkPrep(parseObject(answer), results);
+    }
+
+    case "read_job": {
+      // The Job Reader: only the post, company and role. Nothing about the student.
+      const company = line(body.company, 60), role = line(body.role, 80), job = plain(body.job, 4000);
+      if (job.length < 100) throw new BadRequest("Send the job post.");
+      return checkJobRead(parseObject(await ask(P.readerInstructions, P.readJobPrompt(company, role, job))), job);
+    }
+
+    case "write_cover_letter": {
+      // The Writer: the student's own resume facts (cloud AI is on, so they agreed), never their name.
+      const r: P.WriterInput = {
+        company: line(body.company, 60), role: line(body.role, 80), job: plain(body.job, 4000),
+        lookingFor: line(body.lookingFor, 400), mustHave: strings(body.mustHave, 8, 160), keywords: strings(body.keywords, 15, 40),
+        summary: withoutName(plain(body.summary, 400)), education: line(body.education, 200), skills: strings(body.skills, 20, 40),
+        chatNotes: strings(body.chatNotes, 6, 220),
+        lines: arr(body.lines).slice(0, 8).map((l) => {
+          const item = (l ?? {}) as Record<string, unknown>;
+          return { section: line(item.section, 60), text: line(item.text, 200) };
+        }).filter((l) => l.text),
+      };
+      if (!r.role || !r.company) throw new BadRequest("Send the company and role.");
+      const facts = [r.summary, r.education, r.skills.join(" "), ...r.lines.map((l) => l.text), ...r.chatNotes, r.job].join("\n");
+      return checkLetter(parseObject(await ask(P.writerInstructions, P.coverLetterPrompt(r))), facts);
+    }
+
+    case "rewrite_lines": {
+      const lines = arr(body.lines).slice(0, 8).map((l) => {
+        const item = (l ?? {}) as Record<string, unknown>;
+        return { number: int(item.number), text: line(item.text, 200) };
+      }).filter((l) => Number.isInteger(l.number) && l.number >= 1 && l.number <= 8 && l.text);
+      if (lines.length === 0) throw new BadRequest("Send at least one resume line.");
+      const r = { company: line(body.company, 60), role: line(body.role, 80), keywords: strings(body.keywords, 15, 40),
+        mustHave: strings(body.mustHave, 8, 160), skills: strings(body.skills, 20, 40), lines };
+      return checkRewrites(parseObject(await ask(P.writerInstructions, P.rewriteLinesPrompt(r))), lines);
+    }
+
+    case "interview_questions": {
+      // Only the job's own details: nothing about the student. The post is someone else's text (fenced).
+      const r = { company: line(body.company, 60), role: line(body.role, 80), round: line(body.round, 40),
+        format: line(body.format, 20), industry: line(body.industry, 40), job: plain(body.job, 3000) };
+      if (!r.role && !r.company) throw new BadRequest("Send the role or the company.");
+      return checkQuestions(parseObject(await ask(P.coachInstructions, P.interviewQuestionsPrompt(r))));
     }
 
     default:

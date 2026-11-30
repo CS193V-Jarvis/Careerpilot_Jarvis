@@ -40,7 +40,22 @@ extension CareerStore {
     func setJobText(_ applicationID: String, _ text: String) {
         let trimmed = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(Tailoring.maxJobText))
         guard let i = applications.firstIndex(where: { $0.id == applicationID }) else { return }
+        if applications[i].jobText != (trimmed.isEmpty ? nil : trimmed) { jobReads[applicationID] = nil }
         applications[i].jobText = trimmed.isEmpty ? nil : trimmed
+    }
+
+    /// Uses the Writer's rewrite of a line in this job's tailored resume (the master resume stays as it is).
+    /// Starts a tailored version from the best-fitting lines if there isn't one yet.
+    func useRewrite(_ applicationID: String, lineID: String, text: String) {
+        guard application(applicationID) != nil, bullets.contains(where: { $0.id == lineID }) else { return }
+        var v = tailored[applicationID] ?? TailoredResume(lineIDs: bestLines(for: applicationID).map(\.id), summary: cvSummary,
+                                                          keywords: jobRead(for: applicationID)?.keywords ?? [], updated: Demo.today)
+        if !v.lineIDs.contains(lineID) { v.lineIDs.append(lineID) }
+        var r = v.rewrites ?? [:]
+        r[lineID] = String(text.prefix(220))
+        v.rewrites = r
+        v.updated = Demo.today
+        tailored[applicationID] = v
     }
 
     func saveTailored(_ applicationID: String, _ version: TailoredResume) {
@@ -65,7 +80,7 @@ extension CareerStore {
         for line in chosen where !sections.contains(line.section) { sections.append(line.section) }
         for section in sections {
             parts.append("\n" + section.uppercased())
-            parts += chosen.filter { $0.section == section }.map { "• " + $0.text }
+            parts += chosen.filter { $0.section == section }.map { "• " + (v.rewrites?[$0.id] ?? $0.text) }
         }
         return parts.joined(separator: "\n")
     }
