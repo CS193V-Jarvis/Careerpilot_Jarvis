@@ -36,7 +36,7 @@ struct InterviewView: View {
                 SectionTitle("Readiness")
                 readinessCard
 
-                ForEach(CareerStore.questionCategories, id: \.self) { category in
+                ForEach(store.questionCategories, id: \.self) { category in
                     SectionTitle(category)
                     questionsCard(category)
                 }
@@ -135,13 +135,13 @@ struct InterviewView: View {
     private var readinessCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top, spacing: 16) {
-                stat("\(store.practice.count)/\(CareerStore.questions.count)", "questions practiced")
+                stat("\(store.practicedCount)/\(store.practiceQuestions.count)", "questions practiced")
                 stat("\(store.strongAnswerCount)", "feel strong")
                 stat("\(store.stories.count)", "stories ready")
             }
             // One segment per question: green = strong, blue = practiced, grey = not yet.
             HStack(spacing: 4) {
-                ForEach(CareerStore.questions) { question in
+                ForEach(store.practiceQuestions) { question in
                     Capsule()
                         .fill(color(for: store.practice[question.id]))
                         .frame(height: 6)
@@ -175,7 +175,7 @@ struct InterviewView: View {
 
     private func questionsCard(_ category: String) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            ForEach(CareerStore.questions.filter { $0.category == category }) { question in
+            ForEach(store.practiceQuestions.filter { $0.category == category }) { question in
                 let rating = store.practice[question.id]
                 HStack(spacing: 10) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -247,7 +247,7 @@ struct InterviewView: View {
                 InterviewDateSheet(application: app)
             }
         case .practice(let questionID):
-            if let question = CareerStore.questions.first(where: { $0.id == questionID }) {
+            if let question = CareerStore.allQuestions.first(where: { $0.id == questionID }) {
                 PracticeSheet(question: question, story: store.story(question.storyID)) { rating in
                     store.rate(questionID, rating)
                     switch rating {

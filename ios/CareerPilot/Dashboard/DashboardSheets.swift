@@ -109,15 +109,8 @@ struct BriefSheet: View {
     /// The saved copy, so a date added here shows right away.
     private var current: JobApplication { store.application(application.id) ?? application }
 
-    // PLACEHOLDER (labeled on screen): the same three questions for every company, and "About them"
-    // is sample text on the demo account. Once the app can research a company, both should come from that.
-    private var questions: [String] {
-        [
-            "Tell me about a product you love. How would you improve it?",
-            "Tell me about a time you had to choose between two good ideas.",
-            "How would you know if a new \(application.company) feature was working?",
-        ]
-    }
+    // "About them" is sample text on the demo account (labeled on screen). The questions are common
+    // ones for the person's interests (CareerStore.briefQuestions), not written for this company.
 
     var body: some View {
         NavigationStack {
@@ -146,14 +139,7 @@ struct BriefSheet: View {
                         Label("Sample notes on the demo account.", systemImage: "info.circle")
                     }
                 }
-                Section {
-                    ForEach(questions, id: \.self) { Text($0) }
-                } header: {
-                    Text("Common questions")
-                } footer: {
-                    Label("Sample questions: the same for every company for now. Practice more on the Interview tab.",
-                          systemImage: "info.circle")
-                }
+                questionsSection
                 Section {
                     Text("Before: have 2 stories ready (situation, task, action, result). After: send a short thank-you note.")
                         .foregroundStyle(Theme.ink2)
@@ -168,6 +154,33 @@ struct BriefSheet: View {
                 }
             }
         }
+    }
+
+    // MARK: Questions
+
+    private var questionsSection: some View {
+        Section {
+            ForEach(store.briefQuestions) { questionRow($0.text, tip: $0.tip) }
+        } header: {
+            Text("Common questions")
+        } footer: {
+            Label("Common questions for your interests, not written for \(application.company). Practice more on the Interview tab.",
+                  systemImage: "info.circle")
+        }
+    }
+
+    private func questionRow(_ question: String, tip: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(question)
+            if !tip.isEmpty {
+                Text(tip)
+                    .font(.footnote)
+                    .foregroundStyle(Theme.ink2)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.vertical, 2)
+        .accessibilityElement(children: .combine)
     }
 }
 

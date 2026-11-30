@@ -4,8 +4,8 @@ import SwiftUI
 //
 // Top to bottom:
 //   1. Top picks (Apple Intelligence): 3 events chosen for you, with a reason each.
-//   2. Small All / Free / Online chips (Free and Online can both be on). Event type and interest are in
-//      the menu at the top right.
+//   2. Small All / Free / Online / Registered chips (the last three can be on together). Event type
+//      and interest are in the menu at the top right.
 //   3. A small calendar of the next 3 weeks, with dots on days that have events (EventCalendar).
 //   4. Just the picked day's events, as simple cards: the first 5, then "Show more". Tap one for its page.
 // Showing one day at a time keeps the page short; it used to list every event for 3 weeks (issue #162).
@@ -13,21 +13,25 @@ import SwiftUI
 // Events come from Stanford's public events calendar (see CampusEvent.swift).
 // Matching uses your picks; the AI only helps choose and explain, so the feed works without it.
 
-/// Discover's filters. All / Free / Online are small chips above the calendar: Free and Online can be
-/// on together (free online events), and All turns both off. Event type and interest are the advanced
+/// Discover's filters. All / Free / Online / Registered are small chips above the calendar: Free,
+/// Online and Registered can be on together (say, free online events), and All turns them all off. Event type and interest are the advanced
 /// ones, in the menu at the top right.
 struct FeedFilters: Equatable {
     var freeOnly = false
     var onlineOnly = false
+    /// Only events you ticked "I registered" on (issue #163).
+    var registeredOnly = false
     /// An event type, like "Workshop" (CampusEvent.kind). nil is any type.
     var kind: String?
     /// One of your interests, like "Product Management" (a MatchTag name). nil is any.
     var interest: String?
 
-    func includes(_ match: MatchedEvent) -> Bool {
+    /// `registered` is the ids of the events you registered for (CareerStore.registeredEvents).
+    func includes(_ match: MatchedEvent, registered: Set<Int>) -> Bool {
         let event = match.event
         if freeOnly && !event.isFree { return false }
         if onlineOnly && event.format == .inPerson { return false }
+        if registeredOnly && !registered.contains(event.id) { return false }
         if let kind, event.kind != kind { return false }
         if let interest, !match.matches.contains(where: { $0.name == interest }) { return false }
         return true
@@ -45,6 +49,10 @@ struct DiscoverView: View {
     @State private var events: [CampusEvent] = []
     @State private var matched: [MatchedEvent] = []
     @State private var filter = FeedFilters()
+    /// When the events aren't the full, fresh list (Stanford's calendar is down or sent only some).
+    @State private var loadNote: String?
+    /// Why nothing could load: offline, or Stanford's calendar isn't responding.
+    @State private var loadError = ""
     /// The day picked on the calendar. Only its events show.
     @State private var selectedDay = Calendar.current.startOfDay(for: .now)
     /// "Show more" on the picked day. Goes back to the first 5 when the day or filters change.
@@ -92,6 +100,7 @@ struct DiscoverView: View {
         // When the day picked has nothing (new filter, new picks), move to the first day that does.
         .onChange(of: filter) { showingAllOfDay = false; pickDayWithEvents() }
         .onChange(of: matched) { pickDayWithEvents() }
+        .onChange(of: store.registeredEvents) { pickDayWithEvents() }
         .onChange(of: selectedDay) { showingAllOfDay = false }
     }
 
@@ -108,9 +117,19 @@ struct DiscoverView: View {
             loadingPlaceholder
         case .failed:
             message(title: "Couldn’t load events",
-                    detail: "Check your internet connection and try again.",
-                    button: "Try again") { Task { await loadEvents() } }
+                    detail: loadError.isEmpty ? "Try again in a little while." : loadError,
+                    button: "Try again") { Task { await loadEvents(refresh: true) } }
         case .loaded:
+            if let loadNote {
+                Label(loadNote, systemImage: "exclamationmark.triangle")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 12))
+                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.line))
+            }
             if matched.isEmpty {
                 message(title: "No events match yet",
                         detail: "Nothing on Stanford’s calendar in the next 3 weeks matches your picks. Try adding a few more interests.",
@@ -133,14 +152,16 @@ struct DiscoverView: View {
     /// Under them, a line naming any advanced filter that's on, so a filter is never hidden.
     private var filterChips: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                quickChip("All", selected: !filter.freeOnly && !filter.onlineOnly) { filters in
+            // Wraps onto a second line on a narrow phone or at large text sizes.
+            FlowLayout(spacing: 6) {
+                quickChip("All", selected: !filter.freeOnly && !filter.onlineOnly && !filter.registeredOnly) { filters in
                     filters.freeOnly = false
                     filters.onlineOnly = false
+                    filters.registeredOnly = false
                 }
                 quickChip("Free", selected: filter.freeOnly) { $0.freeOnly.toggle() }
                 quickChip("Online", selected: filter.onlineOnly) { $0.onlineOnly.toggle() }
-                Spacer(minLength: 0)
+                quickChip("Registered", selected: filter.registeredOnly) { $0.registeredOnly.toggle() }
             }
             if filter.advancedCount > 0 {
                 HStack(spacing: 6) {
@@ -166,7 +187,7 @@ struct DiscoverView: View {
                            change: @escaping (inout FeedFilters) -> Void) -> some View {
         var after = filter
         if !selected { change(&after) }
-        let count = matched.filter { after.includes($0) }.count
+        let count = matched.filter { after.includes($0, registered: registeredIDs) }.count
         return Button {
             withAnimation { change(&filter) }
         } label: {
@@ -217,10 +238,18 @@ struct DiscoverView: View {
         .accessibilityValue(filter.advancedCount > 0 ? "\(filter.advancedCount) on" : "")
     }
 
+    /// The events you ticked "I registered" on.
+    private var registeredIDs: Set<Int> { Set(store.registeredEvents.map(\.id)) }
+
     @ViewBuilder
     private var feed: some View {
-        let shown = matched.filter { filter.includes($0) }
-        if shown.isEmpty {
+        let shown = matched.filter { filter.includes($0, registered: registeredIDs) }
+        if shown.isEmpty && filter.registeredOnly && !matched.contains(where: { registeredIDs.contains($0.id) }) {
+            // The Registered filter with nothing registered yet: say how to register, not "no matches".
+            message(title: "You haven’t registered for any events yet",
+                    detail: "Open an event, register on its Stanford Events page, then tick I registered. It’ll show here.",
+                    button: "Show all events") { withAnimation { filter.registeredOnly = false } }
+        } else if shown.isEmpty {
             message(title: "No events match these filters",
                     detail: "Try All, or clear the filters in the menu at the top right.",
                     button: "Clear filters") { withAnimation { filter = FeedFilters() } }
@@ -228,7 +257,9 @@ struct DiscoverView: View {
             let calendar = Calendar.current
             let groups = days(of: shown)
             let counts = Dictionary(uniqueKeysWithValues: groups.map { ($0.day, $0.events.count) })
-            EventCalendar(first: today, last: lastDay, counts: counts, selected: $selectedDay)
+            EventCalendar(first: today, last: lastDay, counts: counts,
+                          registeredDays: Set(store.registeredEvents.map { calendar.startOfDay(for: $0.start) }),
+                          selected: $selectedDay)
 
             let dayEvents = groups.first { calendar.isDate($0.day, inSameDayAs: selectedDay) }?.events ?? []
             VStack(alignment: .leading, spacing: 2) {
@@ -281,7 +312,7 @@ struct DiscoverView: View {
 
     /// Keeps the picked day if it has events; otherwise the first day from today that does.
     private func pickDayWithEvents() {
-        let shown = matched.filter { filter.includes($0) && $0.event.start >= today }
+        let shown = matched.filter { filter.includes($0, registered: registeredIDs) && $0.event.start >= today }
         let days = Set(shown.map { Calendar.current.startOfDay(for: $0.event.start) })
         if days.contains(selectedDay) { return }
         if let first = days.min() { selectedDay = first }
@@ -353,11 +384,19 @@ struct DiscoverView: View {
     private func loadEvents(refresh: Bool = false) async {
         if events.isEmpty { phase = .loading }
         do {
-            events = try await EventsAPI.upcoming(refresh: refresh)
+            let load = try await EventsAPI.load(refresh: refresh)
+            events = load.events
+            loadNote = load.note
             phase = .loaded
             rematch()
         } catch {
-            if events.isEmpty { phase = .failed }
+            loadError = error.localizedDescription
+            // Keep showing what's already on screen; just say it couldn't refresh.
+            if events.isEmpty {
+                phase = .failed
+            } else {
+                loadNote = "Couldn’t refresh: \(error.localizedDescription)"
+            }
         }
     }
 

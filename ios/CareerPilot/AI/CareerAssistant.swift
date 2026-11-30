@@ -67,7 +67,7 @@ extension CareerStore {
             lines.append("Next time block: \(block.title) at \(block.start.formatted(date: .omitted, time: .shortened)) for \(block.minutes) min.")
         }
         lines.append("Interview stories ready: \(stories.count) (\(stories.map(\.title).joined(separator: "; "))).")
-        lines.append("Interview questions practiced: \(practice.count) of \(CareerStore.questions.count).")
+        lines.append("Interview questions practiced: \(practicedCount) of \(practiceQuestions.count).")
         // No "Resume: N lines" here: those lines live on the hidden Resume tab, and mentioning them made the
         // AI send students to a tab that isn't there (issue #127).
         return lines.joined(separator: "\n")
