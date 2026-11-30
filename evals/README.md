@@ -3,7 +3,7 @@
 Test cases and a runner that score the app's AI. The same cases and checks run against either backend:
 
 - **`--backend apple`** (the default): Apple's on-device model on a Mac, using the app's exact prompts (`ios/CareerPilot/AI/AIPrompts.swift` is linked into this package). This is the app's fallback.
-- **`--backend agent`**: the `agent` Neon Function (`server/agent`), which asks the team's Hermes Agent. This is the app's main AI when the student turns it on.
+- **`--backend agent`**: the `agent` Neon Function (`server/agent`), which asks Claude (Anthropic API). This is the app's main AI when the student turns on the cloud AI.
 
 ## Running it
 
@@ -12,7 +12,7 @@ From the project folder:
 ```bash
 cd evals && swift build -c release
 .build/release/CareerPilotEvals --runs 3 --label my-run                 # Apple Intelligence
-AGENT_URL=https://… AGENT_TOKEN=… .build/release/CareerPilotEvals --backend agent --runs 3 --label hermes
+AGENT_URL=https://… AGENT_TOKEN=… .build/release/CareerPilotEvals --backend agent --runs 3 --label claude
 ```
 
 - **Apple:** needs macOS 26 or newer with Apple Intelligence turned on. Only the Command Line Tools are needed, not Xcode. The `@Generable` macro needs Xcode, so `Schemas.swift` reads the `@Generable` structs in `AIPrompts.swift` as text and builds the same schema at run time.

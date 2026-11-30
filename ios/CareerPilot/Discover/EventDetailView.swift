@@ -33,7 +33,7 @@ struct EventDetailView: View {
                 facts
                 EventBriefCard(state: brief) { Task { await loadBrief() } }
                 description
-                if let url = event.url {
+                if let url = event.url?.safeWebLink {
                     Link(destination: url) {
                         Label("Open on Stanford Events", systemImage: "arrow.up.right.square")
                             .font(.headline)

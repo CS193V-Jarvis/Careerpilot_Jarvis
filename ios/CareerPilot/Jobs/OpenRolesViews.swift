@@ -694,8 +694,10 @@ struct PostingDetailSheet: View {
                     }
                 }
                 Section {
-                    Link(destination: posting.url) {
-                        Label("Apply on \(posting.company)’s site", systemImage: "arrow.up.right.square")
+                    if let url = posting.url.safeWebLink {
+                        Link(destination: url) {
+                            Label("Apply on \(posting.company)’s site", systemImage: "arrow.up.right.square")
+                        }
                     }
                     if store.hasSaved(posting) {
                         Label("Saved to your tracker", systemImage: "bookmark.fill")

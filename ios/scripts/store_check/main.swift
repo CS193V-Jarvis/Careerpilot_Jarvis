@@ -457,6 +457,15 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     cs.coaching.record(questionID: "q2", scores: CoachScores(structure: 2, specifics: 2, delivery: 4), spots: [.noResult])
     check(CareerStore.questions.first { $0.id == cs.nextCoachQuestion.id }?.category == "Behavioral", "a weak spot about stories picks a behavioral question", cs.nextCoachQuestion.id)
     check(cs.nextCoachQuestion.id != "q2", "and not the one just practiced", cs.nextCoachQuestion.id)
+
+    print("21. Outside links: only secure web pages open (#81)")
+    for (link, ok) in [("https://boards.greenhouse.io/acme/jobs/1", true), ("HTTPS://jobs.lever.co/acme/1", true),
+                       ("http://acme.com/job", false), ("tel:5551234", false), ("sms:5551234", false),
+                       ("javascript:alert(1)", false), ("acmeapp://open", false), ("https://user:pw@evil.com/", false),
+                       ("https://localhost/x", false), ("file:///etc/passwd", false), ("mailto:a@b.com", false)] {
+        let got = URL(string: link)?.safeWebLink != nil
+        check(got == ok, "\(link) is \(ok ? "opened" : "not shown")", got)
+    }
 }
 
 MainActor.assumeIsolated { run() }

@@ -24,6 +24,10 @@ enum AuthConfig {
     /// `neon neon-auth domain add https://...`.
     static let origin = "http://localhost"
 
+    /// Where Neon Auth goes after connecting Google in Profile. It only allows localhost here; the app
+    /// doesn't load it, it watches the account's sign-in methods instead (AuthModel.connect).
+    static let linkedReturnURL = "http://localhost/linked"
+
     /// The shared demo account: test@example.com, password test1234. It's the only account that
     /// starts with Olivia's demo job search (a made-up student); every other account starts empty.
     static let demoEmail = "test@example.com"
@@ -225,31 +229,56 @@ final class AuthModel {
     /// Connects another way to sign in (like Google) to the account that's signed in now, from
     /// Profile (#150). Safer than joining accounts just because the emails match: you're already
     /// signed in, so only you can connect it. Neon Auth only connects a provider account with the
-    /// same, verified email. Afterwards, the list of sign-in methods is checked, since that's what
-    /// counts, whatever the sign-in window says when it closes.
+    /// same, verified email.
+    ///
+    /// How it finishes: Neon Auth only returns to localhost after connecting (it refuses the
+    /// authreturn address here, unlike sign-in), and an app can't catch a localhost page. So while
+    /// the window is open, the app checks the account's sign-in methods every 2 seconds and closes
+    /// the window once the provider shows up. That list on the server is the only thing that counts.
     func connect(_ provider: SignInProvider, using web: WebAuthenticationSession) async throws {
         guard let user, user.email.lowercased() != AuthConfig.demoEmail, let cookie = Keychain.read() else {
             throw AuthError(message: "Sign in to your own account to connect \(provider.name).")
         }
         let (start, _) = try await AuthAPI.request("link-social", json: [
             "provider": provider.rawValue,
-            "callbackURL": AppEnvironment.current.socialReturnURL.absoluteString,
+            "callbackURL": AuthConfig.linkedReturnURL,
             "disableRedirect": true,
         ], cookie: cookie)
         guard let link = (try? JSONDecoder().decode(AuthAPI.Body.self, from: start))?.url,
               let providerURL = URL(string: link) else {
             throw AuthError(message: "Connecting \(provider.name) didn't start. Try again.")
         }
-        do {
-            _ = try await web.authenticate(using: providerURL, callbackURLScheme: "careerpilot")
-        } catch let error as ASWebAuthenticationSessionError where error.code == .canceledLogin {
-            throw CancellationError()
-        } catch {
-            // The window can close with an error even when connecting worked; the check below decides.
+        let window = WindowState()
+        let windowTask = Task { @MainActor in
+            do {
+                _ = try await web.authenticate(using: providerURL, callbackURLScheme: "careerpilot")
+            } catch let error as ASWebAuthenticationSessionError where error.code == .canceledLogin {
+                window.cancelledByPerson = true
+            } catch {}
+            window.closed = true
         }
-        guard let methods = await signInMethods(), methods.contains(provider.rawValue) else {
+        let deadline = Date.now.addingTimeInterval(5 * 60)
+        var connected = false
+        while !window.closed && Date.now < deadline {
+            try? await Task.sleep(for: .seconds(2))
+            if let methods = await signInMethods(), methods.contains(provider.rawValue) {
+                connected = true
+                windowTask.cancel() // closes the window
+                break
+            }
+        }
+        if !connected { windowTask.cancel() }
+        if !connected, let methods = await signInMethods(), methods.contains(provider.rawValue) { connected = true }
+        guard connected else {
+            if window.cancelledByPerson { throw CancellationError() }
             throw AuthError(message: "\(provider.name) wasn't connected. Use the \(provider.name) account with the same email as this one (\(user.email)).")
         }
+    }
+
+    /// Whether the connect window has closed, and whether the person closed it.
+    @MainActor private final class WindowState {
+        var closed = false
+        var cancelledByPerson = false
     }
 
     /// Removes a way to sign in, like Google. Your password can't be removed: it's what unlocks your

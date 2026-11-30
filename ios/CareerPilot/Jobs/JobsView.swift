@@ -239,7 +239,7 @@ struct JobsView: View {
 
             if app.stage == .saved {
                 HStack(spacing: 10) {
-                    if let link = app.postingURL {
+                    if let link = app.postingURL?.safeWebLink {
                         Link(destination: link) {
                             Label("Open posting", systemImage: "arrow.up.right.square")
                         }

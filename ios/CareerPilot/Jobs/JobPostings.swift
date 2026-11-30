@@ -85,7 +85,7 @@ enum JobsAPI {
         var byID: [String: InterestSector] = [:]
         for pick in picks { byID[pick.id] = pick }
         let roles = body.roles.compactMap { role -> JobPosting? in
-            guard let link = URL(string: role.url) else { return nil }
+            guard let link = URL(string: role.url)?.safeWebLink else { return nil }
             let matches = role.areas.compactMap { byID[$0] }.map { MatchTag(name: $0.name, color: $0.field.color) }
             guard !matches.isEmpty else { return nil }
             let places = (role.places ?? []).compactMap { pair in

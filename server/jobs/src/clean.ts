@@ -28,7 +28,9 @@ export function cleanText(text: string | null | undefined, max: number): string 
 export function cleanURL(url: string | null | undefined): string {
   try {
     const parsed = new URL(url ?? "");
-    return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed.toString() : "";
+    // Only secure web pages, with no password in the address (#81). The app checks again (SafeLinks.swift).
+    return parsed.protocol === "https:" && parsed.hostname.includes(".") && !parsed.username && !parsed.password
+      ? parsed.toString() : "";
   } catch {
     return "";
   }

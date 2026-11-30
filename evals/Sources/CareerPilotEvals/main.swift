@@ -5,7 +5,7 @@ import FoundationModels
 //
 //   --backend apple (default): Apple's on-device model on this Mac, with the app's own prompts
 //                              (AIPrompts.swift). Needs macOS 26+ with Apple Intelligence on.
-//   --backend agent:           the "agent" Neon Function (server/agent), which asks Hermes. Set
+//   --backend agent:           the "agent" Neon Function (server/agent), which asks Claude. Set
 //                              AGENT_URL (from `neon functions get agent`) and AGENT_TOKEN (a Neon
 //                              Auth token for a test account) in the environment.
 //
