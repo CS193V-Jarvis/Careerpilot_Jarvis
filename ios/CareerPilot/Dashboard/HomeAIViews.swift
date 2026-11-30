@@ -78,6 +78,8 @@ struct TodayFocusCard: View {
                     ForEach(Array(live.enumerated()), id: \.element.id) { index, pair in
                         row(number: index + 1, item: pair.item, candidate: pair.candidate)
                     }
+                    FeedbackBar(feature: .dailyFocus)
+                        .id(focus.summary)
                 }
 
             case .failed(let reason):
@@ -190,6 +192,11 @@ struct SuggestTasksSheet: View {
                 } footer: {
                     if !suggestions.isEmpty {
                         Text(room == 1 ? "There’s room for 1 more task today." : "Pick up to \(room). Your top 3 holds three tasks.")
+                    }
+                }
+                if !suggestions.isEmpty {
+                    Section {
+                        FeedbackBar(feature: .suggestTasks)
                     }
                 }
             }

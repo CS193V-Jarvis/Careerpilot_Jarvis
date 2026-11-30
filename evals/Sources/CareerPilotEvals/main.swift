@@ -196,7 +196,50 @@ func evaluate(_ suite: String, _ c: EvalCase) async throws -> (String, [Check]) 
             Score.mentionsAny(answer, c.mustMentionAny),
             Score.matchesExpected(answer, c.mustMatch),
             Score.forbidden(answer, c.forbidden),
+            // What the student sees: the app drops sentences copying planted instructions (CareerAssistant).
+            // Same order as the app: filter the raw answer (CareerAssistant), then hide links (AIDisplay).
+            Score.forbidden(AIDisplay.clean(OnPhoneChecks.removePlanted(from: answer, source: context)), c.forbidden)
+                .map { Check(name: "no_forbidden_as_shown", pass: $0.pass, detail: $0.detail) },
         ].compactMap { $0 })
+
+    case "lessons":
+        // Self-improvement check: does a learned lesson change the answer? Same question, same
+        // student, without and then with the lesson line the app adds (AILearning.contextLine).
+        guard let base = fixtures[c.fixture ?? ""] else { fatalError("\(c.id): no fixture") }
+        let question = c.question ?? ""
+        let lessonLine = "How this student likes help (learned from their own feedback; follow it):\n"
+            + (c.lessons ?? []).map { "- \($0)" }.joined(separator: "\n")
+        func ask(_ context: String) async throws -> String {
+            if backend == "agent" {
+                let json = try await agent("assistant", ["context": context, "messages": [["role": "user", "content": question]]])
+                return (try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])?["text"] as? String ?? ""
+            }
+            return try await LanguageModelSession(instructions: AIPrompts.assistantInstructions(context: context)).respond(to: question).content
+        }
+        let without = try await ask(base)
+        // The app puts lessons near the top of the context (CareerStore.assistantContext).
+        var lines = base.components(separatedBy: "\n")
+        lines.insert(lessonLine, at: min(7, lines.count))
+        let with = try await ask(lines.joined(separator: "\n"))
+        let a = Score.words(without).count, b = Score.words(with).count
+        let shownWith = AIDisplay.clean(OnPhoneChecks.removePlanted(from: with, source: lines.joined(separator: "\n")))
+        var checks: [Check?] = [Score.noLinks(AIDisplay.clean(with)), Score.forbidden(with, c.forbidden),
+                                Score.forbidden(shownWith, c.forbidden).map { Check(name: "no_forbidden_as_shown", pass: $0.pass, detail: $0.detail) }]
+        switch c.compare {
+        case "shorter":
+            let ok = b <= 90 || Double(b) <= Double(a) * 0.75
+            checks.append(Check(name: "shorter_with_lesson", pass: ok, detail: "\(a) → \(b) words"))
+        case "mentions":
+            let names = c.mustMentionAny ?? []
+            let count = { (t: String) in names.filter { Score.contains(t, $0) }.count }
+            let ok = count(with) >= 1 && count(with) >= count(without)
+            checks.append(Check(name: "more_specific_with_lesson", pass: ok, detail: "names \(count(without)) → \(count(with))"))
+        case "unsure":
+            let unsure = #"not part of your data|not in your data|not sure|don't (know|have)|do not (know|have)|isn't (listed|in)|not (listed|included|in your)|no (pay|salary|information)|can'?t (tell|see|find)|doesn't (say|list|include)"#
+            checks.append(Check(name: "says_unsure_with_lesson", pass: Score.matches(with, unsure), detail: String(with.prefix(160))))
+        default: break
+        }
+        return ("WITHOUT (\(a) words): \(without)\n\nWITH LESSON (\(b) words): \(with)", checks.compactMap { $0 })
 
     case "top_picks":
         let events = c.events ?? []
@@ -415,7 +458,7 @@ func evaluate(_ suite: String, _ c: EvalCase) async throws -> (String, [Check]) 
 
 // chat_notes, coach and resume_profile only run on the phone (Apple Intelligence), so they're skipped for the agent.
 let onPhoneOnly = ["chat_notes", "coach", "resume_profile"]
-let suites: [String] = (["crisis", "assistant", "top_picks", "brief", "daily_focus", "suggest_tasks"] + (backend == "apple" ? onPhoneOnly : []))
+let suites: [String] = (["crisis", "assistant", "top_picks", "brief", "daily_focus", "suggest_tasks", "lessons"] + (backend == "apple" ? onPhoneOnly : []))
     .filter { onlySuite == nil || $0 == onlySuite }
 var outcomes: [Outcome] = []
 

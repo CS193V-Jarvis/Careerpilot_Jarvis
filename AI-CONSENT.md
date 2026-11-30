@@ -20,4 +20,6 @@ Recording a coffee chat or a practice answer uses the microphone only while the 
 
 The interview coach also runs only on the phone. It remembers scores and things to work on, never what the student said, and they can turn that off or clear it in Profile.
 
+When the student taps 👍 or 👎 on an AI answer, the app can learn lessons like "keep answers short". The consent sheet lists lessons under what's sent, because they're added to what the AI reads. The feedback itself is never sent. The student can see, switch off and delete every lesson, or turn learning off, in Profile.
+
 What's never sent to any AI: the student's name, their coffee chat contacts, and what Career Pilot remembers about them. Memory stays on the phone and in their encrypted account copy, and they can see it, turn it off or clear it in Profile → "What Career Pilot remembers".

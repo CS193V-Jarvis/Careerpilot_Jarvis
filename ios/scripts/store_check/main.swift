@@ -466,6 +466,67 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
         let got = URL(string: link)?.safeWebLink != nil
         check(got == ok, "\(link) is \(ok ? "opened" : "not shown")", got)
     }
+
+    print("22. The AI learns from feedback (self-improvement)")
+    let now = day("2026-11-10")
+    func daysAgo(_ n: Double) -> Date { now.addingTimeInterval(-n * 86400) }
+    var L = AILearning()
+    check(L.isEmpty && L.contextLine == nil && L.helpfulTrend(at: now) == nil, "new: nothing learned, nothing added to the AI")
+    L.record(.assistant, helpful: false, reason: .tooLong, at: now)
+    check(L.lessons.isEmpty, "one “too long” isn't enough to learn from")
+    L.record(.dailyFocus, helpful: false, reason: .tooLong, at: now)
+    check(L.lessons.map(\.kind) == [.short], "two “too long” teach “keep answers short”", L.lessons.map(\.kind))
+    check(L.contextLine?.contains("Keep answers short") == true, "the lesson is added to what the AI reads", L.contextLine ?? "nil")
+    L.record(.brief, helpful: false, reason: .wrongFacts, at: now)
+    check(L.lessons.contains { $0.kind == .checkFacts }, "one “wrong facts” is enough (it matters most)")
+    L.record(.assistant, helpful: true, reason: .tooLong, at: now)
+    check(L.feedback.last?.reason == nil, "a 👍 never keeps a reason")
+    L.lessons[0].isOn = false
+    check(L.contextLine?.contains("Keep answers short") == false, "a lesson switched off isn't sent", L.contextLine ?? "nil")
+    L.delete(.short)
+    L.record(.assistant, helpful: false, reason: .tooLong, at: now)
+    L.record(.assistant, helpful: false, reason: .tooLong, at: now)
+    check(!L.lessons.contains { $0.kind == .short }, "a deleted lesson is never learned again")
+    var oldL = AILearning()
+    oldL.record(.assistant, helpful: false, reason: .tooGeneric, at: daysAgo(60))
+    oldL.record(.assistant, helpful: false, reason: .tooGeneric, at: now)
+    check(oldL.lessons.isEmpty, "feedback older than 45 days doesn't count", oldL.lessons.map(\.kind))
+    var offL = AILearning(); offL.isOn = false
+    offL.record(.assistant, helpful: false, reason: .wrongFacts, at: now)
+    offL.suggestedTaskAdded("t1", at: now)
+    check(offL.isEmpty && offL.contextLine == nil, "with learning off, nothing is recorded or sent")
+    var tasksL = AILearning()
+    for i in 0..<6 { tasksL.suggestedTaskAdded("t\(i)", at: daysAgo(3)) }
+    tasksL.taskToggled("t0", done: true, at: now)
+    check(tasksL.lessons.map(\.kind) == [.smallerTasks], "finishing 1 of 6 suggested tasks teaches “smaller tasks”", tasksL.lessons.map(\.kind))
+    for i in 1..<5 { tasksL.taskToggled("t\(i)", done: true, at: now) }
+    check(tasksL.lessons.map(\.kind) == [.stretchTask], "then finishing 5 of 6 replaces it with “one ambitious task” (never both)", tasksL.lessons.map(\.kind))
+    var freshL = AILearning()
+    for i in 0..<6 { freshL.suggestedTaskAdded("n\(i)", at: now) }
+    freshL.relearn(at: now)
+    check(freshL.lessons.isEmpty, "tasks added today aren't judged yet (time to finish them)")
+    check(!freshL.taskToggled("not-suggested", done: true, at: now), "a task the student added themselves isn't counted")
+    var trendL = AILearning()
+    for _ in 0..<4 { trendL.record(.assistant, helpful: false, reason: .tooGeneric, at: daysAgo(20)) }
+    for _ in 0..<4 { trendL.record(.assistant, helpful: true, reason: nil, at: daysAgo(2)) }
+    let tr = trendL.helpfulTrend(at: now)
+    check(tr?.recent == 1 && tr?.before == 0, "the 👍 trend compares the last 2 weeks with the 2 before", tr.map { "\($0)" } ?? "nil")
+    var capL = AILearning()
+    for _ in 0..<400 { capL.record(.assistant, helpful: true, reason: nil, at: now) }
+    check(capL.feedback.count == AILearning.maxFeedback, "feedback is capped, so it stays small", capL.feedback.count)
+    let enc = try? JSONEncoder().encode(L)
+    check(enc.flatMap { try? JSONDecoder().decode(AILearning.self, from: $0) } == L, "learning saves and loads")
+    for lesson in Lesson.Kind.allCases.map({ Lesson(kind: $0, learned: now) }) {
+        check(!lesson.instruction.contains("http") && lesson.instruction.count < 120, "lesson “\(lesson.kind.rawValue)” is short, fixed text")
+    }
+    let ls = emptyStore()
+    ls.addSuggestedTask("Email the Lumen recruiter")
+    let tid = ls.topThree.last!.id
+    ls.toggle(tid)
+    check(ls.learning.suggested.first?.done == true, "finishing a suggested task on Home is counted")
+    ls.addTask("My own task")
+    ls.toggle(ls.topThree.last!.id)
+    check(ls.learning.suggested.count == 1, "a task you added yourself isn't counted as suggested")
 }
 
 MainActor.assumeIsolated { run() }

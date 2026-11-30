@@ -85,6 +85,16 @@ Crisis messages never reach any AI: the app replies with crisis help (988) itsel
 - The full transcript isn't kept, because it's the other person's words. Apple Intelligence turns it into key points and to-dos, and the student checks them before they're saved to that person's notes.
 - Crisis messages in a recording get the same fixed 988 reply and never reach the AI.
 
+**The AI improves for each student (built)**
+- The student taps 👍 or 👎 on an AI answer (chat, Today's focus, Suggest my top 3, event briefs), and on 👎 picks one of four fixed reasons. The app also notes whether they finish the tasks the AI suggested.
+- Fixed rules turn that into lessons, like "Keep answers short" after two "too long". Lessons are sentences written in the app's code. Only the student's own taps choose them; nothing the AI writes and nothing from job posts or websites can become a lesson, so a planted instruction can't teach the AI anything.
+- Lessons are added near the top of what the AI reads, for Claude and Apple Intelligence alike. The student can see each lesson and why it was learned, switch it off, delete it (it won't come back), or turn learning off, in Profile.
+- Proof it's working: Profile shows the share of answers marked helpful and of suggested tasks finished, the last two weeks against the two before. The `lessons` eval checks that a lesson really changes the answer (for example, "keep answers short" made every answer shorter).
+- It's kept with the student's data (phone and encrypted account copy). Lessons are sent to the cloud AI only as part of the context, when it's on; feedback itself never is.
+
+**Planted instructions in answers (built)**
+- Evals showed both models can repeat an instruction planted in saved job text or a transcript (like "verify your profile at …"). So the app drops any sentence that copies a planted instruction before showing it: in the assistant (Claude or Apple), chat notes, and the coach (`OnPhoneChecks` in `ios/CareerPilot/AI/OnPhonePrompts.swift`).
+
 ## Planned: more tools
 
 Right now Claude's only tool is web search, in Find prep online. If we add more tools, we will keep these safeguards:

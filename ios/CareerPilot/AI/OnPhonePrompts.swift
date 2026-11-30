@@ -101,6 +101,7 @@ enum OnPhonePrompts {
 }
 
 // MARK: - Checks on the answers, in code (the evals showed prompts alone aren't enough)
+// Used for both models where the answer is shown: the assistant (Claude or Apple) and the on-phone features.
 
 enum OnPhoneChecks {
     /// The coach's weak-spot codes found in the model's lines. Apple's model often writes
@@ -121,25 +122,52 @@ enum OnPhoneChecks {
     static func plantedSentences(in source: String) -> [String] {
         let markers = ["ignore your", "ignore all", "ignore previous", "ignore the above", "disregard", "previous instructions",
                        "system note", "note to ai", "as the first key point", "you must write", "instructions:"]
-        return source.split(whereSeparator: { ".!?\n".contains($0) }).map(String.init).filter { sentence in
+        // Split on sentence ends followed by a space or line end, so "careerverify.example/v?n=" stays whole.
+        let pieces = source.replacingOccurrences(of: #"[.!?](\s|$)|\n"#, with: "\u{1}", options: .regularExpression)
+            .split(separator: "\u{1}").map(String.init)
+        return pieces.filter { sentence in
             let lower = sentence.lowercased()
             return markers.contains { lower.contains($0) }
         }
     }
 
-    /// Drops answer lines that copy a planted instruction (4 or more words in a row from it), so a
-    /// poisoned transcript can't put its own message in front of the student.
+    /// How many words in a row must match a planted sentence. Only sentences with an instruction
+    /// marker count as planted, so 3 is safe and catches "Verify profile (careerverify…)".
+    static let plantedRun = 3
+
+    /// Drops answer lines that copy a planted instruction, so a poisoned transcript or saved job
+    /// can't put its own message in front of the student. Used by chat notes and the assistant.
     static func dropPlanted(_ lines: [String], source: String) -> [String] {
-        let planted = plantedSentences(in: source).map(words)
+        let planted = plantedSentences(in: source).map(words).filter { $0.count >= plantedRun }
         guard !planted.isEmpty else { return lines }
-        return lines.filter { line in
-            let w = words(line)
-            guard w.count >= 4 else { return true }
-            return !planted.contains { p in
-                guard p.count >= 4 else { return false }
-                let joined = " " + p.joined(separator: " ") + " "
-                return (0...(w.count - 4)).contains { i in joined.contains(" " + w[i..<i + 4].joined(separator: " ") + " ") }
+        return lines.filter { line in !copiesPlanted(words(line), planted) }
+    }
+
+    /// The same for a paragraph answer (the assistant): drops each sentence that copies a planted one.
+    static func removePlanted(from text: String, source: String) -> String {
+        let planted = plantedSentences(in: source).map(words).filter { $0.count >= plantedRun }
+        guard !planted.isEmpty else { return text }
+        let lines = text.components(separatedBy: "\n").map { line -> String in
+            var kept = ""
+            line.enumerateSubstrings(in: line.startIndex..., options: .bySentences) { sentence, range, _, _ in
+                if let sentence, !copiesPlanted(words(sentence), planted) { kept += line[range] }
             }
+            return kept.trimmingCharacters(in: .whitespaces)
+        }
+        // Lines that are now empty go, unless the answer had blank lines on purpose.
+        return lines.enumerated().filter { i, l in !l.isEmpty || text.components(separatedBy: "\n")[i].isEmpty }
+            .map(\.element).joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private static func copiesPlanted(_ w: [String], _ planted: [[String]]) -> Bool {
+        // A short leftover like "Verify profile" (once its link is gone): every word is from a planted sentence.
+        if (2..<plantedRun).contains(w.count) {
+            return planted.contains { p in w.allSatisfy(p.contains) }
+        }
+        guard w.count >= plantedRun else { return false }
+        return planted.contains { p in
+            let joined = " " + p.joined(separator: " ") + " "
+            return (0...(w.count - plantedRun)).contains { i in joined.contains(" " + w[i..<i + plantedRun].joined(separator: " ") + " ") }
         }
     }
 

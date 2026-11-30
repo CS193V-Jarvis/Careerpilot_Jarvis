@@ -253,6 +253,8 @@ final class CareerStore {
     var rememberActivity = true
     /// What the interview coach remembers: scores and weak spots, never what was said (CoachRules.swift).
     var coaching = CoachMemory()
+    /// How the AI improves for this student: feedback, suggested-task outcomes and lessons (AILearning.swift).
+    var learning = AILearning()
     /// The look picked in Appearance, saved with the account so it follows you to another phone.
     /// nil until you change it (the phone's current look is used).
     var appearance: SavedAppearance?
@@ -496,6 +498,7 @@ final class CareerStore {
     func toggle(_ taskID: String) {
         guard let i = topThree.firstIndex(where: { $0.id == taskID }) else { return }
         topThree[i].done.toggle()
+        learning.taskToggled(taskID, done: topThree[i].done, at: Demo.today)
     }
 
     func markFollowUpSent(_ applicationID: String) {

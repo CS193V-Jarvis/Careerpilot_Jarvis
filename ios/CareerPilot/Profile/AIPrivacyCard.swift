@@ -20,11 +20,13 @@ struct AIPrivacyCard: View {
         "Your skills, applications (company, role, stage, dates) and interview times",
         "Today’s tasks, your interview story titles and resume counts",
         "What you type to the assistant, and the event you open",
+        "Lessons learned from your 👍 and 👎, like “keep answers short” (you can see and delete them in Profile)",
     ]
     static let notSent = [
         "Your name (it’s removed on your phone first), email or password",
         "Your city, or where you are",
         "Your resume text, cover letters and story details",
+        "Your coffee chat contacts, recordings, coaching scores and Discover history",
     ]
 
     var body: some View {
