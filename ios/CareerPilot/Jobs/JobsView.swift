@@ -241,7 +241,7 @@ struct JobsView: View {
 
             if app.stage == .saved {
                 HStack(spacing: 10) {
-                    if let link = app.postingURL {
+                    if let link = app.postingURL?.safeWebLink {
                         Link(destination: link) {
                             Label("Open posting", systemImage: "arrow.up.right.square")
                         }
@@ -286,11 +286,14 @@ struct JobsView: View {
     }
 
     private func save(_ posting: JobPosting) {
+        var saved: String?
         withAnimation {
-            store.save(posting)
+            saved = store.save(posting)
             filter = nil
         }
         toast = "Saved \(posting.company) to your tracker."
+        // Bring in the full job post now, for resume keywords and interview questions.
+        if let saved { Task { await JobPostImporter.importIfNeeded(saved, store: store) } }
     }
 
     // MARK: Sheets
@@ -310,11 +313,8 @@ struct JobsView: View {
                 }
             }
         case .coverLetter(let applicationID):
-            if let app = store.application(applicationID) {
-                DraftSheet(title: "Cover letter: \(app.company)", initialText: store.coverLetterDraft(for: app),
-                           confirmTitle: "Copy, then mark as applied") {
-                    toast = "Copied. " + store.setStage(applicationID, to: .applied)
-                }
+            CoverLetterSheet(applicationID: applicationID) {
+                toast = "Copied. " + store.setStage(applicationID, to: .applied)
             }
         case .followUp(let applicationID):
             if let app = store.application(applicationID) {
@@ -392,6 +392,8 @@ struct StageSheet: View {
     @State private var askingDate = false
     @State private var tailoring = false
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openTab) private var openTab
+    @Environment(CareerStore.self) private var store
 
     var body: some View {
         NavigationStack {
@@ -400,7 +402,25 @@ struct StageSheet: View {
                     Text(subtitle)
                         .foregroundStyle(Theme.ink2)
                 }
+                if application.stage != .offer && application.stage != .closed {
+                    Section {
+                        Button {
+                            store.setPrepFocus(.job(application.id))
+                            dismiss()
+                            openTab(.interview)
+                        } label: {
+                            Label(application.stage == .interview ? "Prepare for the interview" : "Practice for this role",
+                                  systemImage: "bubble.left.and.bubble.right")
+                                .fontWeight(.semibold)
+                        }
+                    } footer: {
+                        Text("Opens the Interview tab set to \(application.company): its rounds, questions for this kind of role, and the stories to use.")
+                    }
+                }
                 Section {
+                    NavigationLink("What they’re looking for") {
+                        JobReadView(applicationID: application.id)
+                    }
                     NavigationLink("Suggested for this role") {
                         RoleSuggestionsView(applicationID: application.id)
                     }

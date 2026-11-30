@@ -85,8 +85,8 @@ struct PrepSearchSheet: View {
                     .foregroundStyle(Theme.ink2)
             }
             ForEach(Array(answer.sources.enumerated()), id: \.offset) { n, source in
-                if source.url.scheme == "https" {
-                    Link(destination: source.url) {
+                if let url = source.url.safeWebLink {
+                    Link(destination: url) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("\(n + 1). \(source.title)")
                                 .foregroundStyle(Theme.ink)

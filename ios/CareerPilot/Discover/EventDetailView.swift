@@ -55,7 +55,7 @@ struct EventDetailView: View {
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
-                    if let url = event.url {
+                    if let url = event.url?.safeWebLink {
                         ShareLink(item: url)
                     }
                     Button {
@@ -82,7 +82,8 @@ struct EventDetailView: View {
     /// on the first screen.
     private var actions: some View {
         VStack(spacing: 8) {
-            if let url = event.url {
+            // https only (Shared/SafeLinks.swift), like every other link the app opens.
+            if let url = event.url?.safeWebLink {
                 Link(destination: url) {
                     Label("Register on Stanford Events", systemImage: "arrow.up.right.square")
                         .font(.headline)

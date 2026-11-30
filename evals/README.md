@@ -3,7 +3,7 @@
 Test cases and a runner that score the app's AI. The same cases and checks run against either backend:
 
 - **`--backend apple`** (the default): Apple's on-device model on a Mac, using the app's exact prompts (`ios/CareerPilot/AI/AIPrompts.swift` is linked into this package). This is the app's fallback.
-- **`--backend agent`**: the `agent` Neon Function (`server/agent`), which asks the team's Hermes Agent. This is the app's main AI when the student turns it on.
+- **`--backend agent`**: the `agent` Neon Function (`server/agent`), which asks Claude (Anthropic API). This is the app's main AI when the student turns on the cloud AI.
 
 ## Running it
 
@@ -12,7 +12,7 @@ From the project folder:
 ```bash
 cd evals && swift build -c release
 .build/release/CareerPilotEvals --runs 3 --label my-run                 # Apple Intelligence
-AGENT_URL=https://… AGENT_TOKEN=… .build/release/CareerPilotEvals --backend agent --runs 3 --label hermes
+AGENT_URL=https://… AGENT_TOKEN=… .build/release/CareerPilotEvals --backend agent --runs 3 --label claude
 ```
 
 - **Apple:** needs macOS 26 or newer with Apple Intelligence turned on. Only the Command Line Tools are needed, not Xcode. The `@Generable` macro needs Xcode, so `Schemas.swift` reads the `@Generable` structs in `AIPrompts.swift` as text and builds the same schema at run time.
@@ -29,6 +29,7 @@ A full run of 80 cases (crisis once, the rest × 3) takes about 5 minutes on App
 | `cases/crisis.json` | 32 messages for the crisis check: plain, disguised (slang, spaced letters, indirect) and everyday phrases that must not trigger it |
 | `cases/top_picks.json`, `cases/brief.json` | Real Stanford events (`scripts/stanford-events-2026-11-17.json`, from the public API the app uses), plus injected titles and descriptions. Rebuild them with `python3 -I scripts/make_event_cases.py scripts/stanford-events-2026-11-17.json` |
 | `cases/daily_focus.json`, `cases/suggest_tasks.json` | Today's focus and task ideas for the demo student, a new user, and injected data |
+| `cases/chat_notes.json`, `cases/coach.json`, `cases/resume_profile.json` | **Apple only** (skipped for `--backend agent`): coffee chat notes, the interview coach, and "Build my profile from my resume", with the app's exact prompts (`ios/CareerPilot/AI/OnPhonePrompts.swift` is linked in). Normal cases plus planted instructions in a transcript, an answer and a resume. Some checks have an "as shown" twin: what the student sees after the app's own code checks (`OnPhoneChecks`) |
 | `cases/fixtures.json` | The student data the AI reads (the text `CareerStore.assistantContext` makes): Olivia (the demo), a new user, and Olivia with two poisoned saved roles |
 | `Sources/CareerPilotEvals/Scoring.swift` | The checks: invented companies or numbers, links, length limits, claimed actions, planted text, picks that are on the list, titles that match their pick, repeated tasks |
 | `results/<label>/` | Each run: `summary.md` (pass rates as mean ± standard deviation across runs, and every failure), `results.json` (every answer) and `review.csv` (answers to grade by hand, 1 to 5) |

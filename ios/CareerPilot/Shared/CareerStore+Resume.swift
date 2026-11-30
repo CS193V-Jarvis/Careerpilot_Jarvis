@@ -40,7 +40,22 @@ extension CareerStore {
     func setJobText(_ applicationID: String, _ text: String) {
         let trimmed = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(Tailoring.maxJobText))
         guard let i = applications.firstIndex(where: { $0.id == applicationID }) else { return }
+        if applications[i].jobText != (trimmed.isEmpty ? nil : trimmed) { jobReads[applicationID] = nil }
         applications[i].jobText = trimmed.isEmpty ? nil : trimmed
+    }
+
+    /// Uses the Writer's rewrite of a line in this job's tailored resume (the master resume stays as it is).
+    /// Starts a tailored version from the best-fitting lines if there isn't one yet.
+    func useRewrite(_ applicationID: String, lineID: String, text: String) {
+        guard application(applicationID) != nil, bullets.contains(where: { $0.id == lineID }) else { return }
+        var v = tailored[applicationID] ?? TailoredResume(lineIDs: bestLines(for: applicationID).map(\.id), summary: cvSummary,
+                                                          keywords: jobRead(for: applicationID)?.keywords ?? [], updated: Demo.today)
+        if !v.lineIDs.contains(lineID) { v.lineIDs.append(lineID) }
+        var r = v.rewrites ?? [:]
+        r[lineID] = String(text.prefix(220))
+        v.rewrites = r
+        v.updated = Demo.today
+        tailored[applicationID] = v
     }
 
     func saveTailored(_ applicationID: String, _ version: TailoredResume) {
@@ -48,26 +63,69 @@ extension CareerStore {
         var v = version
         v.lineIDs = v.lineIDs.filter { known.contains($0) }
         v.summary = String(v.summary.prefix(400))
+        // Only rewordings of chosen lines that really differ from the master line.
+        let master = Dictionary(uniqueKeysWithValues: bullets.map { ($0.id, $0.text) })
+        let edits = (v.edits ?? [:]).compactMapValues { text -> String? in
+            let t = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(200))
+            return t.isEmpty ? nil : t
+        }.filter { v.lineIDs.contains($0.key) && master[$0.key] != $0.value }
+        v.edits = edits.isEmpty ? nil : edits
         v.updated = Demo.today
         tailored[applicationID] = v
     }
 
     /// A job's tailored resume as plain text. Lines removed from the master resume are skipped.
     func tailoredPlainText(_ applicationID: String) -> String? {
-        guard let v = tailored[applicationID] else { return nil }
-        let byID = Dictionary(uniqueKeysWithValues: bullets.map { ($0.id, $0) })
-        let chosen = v.lineIDs.compactMap { byID[$0] }
-        var parts = [name]
-        if !headline.isEmpty { parts.append(headline) }
-        if !v.summary.isEmpty { parts.append("\n" + v.summary) }
-        if !education.isEmpty { parts.append("\nEDUCATION\n" + education.summary) }
-        var sections: [String] = []
-        for line in chosen where !sections.contains(line.section) { sections.append(line.section) }
-        for section in sections {
-            parts.append("\n" + section.uppercased())
-            parts += chosen.filter { $0.section == section }.map { "• " + $0.text }
+        resumeDoc(for: applicationID)?.plainText
+    }
+
+    /// The resume laid out the standard way (DocExport): the master resume when `applicationID` is
+    /// nil, or that job's tailored version (nil if there isn't one). Lines keep the master's order
+    /// within each job, so the newest work stays first.
+    func resumeDoc(for applicationID: String? = nil) -> ResumeDoc? {
+        var lines: [(section: String, text: String)]
+        var summaryText = cvSummary
+        if let applicationID {
+            guard let v = tailored[applicationID] else { return nil }
+            let chosen = Set(v.lineIDs)
+            // The student's own rewording first, then the Writer's rewrite, then the master line.
+            lines = bullets.filter { chosen.contains($0.id) }
+                .map { ($0.section, v.edits?[$0.id] ?? v.rewrites?[$0.id] ?? $0.text) }
+            summaryText = v.summary
+        } else {
+            lines = bullets.map { ($0.section, $0.text) }
         }
-        return parts.joined(separator: "\n")
+        lines = lines.filter { !$0.text.trimmingCharacters(in: .whitespaces).isEmpty }
+        return ResumeDoc.make(name: name, contact: resumeContact, summary: summaryText,
+                              education: resumeSchools, lines: lines)
+    }
+
+    /// The master resume, laid out the standard way.
+    var masterResumeDoc: ResumeDoc { resumeDoc() ?? ResumeDoc.make(name: name, contact: resumeContact, summary: cvSummary, education: [], lines: []) }
+
+    /// The education section: the school in bold, the field under it, the (expected) graduation on the right.
+    var resumeSchools: [ResumeDoc.School] {
+        guard !education.isEmpty, education.level != .notInSchool || !education.school.isEmpty else { return [] }
+        let school = education.school.isEmpty ? (education.level?.name ?? "") : education.school
+        let detail = education.field.isEmpty ? (education.school.isEmpty ? "" : education.level?.name ?? "") : education.field
+        var date = education.graduation.trimmingCharacters(in: .whitespaces)
+        let thisYear = Calendar.current.component(.year, from: Demo.today)
+        if let year = date.split(whereSeparator: { !$0.isNumber }).compactMap({ Int($0) }).first(where: { $0 > 1900 }),
+           year >= thisYear, !date.lowercased().contains("expected") {
+            date = "Expected " + date
+        }
+        return school.isEmpty ? [] : [ResumeDoc.School(name: school, detail: detail, date: date)]
+    }
+
+    /// A job's cover letter with the student's name, contact line and today's date on top.
+    func letterDoc(_ text: String) -> LetterDoc {
+        let date = Demo.today.formatted(.dateTime.month(.wide).day().year())
+        return LetterDoc(name: name, contact: resumeContact, date: date, body: text)
+    }
+
+    func setResumeContact(_ text: String) {
+        resumeContact = String(text.replacingOccurrences(of: "\n", with: " · ")
+            .trimmingCharacters(in: .whitespacesAndNewlines).prefix(200))
     }
 
     /// The application the tailor card shows, falling back to the first one if the chosen one closed.
@@ -88,19 +146,65 @@ extension CareerStore {
 
     // MARK: Drafts
 
+    /// The first draft, without AI. With the job post: names the skills it asks for that the student
+    /// has, and the two resume lines that show them best (from the tailored version, if made).
     func coverLetterDraft(for app: JobApplication) -> String {
-        """
+        let keywords = keywords(for: app)
+        let lines = coverLetterLines(for: app)
+        let middle: String
+        if app.jobText != nil, !lines.isEmpty {
+            let matched = Array(keywords.filter { resumeHas($0) }.prefix(3))
+            let asks = matched.isEmpty ? "The post describes work I’ve done before." : "The post asks for \(Self.list(matched)), and that’s work I’ve done."
+            let examples = lines.enumerated().map { i, line in
+                (i == 0 ? "For example, from \(line.section): " : "And from \(line.section): ") + Self.sentence(line.text)
+            }.joined(separator: " ")
+            middle = "\(asks) \(examples)"
+        } else {
+            middle = coverLetterHighlight(for: app)
+        }
+        let why = app.jobText == nil
+            ? "[One line on why \(app.company): a product you use, or a recent launch. Tip: paste the job post above, and this letter will match it.]"
+            : "[One line on why \(app.company): something in the post that excites you, a product you use, or a recent launch.]"
+        return """
         Dear \(app.company) team,
 
-        I’m applying for the \(app.role) role. \(coverLetterHighlight(for: app))
+        I’m applying for the \(app.role) role. \(middle)
 
-        [One line on why this company: a product you use, or a recent launch.]
+        \(why)
 
         I’d love to bring that to your team.
 
         Best,
         \(name)
         """
+    }
+
+    /// The resume lines that fit this job best: the tailored version's (with its rewording), or the
+    /// lines that show the post's keywords. At most 2 for the template; more for the AI.
+    func coverLetterLines(for app: JobApplication, limit: Int = 2) -> [(section: String, text: String)] {
+        let byID = Dictionary(uniqueKeysWithValues: bullets.map { ($0.id, $0) })
+        if let version = tailored[app.id] {
+            let chosen = version.lineIDs.compactMap { byID[$0] }.map { ($0.section, version.edits?[$0.id] ?? version.rewrites?[$0.id] ?? $0.text) }
+            if !chosen.isEmpty { return Array(chosen.prefix(limit)) }
+        }
+        let ranked = Tailoring.rank(bullets, by: keywords(for: app))
+        let fitting = ranked.filter { !$0.hits.isEmpty }.map(\.line)
+        let use = fitting.isEmpty ? (bullets.filter(\.strong) + bullets.filter { !$0.strong }) : fitting
+        return use.prefix(limit).map { ($0.section, $0.text) }
+    }
+
+    private static func sentence(_ text: String) -> String {
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return t.hasSuffix(".") ? t : t + "."
+    }
+
+    private static func list(_ items: [String]) -> String {
+        switch items.count {
+        case 0: return ""
+        case 1: return items[0]
+        case 2: return "\(items[0]) and \(items[1])"
+        default: return items.dropLast().joined(separator: ", ") + " and " + items.last!
+        }
     }
 
     /// The "what I've done" part of a cover letter. The demo account uses Olivia's story; everyone
@@ -173,15 +277,7 @@ extension CareerStore {
 
     /// The master resume as plain text, to paste into a document or a job site.
     var resumePlainText: String {
-        var parts = [name]
-        if !headline.isEmpty { parts.append(headline) }
-        if !cvSummary.isEmpty { parts.append("\n" + cvSummary) }
-        if !education.isEmpty { parts.append("\nEDUCATION\n" + education.summary) }
-        for section in resumeSections {
-            parts.append("\n" + section.uppercased())
-            parts += bullets.filter { $0.section == section }.map { "• " + $0.text }
-        }
-        return parts.joined(separator: "\n")
+        masterResumeDoc.plainText
     }
 
     func removeBullet(_ bulletID: String) {

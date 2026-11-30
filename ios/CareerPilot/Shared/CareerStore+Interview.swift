@@ -179,4 +179,18 @@ extension CareerStore {
         stories.append(Story(id: "s\(Int(Date().timeIntervalSince1970))", title: title, tags: ["New"], practiced: 0,
                              situation: situation, action: action, result: result))
     }
+
+    /// Edits a story. Its tags and how often it was practiced stay.
+    func updateStory(_ storyID: String, title: String, situation: String, action: String, result: String) {
+        guard let i = stories.firstIndex(where: { $0.id == storyID }), !title.isEmpty else { return }
+        stories[i].title = String(title.prefix(60))
+        stories[i].situation = String(situation.prefix(140))
+        stories[i].action = String(action.prefix(140))
+        stories[i].result = String(result.prefix(140))
+    }
+
+    /// Deletes a story. Practice questions that suggested it just stop suggesting it.
+    func removeStory(_ storyID: String) {
+        stories.removeAll { $0.id == storyID }
+    }
 }

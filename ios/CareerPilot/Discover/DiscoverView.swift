@@ -355,7 +355,7 @@ struct DiscoverView: View {
                             .foregroundStyle(Theme.ink2)
                     }
                     Spacer()
-                    if let url = saved.url {
+                    if let url = saved.url?.safeWebLink {
                         Link(destination: url) { Image(systemName: "arrow.up.right.square") }
                             .accessibilityLabel("Open \(saved.title) on Stanford Events")
                     }

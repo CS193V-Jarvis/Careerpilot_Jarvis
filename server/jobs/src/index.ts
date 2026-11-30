@@ -3,6 +3,7 @@
 //
 //   POST /refresh  Called by the schedule in neon.ts. Refreshes the stalest boards.
 //   GET  /roles?areas=software,data   Signed-in users only (a Neon Auth token).
+//   GET  /description?id=gh-…   Signed-in users only. One role's job description (plain text).
 //   GET  /         How many roles and boards there are, for checking it's working.
 //
 // Rate limits (server/shared/rateLimit.ts): /roles allows each account 60 requests an hour and
@@ -16,8 +17,8 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 import { Pool } from "pg";
 import { gzipSync } from "node:zlib";
 import { titleWords } from "./match.ts";
-import { cleanText, cleanURL, limits } from "./clean.ts";
-import { ensureTables, refreshBoards, rolesFor } from "./db.ts";
+import { cleanDescription, cleanText, cleanURL, limits } from "./clean.ts";
+import { descriptionFor, ensureTables, refreshBoards, rolesFor } from "./db.ts";
 import { checkLimits, tooManyRequests } from "../../shared/rateLimit.ts";
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
@@ -76,13 +77,30 @@ export default {
           id: r.id, company: cleanText(r.company, limits.company), title: cleanText(r.title, limits.title),
           location: cleanText(r.location, limits.location), url: cleanURL(r.url),
           posted: r.posted_at, areas: r.areas, inUS: r.in_us, places: r.places, remote: r.remote,
-          kind: r.kind, terms: r.terms, degrees: r.degrees,
+          kind: r.kind, terms: r.terms, degrees: r.degrees, applyBy: r.apply_by,
         })),
       });
       const headers: Record<string, string> = { "Content-Type": "application/json" };
       if (!/\bgzip\b/.test(request.headers.get("accept-encoding") ?? "")) return new Response(body, { headers });
       headers["Content-Encoding"] = "gzip";
       return new Response(gzipSync(body), { headers });
+    }
+
+    if (request.method === "GET" && url.pathname === "/description") {
+      const user = await userID(request);
+      if (!user) return Response.json({ error: "Sign in first." }, { status: 401 });
+      const limit = await checkLimits(pool, [
+        { name: "description", key: user, max: 120, window: "hour" },
+        { name: "description", key: user, max: 600, window: "day" },
+      ]);
+      if (!limit.ok) return tooManyRequests(limit);
+      const id = url.searchParams.get("id") ?? "";
+      if (!/^[a-z]{2}-[A-Za-z0-9_.:-]{1,200}$/.test(id)) return Response.json({ error: "Unknown role." }, { status: 400 });
+      await ensureTables(pool);
+      const row = await descriptionFor(pool, id);
+      if (!row) return Response.json({ error: "Unknown role." }, { status: 404 });
+      // Cleaned again on the way out, for rows saved before cleanDescription existed.
+      return Response.json({ id, description: cleanDescription(row.description) });
     }
 
     if (request.method === "GET" && url.pathname === "/") {

@@ -57,6 +57,14 @@ extension CareerStore {
         var tailored: [String: TailoredResume]?
         var contacts: [Contact]?
         var coaching: CoachMemory?
+        var checkIns: CheckInSettings?
+        var askedQuestions: [AskedQuestion]?
+        var prepFocusKey: String?
+        var questionSets: [String: QuestionSet]?
+        var jobReads: [String: JobRead]?
+        var coverLetters: [String: CoverLetterDraft]?
+        var resumeContact: String?
+        var companyResearch: [String: CompanyResearch]?
         /// When this data was last changed.
         var savedAt: Date?
     }
@@ -71,7 +79,8 @@ extension CareerStore {
                  roleFilters: roleFilters, hiddenRoles: hiddenRoles, registeredEvents: registeredEvents,
                  appearance: appearance, education: education, getStarted: getStarted, cvSummary: cvSummary,
                  memory: memory, rememberActivity: rememberActivity, tailored: tailored,
-                 contacts: contacts, coaching: coaching,
+                 contacts: contacts, coaching: coaching, checkIns: checkIns, askedQuestions: askedQuestions, prepFocusKey: prepFocusKey, questionSets: questionSets, jobReads: jobReads, coverLetters: coverLetters,
+                 resumeContact: resumeContact, companyResearch: companyResearch,
                  savedAt: savedAt == .distantPast ? nil : savedAt)
     }
 
@@ -120,10 +129,21 @@ extension CareerStore {
         memory = saved.memory ?? CareerMemory()
         rememberActivity = saved.rememberActivity ?? true
         tailored = saved.tailored ?? [:]
+        companyResearch = saved.companyResearch ?? [:]
+        // A real account without one yet gets its sign-in email (loadSaved); the demo keeps its example.
+        resumeContact = saved.resumeContact ?? (isDemoAccount ? resumeContact : "")
         // A copy saved before contacts existed: none were entered (the demo keeps its examples).
         contacts = saved.contacts ?? (isDemoAccount ? contacts : [])
         // Not "if let": starting over clears it.
         coaching = saved.coaching ?? CoachMemory()
+        // "if let": a copy from an older version of the app (on another phone) doesn't have these, and
+        // mustn't wipe them. Starting over clears them on purpose (fresh() sets them).
+        if let value = saved.checkIns { checkIns = value }
+        if let value = saved.askedQuestions { askedQuestions = value }
+        if let value = saved.prepFocusKey { prepFocusKey = value }
+        if let value = saved.questionSets { questionSets = value }
+        if let value = saved.jobReads { jobReads = value }
+        if let value = saved.coverLetters { coverLetters = value }
         if let value = saved.savedAt { savedAt = value }
         // Use this account's look (also when it arrives from another phone). Start over keeps it.
         if let value = saved.appearance {
@@ -138,7 +158,8 @@ extension CareerStore {
                  locations: [], startDate: "", skills: [], strengths: [], wants: [], stories: [],
                  practice: [:], applications: [], topThree: [], blocks: [], resumeVersion: 1,
                  resumeUpdated: Demo.today, bullets: [], tailorID: "", followUpsSent: [], startedEmpty: true,
-                 interests: [], interestsStepDone: false, education: Education(), cvSummary: "", contacts: [])
+                 interests: [], interestsStepDone: false, education: Education(), cvSummary: "", contacts: [],
+                 checkIns: CheckInSettings(), askedQuestions: [], questionSets: [:], jobReads: [:], coverLetters: [:])
     }
 
     /// The file from before accounts existed (demo data). The demo account keeps it.
@@ -189,6 +210,10 @@ extension CareerStore {
             // Not a change the person made, so it mustn't win over data saved to the account.
             store.savedAt = .distantPast
             store.save(markChanged: false)
+        }
+        // The resume's contact line starts from the sign-in email (once; the student can change it).
+        if !store.isDemoAccount, saved?.resumeContact == nil, store.resumeContact.isEmpty {
+            store.resumeContact = user.email
         }
         store.saveOnEveryChange()
         // Then get the account's copy, if it's newer (another phone, or after reinstalling).

@@ -23,6 +23,8 @@ struct JobApplication: Identifiable, Codable {
     var followedUp = false
     /// The real posting it came from, when it was saved from "Open roles".
     var postingURL: URL? = nil
+    /// The crawler's id for the posting ("gh-…", "lv-…", "wd-…"), to fetch its post (JobPostImporter.swift).
+    var postingID: String? = nil
     var location: String? = nil
     // Added for the timeline (Jobs/ApplicationTimelineView.swift). Optional so older saves still load.
     /// The last day to apply.
@@ -32,6 +34,8 @@ struct JobApplication: Identifiable, Codable {
     var offer: OfferDetails? = nil
     /// The job post's text, pasted or fetched from `postingURL`, for tailoring the resume.
     var jobText: String? = nil
+    /// Notes from recruiter calls (Debrief.swift), newest last. Only the student's own words.
+    var callNotes: String? = nil
 }
 
 /// Someone met for networking, like a coffee chat. Only what the student needs to follow up: no
@@ -143,6 +147,24 @@ struct Story: Identifiable, Codable {
     var result: String
 }
 
+/// A company research result (the server's prep search): an overview, tips and reported questions, each
+/// pointing at one of the sources (numbered from 1; 0 means general advice).
+struct CompanyResearch: Codable, Equatable {
+    struct Item: Codable, Equatable, Hashable { let text: String; let source: Int }
+    struct Source: Codable, Equatable, Hashable { let title: String; let url: URL; let label: String }
+    /// The round it was searched for ("Recruiter screen").
+    var round: String
+    var found: Date
+    var overview: String
+    var tips: [Item]
+    var questions: [Item]
+    var sources: [Source]
+
+    var isEmpty: Bool { overview.isEmpty && tips.isEmpty && questions.isEmpty }
+    /// Searched within the last 30 days: interview formats change, so an older one is searched again.
+    func isFresh(_ today: Date) -> Bool { today.timeIntervalSince(found) < 30 * 86_400 }
+}
+
 struct PracticeQuestion: Identifiable {
     let id: String
     let category: String
@@ -235,7 +257,7 @@ final class CareerStore {
     var locations = ["San Francisco Bay Area", "Remote"]
     var startDate = "Summer 2027"
     /// Optional; see Education. The demo student is a Cognitive Science junior.
-    var education = Education(level: .undergrad, school: "", field: "Cognitive Science", graduation: "2028")
+    var education = Education(level: .undergrad, school: "Stanford University", field: "Cognitive Science", graduation: "2028")
     /// Areas picked on the "What are you interested in?" screen (InterestCatalog ids), in pick order.
     var interests = ["product", "analytics", "startups", "marketing", "data"]
     /// Set once someone has been through the interests screen after signing up, with any number of
@@ -251,6 +273,18 @@ final class CareerStore {
     var registeredEvents: [RegisteredEvent] = []
     /// What the app learned from what you open and save, for ranking Discover (CareerMemory.swift).
     var memory = CareerMemory()
+    /// Reminders on the phone (CheckIns.swift). Off until the student turns them on.
+    var checkIns = CheckInSettings()
+    /// Questions interviewers really asked, from debriefs (Debrief.swift), for practice.
+    var askedQuestions: [AskedQuestion] = []
+    /// What the Interview tab prepares for (InterviewPrep.swift): "job:<id>" or "role:<title>".
+    var prepFocusKey: String?
+    /// Interview question sets made with AI, by PrepFocus.key (QuestionSets.swift).
+    var questionSets: [String: QuestionSet] = [:]
+    /// The Job Reader's AI reads of job posts, by job id (JobReader.swift).
+    var jobReads: [String: JobRead] = [:]
+    /// Cover letters the Writer drafted, by job id (Writer.swift).
+    var coverLetters: [String: CoverLetterDraft] = [:]
     /// Whether the app keeps learning. They can turn it off in Profile; saving events still works.
     var rememberActivity = true
     /// What the interview coach remembers: scores and weak spots, never what was said (CoachRules.swift).
@@ -351,6 +385,12 @@ final class CareerStore {
         ResumeBullet(id: "b5", section: "Skills",
                      text: "User research · SQL · Figma · Writing specs · Python (basic)", strong: true),
     ]
+    /// The contact line under the name on a shared resume or letter ("email · phone · city · LinkedIn").
+    /// Starts from the sign-in email; the student can change it on the Resume page.
+    var resumeContact = "olivia@stanford.edu · (650) 555-0142 · Stanford, CA · linkedin.com/in/olivia"
+    /// What candidates and career guides report about each job's company interviews (a web search on the
+    /// server), by application id. Shared by the interview coach and the interview agent: one search per job.
+    var companyResearch: [String: CompanyResearch] = [:]
     /// Which application the "Tailor for a role" card is showing.
     var tailorID = "a1"
     /// Each job's tailored resume (Profile/Resume/Tailoring.swift), by application id.

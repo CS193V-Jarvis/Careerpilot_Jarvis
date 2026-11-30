@@ -12,8 +12,10 @@ enum ResumeSheet: Identifiable {
     case addLine
     case editLine(bulletID: String)
     case editSummary
+    case editContact
     case importResume
     case tailor(applicationID: String)
+    case newTailorJob
 
     var id: String {
         switch self {
@@ -22,8 +24,10 @@ enum ResumeSheet: Identifiable {
         case .addLine: return "add-line"
         case .editLine(let id): return "edit-\(id)"
         case .editSummary: return "edit-summary"
+        case .editContact: return "edit-contact"
         case .importResume: return "import"
         case .tailor(let id): return "tailor-\(id)"
+        case .newTailorJob: return "new-tailor-job"
         }
     }
 }
@@ -37,6 +41,8 @@ struct ResumeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 summaryCard
+                SectionTitle("Contact line")
+                contactCard
                 SectionTitle("Summary")
                 cvSummaryCard
                 ForEach(store.resumeSections, id: \.self) { section in
@@ -54,12 +60,9 @@ struct ResumeView: View {
                         .font(.footnote)
                         .foregroundStyle(Theme.ink2)
                 }
-                if store.tailorApplication != nil {
-                    SectionTitle("Tailor for a role")
-                    tailorCard
-                }
-                SectionTitle("Cover letters")
-                coverLettersCard
+                // One place to draft both documents for each role: a resume made for that job, and a cover letter.
+                SectionTitle("Draft documents")
+                documentsCard
             }
             .padding(16)
         }
@@ -68,8 +71,8 @@ struct ResumeView: View {
         .navigationTitle("Resume")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                ShareLink(item: store.resumePlainText, subject: Text("Resume")) {
-                    Label("Share as text", systemImage: "square.and.arrow.up")
+                ShareDocumentMenu(document: .resume(store.masterResumeDoc), title: "Resume - \(store.name)") {
+                    Label("Share", systemImage: "square.and.arrow.up")
                 }
                 .disabled(store.bullets.isEmpty && store.cvSummary.isEmpty)
             }
@@ -127,6 +130,23 @@ struct ResumeView: View {
     }
 
     // MARK: Summary
+
+    private var contactCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if store.resumeContact.isEmpty {
+                Text("Your email, phone, city and LinkedIn. It goes under your name on the resume and cover letters you share.")
+                    .foregroundStyle(Theme.ink2)
+                Button("Add your contact line") { sheet = .editContact }
+                    .buttonStyle(.bordered)
+            } else {
+                Text(store.resumeContact)
+                Button("Edit") { sheet = .editContact }
+                    .font(.subheadline.weight(.semibold))
+                    .frame(minHeight: 44)
+            }
+        }
+        .card()
+    }
 
     private var cvSummaryCard: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -186,99 +206,100 @@ struct ResumeView: View {
         .card()
     }
 
-    // MARK: Tailor for a role
+    // MARK: Draft documents
 
-    @ViewBuilder
-    private var tailorCard: some View {
-        if let app = store.tailorApplication {
-            let keywords = store.keywords(for: app)
-            let found = keywords.filter { store.resumeHas($0) }
-            let missing = keywords.filter { !store.resumeHas($0) }
-            VStack(alignment: .leading, spacing: 8) {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack {
-                        ForEach(store.tailorableApplications) { option in
-                            Button(option.company) { store.tailorID = option.id }
-                                .buttonStyle(SelectableChipStyle(selected: option.id == app.id))
-                        }
-                    }
-                }
-                if keywords.isEmpty {
-                    Text("Add the \(app.company) job post to see its keywords and make a version of your resume for it.")
-                        .foregroundStyle(Theme.ink2)
-                        .padding(.top, 4)
-                } else {
-                Text("\(found.count) of \(keywords.count) keywords from the \(app.company) post")
-                    .fontWeight(.semibold)
-                    .padding(.top, 4)
-                ProgressView(value: Double(found.count), total: Double(max(keywords.count, 1)))
-                    .tint(Theme.agent)
-                if !found.isEmpty {
-                    Text("Already on your resume")
-                        .font(.footnote)
-                        .foregroundStyle(Theme.ink2)
-                        .padding(.top, 6)
-                    ChipList(items: found, tint: .kept)
-                }
-                if !missing.isEmpty {
-                    Text("Missing")
-                        .font(.footnote)
-                        .foregroundStyle(Theme.ink2)
-                        .padding(.top, 6)
-                    ChipList(items: missing)
-                    Text("Add one only where it’s true. Never list a skill you don’t have.")
-                        .font(.footnote)
-                        .foregroundStyle(Theme.ink2)
-                }
-                }
-                Button(store.tailored[app.id] == nil ? (keywords.isEmpty ? "Add the job post" : "Make a version for \(app.company)")
-                                                     : "Edit the \(app.company) version") {
-                    sheet = .tailor(applicationID: app.id)
-                }
-                .buttonStyle(.borderedProminent)
-                .foregroundStyle(Theme.onAccent)
-                .padding(.top, 6)
-            }
-            .card()
-        }
-    }
-
-    // MARK: Cover letters
-
-    private var coverLettersCard: some View {
+    private var documentsCard: some View {
         VStack(alignment: .leading, spacing: 14) {
+            Text("For each role: a resume made for that job, from your master resume and the job post, and a cover letter. Your edits are saved.")
+                .font(.subheadline)
+                .foregroundStyle(Theme.ink2)
+                .fixedSize(horizontal: false, vertical: true)
+            Button {
+                sheet = .newTailorJob
+            } label: {
+                Label("Add a job", systemImage: "plus")
+                    .frame(maxWidth: .infinity, minHeight: 36)
+            }
+            .buttonStyle(.bordered)
             if store.activeApplications.isEmpty {
-                Text("Add a role on the Jobs tab and it shows up here, ready for a cover letter.")
+                Text("Or save a role on the Jobs tab, and it shows up here.")
+                    .font(.footnote)
                     .foregroundStyle(Theme.ink2)
             }
             ForEach(store.activeApplications) { app in
-                HStack {
+                Divider()
+                VStack(alignment: .leading, spacing: 10) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(app.company)
-                            .fontWeight(.medium)
-                        Text(app.role)
-                            .font(.footnote)
-                            .foregroundStyle(Theme.ink2)
-                        Text(app.stage == .saved ? "Not written yet" : "Sent with the application")
-                            .font(.footnote)
-                            .foregroundStyle(Theme.ink2)
+                        Text(app.company).fontWeight(.semibold)
+                        Text(app.role).font(.footnote).foregroundStyle(Theme.ink2)
                     }
-                    Spacer()
-                    if app.stage == .saved {
-                        Button("Draft it") { sheet = .coverLetter(applicationID: app.id) }
-                            .buttonStyle(ChipStyle())
-                    } else {
-                        Text("Sent")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(Theme.kept)
+                    documentRow(icon: "doc.text", title: "Resume for this role", status: resumeStatus(app),
+                                button: store.tailored[app.id] == nil ? "Make it" : "Edit") {
+                        sheet = .tailor(applicationID: app.id)
+                    } extra: {
+                        if let doc = store.resumeDoc(for: app.id) {
+                            ShareDocumentMenu(document: .resume(doc), title: "Resume - \(store.name) - \(app.company)") {
+                                Label("Share", systemImage: "square.and.arrow.up").labelStyle(.iconOnly)
+                            }
+                            .frame(minWidth: 44, minHeight: 44)
+                            .accessibilityLabel("Share the \(app.company) resume")
+                        }
+                    }
+                    documentRow(icon: "envelope", title: "Cover letter", status: coverStatus(app),
+                                button: store.coverLetters[app.id] == nil ? "Draft it" : "Edit") {
+                        sheet = .coverLetter(applicationID: app.id)
+                    } extra: {
+                        if let letter = store.coverLetters[app.id]?.text, !letter.isEmpty {
+                            ShareDocumentMenu(document: .letter(store.letterDoc(letter)), title: "Cover letter - \(store.name) - \(app.company)") {
+                                Label("Share", systemImage: "square.and.arrow.up").labelStyle(.iconOnly)
+                            }
+                            .frame(minWidth: 44, minHeight: 44)
+                            .accessibilityLabel("Share the \(app.company) cover letter")
+                        }
                     }
                 }
             }
-            Text("I write the first draft from your profile and resume. You edit and send it.")
-                .font(.footnote)
-                .foregroundStyle(Theme.ink2)
         }
         .card()
+    }
+
+    private func documentRow<Extra: View>(icon: String, title: String, status: String, button: String,
+                                          action: @escaping () -> Void, @ViewBuilder extra: () -> Extra) -> some View {
+        HStack(alignment: .center, spacing: 10) {
+            Image(systemName: icon)
+                .foregroundStyle(Theme.agent)
+                .frame(width: 22)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.subheadline.weight(.medium))
+                Text(status).font(.footnote).foregroundStyle(Theme.ink2)
+            }
+            Spacer()
+            extra()
+            Button(button, action: action)
+                .buttonStyle(ChipStyle())
+        }
+    }
+
+    private func resumeStatus(_ app: JobApplication) -> String {
+        let keywords = store.keywords(for: app)
+        if let version = store.tailored[app.id] {
+            let text = store.tailoredPlainText(app.id) ?? ""
+            let found = version.keywords.filter { Tailoring.has($0, in: text) }.count
+            return version.keywords.isEmpty ? "Made" : "Made · \(found) of \(version.keywords.count) keywords"
+        }
+        if keywords.isEmpty { return "Not made yet · add the job post" }
+        let found = keywords.filter { store.resumeHas($0) }.count
+        return "Not made yet · \(found) of \(keywords.count) keywords already on your resume"
+    }
+
+    private func coverStatus(_ app: JobApplication) -> String {
+        switch (app.stage == .saved, store.coverLetters[app.id] != nil) {
+        case (true, false): return "Not written yet"
+        case (true, true): return "Draft saved"
+        case (false, false): return "Applied"
+        case (false, true): return "Applied · your letter is saved"
+        }
     }
 
     // MARK: Sheets
@@ -292,12 +313,11 @@ struct ResumeView: View {
                     store.strengthen(bulletID, to: text)
                     toast = "Saved as version \(store.resumeVersion)."
                 }
+                .environment(store)
             }
         case .coverLetter(let applicationID):
             if let app = store.application(applicationID) {
-                DraftSheet(title: "Cover letter: \(app.company)",
-                           initialText: store.coverLetterDraft(for: app),
-                           confirmTitle: "Copy, then mark as applied") {
+                CoverLetterSheet(applicationID: applicationID) {
                     store.markApplied(applicationID)
                     toast = "\(app.company) moved to Applied."
                 }
@@ -317,8 +337,25 @@ struct ResumeView: View {
                 store.setSummary(text)
                 toast = "Summary saved."
             }
+        case .editContact:
+            EditTextSheet(title: "Contact line", initialText: store.resumeContact,
+                          footer: "Like: you@school.edu · (650) 555-0100 · Stanford, CA · linkedin.com/in/you. It goes under your name on every resume and cover letter you share.",
+                          maxLength: 200) { text in
+                store.setResumeContact(text)
+                toast = "Contact line saved."
+            }
         case .tailor(let applicationID):
             TailorSheet(applicationID: applicationID)
+        case .newTailorJob:
+            // A new role in the tracker (stage Saved), then straight into tailoring, where you paste the post.
+            NewTailorJobSheet { company, role in
+                store.addApplication(company: company, role: role)
+                if let app = store.applications.last {
+                    store.tailorID = app.id
+                    // Swap this sheet for the tailoring one once it has closed.
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { self.sheet = .tailor(applicationID: app.id) }
+                }
+            }
         case .importResume:
             ResumeFlow(context: .profile) { added in
                 self.sheet = nil
@@ -353,8 +390,15 @@ struct SelectableChipStyle: ButtonStyle {
 struct StrengthenSheet: View {
     let bullet: ResumeBullet
     let onUse: (String) -> Void
+    @Environment(CareerStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     @State private var text = ""
+    @State private var aiVersion: String?
+    @State private var working = false
+    @State private var problem: String?
+
+    /// The demo's written suggestion, or one from the rules (ResumeCoach).
+    private var suggestion: String? { bullet.suggestion ?? ResumeCoach.suggestion(for: bullet.text) }
 
     var body: some View {
         NavigationStack {
@@ -363,9 +407,45 @@ struct StrengthenSheet: View {
                     Text(bullet.text)
                         .foregroundStyle(Theme.ink2)
                 }
-                if let suggestion = bullet.suggestion {
-                    Section("Suggested") {
+                let tips = ResumeCoach.tips(for: bullet.text)
+                if !tips.isEmpty {
+                    Section("What would make it stronger") {
+                        ForEach(tips, id: \.self) { Label($0, systemImage: "lightbulb").font(.subheadline) }
+                    }
+                }
+                if let suggestion {
+                    Section {
                         Text(suggestion)
+                        Button("Use this as my version") { text = suggestion }
+                    } header: {
+                        Text("Suggested")
+                    } footer: {
+                        Text("Fill in the [brackets] with what really happened.")
+                    }
+                }
+                if JobAgents.aiAvailable {
+                    Section {
+                        if let aiVersion {
+                            Text(aiVersion)
+                            Button("Use this as my version") { text = aiVersion }
+                        }
+                        Button {
+                            Task {
+                                working = true; problem = nil
+                                defer { working = false }
+                                do { aiVersion = try await JobAgents.strengthen(bullet.text, store: store) }
+                                catch { problem = error.localizedDescription }
+                            }
+                        } label: {
+                            if working { HStack { ProgressView(); Text("Rewriting…") } }
+                            else { Label(aiVersion == nil ? "Make it stronger with AI" : "Try another", systemImage: "wand.and.stars") }
+                        }
+                        .disabled(working)
+                        if let problem { Text(problem).font(.footnote).foregroundStyle(Theme.error) }
+                    } header: {
+                        Text("With AI")
+                    } footer: {
+                        Text("Keeps your numbers and facts; it can’t add numbers or skills you don’t have.")
                     }
                 }
                 Section {
@@ -373,7 +453,7 @@ struct StrengthenSheet: View {
                 } header: {
                     Text("Your version")
                 } footer: {
-                    Text("Only use it if the numbers are true. Change them to what really happened.")
+                    Text("Only use it if it’s true. Change any number to what really happened.")
                 }
             }
             .navigationTitle("Make it stronger")
@@ -389,11 +469,12 @@ struct StrengthenSheet: View {
                         onUse(String(value.prefix(160)))
                         dismiss()
                     }
-                    .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                              || text.trimmingCharacters(in: .whitespacesAndNewlines) == bullet.text)
                 }
             }
             .onAppear {
-                if text.isEmpty { text = bullet.suggestion ?? bullet.text }
+                if text.isEmpty { text = suggestion ?? bullet.text }
             }
         }
     }
@@ -404,4 +485,38 @@ struct StrengthenSheet: View {
         ResumeView()
     }
     .environment(CareerStore())
+}
+
+/// "Add a job" under Draft documents: the company and role, so there's a tracker entry to draft for.
+struct NewTailorJobSheet: View {
+    let onContinue: (_ company: String, _ role: String) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var company = ""
+    @State private var role = ""
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("Company", text: $company)
+                    TextField("Role, like Product Manager Intern", text: $role)
+                } footer: {
+                    Text("It’s added to your Jobs tracker as Saved. Next, paste the job description to make its resume; then draft its cover letter.")
+                }
+            }
+            .navigationTitle("Add a job")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Next") {
+                        onContinue(company.trimmingCharacters(in: .whitespaces), role.trimmingCharacters(in: .whitespaces))
+                        dismiss()
+                    }
+                    .disabled(company.trimmingCharacters(in: .whitespaces).isEmpty || role.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+            }
+        }
+        .presentationDetents([.medium])
+    }
 }

@@ -1,5 +1,8 @@
 # Accountability Agent — Product Spec (v0.3)
 
+> **Note (Nov 29):** this spec was written when the plan was to run the cloud AI on a Hermes Agent hosted by Agent37. The app now calls Claude (Anthropic's API) from our own `agent` Neon Function, and Hermes isn't used. For the current setup, see `AI-SAFETY.md`, `AI-CONSENT.md` and `server/agent/README.md`.
+
+
 Nov 7, 2026 · Esther · Status: Draft for team review
 
 ## TL;DR

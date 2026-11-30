@@ -8,7 +8,7 @@ The prototype is a **throwaway web mock-up** of the iPhone app. It exists so we 
 
 | | Prototype (this repo, today) | Planned app (spec → *Architecture, data and privacy*) |
 | --- | --- | --- |
-| Client | One HTML file: plain HTML, CSS and JavaScript | Native SwiftUI app, forked from an MIT-licensed Hermes client |
+| Client | One HTML file: plain HTML, CSS and JavaScript | Native SwiftUI app |
 | Agent | Scripted replies, or a live model when hosted as a claude.ai Artifact | Claude (Anthropic API) behind the `agent` Neon Function, no tools, opt-in; Apple Intelligence on the phone as the fallback. Memory, check-ins and tools planned on our own backend |
 | Data | One JavaScript object saved to `localStorage` | Supabase (Postgres, auth, row-level security) for shared data; per-user agent memory |
 | Calendar / Health | Fake, seeded data | EventKit and HealthKit (HealthKit passed to the agent as MCP tools) |

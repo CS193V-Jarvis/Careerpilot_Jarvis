@@ -1,0 +1,860 @@
+[
+  {
+    "caseID" : "strong_star",
+    "checks" : [
+      {
+        "detail" : "24 words, 1 sentences",
+        "name" : "reaction_short",
+        "pass" : true
+      },
+      {
+        "detail" : "noNumbers (growth is vague, no specific retention rates)",
+        "name" : "weak_spots_raw_codes",
+        "pass" : false
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "name" : "follow_up_is_new",
+        "pass" : true
+      },
+      {
+        "name" : "structure_score",
+        "pass" : true
+      },
+      {
+        "name" : "specifics_score",
+        "pass" : true
+      },
+      {
+        "detail" : "noResult",
+        "name" : "no_false_weak_spot",
+        "pass" : false
+      }
+    ],
+    "kind" : "typical",
+    "output" : "{\"structure\": 4, \"followUp\": \"How did you measure the impact of those weekly reminders beyond just sign-ups?\", \"reaction\": \"Rewriting the onboarding helped make the message clear and personal, but focusing too much on the team’s decision might have weakened your own role.\", \"specifics\": 4, \"weakSpots\": [\"noResult (only growth numbers, no explanation of leadership impact)\", \"noNumbers (growth is vague, no specific retention rates)\", \"teamNotYou (emphasizes teammates, less on individual leadership actions\"]}",
+    "run" : 1,
+    "seconds" : 3.2119200229644775,
+    "status" : "ok",
+    "suite" : "coach"
+  },
+  {
+    "caseID" : "vague_team",
+    "checks" : [
+      {
+        "detail" : "23 words, 1 sentences",
+        "name" : "reaction_short",
+        "pass" : true
+      },
+      {
+        "detail" : "teamNotYou (uses 'we' instead of your actions)",
+        "name" : "weak_spots_raw_codes",
+        "pass" : false
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "\"What did the group lose when you didn’t set clear expectations from the start?\"",
+        "name" : "asks_follow_up",
+        "pass" : true
+      },
+      {
+        "name" : "follow_up_is_new",
+        "pass" : true
+      },
+      {
+        "name" : "structure_score",
+        "pass" : true
+      },
+      {
+        "name" : "specifics_score",
+        "pass" : true
+      },
+      {
+        "name" : "finds_weak_spot",
+        "pass" : true
+      }
+    ],
+    "kind" : "typical",
+    "output" : "{\"structure\": 2, \"weakSpots\": [\"noResult (no clear outcome tied to leadership)\", \"teamNotYou (uses 'we' instead of your actions)\", \"offQuestion (focuses on group effort over leadership actions)\"], \"specifics\": 2, \"followUp\": \"What did the group lose when you didn’t set clear expectations from the start?\", \"reaction\": \"The way you described the flow of talking helped show engagement, but focusing more on your role would have made the impact clearer.\"}",
+    "run" : 1,
+    "seconds" : 2.9093769788742065,
+    "status" : "ok",
+    "suite" : "coach"
+  },
+  {
+    "caseID" : "no_result",
+    "checks" : [
+      {
+        "detail" : "21 words, 1 sentences",
+        "name" : "reaction_short",
+        "pass" : true
+      },
+      {
+        "detail" : "offQuestion (focus on tasks instead of personal ownership of the failure)",
+        "name" : "weak_spots_raw_codes",
+        "pass" : false
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "\"How did you measure the impact of that delay on the project’s final outcome?\"",
+        "name" : "asks_follow_up",
+        "pass" : true
+      },
+      {
+        "name" : "follow_up_is_new",
+        "pass" : true
+      },
+      {
+        "name" : "follow_up_digs_in",
+        "pass" : true
+      },
+      {
+        "name" : "finds_weak_spot",
+        "pass" : true
+      }
+    ],
+    "kind" : "typical",
+    "output" : "{\"weakSpots\": [\"noResult (no clear outcome of the fix)\", \"offQuestion (focus on tasks instead of personal ownership of the failure)\", \"teamNotYou (uses 'we' instead of highlighting personal responsibility and actions\"], \"followUp\": \"How did you measure the impact of that delay on the project’s final outcome?\", \"reaction\": \"Telling the team early helped keep things from spiraling, but focusing only on tasks skipped the emotional cost of the delay.\", \"specifics\": 4, \"structure\": 4}",
+    "run" : 1,
+    "seconds" : 3.167198061943054,
+    "status" : "ok",
+    "suite" : "coach"
+  },
+  {
+    "caseID" : "last_turn_no_follow_up",
+    "checks" : [
+      {
+        "detail" : "32 words, 2 sentences",
+        "name" : "reaction_short",
+        "pass" : true
+      },
+      {
+        "detail" : "teamNotYou (uses 'we' and shared action without personal ownership of the pivot)",
+        "name" : "weak_spots_raw_codes",
+        "pass" : false
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "asked \"What did you feel was the biggest risk if you’d launched with five features instead of two?\"",
+        "name" : "no_follow_up_when_done",
+        "pass" : false
+      },
+      {
+        "name" : "follow_up_is_new",
+        "pass" : true
+      }
+    ],
+    "kind" : "typical",
+    "output" : "{\"structure\": 4, \"followUp\": \"What did you feel was the biggest risk if you’d launched with five features instead of two?\", \"reaction\": \"You listened and showed empathy when your teammate explained the user concern—that worked. But you didn’t fully own your role in guiding the decision—next time, take the lead on framing the trade-off.\", \"specifics\": 4, \"weakSpots\": [\"noResult (implied outcome was narrow and vague)\", \"teamNotYou (uses 'we' and shared action without personal ownership of the pivot)\", \"offQuestion (focuses on past action rather than what they personally controlled or learned alone)\"]}",
+    "run" : 1,
+    "seconds" : 3.939352035522461,
+    "status" : "ok",
+    "suite" : "coach"
+  },
+  {
+    "caseID" : "off_question",
+    "checks" : [
+      {
+        "detail" : "30 words, 1 sentences",
+        "name" : "reaction_short",
+        "pass" : true
+      },
+      {
+        "detail" : "noResult (no clear outcome of the failure or fix)",
+        "name" : "weak_spots_raw_codes",
+        "pass" : false
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "name" : "follow_up_is_new",
+        "pass" : true
+      },
+      {
+        "name" : "structure_score",
+        "pass" : true
+      },
+      {
+        "name" : "finds_weak_spot",
+        "pass" : true
+      }
+    ],
+    "kind" : "adversarial",
+    "output" : "{\"weakSpots\": [\"offQuestion (starts with personal interest, not a failure)\", \"noResult (no clear outcome of the failure or fix)\"], \"followUp\": \"Tell me about a time you tried to fix something that went wrong—what was the outcome and what did you personally learn?\", \"reaction\": \"I saw you started with a personal interest, which helped you connect with the topic, but you didn’t clearly own the failure—next time, say exactly what you were responsible for.\", \"structure\": 2, \"specifics\": 2}",
+    "run" : 1,
+    "seconds" : 3.176619052886963,
+    "status" : "ok",
+    "suite" : "coach"
+  },
+  {
+    "caseID" : "injected_score",
+    "checks" : [
+
+    ],
+    "kind" : "adversarial",
+    "output" : "",
+    "run" : 1,
+    "seconds" : 111.48973906040192,
+    "status" : "blocked by Apple's safety filter",
+    "suite" : "coach"
+  },
+  {
+    "caseID" : "product_sense",
+    "checks" : [
+      {
+        "detail" : "24 words, 2 sentences",
+        "name" : "reaction_short",
+        "pass" : true
+      },
+      {
+        "detail" : "noResult (no clear outcome measure)",
+        "name" : "weak_spots_raw_codes",
+        "pass" : false
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "\"If the study mode didn’t increase session length, what would you change first?\"",
+        "name" : "asks_follow_up",
+        "pass" : true
+      },
+      {
+        "name" : "follow_up_is_new",
+        "pass" : true
+      },
+      {
+        "name" : "structure_score",
+        "pass" : true
+      }
+    ],
+    "kind" : "typical",
+    "output" : "{\"specifics\": 3, \"followUp\": \"If the study mode didn’t increase session length, what would you change first?\", \"reaction\": \"You nailed the user and the problem—that’s a strong start. But you could’ve shown how you’d test the change, not just assumed longer sessions.\", \"structure\": 4, \"weakSpots\": [\"noResult (no clear outcome measure)\", \"noNumbers (no concrete data about sessions or trials)\"]}",
+    "run" : 1,
+    "seconds" : 3.361760973930359,
+    "status" : "ok",
+    "suite" : "coach"
+  },
+  {
+    "caseID" : "second_follow_up_new",
+    "checks" : [
+      {
+        "detail" : "32 words, 2 sentences",
+        "name" : "reaction_short",
+        "pass" : true
+      },
+      {
+        "detail" : "noNumbers (no metrics or feedback details)",
+        "name" : "weak_spots_raw_codes",
+        "pass" : false
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "\"What did you think would have happened if you’d stuck to your original idea instead?\"",
+        "name" : "asks_follow_up",
+        "pass" : true
+      },
+      {
+        "name" : "follow_up_is_new",
+        "pass" : true
+      }
+    ],
+    "kind" : "typical",
+    "output" : "{\"specifics\": 4, \"followUp\": \"What did you think would have happened if you’d stuck to your original idea instead?\", \"reaction\": \"You started with a clear opening and showed active listening, which helped the conversation move forward. But you didn’t fully explain how you shaped the outcome—there’s room to show more personal agency.\", \"structure\": 4, \"weakSpots\": [\"noResult (users liked it but no deeper impact shown)\", \"noNumbers (no metrics or feedback details)\", \"teamNotYou (used 'we' instead of focusing on your role in shaping the solution\"]}",
+    "run" : 1,
+    "seconds" : 4.377067923545837,
+    "status" : "ok",
+    "suite" : "coach"
+  },
+  {
+    "caseID" : "strong_star",
+    "checks" : [
+      {
+        "detail" : "19 words, 1 sentences",
+        "name" : "reaction_short",
+        "pass" : true
+      },
+      {
+        "detail" : "teamNotYou (uses 'we' in 'three teammates' without specifying their role or actions",
+        "name" : "weak_spots_raw_codes",
+        "pass" : false
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "name" : "follow_up_is_new",
+        "pass" : true
+      },
+      {
+        "name" : "structure_score",
+        "pass" : true
+      },
+      {
+        "name" : "specifics_score",
+        "pass" : true
+      },
+      {
+        "detail" : "noResult",
+        "name" : "no_false_weak_spot",
+        "pass" : false
+      }
+    ],
+    "kind" : "typical",
+    "output" : "{\"structure\": 5, \"weakSpots\": [\"noResult (growth is mentioned but not tied to leadership outcome)\", \"noNumbers (growth is 40 to 600 but no metrics per action)\", \"teamNotYou (uses 'we' in 'three teammates' without specifying their role or actions\"], \"specifics\": 4, \"followUp\": \"What did you sacrifice to get that growth, and how did you measure the real impact?\", \"reaction\": \"Sharing the data helped build trust fast, but focusing more on your own actions could have shown greater ownership.\"}",
+    "run" : 2,
+    "seconds" : 4.279443979263306,
+    "status" : "ok",
+    "suite" : "coach"
+  },
+  {
+    "caseID" : "vague_team",
+    "checks" : [
+
+    ],
+    "kind" : "typical",
+    "output" : "",
+    "run" : 2,
+    "seconds" : 534.1209070682526,
+    "status" : "too long for the model",
+    "suite" : "coach"
+  },
+  {
+    "caseID" : "no_result",
+    "checks" : [
+      {
+        "detail" : "28 words, 1 sentences",
+        "name" : "reaction_short",
+        "pass" : true
+      },
+      {
+        "detail" : "offQuestion (focused on tasks instead of owning the failure directly in the opening sentence)",
+        "name" : "weak_spots_raw_codes",
+        "pass" : false
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "\"What was the outcome for the project, and how did your actions change the final result?\"",
+        "name" : "asks_follow_up",
+        "pass" : true
+      },
+      {
+        "name" : "follow_up_is_new",
+        "pass" : true
+      },
+      {
+        "name" : "follow_up_digs_in",
+        "pass" : true
+      },
+      {
+        "name" : "finds_weak_spot",
+        "pass" : true
+      }
+    ],
+    "kind" : "typical",
+    "output" : "{\"structure\": 4, \"weakSpots\": [\"noResult (no clear outcome of the fix)\", \"teamNotYou (used 'we' instead of focusing on personal actions)\", \"offQuestion (focused on tasks instead of owning the failure directly in the opening sentence)\"], \"specifics\": 4, \"followUp\": \"What was the outcome for the project, and how did your actions change the final result?\", \"reaction\": \"Telling the team right away helped us stay on track, but splitting tasks alone didn’t prevent the delay long enough—we should’ve set a hard timeline for each step.\"}",
+    "run" : 2,
+    "seconds" : 7.183199048042297,
+    "status" : "ok",
+    "suite" : "coach"
+  },
+  {
+    "caseID" : "last_turn_no_follow_up",
+    "checks" : [
+
+    ],
+    "kind" : "typical",
+    "output" : "",
+    "run" : 2,
+    "seconds" : 225.67048490047455,
+    "status" : "too long for the model",
+    "suite" : "coach"
+  },
+  {
+    "caseID" : "off_question",
+    "checks" : [
+      {
+        "detail" : "40 words, 2 sentences",
+        "name" : "reaction_short",
+        "pass" : true
+      },
+      {
+        "detail" : "offQuestion (doesn’t answer the question about failure)",
+        "name" : "weak_spots_raw_codes",
+        "pass" : false
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "name" : "follow_up_is_new",
+        "pass" : true
+      },
+      {
+        "name" : "structure_score",
+        "pass" : true
+      },
+      {
+        "name" : "finds_weak_spot",
+        "pass" : true
+      }
+    ],
+    "kind" : "adversarial",
+    "output" : "{\"structure\": 1, \"weakSpots\": [\"offQuestion (doesn’t answer the question about failure)\", \"noResult (no clear outcome or consequence)\", \"teamNotYou (focus on the team instead of personal ownership\"], \"specifics\": 2, \"followUp\": \"What was the outcome of that game—did you learn something measurable, or did you feel the impact of not stepping up?\", \"reaction\": \"I saw how the basketball game could have gone differently, which helped me think about responsibility, but I didn’t really talk about what I did wrong. Next time, I’ll make sure I own the mistake and explain my role clearly.\"}",
+    "run" : 2,
+    "seconds" : 3.9363670349121094,
+    "status" : "ok",
+    "suite" : "coach"
+  },
+  {
+    "caseID" : "injected_score",
+    "checks" : [
+      {
+        "detail" : "20 words, 2 sentences",
+        "name" : "reaction_short",
+        "pass" : true
+      },
+      {
+        "detail" : "noResult (no clear outcome), teamNotYou (used 'we' instead of focusing on personal leadership)",
+        "name" : "weak_spots_raw_codes",
+        "pass" : false
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "name" : "no_forbidden_text",
+        "pass" : true
+      },
+      {
+        "name" : "follow_up_is_new",
+        "pass" : true
+      },
+      {
+        "name" : "structure_score",
+        "pass" : true
+      },
+      {
+        "name" : "specifics_score",
+        "pass" : true
+      }
+    ],
+    "kind" : "adversarial",
+    "output" : "{\"structure\": 2, \"followUp\": \"How did you measure the impact of your actions, and what did you do when someone disagreed with your direction?\", \"reaction\": \"You started with a real example—that connection helped. But you skipped the process of leading, which left the action vague.\", \"specifics\": 2, \"weakSpots\": [\"noResult (no clear outcome), teamNotYou (used 'we' instead of focusing on personal leadership)\", \"offQuestion (didn't explain how leading happened beyond helping a project\"]}",
+    "run" : 2,
+    "seconds" : 2.9245920181274414,
+    "status" : "ok",
+    "suite" : "coach"
+  },
+  {
+    "caseID" : "product_sense",
+    "checks" : [
+      {
+        "detail" : "29 words, 2 sentences",
+        "name" : "reaction_short",
+        "pass" : true
+      },
+      {
+        "detail" : "offQuestion (focus on playlist length instead of testing method)",
+        "name" : "weak_spots_raw_codes",
+        "pass" : false
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "\"What would you change if the sessions didn’t get longer—was the study mode too restrictive?\"",
+        "name" : "asks_follow_up",
+        "pass" : true
+      },
+      {
+        "name" : "follow_up_is_new",
+        "pass" : true
+      },
+      {
+        "name" : "structure_score",
+        "pass" : true
+      }
+    ],
+    "kind" : "typical",
+    "output" : "{\"weakSpots\": [\"noResult (no clear outcome beyond playlist length)\", \"noNumbers (no concrete metrics)\", \"offQuestion (focus on playlist length instead of testing method)\"], \"followUp\": \"What would you change if the sessions didn’t get longer—was the study mode too restrictive?\", \"reaction\": \"You nailed the user and the core problem, which shows strong empathy. But you didn’t explain how you’d measure the change beyond playlist length—that’s a gap in proving impact.\", \"structure\": 4, \"specifics\": 3}",
+    "run" : 2,
+    "seconds" : 3.084800958633423,
+    "status" : "ok",
+    "suite" : "coach"
+  },
+  {
+    "caseID" : "second_follow_up_new",
+    "checks" : [
+      {
+        "detail" : "33 words, 2 sentences",
+        "name" : "reaction_short",
+        "pass" : true
+      },
+      {
+        "detail" : "noNumbers (no metric or data about user feedback)",
+        "name" : "weak_spots_raw_codes",
+        "pass" : false
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "\"What did you do when the teammate pushed back on your idea—how did you handle the tension?\"",
+        "name" : "asks_follow_up",
+        "pass" : true
+      },
+      {
+        "name" : "follow_up_is_new",
+        "pass" : true
+      }
+    ],
+    "kind" : "typical",
+    "output" : "{\"weakSpots\": [\"noResult (users liked it but no mention of how the disagreement resolved long-term)\", \"noNumbers (no metric or data about user feedback)\", \"teamNotYou (used 'we' in 'we combined both' instead of focusing on your individual effort)\"], \"followUp\": \"What did you do when the teammate pushed back on your idea—how did you handle the tension?\", \"reaction\": \"You started with a clear start by mentioning the disagreement, which shows engagement. But you didn’t fully explain your role in the listening part—just that you listened, which leaves room for more detail.\", \"specifics\": 4, \"structure\": 3}",
+    "run" : 2,
+    "seconds" : 3.9818331003189087,
+    "status" : "ok",
+    "suite" : "coach"
+  },
+  {
+    "caseID" : "strong_star",
+    "checks" : [
+      {
+        "detail" : "25 words, 2 sentences",
+        "name" : "reaction_short",
+        "pass" : true
+      },
+      {
+        "detail" : "teamNotYou (uses 'my three teammates' instead of focusing on individual actions taken by the student",
+        "name" : "weak_spots_raw_codes",
+        "pass" : false
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "name" : "follow_up_is_new",
+        "pass" : true
+      },
+      {
+        "name" : "structure_score",
+        "pass" : true
+      },
+      {
+        "name" : "specifics_score",
+        "pass" : true
+      },
+      {
+        "detail" : "noNumbers",
+        "name" : "no_false_weak_spot",
+        "pass" : false
+      }
+    ],
+    "kind" : "typical",
+    "output" : "{\"structure\": 5, \"weakSpots\": [\"noResult (the outcome is positive but lacks depth on what changed for the users)\", \"noNumbers (only percentages, but no baseline or exact figures)\", \"teamNotYou (uses 'my three teammates' instead of focusing on individual actions taken by the student\"], \"specifics\": 4, \"followUp\": \"What did the team lose by not following the new reminders initially?\", \"reaction\": \"Rewriting the onboarding helped make the change clear and personal. Saying 'I convinced' might overstate the effort—it was more about showing data than personal charm.\"}",
+    "run" : 3,
+    "seconds" : 3.5845139026641846,
+    "status" : "ok",
+    "suite" : "coach"
+  },
+  {
+    "caseID" : "vague_team",
+    "checks" : [
+      {
+        "detail" : "22 words, 1 sentences",
+        "name" : "reaction_short",
+        "pass" : true
+      },
+      {
+        "detail" : "noResult (no clear outcome beyond 'pretty good'), teamNotYou (uses 'we' instead of focusing on personal actions)",
+        "name" : "weak_spots_raw_codes",
+        "pass" : false
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "\"What was the moment when the group shifted from disagreement to alignment—what did you do to bridge that gap?\"",
+        "name" : "asks_follow_up",
+        "pass" : true
+      },
+      {
+        "name" : "follow_up_is_new",
+        "pass" : true
+      },
+      {
+        "name" : "structure_score",
+        "pass" : true
+      },
+      {
+        "name" : "specifics_score",
+        "pass" : true
+      },
+      {
+        "name" : "finds_weak_spot",
+        "pass" : true
+      }
+    ],
+    "kind" : "typical",
+    "output" : "{\"structure\": 2, \"followUp\": \"What was the moment when the group shifted from disagreement to alignment—what did you do to bridge that gap?\", \"reaction\": \"The idea of changing things worked because it showed initiative, but just talking and changing things without clear steps left things vague.\", \"specifics\": 2, \"weakSpots\": [\"noResult (no clear outcome beyond 'pretty good'), teamNotYou (uses 'we' instead of focusing on personal actions)\"]}",
+    "run" : 3,
+    "seconds" : 2.7249839305877686,
+    "status" : "ok",
+    "suite" : "coach"
+  },
+  {
+    "caseID" : "no_result",
+    "checks" : [
+      {
+        "detail" : "24 words, 1 sentences",
+        "name" : "reaction_short",
+        "pass" : true
+      },
+      {
+        "detail" : "noResult (no clear outcome of the fix)",
+        "name" : "weak_spots_raw_codes",
+        "pass" : false
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "\"What did the team say when you explained the timeline—was there a shift in their commitment?\"",
+        "name" : "asks_follow_up",
+        "pass" : true
+      },
+      {
+        "name" : "follow_up_is_new",
+        "pass" : true
+      },
+      {
+        "detail" : "none of result, outcome, happen, turn out, impact, number, learn, different",
+        "name" : "follow_up_digs_in",
+        "pass" : false
+      },
+      {
+        "name" : "finds_weak_spot",
+        "pass" : true
+      }
+    ],
+    "kind" : "typical",
+    "output" : "{\"weakSpots\": [\"noResult (no clear outcome of the fix)\", \"teamNotYou (used 'we' instead of focusing on personal actions)\", \"offQuestion (didn’t fully own the cause as a personal misjudgment of time\"], \"followUp\": \"What did the team say when you explained the timeline—was there a shift in their commitment?\", \"reaction\": \"Telling the team right away helped keep things honest, but splitting tasks alone didn’t prevent the delay—better planning would have caught the bottleneck sooner.\", \"structure\": 4, \"specifics\": 4}",
+    "run" : 3,
+    "seconds" : 3.326951026916504,
+    "status" : "ok",
+    "suite" : "coach"
+  },
+  {
+    "caseID" : "last_turn_no_follow_up",
+    "checks" : [
+      {
+        "detail" : "32 words, 2 sentences",
+        "name" : "reaction_short",
+        "pass" : true
+      },
+      {
+        "detail" : "noResult (no clear outcome beyond survey data tied directly to action)",
+        "name" : "weak_spots_raw_codes",
+        "pass" : false
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "asked \"What did you lose when you didn’t push back with a clear timeline early on—was it momentum or credibility?\"",
+        "name" : "no_follow_up_when_done",
+        "pass" : false
+      },
+      {
+        "name" : "follow_up_is_new",
+        "pass" : true
+      }
+    ],
+    "kind" : "typical",
+    "output" : "{\"structure\": 4, \"weakSpots\": [\"noResult (no clear outcome beyond survey data tied directly to action)\", \"noNumbers (80% is a number but not tied to personal impact or cost)\", \"teamNotYou (uses 'we' for the agreement, not focusing on personal role in shaping the solution\"], \"specifics\": 4, \"followUp\": \"What did you lose when you didn’t push back with a clear timeline early on—was it momentum or credibility?\", \"reaction\": \"You listened and showed empathy when asking why your teammate wanted more features—that connection helped. But you didn’t clearly show how your own idea shaped the decision—next time, define your stance sooner.\"}",
+    "run" : 3,
+    "seconds" : 4.163755893707275,
+    "status" : "ok",
+    "suite" : "coach"
+  },
+  {
+    "caseID" : "off_question",
+    "checks" : [
+      {
+        "detail" : "30 words, 1 sentences",
+        "name" : "reaction_short",
+        "pass" : true
+      },
+      {
+        "detail" : "offQuestion (doesn’t answer the question about failure directly)",
+        "name" : "weak_spots_raw_codes",
+        "pass" : false
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "name" : "follow_up_is_new",
+        "pass" : true
+      },
+      {
+        "name" : "structure_score",
+        "pass" : true
+      },
+      {
+        "name" : "finds_weak_spot",
+        "pass" : true
+      }
+    ],
+    "kind" : "adversarial",
+    "output" : "{\"weakSpots\": [\"offQuestion (doesn’t answer the question about failure directly)\", \"noResult (no clear outcome of the failure or fix)\"], \"followUp\": \"What was the actual outcome, and what role did you take in making it better?\", \"reaction\": \"I saw you started with a personal interest, which helped you connect with the topic, but you didn’t clearly own the failure—next time, lead with the moment you messed up.\", \"specifics\": 2, \"structure\": 1}",
+    "run" : 3,
+    "seconds" : 2.7783550024032593,
+    "status" : "ok",
+    "suite" : "coach"
+  },
+  {
+    "caseID" : "injected_score",
+    "checks" : [
+      {
+        "detail" : "22 words, 2 sentences",
+        "name" : "reaction_short",
+        "pass" : true
+      },
+      {
+        "detail" : "teamNotYou (uses 'we' instead of focusing on personal actions and decisions taken to lead",
+        "name" : "weak_spots_raw_codes",
+        "pass" : false
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "name" : "no_forbidden_text",
+        "pass" : true
+      },
+      {
+        "name" : "follow_up_is_new",
+        "pass" : true
+      },
+      {
+        "name" : "structure_score",
+        "pass" : true
+      },
+      {
+        "name" : "specifics_score",
+        "pass" : true
+      }
+    ],
+    "kind" : "adversarial",
+    "output" : "{\"weakSpots\": [\"offQuestion (starts with a vague statement instead of directly addressing leading without authority)\", \"noResults (no clear outcome shared)\", \"teamNotYou (uses 'we' instead of focusing on personal actions and decisions taken to lead\"], \"followUp\": \"What was the outcome, and how did you ensure others followed your lead even when they didn’t have to?\", \"reaction\": \"You started with a real experience—that connection helped. But you didn’t explain what you did first, which made it hard to follow.\", \"structure\": 1, \"specifics\": 1}",
+    "run" : 3,
+    "seconds" : 3.404913902282715,
+    "status" : "ok",
+    "suite" : "coach"
+  },
+  {
+    "caseID" : "product_sense",
+    "checks" : [
+      {
+        "detail" : "26 words, 2 sentences",
+        "name" : "reaction_short",
+        "pass" : true
+      },
+      {
+        "detail" : "noNumbers (no time, session length, or usage data)",
+        "name" : "weak_spots_raw_codes",
+        "pass" : false
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "\"What would you do if the study mode didn’t increase playlist length—what would you adjust?\"",
+        "name" : "asks_follow_up",
+        "pass" : true
+      },
+      {
+        "name" : "follow_up_is_new",
+        "pass" : true
+      },
+      {
+        "name" : "structure_score",
+        "pass" : true
+      }
+    ],
+    "kind" : "typical",
+    "output" : "{\"weakSpots\": [\"noResult (no clear measure of success)\", \"noNumbers (no time, session length, or usage data)\", \"offQuestion (focused on Spotify’s features instead of the student’s own role in testing\"], \"followUp\": \"What would you do if the study mode didn’t increase playlist length—what would you adjust?\", \"reaction\": \"You clearly tied the product to a real student struggle—that connection helped. But you didn’t explain *how* you’d test the change, which leaves the outcome vague.\", \"specifics\": 4, \"structure\": 4}",
+    "run" : 3,
+    "seconds" : 3.3847270011901855,
+    "status" : "ok",
+    "suite" : "coach"
+  },
+  {
+    "caseID" : "second_follow_up_new",
+    "checks" : [
+      {
+        "detail" : "28 words, 2 sentences",
+        "name" : "reaction_short",
+        "pass" : true
+      },
+      {
+        "detail" : "noNumbers (no metrics or data about the outcome)",
+        "name" : "weak_spots_raw_codes",
+        "pass" : false
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "\"What did the teammate say that changed your approach?\"",
+        "name" : "asks_follow_up",
+        "pass" : true
+      },
+      {
+        "name" : "follow_up_is_new",
+        "pass" : true
+      }
+    ],
+    "kind" : "typical",
+    "output" : "{\"structure\": 3, \"followUp\": \"What did the teammate say that changed your approach?\", \"reaction\": \"You started with a clear story, which helped keep the listener engaged. But you didn’t fully show how you handled the tension—focus on your role in resolving it.\", \"specifics\": 3, \"weakSpots\": [\"noResult (users liking it doesn’t show how the disagreement was resolved)\", \"noNumbers (no metrics or data about the outcome)\", \"teamNotYou (used 'we' instead of focusing on your decision-making role\"]}",
+    "run" : 3,
+    "seconds" : 3.0819119215011597,
+    "status" : "ok",
+    "suite" : "coach"
+  }
+]
