@@ -725,6 +725,84 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     check(decodedOld?.enabled == true && decodedOld?.weekday == 2 && decodedOld?.hour == 18, "settings missing keys load with defaults (a whole save can't fail on it)")
     let oldAsked = #"[{"text":"Why us?"}]"#
     check((try? JSONDecoder().decode([AskedQuestion].self, from: Data(oldAsked.utf8)))?.first?.text == "Why us?", "an asked question missing keys still loads")
+
+    print("\nInterview tab: preparing for a job or a kind of role")
+    let noJobs = emptyStore()
+    check(noJobs.currentPrepFocus == nil, "no jobs and no roles: nothing picked")
+    let anyPlan = noJobs.prepPlan(nil)
+    check(anyPlan.title == "Any interview" && anyPlan.application == nil && anyPlan.guide.id == "general", "and the page shows general practice", anyPlan.title)
+    check(anyPlan.roleQuestions.count == RoleGuides.general.questions.count && anyPlan.generalQuestions.count == CareerStore.questions.count,
+          "with the general questions")
+    noJobs.roles = ["Product Analyst"]
+    check(noJobs.currentPrepFocus == .role("Product Analyst"), "no jobs but a profile role: that role")
+    check(noJobs.prepPlan(noJobs.currentPrepFocus).guide.id == "data", "a product analyst gets the data guide", noJobs.prepPlan(noJobs.currentPrepFocus).guide.id)
+
+    let ip = emptyStore()
+    ip.applications = [
+        JobApplication(id: "s1", company: "Lark", role: "UX Designer", stage: .saved, applied: nil, lastContact: nil, interview: nil),
+        JobApplication(id: "i2", company: "Nimbus", role: "Data Analyst", stage: .interview, applied: day("2026-10-01"), lastContact: nil, interview: nil,
+                       rounds: [InterviewRound(name: "Old screen", date: day("2026-11-01", "10:00"), done: true),
+                                InterviewRound(name: "Case round", date: day("2026-11-20", "14:00")),
+                                InterviewRound(name: "SQL screen", date: day("2026-11-13", "10:00"))]),
+        JobApplication(id: "i1", company: "Orbit", role: "Associate PM Intern", stage: .interview, applied: day("2026-10-01"), lastContact: nil,
+                       interview: day("2026-11-12", "15:00")),
+        JobApplication(id: "a1", company: "Kite", role: "Software Engineer", stage: .applied, applied: day("2026-11-01"), lastContact: nil, interview: nil),
+        JobApplication(id: "o1", company: "Done Co", role: "PM", stage: .offer, applied: nil, lastContact: nil, interview: nil),
+        JobApplication(id: "c1", company: "Closed Co", role: "PM", stage: .closed, applied: nil, lastContact: nil, interview: nil),
+    ]
+    check(ip.prepCandidates.map(\.id) == ["i1", "i2", "a1", "s1"], "jobs to prepare for: soonest interview first, then applied, then saved; no offers or closed",
+          ip.prepCandidates.map(\.id))
+    check(ip.currentPrepFocus == .job("i1"), "by default: the soonest interview")
+    check(ip.prepRound(for: ip.application("i2")!) == PrepRound(name: "SQL screen", date: day("2026-11-13", "10:00"), roundID: ip.application("i2")!.rounds![2].id),
+          "next round: the earliest one still to come (done and past rounds skipped)", ip.prepRound(for: ip.application("i2")!) ?? "nil")
+    check(ip.prepRound(for: ip.application("i1")!)?.name == "Interview", "a job with only an interview date: that date")
+    check(ip.prepRound(for: ip.application("a1")!) == nil, "an applied job: no round yet")
+
+    ip.askedQuestions = [
+        AskedQuestion(text: "Why Orbit?", company: "Orbit", applicationID: "i1", date: day("2026-11-01")),
+        AskedQuestion(text: "How would you size the market for e-bikes?", company: "Fieldnote", applicationID: "gone", date: day("2026-10-01")),
+        AskedQuestion(text: "What metric would you pick for a feed?", company: "Lumen", applicationID: "lu", date: day("2026-10-02")),
+    ]
+    ip.applications.append(JobApplication(id: "lu", company: "Lumen", role: "Product Manager", stage: .closed, applied: nil, lastContact: nil, interview: nil))
+    ip.setPrepFocus(.job("i1"))
+    let orbit = ip.prepPlan(ip.currentPrepFocus)
+    check(orbit.title == "Orbit" && orbit.subtitle == "Associate PM Intern" && orbit.guide.id == "product", "Orbit: product management guide", orbit.guide.id)
+    check(orbit.companyQuestions.map(\.text) == ["Why Orbit?"], "asked at Orbit before: only Orbit's", orbit.companyQuestions.map(\.text))
+    check(orbit.roleQuestions.contains { $0.text == "What metric would you pick for a feed?" }, "asked for a similar role elsewhere (Lumen PM): under the role")
+    check(!orbit.allQuestions.contains { $0.text.contains("e-bikes") }, "a question from a removed job isn't guessed into a role")
+    check(Set(orbit.allQuestions.map(\.id)).count == orbit.allQuestions.count, "no question shows twice (unique ids)", orbit.allQuestions.map(\.id))
+    check(ip.nextCoachQuestion(in: orbit).text == "Why Orbit?", "the coach starts with what Orbit asked before")
+    for q in orbit.allQuestions where q.text != "What would you do?" { ip.rate(q.id, .strong) }
+    check(ip.readiness(orbit).practiced == orbit.allQuestions.count && ip.readiness(orbit).strong == orbit.allQuestions.count, "readiness counts this job's questions")
+    ip.practice = [:]
+    ip.rate(orbit.companyQuestions[0].id, .strong)
+    check(ip.nextCoachQuestion(in: orbit).id != orbit.companyQuestions[0].id, "once it's strong, the coach moves on")
+
+    let nimbus = ip.prepPlan(.job("i2"))
+    check(nimbus.guide.id == "data" && nimbus.nextRound?.name == "SQL screen", "switching to Nimbus: the data guide and its SQL screen")
+    check(nimbus.companyQuestions.isEmpty, "Nimbus has no questions from before")
+
+    ip.setPrepFocus(.job("o1"))
+    check(ip.currentPrepFocus == .job("i1"), "a saved choice that's now an offer falls back to the soonest interview")
+    ip.setPrepFocus(.job("nope"))
+    check(ip.currentPrepFocus == .job("i1"), "a saved choice for a removed job falls back")
+    ip.setPrepFocus(.role("Consulting and strategy"))
+    let consulting = ip.prepPlan(ip.currentPrepFocus)
+    check(consulting.application == nil && consulting.guide.id == "consulting" && consulting.subtitle == "Any company", "a kind of role: its guide, no job", consulting.guide.id)
+    check(consulting.companyQuestions.isEmpty, "a kind of role has no company questions")
+    for bad in [nil, "", ":", "job:", "role:", "xyz:1", "job", "JOB:i1", "role:" + String(repeating: "x", count: 5000), "job:\u{0}"] as [String?] {
+        ip.prepFocusKey = bad
+        let f = ip.currentPrepFocus
+        _ = ip.prepPlan(f)
+        check(f != nil, "a broken saved choice (\((bad ?? "nil").prefix(12))…) falls back, no crash", f.map { "\($0)" } ?? "nil")
+    }
+    check(PrepFocus(key: "role:" + String(repeating: "x", count: 5000)).map { if case .role(let r) = $0 { return r.count <= 80 } else { return false } } == true,
+          "a huge saved role is cut to 80 characters")
+    check(PrepFocus(key: PrepFocus.job("a:b").key) == .job("a:b"), "ids with a colon survive saving")
+    check(ip.prepRoleChoices.filter { $0.lowercased() == "product management" }.count <= 1, "role choices have no repeats", ip.prepRoleChoices)
+    ip.removeApplication("i1"); ip.removeApplication("i2")
+    ip.setPrepFocus(.job("i1"))
+    check(ip.currentPrepFocus == .job("a1"), "after the interviews are removed: the next job you're tracking")
 }
 
 MainActor.assumeIsolated { run() }

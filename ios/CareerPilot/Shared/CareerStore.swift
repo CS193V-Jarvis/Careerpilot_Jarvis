@@ -255,6 +255,8 @@ final class CareerStore {
     var checkIns = CheckInSettings()
     /// Questions interviewers really asked, from debriefs (Debrief.swift), for practice.
     var askedQuestions: [AskedQuestion] = []
+    /// What the Interview tab prepares for (InterviewPrep.swift): "job:<id>" or "role:<title>".
+    var prepFocusKey: String?
     /// Whether the app keeps learning. They can turn it off in Profile; saving events still works.
     var rememberActivity = true
     /// What the interview coach remembers: scores and weak spots, never what was said (CoachRules.swift).
