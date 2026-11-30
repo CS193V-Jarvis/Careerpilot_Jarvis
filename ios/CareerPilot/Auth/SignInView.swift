@@ -242,7 +242,7 @@ struct SignInView: View {
             .accessibilityHidden(true)
             ForEach(AppEnvironment.current.signInProviders) { provider in
                 Button { continueWith(provider) } label: {
-                    Label("Continue with \(provider.name)", systemImage: provider.symbol)
+                    Label { Text("Continue with \(provider.name)") } icon: { ProviderIcon(provider: provider) }
                         .fontWeight(.semibold)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 14)

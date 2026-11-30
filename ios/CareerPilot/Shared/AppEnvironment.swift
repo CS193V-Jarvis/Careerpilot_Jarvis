@@ -33,6 +33,9 @@ enum SignInProvider: String, CaseIterable, Identifiable {
         case .microsoft: "square.grid.2x2.fill"
         }
     }
+    /// The provider's own logo in Assets, where its brand rules ask for it (Google's "G", #141).
+    /// nil uses `symbol`.
+    var logo: String? { self == .google ? "GoogleG" : nil }
 }
 
 enum AppEnvironment: String {
@@ -47,7 +50,7 @@ enum AppEnvironment: String {
     var authBaseURL: URL {
         switch self {
         case .production: URL(string: "https://ep-square-sea-bel63g4s.neonauth.c-9.us-east-2.aws.neon.tech/neondb/auth")!
-        case .development: URL(string: "https://ep-gentle-queen-be2l2tra.neonauth.c-9.us-east-2.aws.neon.tech/neondb/auth")!
+        case .development: URL(string: "https://ep-delicate-grass-be52zucw.neonauth.c-9.us-east-2.aws.neon.tech/neondb/auth")!
         }
     }
 
@@ -55,7 +58,7 @@ enum AppEnvironment: String {
     var jobsBaseURL: URL {
         switch self {
         case .production: URL(string: "https://br-old-salad-bethl439-jobs.compute.c-9.us-east-2.aws.neon.tech")!
-        case .development: URL(string: "https://br-gentle-cloud-bemj5ec0-jobs.compute.c-9.us-east-2.aws.neon.tech")!
+        case .development: URL(string: "https://br-red-recipe-beau1w1u-jobs.compute.c-9.us-east-2.aws.neon.tech")!
         }
     }
 
@@ -63,7 +66,7 @@ enum AppEnvironment: String {
     var userDataURL: URL {
         switch self {
         case .production: URL(string: "https://br-old-salad-bethl439-userdata.compute.c-9.us-east-2.aws.neon.tech/data")!
-        case .development: URL(string: "https://br-gentle-cloud-bemj5ec0-userdata.compute.c-9.us-east-2.aws.neon.tech/data")!
+        case .development: URL(string: "https://br-red-recipe-beau1w1u-userdata.compute.c-9.us-east-2.aws.neon.tech/data")!
         }
     }
 
@@ -71,7 +74,7 @@ enum AppEnvironment: String {
     var agentBaseURL: URL {
         switch self {
         case .production: URL(string: "https://br-old-salad-bethl439-agent.compute.c-9.us-east-2.aws.neon.tech")!
-        case .development: URL(string: "https://br-gentle-cloud-bemj5ec0-agent.compute.c-9.us-east-2.aws.neon.tech")!
+        case .development: URL(string: "https://br-red-recipe-beau1w1u-agent.compute.c-9.us-east-2.aws.neon.tech")!
         }
     }
 
@@ -81,7 +84,7 @@ enum AppEnvironment: String {
     var socialReturnURL: URL {
         switch self {
         case .production: URL(string: "https://br-old-salad-bethl439-authreturn.compute.c-9.us-east-2.aws.neon.tech/return")!
-        case .development: URL(string: "https://br-gentle-cloud-bemj5ec0-authreturn.compute.c-9.us-east-2.aws.neon.tech/return")!
+        case .development: URL(string: "https://br-red-recipe-beau1w1u-authreturn.compute.c-9.us-east-2.aws.neon.tech/return")!
         }
     }
 
