@@ -58,6 +58,7 @@ extension CareerStore {
         var questionSets: [String: QuestionSet]?
         var jobReads: [String: JobRead]?
         var coverLetters: [String: CoverLetterDraft]?
+        var resumeContact: String?
         /// When this data was last changed.
         var savedAt: Date?
     }
@@ -72,6 +73,7 @@ extension CareerStore {
                  appearance: appearance, education: education, cvSummary: cvSummary,
                  memory: memory, rememberActivity: rememberActivity, tailored: tailored,
                  contacts: contacts, coaching: coaching, checkIns: checkIns, askedQuestions: askedQuestions, prepFocusKey: prepFocusKey, questionSets: questionSets, jobReads: jobReads, coverLetters: coverLetters,
+                 resumeContact: resumeContact,
                  savedAt: savedAt == .distantPast ? nil : savedAt)
     }
 
@@ -111,6 +113,8 @@ extension CareerStore {
         memory = saved.memory ?? CareerMemory()
         rememberActivity = saved.rememberActivity ?? true
         tailored = saved.tailored ?? [:]
+        // A real account without one yet gets its sign-in email (loadSaved); the demo keeps its example.
+        resumeContact = saved.resumeContact ?? (isDemoAccount ? resumeContact : "")
         // A copy saved before contacts existed: none were entered (the demo keeps its examples).
         contacts = saved.contacts ?? (isDemoAccount ? contacts : [])
         // Not "if let": starting over clears it.
@@ -189,6 +193,10 @@ extension CareerStore {
             // Not a change the person made, so it mustn't win over data saved to the account.
             store.savedAt = .distantPast
             store.save(markChanged: false)
+        }
+        // The resume's contact line starts from the sign-in email (once; the student can change it).
+        if !store.isDemoAccount, saved?.resumeContact == nil, store.resumeContact.isEmpty {
+            store.resumeContact = user.email
         }
         store.saveOnEveryChange()
         // Then get the account's copy, if it's newer (another phone, or after reinstalling).

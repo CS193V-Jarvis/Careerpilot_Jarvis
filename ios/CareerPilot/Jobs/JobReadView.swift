@@ -249,7 +249,7 @@ struct CoverLetterSheet: View {
                             }
                             .disabled(writing)
                         }
-                        ShareDocumentMenu(text: text, title: "Cover letter - \(store.name) - \(app.company)", isResume: false) {
+                        ShareDocumentMenu(document: .letter(store.letterDoc(text)), title: "Cover letter - \(store.name) - \(app.company)") {
                             Label("Share as Word, PDF or text", systemImage: "square.and.arrow.up")
                         }
                         if let onSent {

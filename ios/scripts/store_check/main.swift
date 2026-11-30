@@ -14,7 +14,7 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
 /// A new account: like CareerStore.fresh(name:) in CareerStore+Saving.swift (not built here, it needs sign-in).
 @MainActor func emptyStore() -> CareerStore {
     let s = CareerStore()
-    s.name = "Sam"; s.goalTitle = ""; s.headline = ""; s.education = Education(); s.cvSummary = ""
+    s.name = "Sam"; s.goalTitle = ""; s.headline = ""; s.education = Education(); s.cvSummary = ""; s.resumeContact = ""
     s.applications = []; s.bullets = []; s.contacts = []; s.skills = []; s.roles = []; s.interests = []; s.stories = []; s.topThree = []; s.blocks = []; s.resumeVersion = 1
     return s
 }
@@ -130,7 +130,8 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     check(m.cvSummary.count == 400, "the summary is cut to 400 characters")
     m.setSummary("Builds things.")
     let text = m.resumePlainText
-    check(text.hasPrefix("Sam\n\nBuilds things.") && text.contains("PROJECTS\n• Helped out"), "plain text has name, summary, sections and lines", text)
+    check(text.hasPrefix("Sam\n\nSUMMARY\nBuilds things.") && text.contains("PROJECTS\n• Helped out"), "plain text has name, summary, sections and lines", text)
+    check(!text.contains("PROJECTS\nProjects"), "a section named just “Projects” isn't repeated as a job title", text)
     m.removeBullet("nope")
     check(m.bullets.count == 1, "removing a line that doesn't exist does nothing")
 
@@ -284,7 +285,7 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     check(tl.tailored[appID]?.summary.count == 400, "the summary is cut to 400")
     tl.removeBullet(draft.lineIDs[0])
     let out = tl.tailoredPlainText(appID) ?? ""
-    check(!out.contains("SQL queries") && out.contains("LAB") == false && out.contains("CLUB"), "a line deleted from the master resume disappears from the tailored one", out)
+    check(!out.contains("SQL queries") && !out.contains("Lab") && out.contains("Club"), "a line deleted from the master resume disappears from the tailored one", out)
     check(tl.tailoredPlainText("nope") == nil, "no tailored version: nil, no crash")
 
     print("15. Reading a job page's text")
@@ -1151,19 +1152,44 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     check((try? JSONDecoder().decode(CoverLetterDraft.self, from: Data(oldDraft.utf8)))?.source == "Template", "a saved letter missing keys still loads")
     check((try? JSONDecoder().decode(JobRead.self, from: Data("{}".utf8)))?.source == "Built in", "a saved read missing keys still loads")
 
-    print("26b. Share a resume or cover letter as a Word document or PDF")
-    let resumeText = "Ana Lee\nCS student\n\nEDUCATION\nStanford, BS 2027\n\nEXPERIENCE\n• Built SQL <dashboards> & more"
-    check(DocExport.blocks(resumeText, isResume: true) == [.title("Ana Lee"), .paragraph("CS student"), .heading("EDUCATION"),
-                                                           .paragraph("Stanford, BS 2027"), .heading("EXPERIENCE"), .bullet("Built SQL <dashboards> & more")],
-          "a resume reads as name, headings and bullets", DocExport.blocks(resumeText, isResume: true))
-    check(DocExport.blocks("Dear team,\nI'm applying.\n\nThanks,\nAna", isResume: false).count == 4, "each letter line stays its own paragraph")
-    let docx = DocExport.docx(resumeText, isResume: true)
+    print("26b. Share a resume or cover letter as a standard one-page Word document or PDF")
+    let rdoc = ResumeDoc.make(name: "Ana Lee", contact: "ana@school.edu · Stanford, CA", summary: "PM-minded CS student",
+                              education: [.init(name: "Stanford University", detail: "Computer Science", date: "Expected 2027")],
+                              lines: [("Product Lead, StudyLoop (class project)", "Grew a study app to 600 weekly users"),
+                                      ("Software Intern, Payly", "Built SQL <dashboards> & more"),
+                                      ("President, Women in CS Club", "Ran 12 events"),
+                                      ("Skills", "SQL · Figma · Python")])
+    check(rdoc.groups.map(\.title) == ["Experience", "Projects", "Leadership & Activities"], "lines sort into the standard sections, in order", rdoc.groups.map(\.title))
+    check(rdoc.groups[0].entries[0].org == "Payly" && rdoc.groups[0].entries[0].role == "Software Intern", "“Role, Place” becomes the place and the role")
+    check(rdoc.skills == [.init(label: "Skills", value: "SQL, Figma, Python")], "skills become one line", rdoc.skills)
+    let rtext = rdoc.plainText
+    check(rtext.hasPrefix("Ana Lee\nana@school.edu") && rtext.contains("EDUCATION\nStanford University — Expected 2027") && rtext.contains("\nSQL, Figma, Python"),
+          "the text version has the same standard layout, without “Skills: ” twice", rtext)
+    check(rtext.range(of: "EDUCATION")!.lowerBound < rtext.range(of: "EXPERIENCE")!.lowerBound
+          && rtext.range(of: "EXPERIENCE")!.lowerBound < rtext.range(of: "SKILLS")!.lowerBound, "Education, then Experience, then Skills")
+    let fitted = DocExport.fit(rdoc)
+    check(fitted.layout == DocExport.layouts[0] && fitted.doc == rdoc, "a short resume keeps the roomiest layout and every line")
+    var longLines: [(section: String, text: String)] = []
+    for job in 0..<8 { for b in 0..<6 { longLines.append(("Intern \(job), Company \(job)", String(repeating: "Shipped a feature for students \(b) ", count: 5))) } }
+    let longDoc = ResumeDoc.make(name: "A", contact: "", summary: "", education: [], lines: longLines)
+    let longFit = DocExport.fit(longDoc)
+    check(DocExport.estimatedHeight(longFit.doc, longFit.layout) <= DocExport.usableHeight(longFit.layout), "a long resume is cut to one page")
+    check(longFit.layout.dropped > 0 && longFit.layout.fontSize >= 10 && longFit.layout.margin >= 36, "by shrinking only so far, then leaving out lines", longFit.layout)
+    check(longFit.doc.groups.flatMap(\.entries).allSatisfy { !$0.bullets.isEmpty }, "every job keeps at least one line")
+    check(longFit.doc.groups.flatMap(\.entries).allSatisfy { kept in kept.bullets.first == longDoc.groups.flatMap(\.entries).first { $0.org == kept.org }?.bullets.first },
+          "and its first (strongest) line")
+    let docx = DocExport.docx(fitted.doc, layout: fitted.layout)
     check(docx.prefix(4) == Data([0x50, 0x4B, 0x03, 0x04]), "a .docx is a zip file")
     let docxText = String(decoding: docx, as: UTF8.self)
-    check(docxText.contains("word/document.xml") && docxText.contains("Built SQL &lt;dashboards&gt; &amp; more"), "with the text, safely escaped")
+    check(["word/document.xml", "word/numbering.xml", "word/settings.xml", "compatibilityMode"].allSatisfy(docxText.contains), "with real Word bullets and current-Word settings")
+    check(docxText.contains("Built SQL &lt;dashboards&gt; &amp; more") && docxText.contains("Expected 2027"), "and the text, safely escaped")
     check(Zip.crc32(Data("The quick brown fox jumps over the lazy dog".utf8)) == 0x414FA339, "zip checksums are right")
     check(DocExport.fileName("Resume - Ana / Payly: PM?", ext: "docx") == "Resume - Ana Payly PM.docx", "file names have no slashes or colons")
-    check(!DocExport.html("<script>x</script>", isResume: false).contains("<script>"), "the PDF's HTML escapes the text")
+    check(DocExport.fileName("Resume - ", ext: "pdf") == "Resume.pdf", "no dangling dash when there's no name")
+    check(!DocExport.html(rdoc, layout: fitted.layout).contains("<dashboards>"), "the PDF's HTML escapes the text")
+    let letterDocx = String(decoding: DocExport.docx(LetterDoc(name: "Ana", contact: "a@b.edu", date: "December 1, 2026", body: "Dear team,\n\nI'm applying.")), as: UTF8.self)
+    check(letterDocx.contains("December 1, 2026") && letterDocx.contains("Dear team,"), "a cover letter gets your name, contact line and the date on top")
+    check(ResumeDoc.splitHeading("Barista") == ("Barista", ""), "a heading without a place stays whole")
 
     print("27. Make it stronger: a real suggestion for every line")
     let weak = ResumeCoach.suggestion(for: "Responsible for managing the club's social media")

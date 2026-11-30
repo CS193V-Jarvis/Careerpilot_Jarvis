@@ -12,6 +12,7 @@ enum ResumeSheet: Identifiable {
     case addLine
     case editLine(bulletID: String)
     case editSummary
+    case editContact
     case importResume
     case tailor(applicationID: String)
     case newTailorJob
@@ -23,6 +24,7 @@ enum ResumeSheet: Identifiable {
         case .addLine: return "add-line"
         case .editLine(let id): return "edit-\(id)"
         case .editSummary: return "edit-summary"
+        case .editContact: return "edit-contact"
         case .importResume: return "import"
         case .tailor(let id): return "tailor-\(id)"
         case .newTailorJob: return "new-tailor-job"
@@ -39,6 +41,8 @@ struct ResumeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 summaryCard
+                SectionTitle("Contact line")
+                contactCard
                 SectionTitle("Summary")
                 cvSummaryCard
                 ForEach(store.resumeSections, id: \.self) { section in
@@ -67,7 +71,7 @@ struct ResumeView: View {
         .navigationTitle("Resume")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                ShareDocumentMenu(text: store.resumePlainText, title: "Resume - \(store.name)", isResume: true) {
+                ShareDocumentMenu(document: .resume(store.masterResumeDoc), title: "Resume - \(store.name)") {
                     Label("Share", systemImage: "square.and.arrow.up")
                 }
                 .disabled(store.bullets.isEmpty && store.cvSummary.isEmpty)
@@ -126,6 +130,23 @@ struct ResumeView: View {
     }
 
     // MARK: Summary
+
+    private var contactCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if store.resumeContact.isEmpty {
+                Text("Your email, phone, city and LinkedIn. It goes under your name on the resume and cover letters you share.")
+                    .foregroundStyle(Theme.ink2)
+                Button("Add your contact line") { sheet = .editContact }
+                    .buttonStyle(.bordered)
+            } else {
+                Text(store.resumeContact)
+                Button("Edit") { sheet = .editContact }
+                    .font(.subheadline.weight(.semibold))
+                    .frame(minHeight: 44)
+            }
+        }
+        .card()
+    }
 
     private var cvSummaryCard: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -216,8 +237,8 @@ struct ResumeView: View {
                                 button: store.tailored[app.id] == nil ? "Make it" : "Edit") {
                         sheet = .tailor(applicationID: app.id)
                     } extra: {
-                        if let text = store.tailoredPlainText(app.id) {
-                            ShareDocumentMenu(text: text, title: "Resume - \(store.name) - \(app.company)", isResume: true) {
+                        if let doc = store.resumeDoc(for: app.id) {
+                            ShareDocumentMenu(document: .resume(doc), title: "Resume - \(store.name) - \(app.company)") {
                                 Label("Share", systemImage: "square.and.arrow.up").labelStyle(.iconOnly)
                             }
                             .frame(minWidth: 44, minHeight: 44)
@@ -229,7 +250,7 @@ struct ResumeView: View {
                         sheet = .coverLetter(applicationID: app.id)
                     } extra: {
                         if let letter = store.coverLetters[app.id]?.text, !letter.isEmpty {
-                            ShareDocumentMenu(text: letter, title: "Cover letter - \(store.name) - \(app.company)", isResume: false) {
+                            ShareDocumentMenu(document: .letter(store.letterDoc(letter)), title: "Cover letter - \(store.name) - \(app.company)") {
                                 Label("Share", systemImage: "square.and.arrow.up").labelStyle(.iconOnly)
                             }
                             .frame(minWidth: 44, minHeight: 44)
@@ -315,6 +336,13 @@ struct ResumeView: View {
                           footer: "Only what’s true. Tailored versions for each job start from this.", maxLength: 400) { text in
                 store.setSummary(text)
                 toast = "Summary saved."
+            }
+        case .editContact:
+            EditTextSheet(title: "Contact line", initialText: store.resumeContact,
+                          footer: "Like: you@school.edu · (650) 555-0100 · Stanford, CA · linkedin.com/in/you. It goes under your name on every resume and cover letter you share.",
+                          maxLength: 200) { text in
+                store.setResumeContact(text)
+                toast = "Contact line saved."
             }
         case .tailor(let applicationID):
             TailorSheet(applicationID: applicationID)

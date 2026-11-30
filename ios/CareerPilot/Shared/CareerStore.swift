@@ -239,7 +239,7 @@ final class CareerStore {
     var locations = ["San Francisco Bay Area", "Remote"]
     var startDate = "Summer 2027"
     /// Optional; see Education. The demo student is a Cognitive Science junior.
-    var education = Education(level: .undergrad, school: "", field: "Cognitive Science", graduation: "2028")
+    var education = Education(level: .undergrad, school: "Stanford University", field: "Cognitive Science", graduation: "2028")
     /// Areas picked on the "What are you interested in?" screen (InterestCatalog ids), in pick order.
     var interests = ["product", "analytics", "startups", "marketing", "data"]
     /// Set once someone has been through the interests screen after signing up, with any number of
@@ -363,6 +363,9 @@ final class CareerStore {
         ResumeBullet(id: "b5", section: "Skills",
                      text: "User research · SQL · Figma · Writing specs · Python (basic)", strong: true),
     ]
+    /// The contact line under the name on a shared resume or letter ("email · phone · city · LinkedIn").
+    /// Starts from the sign-in email; the student can change it on the Resume page.
+    var resumeContact = "olivia@stanford.edu · (650) 555-0142 · Stanford, CA · linkedin.com/in/olivia"
     /// Which application the "Tailor for a role" card is showing.
     var tailorID = "a1"
     /// Each job's tailored resume (Profile/Resume/Tailoring.swift), by application id.

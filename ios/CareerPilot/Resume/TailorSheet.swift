@@ -68,11 +68,11 @@ struct TailorSheet: View {
     private func form(_ app: JobApplication) -> some View {
         let keywords = store.keywords(for: app)
         Form {
-            if saved, let text = store.tailoredPlainText(applicationID) {
+            if saved, let doc = store.resumeDoc(for: applicationID) {
                 Section {
                     Label("Saved for \(app.company)", systemImage: "checkmark.circle.fill")
                         .foregroundStyle(Theme.agent)
-                    ShareDocumentMenu(text: text, title: "Resume - \(store.name) - \(app.company)", isResume: true) {
+                    ShareDocumentMenu(document: .resume(doc), title: "Resume - \(store.name) - \(app.company)") {
                         Label("Share as Word, PDF or text", systemImage: "square.and.arrow.up")
                     }
                 } footer: {
