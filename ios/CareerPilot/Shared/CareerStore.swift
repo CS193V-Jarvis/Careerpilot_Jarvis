@@ -249,6 +249,8 @@ final class CareerStore {
     var hiddenRoles: [String] = []
     /// What the app learned from what you open and save, for ranking Discover (CareerMemory.swift).
     var memory = CareerMemory()
+    /// Reminders on the phone (CheckIns.swift). Off until the student turns them on.
+    var checkIns = CheckInSettings()
     /// Whether the app keeps learning. They can turn it off in Profile; saving events still works.
     var rememberActivity = true
     /// What the interview coach remembers: scores and weak spots, never what was said (CoachRules.swift).

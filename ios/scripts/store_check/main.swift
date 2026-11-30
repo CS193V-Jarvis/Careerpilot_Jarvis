@@ -457,6 +457,67 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     cs.coaching.record(questionID: "q2", scores: CoachScores(structure: 2, specifics: 2, delivery: 4), spots: [.noResult])
     check(CareerStore.questions.first { $0.id == cs.nextCoachQuestion.id }?.category == "Behavioral", "a weak spot about stories picks a behavioral question", cs.nextCoachQuestion.id)
     check(cs.nextCoachQuestion.id != "q2", "and not the one just practiced", cs.nextCoachQuestion.id)
+
+    print("\nCheck-ins (reminders on the phone)")
+    let noon = day("2026-11-10", "12:00") // the demo's Tuesday, at noon
+    let ci = emptyStore()
+    var on = CheckInSettings(); on.enabled = true
+    check(CheckIns.plan(for: ci, settings: CheckInSettings(), now: noon).isEmpty, "off by default: nothing scheduled")
+    let weeklyOnly = CheckIns.plan(for: ci, settings: on, now: noon)
+    check(weeklyOnly.count == 1 && weeklyOnly[0].kind == .weekly && weeklyOnly[0].repeatsWeekly, "an empty account gets just the weekly plan", weeklyOnly.map(\.id))
+    let sunday = Calendar.current.dateComponents([.weekday, .hour], from: weeklyOnly[0].date)
+    check(sunday.weekday == 1 && sunday.hour == 18 && weeklyOnly[0].date > noon, "weekly plan: the next Sunday at 6 PM", weeklyOnly[0].date)
+
+    ci.applications = [
+        JobApplication(id: "a1", company: "Orbit", role: "PM Intern", stage: .saved, applied: nil, lastContact: nil, interview: nil,
+                       deadline: day("2026-11-13")),
+        JobApplication(id: "a2", company: "Nimbus", role: "Analyst", stage: .interview, applied: day("2026-10-20"), lastContact: day("2026-11-01"), interview: nil,
+                       rounds: [InterviewRound(name: "Phone screen", date: day("2026-11-12", "10:00"), done: false),
+                                InterviewRound(name: "Old round", date: day("2026-11-01", "10:00"), done: true)]),
+        JobApplication(id: "a3", company: "Lumen", role: "Designer", stage: .applied, applied: day("2026-10-25"), lastContact: day("2026-10-25"), interview: nil),
+        JobApplication(id: "a4", company: "Kite", role: "SWE", stage: .offer, applied: day("2026-10-01"), lastContact: day("2026-11-05"), interview: nil,
+                       offer: OfferDetails(decideBy: day("2026-11-20"))),
+        JobApplication(id: "a5", company: "Gone", role: "Past deadline", stage: .saved, applied: nil, lastContact: nil, interview: nil,
+                       deadline: day("2026-11-09")),
+    ]
+    let plan = CheckIns.plan(for: ci, settings: on, now: noon)
+    let ids = Set(plan.map(\.id))
+    check(plan.allSatisfy { $0.date > noon }, "nothing is scheduled in the past", plan.filter { $0.date <= noon }.map(\.id))
+    check(ids.contains("checkin-deadline-d-a1") && ids.contains("checkin-deadline-today-d-a1"), "a deadline: the day before and the morning of")
+    check(!ids.contains { $0.contains("a5") }, "a deadline that's passed: no reminder")
+    let round = plan.first { $0.kind == .interview }
+    check(plan.filter { $0.kind == .interview }.count == 1, "only the round that's still ahead (done rounds are skipped)", plan.filter { $0.kind == .interview }.map(\.id))
+    check(round.map { Calendar.current.dateComponents([.day, .hour], from: $0.date) } == DateComponents(day: 11, hour: 18), "interview: the evening before at 6 PM", round?.date ?? "nil")
+    check(plan.contains { $0.kind == .offer && Calendar.current.component(.day, from: $0.date) == 18 }, "offer decision: 2 days before")
+    let follow = plan.first { $0.id == "checkin-apply-a3" }
+    check(follow != nil, "no reply in 7+ days: a follow-up reminder")
+    check(follow.map { $0.date > noon && $0.date < day("2026-11-12") } == true, "an overdue follow-up comes tomorrow morning, not in the past", follow?.date ?? "nil")
+    check(plan == plan.sorted { a, b in a.kind == .weekly ? true : (b.kind == .weekly ? false : a.date < b.date) }, "weekly plan first, then soonest first")
+    check(Set(plan.map(\.id)).count == plan.count, "no duplicate reminders", plan.map(\.id))
+    check(plan.allSatisfy { !$0.body.contains("Orbit") && !$0.body.contains("Nimbus") && !$0.body.contains("Lumen") && !$0.body.contains("Kite") },
+          "by default the lock screen shows no company names", plan.map(\.body))
+    var details = on; details.showDetails = true
+    check(CheckIns.plan(for: ci, settings: details, now: noon).contains { $0.body.contains("Orbit") }, "with Show details, it names the company")
+    var noDeadlines = on; noDeadlines.deadlines = false; noDeadlines.weeklyPlan = false
+    let fewer = CheckIns.plan(for: ci, settings: noDeadlines, now: noon)
+    check(!fewer.contains { $0.kind == .deadline } && !fewer.contains { $0.kind == .weekly }, "each kind can be turned off", fewer.map(\.id))
+    check(CheckIns.plan(for: ci, settings: on, now: noon) == plan, "the same plan every run (same ids), so rescheduling replaces rather than duplicates")
+
+    let busy = emptyStore()
+    busy.applications = (0..<200).map { n in
+        JobApplication(id: "b\(n)", company: "Co\(n)", role: "Role", stage: .saved, applied: nil, lastContact: nil, interview: nil,
+                       deadline: Calendar.current.date(byAdding: .day, value: 2 + n, to: day("2026-11-10")))
+    }
+    let capped = CheckIns.plan(for: busy, settings: on, now: noon)
+    check(capped.count == CheckIns.maxPending, "200 deadlines: capped at \(CheckIns.maxPending), under iOS's 64", capped.count)
+    check(capped.dropFirst().first?.id == "checkin-deadline-d-b0", "and the soonest are the ones kept", capped.dropFirst().first?.id ?? "nil")
+
+    let demoCI = emptyStore(); demoCI.isDemoAccount = true; demoCI.applications = ci.applications
+    check(CheckIns.plan(for: demoCI, settings: on, now: noon).isEmpty, "the demo account never gets reminders")
+    var oddCI = on; oddCI.weekday = 99; oddCI.hour = -5
+    check(CheckIns.plan(for: ci, settings: oddCI, now: noon).first?.kind == .weekly, "a bad saved day or hour is clamped, not a crash")
+    let saved = try? JSONEncoder().encode(details)
+    check(saved.flatMap { try? JSONDecoder().decode(CheckInSettings.self, from: $0) } == details, "check-in settings save and load")
 }
 
 MainActor.assumeIsolated { run() }

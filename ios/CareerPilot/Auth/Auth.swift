@@ -287,6 +287,8 @@ final class AuthModel {
             // still forgets the session, so the person is signed out here either way.
             _ = try? await AuthAPI.send("sign-out", json: [:], cookie: cookie)
         }
+        // The next person on this phone shouldn't get this account's reminders.
+        await CheckInScheduler.clearAll()
         forget()
     }
 

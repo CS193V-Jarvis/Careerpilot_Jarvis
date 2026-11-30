@@ -91,6 +91,8 @@ struct RootView: View {
                             case .active: Task { await store.syncWithAccount() }
                             // Leaving: send a waiting change now instead of in 2 seconds.
                             case .background:
+                                // Reminders follow whatever changed while the app was open.
+                                Task { await CheckInScheduler.reschedule(for: store) }
                                 if store.uploadTask != nil {
                                     store.uploadTask?.cancel()
                                     Task { await store.uploadNow() }
