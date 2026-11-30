@@ -2,6 +2,8 @@ import SwiftUI
 
 // One event's page: the key facts at the top, Apple Intelligence's short version,
 // then Stanford's full description and a button to the event's own page (to register or RSVP).
+// After registering there, "I registered" marks it, and any registered event at the same time is
+// named, like Navigate does for classes (Events/RegisteredEvents.swift, issue #163).
 
 struct EventDetailView: View {
     let match: MatchedEvent
@@ -27,6 +29,7 @@ struct EventDetailView: View {
                     MatchTags(tags: Array(match.matches.prefix(3)))
                 }
                 facts
+                overlapWarning
                 EventBriefCard(state: brief) { Task { await loadBrief() } }
                 description
                 if let url = event.url {
@@ -42,6 +45,7 @@ struct EventDetailView: View {
                         .foregroundStyle(Theme.ink2)
                         .frame(maxWidth: .infinity)
                 }
+                registeredCheckbox
             }
             .padding(20)
         }
@@ -56,6 +60,65 @@ struct EventDetailView: View {
             }
         }
         .task(id: event.id) { await loadBrief() }
+    }
+
+    // MARK: Registered
+
+    /// A checkbox you tick after registering on Stanford's site. The app can't see the real
+    /// registration, so it says so.
+    private var registeredCheckbox: some View {
+        let registered = store.isRegistered(event)
+        return Button {
+            withAnimation { store.toggleRegistered(event) }
+        } label: {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: registered ? "checkmark.square.fill" : "square")
+                    .font(.title2)
+                    .foregroundStyle(Theme.agent)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(registered ? "Registered" : "I registered")
+                        .font(.headline)
+                    Text(registered ? "It shows with a ✓ on Discover. Tap to undo."
+                                    : "Tick this after you register on the event’s page, so Discover marks it and points out clashes.")
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.ink2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+            }
+            .card()
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("I registered")
+        .accessibilityValue(registered ? "Checked" : "Not checked")
+        .accessibilityAddTraits(registered ? .isSelected : [])
+        .accessibilityHint(registered ? "Unmarks this event" : "Marks this event as registered")
+    }
+
+    /// Registered events at the same time. Before you tick "I registered", it's a heads-up.
+    @ViewBuilder
+    private var overlapWarning: some View {
+        let clashes = store.overlaps(with: event)
+        if !clashes.isEmpty {
+            VStack(alignment: .leading, spacing: 6) {
+                Label(store.isRegistered(event) ? "Overlaps with another event you registered for"
+                                                : "You’re registered for something at the same time",
+                      systemImage: "exclamationmark.triangle.fill")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.awake)
+                ForEach(clashes) { other in
+                    Text("\(other.title) · \(other.timeText)")
+                        .font(.subheadline)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.awakeSoft, in: RoundedRectangle(cornerRadius: 14))
+            .accessibilityElement(children: .combine)
+        }
     }
 
     @ViewBuilder

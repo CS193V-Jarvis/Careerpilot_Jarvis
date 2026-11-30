@@ -5,6 +5,7 @@ import SwiftUI
 
 struct EventCard: View {
     let match: MatchedEvent
+    @Environment(CareerStore.self) private var store
 
     private var event: CampusEvent { match.event }
 
@@ -25,6 +26,15 @@ struct EventCard: View {
                     Text(details)
                         .font(.caption)
                         .foregroundStyle(Theme.ink2)
+                        .lineLimit(1)
+                }
+                // Registered, and any clash with another registered event (issue #163).
+                if store.isRegistered(event) {
+                    let clash = store.overlaps(with: event).first
+                    Label(clash.map { "Registered · Overlaps with \($0.title)" } ?? "Registered",
+                          systemImage: clash == nil ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(clash == nil ? Theme.agent : Theme.awake)
                         .lineLimit(1)
                 }
             }

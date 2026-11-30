@@ -228,7 +228,9 @@ struct DiscoverView: View {
             let calendar = Calendar.current
             let groups = days(of: shown)
             let counts = Dictionary(uniqueKeysWithValues: groups.map { ($0.day, $0.events.count) })
-            EventCalendar(first: today, last: lastDay, counts: counts, selected: $selectedDay)
+            EventCalendar(first: today, last: lastDay, counts: counts,
+                          registeredDays: Set(store.registeredEvents.map { calendar.startOfDay(for: $0.start) }),
+                          selected: $selectedDay)
 
             let dayEvents = groups.first { calendar.isDate($0.day, inSameDayAs: selectedDay) }?.events ?? []
             VStack(alignment: .leading, spacing: 2) {
