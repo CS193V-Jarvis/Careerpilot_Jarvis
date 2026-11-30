@@ -14,6 +14,7 @@ enum ResumeSheet: Identifiable {
     case editSummary
     case importResume
     case tailor(applicationID: String)
+    case newTailorJob
 
     var id: String {
         switch self {
@@ -24,6 +25,7 @@ enum ResumeSheet: Identifiable {
         case .editSummary: return "edit-summary"
         case .importResume: return "import"
         case .tailor(let id): return "tailor-\(id)"
+        case .newTailorJob: return "new-tailor-job"
         }
     }
 }
@@ -54,9 +56,28 @@ struct ResumeView: View {
                         .font(.footnote)
                         .foregroundStyle(Theme.ink2)
                 }
+                // Always here, so tailoring is easy to find, even before any role is saved.
+                SectionTitle("Tailor for a role")
                 if store.tailorApplication != nil {
-                    SectionTitle("Tailor for a role")
                     tailorCard
+                } else {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Paste a job description and see which of its keywords your resume already has, then make a version of your resume for that job. Nothing is made up: keywords come only from the post.")
+                            .foregroundStyle(Theme.ink2)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Button {
+                            sheet = .newTailorJob
+                        } label: {
+                            Label("Tailor for a job", systemImage: "doc.text.magnifyingglass")
+                                .frame(maxWidth: .infinity, minHeight: 36)
+                        }
+                        .buttonStyle(.bordered)
+                        Text("Or open a role on Jobs and tap Tailor my resume for this role.")
+                            .font(.footnote)
+                            .foregroundStyle(Theme.ink2)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .card()
                 }
                 SectionTitle("Cover letters")
                 coverLettersCard
@@ -319,6 +340,16 @@ struct ResumeView: View {
             }
         case .tailor(let applicationID):
             TailorSheet(applicationID: applicationID)
+        case .newTailorJob:
+            // A new role in the tracker (stage Saved), then straight into tailoring, where you paste the post.
+            NewTailorJobSheet { company, role in
+                store.addApplication(company: company, role: role)
+                if let app = store.applications.last {
+                    store.tailorID = app.id
+                    // Swap this sheet for the tailoring one once it has closed.
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { self.sheet = .tailor(applicationID: app.id) }
+                }
+            }
         case .importResume:
             ResumeFlow(context: .profile) { added in
                 self.sheet = nil
@@ -404,4 +435,38 @@ struct StrengthenSheet: View {
         ResumeView()
     }
     .environment(CareerStore())
+}
+
+/// "Tailor for a job": the company and role, so there's a tracker entry to tailor for.
+struct NewTailorJobSheet: View {
+    let onContinue: (_ company: String, _ role: String) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var company = ""
+    @State private var role = ""
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("Company", text: $company)
+                    TextField("Role, like Product Manager Intern", text: $role)
+                } footer: {
+                    Text("It’s added to your Jobs tracker as Saved. Next, paste the job description.")
+                }
+            }
+            .navigationTitle("Tailor for a job")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Next") {
+                        onContinue(company.trimmingCharacters(in: .whitespaces), role.trimmingCharacters(in: .whitespaces))
+                        dismiss()
+                    }
+                    .disabled(company.trimmingCharacters(in: .whitespaces).isEmpty || role.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+            }
+        }
+        .presentationDetents([.medium])
+    }
 }
