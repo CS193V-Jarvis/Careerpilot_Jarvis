@@ -6,6 +6,7 @@ import SwiftUI
 /// Which pop-up sheet the Interview page has open.
 enum InterviewSheet: Identifiable {
     case brief(applicationID: String)
+    case interviewDate(applicationID: String)
     case practice(questionID: String)
     case story(storyID: String)
     case addStory
@@ -13,6 +14,7 @@ enum InterviewSheet: Identifiable {
     var id: String {
         switch self {
         case .brief(let id): return "brief-\(id)"
+        case .interviewDate(let id): return "date-\(id)"
         case .practice(let id): return "practice-\(id)"
         case .story(let id): return "story-\(id)"
         case .addStory: return "add-story"
@@ -58,7 +60,8 @@ struct InterviewView: View {
     @ViewBuilder
     private var comingUp: some View {
         let interviews = store.upcomingInterviews
-        if interviews.isEmpty {
+        let unscheduled = store.unscheduledInterviews
+        if interviews.isEmpty && unscheduled.isEmpty {
             Text("No interviews scheduled yet. Practice now and you’ll be ready when one comes.")
                 .foregroundStyle(Theme.ink2)
                 .card()
@@ -73,13 +76,44 @@ struct InterviewView: View {
                         .foregroundStyle(Theme.agent)
                     Text(app.company)
                         .font(.title3.bold())
-                    Text("\(app.role) · \(app.interview?.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute()) ?? "")")
+                    Text("\(app.role) · \(app.interviewText ?? "")")
                         .font(.subheadline)
                         .foregroundStyle(Theme.ink2)
-                    Button("Open the prep brief") { sheet = .brief(applicationID: app.id) }
-                        .buttonStyle(.borderedProminent)
-                        .foregroundStyle(Theme.onAccent)
-                        .padding(.top, 4)
+                    HStack(spacing: 10) {
+                        Button("Open the prep brief") { sheet = .brief(applicationID: app.id) }
+                            .buttonStyle(.borderedProminent)
+                            .foregroundStyle(Theme.onAccent)
+                        Button("Change date") { sheet = .interviewDate(applicationID: app.id) }
+                            .buttonStyle(.bordered)
+                            .accessibilityLabel("Change the \(app.company) interview date")
+                    }
+                    .padding(.top, 4)
+                }
+                .card()
+            }
+            // No date yet: say so, and make adding it the main button.
+            ForEach(unscheduled) { app in
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Date not set")
+                        .font(.caption.bold())
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                        .background(Theme.background, in: Capsule())
+                        .foregroundStyle(Theme.ink2)
+                    Text(app.company)
+                        .font(.title3.bold())
+                    Text(app.role)
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.ink2)
+                    HStack(spacing: 10) {
+                        Button("Add the date") { sheet = .interviewDate(applicationID: app.id) }
+                            .buttonStyle(.borderedProminent)
+                            .foregroundStyle(Theme.onAccent)
+                            .accessibilityLabel("Add the \(app.company) interview date")
+                        Button("Prep brief") { sheet = .brief(applicationID: app.id) }
+                            .buttonStyle(.bordered)
+                    }
+                    .padding(.top, 4)
                 }
                 .card()
             }
@@ -207,6 +241,10 @@ struct InterviewView: View {
         case .brief(let applicationID):
             if let app = store.application(applicationID) {
                 BriefSheet(application: app)
+            }
+        case .interviewDate(let applicationID):
+            if let app = store.application(applicationID) {
+                InterviewDateSheet(application: app)
             }
         case .practice(let questionID):
             if let question = CareerStore.allQuestions.first(where: { $0.id == questionID }) {

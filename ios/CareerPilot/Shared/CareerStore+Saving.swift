@@ -37,6 +37,9 @@ extension CareerStore {
         var bullets: [ResumeBullet]?
         var tailorID: String?
         var followUpsSent: [Date]?
+        /// True once interview dates are only ones people picked. Saves without it are from before
+        /// the app asked for the date, when it made one up (see apply).
+        var interviewDatesArePicked: Bool?
         /// Set on accounts that started empty (see CareerStore.startedEmpty).
         var startedEmpty: Bool?
         var interests: [String]?
@@ -57,7 +60,7 @@ extension CareerStore {
                  locations: locations, startDate: startDate, skills: skills, strengths: strengths, wants: wants,
                  stories: stories, practice: practice, applications: applications, topThree: topThree,
                  blocks: blocks, resumeVersion: resumeVersion, resumeUpdated: resumeUpdated, bullets: bullets,
-                 tailorID: tailorID, followUpsSent: followUpsSent, startedEmpty: startedEmpty,
+                 tailorID: tailorID, followUpsSent: followUpsSent, interviewDatesArePicked: true, startedEmpty: startedEmpty,
                  interests: interests, interestsStepDone: interestsStepDone, jobsNear: jobsNear,
                  roleFilters: roleFilters, hiddenRoles: hiddenRoles, registeredEvents: registeredEvents,
                  appearance: appearance, education: education, getStarted: getStarted,
@@ -85,6 +88,12 @@ extension CareerStore {
         if let value = saved.bullets { bullets = value }
         if let value = saved.tailorID { tailorID = value }
         if let value = saved.followUpsSent { followUpsSent = value }
+        // Before the app asked when an interview is, it made up a date (a week after the move,
+        // 10 AM). Every date on a real account from then is one of those, so clear them once and
+        // they show "Date not set". The demo account's dates are real.
+        if saved.interviewDatesArePicked != true && !isDemoAccount {
+            for i in applications.indices { applications[i].interview = nil }
+        }
         startedEmpty = saved.startedEmpty ?? false
         if let value = saved.interests { interests = value }
         // Saves from before this setting: the screen counted as done once 5 were picked.

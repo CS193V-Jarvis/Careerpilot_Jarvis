@@ -49,8 +49,12 @@ extension CareerStore {
             for app in applications.prefix(15) {
                 var line = "- \(app.company), \(app.role): \(app.stage.name)"
                 if let applied = app.applied { line += ", applied \(day(applied))" }
-                if let interview = app.interview, app.stage == .interview {
-                    line += ", interview \(day(interview)) at \(interview.formatted(date: .omitted, time: .shortened))"
+                if app.stage == .interview {
+                    if let interview = app.interview {
+                        line += ", interview \(day(interview)) at \(interview.formatted(date: .omitted, time: .shortened))"
+                    } else {
+                        line += ", interview date not set yet"
+                    }
                 }
                 if needsFollowUp(app) { line += ", no reply for a while, follow-up due" }
                 lines.append(line)

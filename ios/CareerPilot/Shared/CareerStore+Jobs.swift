@@ -30,8 +30,7 @@ extension CareerStore {
     func statusLine(for app: JobApplication) -> String {
         switch app.stage {
         case .interview:
-            let when = app.interview?.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute()) ?? "soon"
-            return "Interview \(when)"
+            return app.interviewText.map { "Interview \($0)" } ?? "Interview · date not set"
         case .applied:
             let days = Demo.days(from: app.applied ?? Demo.today, to: Demo.today)
             var line = days == 0 ? "Applied today" : "Applied \(days) day\(days == 1 ? "" : "s") ago"
@@ -52,26 +51,35 @@ extension CareerStore {
 
     // MARK: Actions
 
-    /// Moves an application to another stage and returns the message to show.
+    /// Moves an application to another stage and returns the message to show. `interviewDate` is
+    /// the date picked when moving to Interview (nil: not scheduled yet, or keep the one saved).
     @discardableResult
-    func setStage(_ applicationID: String, to stage: Stage) -> String {
+    func setStage(_ applicationID: String, to stage: Stage, interviewDate: Date? = nil) -> String {
         guard let i = applications.firstIndex(where: { $0.id == applicationID }) else { return "" }
         applications[i].stage = stage
         if stage == .applied && applications[i].applied == nil {
             applications[i].applied = Demo.today
             applications[i].lastContact = Demo.today
         }
-        if stage == .interview && applications[i].interview == nil {
-            let nextWeek = Demo.calendar.date(byAdding: .day, value: 7, to: Demo.today) ?? Demo.today
-            applications[i].interview = Demo.calendar.date(bySettingHour: 10, minute: 0, second: 0, of: nextWeek)
+        // Never a made-up date: only one the person picked (InterviewDate.swift).
+        if stage == .interview, let interviewDate {
+            applications[i].interview = interviewDate
         }
         switch stage {
         case .closed: return "That one’s closed. It still counts: you put yourself out there."
         case .offer: return "An offer! Take your time deciding; that part is yours."
-        case .interview: return "Interview! I can put together a prep brief."
+        case .interview:
+            if let when = applications[i].interviewText { return "Interview \(when). Your prep brief is ready." }
+            return "Interview! Add the date when you have it."
         case .applied: return "Applied. \(sentThisWeek) of \(weeklyApplyTarget) this week."
         case .saved: return "Updated."
         }
+    }
+
+    /// Adds, changes or (with nil) removes an interview's date.
+    func setInterviewDate(_ applicationID: String, _ date: Date?) {
+        guard let i = applications.firstIndex(where: { $0.id == applicationID }) else { return }
+        applications[i].interview = date
     }
 
     func removeApplication(_ applicationID: String) {

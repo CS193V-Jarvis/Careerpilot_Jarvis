@@ -104,6 +104,10 @@ struct BriefSheet: View {
     let application: JobApplication
     @Environment(\.dismiss) private var dismiss
     @Environment(CareerStore.self) private var store
+    @State private var editingDate = false
+
+    /// The saved copy, so a date added here shows right away.
+    private var current: JobApplication { store.application(application.id) ?? application }
 
     // "About them" is sample text on the demo account (labeled on screen). The questions are common
     // ones for the person's interests (CareerStore.briefQuestions), not written for this company.
@@ -113,8 +117,12 @@ struct BriefSheet: View {
             List {
                 Section {
                     Text(application.role)
-                    if let date = application.interview {
-                        Text(date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute()))
+                    HStack {
+                        Text(current.interviewText ?? "Date not set")
+                            .foregroundStyle(current.interview == nil ? Theme.ink2 : Theme.ink)
+                        Spacer()
+                        Button(current.interview == nil ? "Add date" : "Change") { editingDate = true }
+                            .accessibilityLabel(current.interview == nil ? "Add the interview date" : "Change the interview date")
                     }
                 }
                 Section {
@@ -137,6 +145,7 @@ struct BriefSheet: View {
                         .foregroundStyle(Theme.ink2)
                 }
             }
+            .sheet(isPresented: $editingDate) { InterviewDateSheet(application: current) }
             .navigationTitle("Interview brief: \(application.company)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
