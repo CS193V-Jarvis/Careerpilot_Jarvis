@@ -422,9 +422,35 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     let f2 = vg.followUp(category: "Behavioral", asked: [f1!])
     check(f2 != nil && f2 != f1, "a second follow-up is different", f2 ?? "nil")
     let every = ["Can you tell me more about what you did, step by step?", "What was the result? Can you put a number on it?", "What was your part, not the team’s?",
-                 "How would you measure that? Give me one number.", "What would you do differently next time?"]
+                 "How would you measure that? Give me one number.", "What would you do differently next time?", "What did you learn from that?"]
     check(vg.followUp(category: "Behavioral", asked: every) == nil, "no follow-up left once all were asked (never repeats)")
-    check(good.followUp(category: "Product sense", asked: [])?.contains("worked") == true, "product questions get a product follow-up")
+    check(good.followUp(category: "Product sense", asked: [])?.contains("user") == true, "product questions get a product follow-up", good.followUp(category: "Product sense", asked: []) ?? "nil")
+
+    print("\nThe coach judges a question by what it asks, not its label")
+    check(QuestionKind.of("Tell me about a time you had to learn something quickly.", category: "Round") == .behavioral, "a story question from a question set (label “Round”) is behavioral")
+    check(QuestionKind.of("Why do you want to work at Payly?", category: "Role") == .motivation, "“Why … Payly?” is motivation")
+    check(QuestionKind.of("What do you know about our team, and why does it fit you?", category: "Company") == .company, "the coffee-chat question is about the company")
+    check(QuestionKind.of("How would you measure whether a new feature is working?", category: "Product management") == .metrics, "measuring is metrics, even with “new feature”")
+    check(QuestionKind.of("Write a SQL query to find the top 5 customers by spending last month.", category: "Data and analytics") == .technical, "SQL is technical")
+    check(QuestionKind.of("Estimate how many bikes are on campus.", category: "Consulting and strategy") == .caseStudy, "an estimate is a case")
+    check(QuestionKind.of("Tell me about a product you love and how you'd improve it.", category: "Role") == .productSense, "a product you love is product sense")
+    check(QuestionKind.of("", category: "") == .general && QuestionKind.of("", category: "Behavioral") == .behavioral, "no words: the label decides")
+    let storyAnswer = "We had a deadline and the team worked hard on it in a lot of meetings and planning together as a group of people over many weeks of time"
+    let fromSet = AnswerCheck(answer: storyAnswer, seconds: 40, category: "Round", question: "Tell me about a time you had to learn something quickly.")
+    check(fromSet.weakSpots.contains(.noResult), "a story question from a set now gets the story checks (no result)", fromSet.weakSpots)
+    let q1 = fromSet.followUp(category: "Round", asked: [], question: "Tell me about a time you had to learn something quickly.")
+    let q2 = fromSet.followUp(category: "Round", asked: [q1 ?? ""], question: "Tell me about a time you had to learn something quickly.")
+    check(q1?.contains("step by step") == true && q2?.contains("result") == true, "and follow-ups that dig for more, then the result", [q1, q2])
+    let motive = AnswerCheck(answer: "I like the company a lot and it seems cool and I think I would be good at it there for sure because I like it", seconds: 20, category: "Role",
+                             question: "Why do you want to work at Payly?")
+    let mf = motive.followUp(category: "Role", asked: [], question: "Why do you want to work at Payly?")
+    check(mf == "What specifically about this team draws you, beyond the name?", "a vague “why us” gets a why-us follow-up, not a generic one", mf ?? "nil")
+    var askedSoFar: [String] = []
+    while let next = motive.followUp(category: "Role", asked: askedSoFar, question: "Why do you want to work at Payly?") { askedSoFar.append(next); if askedSoFar.count > 20 { break } }
+    check(Set(askedSoFar).count == askedSoFar.count && askedSoFar.count <= 8, "follow-ups never repeat, and run out", askedSoFar)
+    for kind in QuestionKind.allCases {
+        check(!kind.goodAnswer.isEmpty && !kind.followUps.isEmpty && !kind.label.isEmpty, "\(kind.rawValue): guidance, a label and follow-ups")
+    }
     let short = AnswerCheck(answer: "I did it.", seconds: 2, category: "Behavioral")
     check(short.weakSpots.first == .tooShort, "a one-line answer is too short, asked about first", short.weakSpots)
     check(short.followUp(category: "Behavioral", asked: [])?.contains("step by step") == true, "and the follow-up asks for more")

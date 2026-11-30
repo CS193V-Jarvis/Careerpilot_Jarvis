@@ -161,7 +161,8 @@ extension CareerStore {
         let shownBefore = companyQuestions.map(\.text)
         var tailored = set.questions.filter { q in !shownBefore.contains { DebriefRules.sameQuestion($0, q.text) } }.map { q in
             PracticeQuestion(id: "gq-" + String(DebriefRules.key(q.text).prefix(80)), category: q.kind.capitalized,
-                             text: q.text, tip: q.why.isEmpty ? "Answer with one real example." : q.why, storyID: nil)
+                             text: q.text, tip: QuestionKind.of(q.text, category: q.kind).goodAnswer + (q.why.isEmpty ? "" : " (\(q.why).)"),
+                             storyID: nil)
         }
         // Coffee chats: a question that uses what you learned, first, since it's the most specific.
         let insights = app.map { chatInsights(for: $0.id) } ?? []
