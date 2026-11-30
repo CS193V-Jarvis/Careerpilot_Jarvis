@@ -4,8 +4,9 @@ import Foundation
 // The calendar's API is free and needs no key: https://developer.localist.com/doc/api
 // This file turns its answers into CampusEvent, and matches events to your interests.
 
-struct CampusEvent: Identifiable, Hashable {
-    enum Format: String {
+/// Codable so the last good download can be kept on the phone for when Stanford's calendar is down.
+struct CampusEvent: Identifiable, Hashable, Codable {
+    enum Format: String, Codable {
         case inPerson = "In person", online = "Online", hybrid = "In person or online"
     }
 
@@ -57,47 +58,129 @@ enum EventsAPI {
     private static let studentAudiences: Set<String> = ["Everyone", "Students", "Students - Undergraduates",
                                                         "Students - Graduates", "General Public", "Alumni"]
 
+    /// What Discover shows: the events, and a note when they're not the full, fresh list.
+    struct Load {
+        let events: [CampusEvent]
+        /// Nil normally. Otherwise a line like "Stanford's calendar isn't responding, so these are the
+        /// events from 2 hours ago."
+        let note: String?
+    }
+
+    /// Why there are no events at all.
+    enum LoadError: LocalizedError {
+        case offline, stanfordDown
+        var errorDescription: String? {
+            switch self {
+            case .offline: return "You’re offline. Connect to the internet and try again."
+            case .stanfordDown: return "Stanford’s events calendar isn’t responding right now. That’s on Stanford’s side; try again in a little while."
+            }
+        }
+    }
+
     /// Keeps the last download for 15 minutes, so Home and Discover share it.
     private actor Cache {
-        var events: [CampusEvent] = []
+        var load = Load(events: [], note: nil)
         var loadedAt = Date.distantPast
-        func store(_ list: [CampusEvent]) { events = list; loadedAt = .now }
+        func store(_ value: Load) { load = value; loadedAt = .now }
     }
     private static let cache = Cache()
 
     /// The next 3 weeks of events. Uses the last download if it's recent, unless `refresh` is true.
     static func upcoming(refresh: Bool = false) async throws -> [CampusEvent] {
-        if !refresh {
-            let (events, loadedAt) = await (cache.events, cache.loadedAt)
-            if !events.isEmpty, Date.now.timeIntervalSince(loadedAt) < 15 * 60 { return events }
-        }
-        let events = try await download()
-        await cache.store(events)
-        return events
+        try await load(refresh: refresh).events
     }
 
-    /// Every event in the next `days` days, up to `maxPages` × 100 of them.
+    /// The next 3 weeks of events, with a note when some or all of them aren't fresh.
+    ///
+    /// Stanford's calendar sometimes fails (errors or timeouts on some pages, or all of them). So each
+    /// page is tried twice; if page 1 loads but a later page doesn't, it shows what it got; and if
+    /// nothing loads, it shows the last good download kept on the phone (`saved`), saying how old it is.
+    static func load(refresh: Bool = false) async throws -> Load {
+        if !refresh {
+            let (value, loadedAt) = await (cache.load, cache.loadedAt)
+            if !value.events.isEmpty, Date.now.timeIntervalSince(loadedAt) < 15 * 60 { return value }
+        }
+        do {
+            let (events, complete) = try await download()
+            if complete { save(events) }
+            let value = Load(events: events, note: complete ? nil
+                : "Stanford’s calendar didn’t send every event, so some later ones may be missing. Pull down to try again.")
+            await cache.store(value)
+            return value
+        } catch {
+            let offlineCodes: [URLError.Code] = [.notConnectedToInternet, .networkConnectionLost, .dataNotAllowed]
+            let offline = (error as? URLError).map { offlineCodes.contains($0.code) } ?? false
+            if let last = saved(), !last.events.isEmpty {
+                let age = last.savedAt.formatted(.relative(presentation: .named))
+                return Load(events: last.events, note: offline
+                    ? "You’re offline, so these are the events from \(age). Pull down to try again."
+                    : "Stanford’s calendar isn’t responding, so these are the events from \(age). Pull down to try again.")
+            }
+            throw offline ? LoadError.offline : LoadError.stanfordDown
+        }
+    }
+
+    /// Every event in the next `days` days, up to `maxPages` × 100 of them, and whether every page came.
     ///
     /// Stanford lists hundreds of events in 3 weeks, in date order, 100 per page. This used to get only
     /// the first 3 pages, which ran out in about the first week, so later weeks on Discover's calendar
     /// looked empty. Now it reads page 1, which says how many pages there are, then gets the rest at once.
-    private static func download(days: Int = 21, maxPages: Int = 12) async throws -> [CampusEvent] {
-        let first = try await fetch(days: days, page: 1)
+    /// Page 1 has to load; a later page that fails twice is skipped.
+    private static func download(days: Int = 21, maxPages: Int = 12) async throws -> ([CampusEvent], Bool) {
+        let first = try await fetchTwice(days: days, page: 1)
         var all = first.events
+        var complete = true
         let pages = min(first.pages, maxPages)
         if pages > 1 {
-            try await withThrowingTaskGroup(of: [CampusEvent].self) { group in
+            await withTaskGroup(of: [CampusEvent]?.self) { group in
                 for page in 2...pages {
-                    group.addTask { try await fetch(days: days, page: page).events }
+                    group.addTask { try? await fetchTwice(days: days, page: page).events }
                 }
-                for try await events in group { all += events }
+                for await events in group {
+                    if let events { all += events } else { complete = false }
+                }
             }
         }
         // Keep one of each: the same event can come back on two pages, and some events are
         // listed twice under the same title. Keep the earliest.
         var seen = Set<String>()
-        return all.sorted { $0.start < $1.start }
+        let unique = all.sorted { $0.start < $1.start }
             .filter { seen.insert($0.title.lowercased()).inserted }
+        return (unique, complete)
+    }
+
+    /// One page, tried again a second later if it fails (Stanford's errors are often brief).
+    private static func fetchTwice(days: Int, page: Int) async throws -> (events: [CampusEvent], pages: Int) {
+        do {
+            return try await fetch(days: days, page: page)
+        } catch {
+            try await Task.sleep(for: .seconds(1))
+            return try await fetch(days: days, page: page)
+        }
+    }
+
+    // MARK: The last good download, on the phone
+
+    /// Public calendar data, so it's kept in Caches (iOS may clear it when space is low; that's fine).
+    private static var savedFile: URL { URL.cachesDirectory.appending(path: "stanford-events.json") }
+
+    private struct Saved: Codable {
+        let savedAt: Date
+        let events: [CampusEvent]
+    }
+
+    private static func save(_ events: [CampusEvent]) {
+        guard let data = try? JSONEncoder().encode(Saved(savedAt: .now, events: events)) else { return }
+        try? data.write(to: savedFile, options: .atomic)
+    }
+
+    /// The last good download, without events that are already over. Nothing if it's over a week old.
+    private static func saved() -> (events: [CampusEvent], savedAt: Date)? {
+        guard let data = try? Data(contentsOf: savedFile),
+              let saved = try? JSONDecoder().decode(Saved.self, from: data),
+              Date.now.timeIntervalSince(saved.savedAt) < 7 * 24 * 60 * 60 else { return nil }
+        let today = Calendar.current.startOfDay(for: .now)
+        return (saved.events.filter { ($0.end ?? $0.start) >= today }, saved.savedAt)
     }
 
     /// One page of events, and how many pages there are in all.
@@ -108,7 +191,10 @@ enum EventsAPI {
             URLQueryItem(name: "pp", value: "100"),
             URLQueryItem(name: "page", value: String(page)),
         ]
-        let (data, response) = try await URLSession.shared.data(from: parts.url!)
+        var request = URLRequest(url: parts.url!)
+        // Stanford's slow pages can hang; give up on one after 20 seconds and try again.
+        request.timeoutInterval = 20
+        let (data, response) = try await URLSession.shared.data(for: request)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
