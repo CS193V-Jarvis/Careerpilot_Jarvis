@@ -388,6 +388,22 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     }
     let demoS = CareerStore().suggestions(for: "a4")!
     check(demoS.guide.id == "product" && !demoS.stories.isEmpty, "the demo's Orbit job gets product suggestions and stories", demoS.stories)
+
+    print("19. Practicing out loud: pace and filler words")
+    let quiet = SpeakingStats(text: "", seconds: 0)
+    check(quiet.words == 0 && quiet.wordsPerMinute == 0 && quiet.fillerCount == 0, "nothing said: no crash, all zero")
+    check(quiet.paceNote.hasPrefix("Too short"), "nothing said: too short to judge", quiet.paceNote)
+    let um = SpeakingStats(text: "Um, um. So I, uh, basically led the project, you know?", seconds: 6)
+    check(um.fillers["um"] == 2 && um.fillers["uh"] == 1 && um.fillers["basically"] == 1 && um.fillers["you know"] == 1,
+          "fillers counted, back-to-back ones too, two-word ones too", um.fillers)
+    check(SpeakingStats(text: "I'd like to lead teams I like", seconds: 3).fillerCount == 0, "\"like\" isn't counted as a filler")
+    check(SpeakingStats(text: "Umbrella and uhuru are words", seconds: 3).fillerCount == 0, "only whole words count (umbrella isn't um)")
+    let normal = SpeakingStats(text: Array(repeating: "word", count: 280).joined(separator: " "), seconds: 120)
+    check(normal.wordsPerMinute == 140 && normal.paceNote.hasPrefix("A good pace"), "140 words a minute is a good pace", normal.paceNote)
+    let fast = SpeakingStats(text: Array(repeating: "word", count: 400).joined(separator: " "), seconds: 120)
+    check(fast.paceNote.hasPrefix("A bit fast"), "200 words a minute is fast", fast.paceNote)
+    check(SpeakingStats(text: "a b c", seconds: 200).lengthNote.contains("about 2 minutes"), "over 2.5 minutes: suggests about 2")
+    check(SpeakingStats(text: "a", seconds: 65).lengthNote == "1 min 5 s long.", "length reads naturally", SpeakingStats(text: "a", seconds: 65).lengthNote)
 }
 
 MainActor.assumeIsolated { run() }

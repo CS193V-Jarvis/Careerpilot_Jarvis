@@ -16,4 +16,6 @@ Before turning on the cloud AI, the student sees what's sent, what's never sent,
 
 Other than that, it's off by default, so nothing leaves the phone unless the user is happy with it, and they can switch it back whenever they want. Each answer is labeled with which AI wrote it, and the student's name is removed on the phone before anything is sent.
 
+Recording a coffee chat or a practice answer uses the microphone only while the student taps Record. Speech becomes text on the phone, the audio is never saved, and the notes are made by Apple Intelligence on the phone, even when the cloud AI is on. Before recording a chat, the student confirms the other person agreed.
+
 What's never sent to any AI: the student's name, their coffee chat contacts, and what Career Pilot remembers about them. Memory stays on the phone and in their encrypted account copy, and they can see it, turn it off or clear it in Profile → "What Career Pilot remembers".

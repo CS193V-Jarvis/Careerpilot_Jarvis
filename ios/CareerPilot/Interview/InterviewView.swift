@@ -257,6 +257,8 @@ struct PracticeSheet: View {
                     Text("Answer out loud. Aim for under 2 minutes.")
                         .foregroundStyle(Theme.ink2)
 
+                    PracticeRecorder(question: question)
+
                     if showTip {
                         AgentNote(text: tipText)
                     } else {

@@ -247,6 +247,8 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Career Pilot";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Career Pilot uses the camera only when you scan a paper resume. The text is read on your iPhone.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Career Pilot uses the microphone only when you record a coffee chat or practice an interview answer. Speech is turned into text on your iPhone, and the audio is never saved.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Career Pilot turns what you say into text on your iPhone, for coffee chat notes and interview practice. Nothing is sent to Apple.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -276,6 +278,8 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Career Pilot";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Career Pilot uses the camera only when you scan a paper resume. The text is read on your iPhone.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Career Pilot uses the microphone only when you record a coffee chat or practice an interview answer. Speech is turned into text on your iPhone, and the audio is never saved.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Career Pilot turns what you say into text on your iPhone, for coffee chat notes and interview practice. Nothing is sent to Apple.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;

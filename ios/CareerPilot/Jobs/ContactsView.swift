@@ -78,6 +78,7 @@ struct ContactForm: View {
     let contactID: String
     @Environment(CareerStore.self) private var store
     @State private var drafting = false
+    @State private var recording = false
 
     var body: some View {
         if let c = store.contact(contactID) {
@@ -109,6 +110,11 @@ struct ContactForm: View {
                                    displayedComponents: .date)
                     }
                     Button("We had a chat today") { store.logChat(contactID) }
+                    Button {
+                        recording = true
+                    } label: {
+                        Label("Record a chat and make notes", systemImage: "waveform")
+                    }
                     Button("Draft a coffee chat request") { drafting = true }
                 } header: {
                     Text("Chats")
@@ -122,6 +128,9 @@ struct ContactForm: View {
             }
             .navigationTitle(c.name.isEmpty ? "Person" : c.name)
             .navigationBarTitleDisplayMode(.inline)
+            .sheet(isPresented: $recording) {
+                RecordChatSheet(contactID: contactID)
+            }
             .sheet(isPresented: $drafting) {
                 DraftSheet(title: "Coffee chat: \(c.name)", initialText: store.coffeeChatDraft(for: c),
                            confirmTitle: "Copy, then set a follow-up in a week") {

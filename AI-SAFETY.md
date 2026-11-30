@@ -17,7 +17,8 @@ The places it's used:
 5. Event briefs
 6. Tailor my resume for a job (which master resume lines fit a job post)
 7. Find prep online, for an interview round (Claude's web search, on trusted sites only)
-8. The web prototype's chat, only when it's hosted on claude.ai
+8. Coffee chat notes and practice coaching from a recording (Apple Intelligence on the phone only, never the cloud AI)
+9. The web prototype's chat, only when it's hosted on claude.ai
 
 ## Why no use has all three parts of the Lethal Trifecta
 
@@ -36,6 +37,7 @@ Each use, one by one:
 | Event brief | Yes, event descriptions | Almost none, just interests | No: links removed |
 | Tailor my resume | Yes, the job post | Yes, the student's resume lines | No: links removed, no tools |
 | Find prep online | Yes, web search results | **No**: only the company, role and round name are sent | Searches only trusted sites, and links come only from real search results |
+| Recording notes and coaching | Yes, what the other person said | Yes, the student's own notes | No: runs only on the phone, no tools, links removed |
 | Web prototype chat | No, only what the user types and demo data | Demo data only | No: shown as plain text, no links |
 
 Top picks, event briefs and Find prep online have almost no sensitive data, and the web prototype has no untrusted input, so those uses are missing two parts of the trifecta, not just one.
@@ -71,6 +73,12 @@ Crisis messages never reach any AI: the app replies with crisis help (988) itsel
 **Contacts for coffee chats (built)**
 - Only what the student needs to follow up: name, company, role, notes and a follow-up date. No phone numbers or emails, because it's someone else's information.
 - Contacts stay with the student's encrypted data and are never sent to the cloud AI.
+
+**Recording coffee chats and practice answers (built)**
+- Speech is turned into text on the phone (Apple's on-device speech recognition). The audio is never saved, and nothing is sent to Apple or to our server.
+- Before recording a coffee chat, the student has to confirm the other person agreed. The app says not to record job interviews or recruiter calls.
+- The full transcript isn't kept, because it's the other person's words. Apple Intelligence turns it into key points and to-dos, and the student checks them before they're saved to that person's notes.
+- Crisis messages in a recording get the same fixed 988 reply and never reach the AI.
 
 ## Planned: more tools
 
