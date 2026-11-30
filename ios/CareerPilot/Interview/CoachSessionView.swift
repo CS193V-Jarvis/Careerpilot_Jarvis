@@ -175,6 +175,7 @@ struct CoachSessionView: View {
         Button(action: action) {
             Label(title, systemImage: symbol)
                 .font(.headline)
+                .foregroundStyle(.white)
                 .frame(maxWidth: .infinity, minHeight: 44)
         }
         .buttonStyle(.borderedProminent)

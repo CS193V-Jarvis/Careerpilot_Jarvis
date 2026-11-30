@@ -231,6 +231,9 @@ struct InterviewView: View {
                     Label("Start a session", systemImage: "mic.fill").font(.headline)
                     Text(next.text).font(.footnote).multilineTextAlignment(.leading)
                 }
+                // White on the blue button: this screen sets dark text for everything, which would
+                // otherwise win and leave dark text on blue.
+                .foregroundStyle(.white)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, 4)
             }
@@ -318,6 +321,7 @@ struct PracticeSheet: View {
                             onCoach() // swaps this sheet for the coach
                         } label: {
                             Label("Practice with the coach", systemImage: "mic.fill")
+                                .foregroundStyle(.white)
                                 .frame(maxWidth: .infinity, minHeight: 32)
                         }
                         .buttonStyle(.borderedProminent)

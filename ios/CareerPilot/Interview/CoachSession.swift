@@ -94,8 +94,10 @@ final class CoachSession {
         if followUpsLeft <= 0 { followUp = nil }
 
         if CoachAI.isAvailable,
-           let ai = try? await CoachAI.react(question: question, turns: turns.map { ($0.asked, $0.answer) },
-                                             focus: focus, followUpsLeft: followUpsLeft) {
+           let ai = await Self.withTimeLimit(20, { [question, focus] in
+               try await CoachAI.react(question: question, turns: self.turns.map { ($0.asked, $0.answer) },
+                                       focus: focus, followUpsLeft: followUpsLeft)
+           }) {
             usedAI = true
             if !ai.reaction.isEmpty { reaction = ai.reaction }
             followUp = ai.followUp
@@ -134,6 +136,18 @@ final class CoachSession {
     func cancel() {
         voice.stop()
         recorder.reset()
+        LiveTranscriber.deactivateAudio()
+    }
+
+    /// The answer, or nil if it fails or takes longer than `seconds` (then the rules coach answers).
+    static func withTimeLimit<T: Sendable>(_ seconds: Double, _ work: @escaping @Sendable () async throws -> T) async -> T? {
+        await withTaskGroup(of: T?.self) { group in
+            group.addTask { try? await work() }
+            group.addTask { try? await Task.sleep(for: .seconds(seconds)); return nil }
+            let first = await group.next() ?? nil
+            group.cancelAll()
+            return first
+        }
     }
 
     // MARK: - Private
@@ -202,15 +216,22 @@ final class CoachVoice: NSObject, AVSpeechSynthesizerDelegate {
 
     func speak(_ text: String) async {
         stop()
-        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio, options: .duckOthers)
-        try? AVAudioSession.sharedInstance().setActive(true)
+        try? LiveTranscriber.activateAudio()
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = AVSpeechSynthesisVoice(language: AVSpeechSynthesisVoice.currentLanguageCode())
         utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 1.02
+        // If the voice never reports that it finished, don't wait forever: about 0.6 s a word, plus slack.
+        let limit = Double(text.split(separator: " ").count) * 0.6 + 4
+        let watchdog = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(limit))
+            guard !Task.isCancelled else { return }
+            self?.stop()
+        }
         await withCheckedContinuation { done in
             finished = done
             synthesizer.speak(utterance)
         }
+        watchdog.cancel()
     }
 
     func stop() {
