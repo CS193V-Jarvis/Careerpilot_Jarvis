@@ -15,10 +15,13 @@ enum Schemas {
 
     /// Struct name → its properties, in order.
     static let structs: [String: [Property]] = {
-        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("AIPrompts.swift")
-        guard let source = try? String(contentsOf: file, encoding: .utf8) else {
-            fatalError("Couldn't read \(file.path)")
-        }
+        // The app's prompts: AIPrompts.swift (shared with the cloud AI) and OnPhonePrompts.swift (Apple only).
+        let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        let source = ["AIPrompts.swift", "OnPhonePrompts.swift"].map { name -> String in
+            let file = folder.appendingPathComponent(name)
+            guard let text = try? String(contentsOf: file, encoding: .utf8) else { fatalError("Couldn't read \(file.path)") }
+            return text
+        }.joined(separator: "\n")
         var result: [String: [Property]] = [:]
         let structPattern = try! NSRegularExpression(pattern: #"@Generable\s*\n\s*struct (\w+) \{(.*?)\n\}"#, options: .dotMatchesLineSeparators)
         let propPattern = try! NSRegularExpression(pattern: #"@Guide\(description: "((?:[^"\\]|\\.)*)"(?:, (.+?))?\)\s*\n\s*var (\w+): (\[?\w+\]?)"#)
@@ -39,8 +42,16 @@ enum Schemas {
     }()
 
     static func schema(_ root: String) throws -> GenerationSchema {
-        guard structs[root] != nil else { fatalError("No @Generable struct named \(root) in AIPrompts.swift") }
-        let deps = structs.keys.filter { $0 != root }.map { dynamic($0) }
+        guard structs[root] != nil else { fatalError("No @Generable struct named \(root) in the prompt files") }
+        // Only the structs this answer uses, like the app's @Generable (more would crowd the model's context).
+        var used: [String] = [], queue = [root]
+        while let name = queue.popLast() {
+            for prop in structs[name] ?? [] {
+                let t = prop.type.trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
+                if structs[t] != nil, t != root, !used.contains(t) { used.append(t); queue.append(t) }
+            }
+        }
+        let deps = used.map { dynamic($0) }
         return try GenerationSchema(root: dynamic(root), dependencies: deps)
     }
 
@@ -59,6 +70,7 @@ enum Schemas {
         if prop.type.hasPrefix("[") {
             let element = String(prop.type.dropFirst().dropLast())
             let item = element == "String" ? DynamicGenerationSchema(type: String.self)
+                : element == "Int" ? DynamicGenerationSchema(type: Int.self)
                 : DynamicGenerationSchema(referenceTo: element)
             switch prop.constraint {
             case let c? where c.hasPrefix(".count"):

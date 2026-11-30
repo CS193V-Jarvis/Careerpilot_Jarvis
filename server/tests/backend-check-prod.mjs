@@ -61,7 +61,7 @@ ok((await fetch(FN(P, "jobs") + "/roles?areas=software")).status === 401, "jobs 
 const roles = await fetch(FN(P, "jobs") + "/roles?areas=software,data", { headers: { Authorization: `Bearer ${demo.token}`, "Accept-Encoding": "gzip" } });
 ok(roles.status === 200 && (await roles.json()).roles.length > 0, "jobs list works signed in", roles.status);
 const agent = await (await fetch(FN(P, "agent") + "/")).json();
-ok(agent.hermes === false, "AI agent up (Hermes key not set yet, so Apple Intelligence answers)", agent);
+ok(typeof agent.ai === "boolean", `AI agent up (Claude ${agent.ai ? "set up" : "has no API key yet, so Apple Intelligence answers"})`, agent);
 ok((await fetch(FN(P, "agent") + "/ai/assistant", { method: "POST" })).status === 401, "AI agent needs sign-in", "");
 const back = await fetch(FN(P, "authreturn") + "/return?neon_auth_session_verifier=abc", { redirect: "manual" });
 ok(back.status === 302, "Google return function up", back.status);

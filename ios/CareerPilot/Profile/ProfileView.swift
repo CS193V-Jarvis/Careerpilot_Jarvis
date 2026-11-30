@@ -62,6 +62,9 @@ struct ProfileView: View {
                 SectionTitle("What Career Pilot remembers")
                 MemoryCard()
 
+                SectionTitle("Check-ins")
+                CheckInsCard()
+
                 SectionTitle("Appearance")
                 AppearanceCard()
 

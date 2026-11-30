@@ -85,6 +85,10 @@ extension CareerStore {
     func removeApplication(_ applicationID: String) {
         applications.removeAll { $0.id == applicationID }
         tailored[applicationID] = nil
+        questionSets[PrepFocus.job(applicationID).key] = nil
+        jobReads[applicationID] = nil
+        coverLetters[applicationID] = nil
+        companyResearch[applicationID] = nil
         for i in contacts.indices where contacts[i].applicationID == applicationID { contacts[i].applicationID = nil }
     }
 
@@ -95,13 +99,19 @@ extension CareerStore {
     }
 
     /// Saves a real posting to the tracker, with its link so you can apply from there.
-    func save(_ posting: JobPosting) {
-        guard !hasSaved(posting) else { return }
+    /// Returns the tracked job's id (also when it was saved before).
+    @discardableResult
+    func save(_ posting: JobPosting) -> String? {
+        if let existing = applications.first(where: { $0.postingURL == posting.url }) { return existing.id }
         var app = JobApplication(id: "a-\(UUID().uuidString)", company: posting.company,
                                  role: String(posting.title.prefix(80)), stage: .saved)
         app.postingURL = posting.url
         app.location = posting.location.isEmpty ? nil : posting.location
+        // The company's apply-by date becomes the application's deadline, so it's on the timeline.
+        app.deadline = posting.applyBy
+        app.postingID = posting.id
         applications.append(app)
+        return app.id
     }
 
     func hide(_ posting: JobPosting) {

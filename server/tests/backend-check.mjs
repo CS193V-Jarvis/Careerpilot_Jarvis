@@ -74,9 +74,10 @@ const authed = { ...json, Cookie: a2.cookie };
 const listed = await fetch(`${AUTH}/list-accounts`, { headers: authed });
 const methods = listed.status === 200 ? (await listed.json()).map((x) => x.providerId ?? x.provider) : [];
 ok(methods.length === 1 && methods[0] === "credential", "a password account lists only its password", JSON.stringify(methods));
-const link = await fetch(`${AUTH}/link-social`, { method: "POST", headers: authed, body: JSON.stringify({ provider: "google", callbackURL: ret, disableRedirect: true }) });
+const linked = "http://localhost/linked"; // Neon Auth only allows localhost after connecting (Auth.swift linkedReturnURL)
+const link = await fetch(`${AUTH}/link-social`, { method: "POST", headers: authed, body: JSON.stringify({ provider: "google", callbackURL: linked, disableRedirect: true }) });
 ok(link.status === 200 && (await link.json()).url, "connecting Google starts while signed in", link.status);
-const linkOut = await fetch(`${AUTH}/link-social`, { method: "POST", headers: json, body: JSON.stringify({ provider: "google", callbackURL: ret, disableRedirect: true }) });
+const linkOut = await fetch(`${AUTH}/link-social`, { method: "POST", headers: json, body: JSON.stringify({ provider: "google", callbackURL: linked, disableRedirect: true }) });
 ok(linkOut.status === 401, "connecting Google needs you signed in", linkOut.status);
 const linkEvil = await fetch(`${AUTH}/link-social`, { method: "POST", headers: authed, body: JSON.stringify({ provider: "google", callbackURL: "https://evil.example/steal", disableRedirect: true }) });
 ok(linkEvil.status >= 400, "connecting Google refuses a return address that isn't trusted", linkEvil.status);
@@ -123,6 +124,25 @@ const roles = await fetch(FN("jobs") + "/roles?areas=software", { headers: { Aut
 const rj = await roles.json();
 ok(roles.status === 200 && rj.roles.length > 0, `jobs list works signed in (${rj.roles?.length} roles)`, roles.status);
 ok((await fetch(FN("jobs") + "/roles?areas=software")).status === 401, "jobs list needs sign-in", "");
+
+console.log("Deleting an account (#83)");
+const C = `logintest-c-${stamp}@example.com`;
+const cUp = await signUp(C, PW);
+const tokC = await tokenFor(cUp.cookie);
+const subC = JSON.parse(Buffer.from(tokC.split(".")[1], "base64url").toString()).sub;
+const keyC = crypto.pbkdf2Sync(PW, `CareerPilot data key v1:${subC}`, 600000, 32, "sha256");
+await put(tokC, seal({ name: "Casey" }, keyC, subC));
+const del = (tok) => fetch(DATA, { method: "DELETE", headers: tok ? { Authorization: `Bearer ${tok}` } : {} });
+ok((await del(null)).status === 401, "deleting data needs sign-in", "");
+await del(tokB2); // B deletes only B's own data
+ok((await get(tokC)) !== null, "another account can't delete this account's data", "");
+const delC = await del(tokC);
+ok(delC.status === 200 && (await delC.json()).deleted === true, "deleting your own data works", delC.status);
+ok((await get(tokC)) === null, "after deleting, nothing is saved for the account", "");
+const delUser = await fetch(`${AUTH}/delete-user`, { method: "POST", headers: { ...json, Cookie: cUp.cookie }, body: JSON.stringify({ password: PW }) });
+const delUserBody = await delUser.text();
+ok(delUser.status === 200, "Neon Auth deletes the sign-in account", `${delUser.status} ${delUserBody.slice(0, 120)}`);
+ok((await signIn(C, PW)).r.status >= 400, "a deleted account can't sign in again", "");
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

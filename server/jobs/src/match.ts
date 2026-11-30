@@ -20,17 +20,27 @@ function has(keyword: string, found: Set<string>, text: string): boolean {
 // MARK: Student roles
 
 const studentWords = ["intern", "interns", "internship", "co-op", "coop", "apprentice", "apprenticeship",
-  "fellow", "fellowship", "graduate", "grad", "university", "campus", "entry"];
-const studentPhrases = ["new grad", "early career", "entry level", "entry-level", "recent graduate",
-  "summer analyst", "summer associate"];
-/** Senior roles, and recruiter jobs that mention universities. */
-const notStudentWords = ["senior", "sr", "staff", "principal", "director", "head", "lead",
-  "recruiter", "recruiting", "recruitment"];
+  "fellow", "fellowship", "graduate", "graduates", "grad", "university", "campus", "entry",
+  // MBA and early-career programs: post-MBA and pre-MBA ("post-mba" also counts as "mba"), rotations, trainees.
+  "mba", "rotational", "trainee",
+  // Every graduate level: master's, PhD, postdocs and research residencies.
+  "phd", "postdoc", "postdoctoral", "doctoral", "residency", "masters"];
+const studentPhrases = ["ph.d", "master's", "new grad", "early career", "entry level", "entry-level", "recent graduate",
+  "summer analyst", "summer associate", "associate product manager", "associate brand manager",
+  "leadership development", "development program", "rotation program", "analyst program",
+  "graduate program", "early talent"];
+/** Senior roles. They're left out unless the title clearly says it's for students or MBAs. */
+const seniorWords = ["senior", "sr", "staff", "principal", "director", "head", "lead"];
+/** Recruiter jobs that mention universities: always left out. */
+const recruiterWords = ["recruiter", "recruiting", "recruitment"];
+/** A clear student signal, which wins over "senior": "Senior Brand Manager MBA Internship" (P&G). */
+const clearlyStudent = /\bintern(s|ship)?\b|\bmba\b|new grad|\bgraduates\b|early career|early talent|\brotational\b/;
 
 export function isStudentRole(title: string): boolean {
   const text = title.toLowerCase();
   const found = words(text);
-  if (notStudentWords.some((w) => found.has(w))) return false;
+  if (recruiterWords.some((w) => found.has(w))) return false;
+  if (seniorWords.some((w) => found.has(w)) && !clearlyStudent.test(text)) return false;
   return studentWords.some((w) => found.has(w)) || studentPhrases.some((p) => text.includes(p));
 }
 
@@ -108,11 +118,10 @@ export const titleWords: Record<string, string[]> = {
   community: ["community organizing", "community outreach", "community engagement", "outreach", "volunteer"],
 };
 
-const scienceWords = ["engineer", "engineering", "technician", "scientist", "research", "researcher"];
-
 /**
- * Every area a title matches. When it names no area but is clearly an engineering or science
- * role ("Systems Engineering Intern" at SpaceX), it gets the company's main area.
+ * Every area a title matches. When it names no area ("Systems Engineering Intern" at SpaceX,
+ * "Brex Rotational Program", "MBA Intern"), it gets the company's main area, so no student role
+ * is lost for having a general title. (Lists of many companies have no main area.)
  */
 export function areasFor(title: string, mainArea: string | undefined): string[] {
   const text = title.toLowerCase();
@@ -120,7 +129,7 @@ export function areasFor(title: string, mainArea: string | undefined): string[] 
   const hits = Object.entries(titleWords)
     .filter(([, list]) => list.some((k) => has(k, found, text)))
     .map(([area]) => area);
-  if (hits.length === 0 && mainArea && scienceWords.some((w) => found.has(w))) return [mainArea];
+  if (hits.length === 0 && mainArea) return [mainArea];
   return hits;
 }
 
@@ -152,7 +161,11 @@ export function kindFor(title: string, listKind?: Kind): Kind {
   const text = title.toLowerCase();
   if (/\bco-?op\b/.test(text)) return "coop";
   if (/\bintern(s|ship)?\b|summer (analyst|associate)/.test(text)) return "internship";
-  if (/new grad|\bgraduate\b|\bgrad\b|entry[- ]level|\bentry\b|early career|university|campus|recent grad/.test(text)) return "newgrad";
+  if (/new grad|\bgraduates?\b|\bgrad\b|entry[- ]level|\bentry\b|early career|early talent|university|campus|recent grad/.test(text)) return "newgrad";
+  // Full-time roles for graduating MBAs and early-career programs are for people finishing school.
+  if (/\bph\.?d\b|\bdoctoral\b|\bmaster'?s\b/.test(text)) return "newgrad";
+  if (/\bpostdoc|\bresidency\b/.test(text)) return "other";
+  if (/\bmba\b|associate (product|brand) manager|rotational|rotation program|development program|analyst program|graduate program|trainee/.test(text)) return "newgrad";
   return listKind ?? "other";
 }
 
@@ -178,4 +191,49 @@ export function degreesFor(title: string): Degree[] {
   if (/\bph\.?\s?d\.?\b|\bdoctoral\b/.test(text)) found.push("phd");
   if (/\bmba\b/.test(text)) found.push("mba");
   return found;
+}
+
+// MARK: Apply-by date
+
+const monthNames = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+const deadlineWords = /(apply by|application deadline|deadline to apply|applications? (?:will )?(?:close|are due|is due|due)|accepting applications (?:until|through)|apply before|submit (?:your )?application by)/i;
+
+/**
+ * The deadline a posting's text gives, like "Apply by March 1, 2027" or "Application deadline:
+ * 1/15/2027". A date without a year is the next one after the posting date. Null if none.
+ */
+export function applyByFrom(text: string, posted: Date | null, now = new Date()): Date | null {
+  const match = deadlineWords.exec(text);
+  if (!match) return null;
+  const after = text.slice(match.index + match[0].length, match.index + match[0].length + 60).toLowerCase();
+  let year: number | undefined, month: number | undefined, day: number | undefined;
+  let m = after.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?!\d)(?:st|nd|rd|th)?(?:,?\s+(20\d\d))?/);
+  if (m) { month = monthNames.indexOf(m[1]); day = Number(m[2]); year = m[3] ? Number(m[3]) : undefined; }
+  if (month === undefined && (m = after.match(/\b(\d{1,2})(?:st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?(?:,?\s+(20\d\d))?/))) {
+    day = Number(m[1]); month = monthNames.indexOf(m[2]); year = m[3] ? Number(m[3]) : undefined;
+  }
+  if (month === undefined && (m = after.match(/\b(20\d\d)-(\d{1,2})-(\d{1,2})\b/))) {
+    year = Number(m[1]); month = Number(m[2]) - 1; day = Number(m[3]);
+  }
+  if (month === undefined && (m = after.match(/\b(\d{1,2})\/(\d{1,2})\/(20\d\d|\d\d)\b/))) {
+    month = Number(m[1]) - 1; day = Number(m[2]); year = m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]);
+  }
+  if (month === undefined || day === undefined || month < 0 || month > 11 || day < 1 || day > 31) return null;
+  const from = posted ?? now;
+  if (year === undefined) {
+    year = from.getUTCFullYear();
+    // No year: the next time that date comes after the posting date.
+    if (Date.UTC(year, month, day, 23, 59) < from.getTime()) year += 1;
+  }
+  const date = new Date(Date.UTC(year, month, day, 23, 59));
+  // A deadline more than 18 months away is more likely a start date read wrongly.
+  if (date.getTime() - from.getTime() > 548 * 24 * 3600 * 1000) return null;
+  return date;
+}
+
+/** Plain text from a careers page's HTML, for reading deadlines. */
+export function plainText(html: string): string {
+  return html
+    .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&")
+    .replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
 }

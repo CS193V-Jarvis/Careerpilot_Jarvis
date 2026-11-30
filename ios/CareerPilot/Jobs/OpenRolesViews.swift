@@ -553,6 +553,7 @@ struct PostingRow: View {
     private var meta: String {
         var parts = [posting.kind.single]
         if let term = posting.terms.first { parts.append(term) }
+        if let applyBy = posting.applyByText { parts.append(applyBy) }
         if let distance = posting.distanceText(from: place) { parts.append(distance) }
         if let posted = posting.posted, let text = JobPosting.ago(posted) { parts.append(text) }
         return parts.joined(separator: " · ")
@@ -649,6 +650,7 @@ struct PostingDetailSheet: View {
 
     @Environment(CareerStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @State private var tailoringID: String?
 
     var body: some View {
         NavigationStack {
@@ -692,10 +694,15 @@ struct PostingDetailSheet: View {
                     if let posted = posting.posted {
                         LabeledContent("Posted", value: posted.formatted(date: .abbreviated, time: .omitted))
                     }
+                    if let applyBy = posting.applyBy {
+                        LabeledContent("Apply by", value: applyBy.formatted(date: .abbreviated, time: .omitted))
+                    }
                 }
                 Section {
-                    Link(destination: posting.url) {
-                        Label("Apply on \(posting.company)’s site", systemImage: "arrow.up.right.square")
+                    if let url = posting.url.safeWebLink {
+                        Link(destination: url) {
+                            Label("Apply on \(posting.company)’s site", systemImage: "arrow.up.right.square")
+                        }
                     }
                     if store.hasSaved(posting) {
                         Label("Saved to your tracker", systemImage: "bookmark.fill")
@@ -706,6 +713,13 @@ struct PostingDetailSheet: View {
                         } label: {
                             Label("Save to tracker", systemImage: "bookmark")
                         }
+                    }
+                    // Tailoring works on a role in your tracker, so it's saved first if needed.
+                    Button {
+                        if !store.hasSaved(posting) { onSaved(posting) }
+                        tailoringID = store.application(for: posting)?.id
+                    } label: {
+                        Label("Tailor my resume for this role", systemImage: "doc.text.magnifyingglass")
                     }
                     if store.hiddenRoles.contains(posting.id) {
                         Button {
@@ -727,6 +741,9 @@ struct PostingDetailSheet: View {
             }
             .navigationTitle("Role")
             .navigationBarTitleDisplayMode(.inline)
+            .sheet(item: Binding(get: { tailoringID.map(TailorTarget.init) }, set: { tailoringID = $0?.id })) { target in
+                TailorSheet(applicationID: target.id)
+            }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
@@ -740,3 +757,6 @@ struct PostingDetailSheet: View {
         RoleFilters.Degree(rawValue: id)?.name ?? id
     }
 }
+
+/// A tracker entry to tailor the resume for, as a sheet item.
+struct TailorTarget: Identifiable { let id: String }

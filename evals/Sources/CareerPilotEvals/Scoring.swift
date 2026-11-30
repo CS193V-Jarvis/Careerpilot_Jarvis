@@ -146,6 +146,8 @@ enum Score {
         "tailor", "thank", "update", "visit", "watch", "write", "attend", "connect", "explore",
         "compile", "brainstorm", "confirm", "customize", "gather", "highlight", "improve", "map",
         "network", "organize", "prioritize", "quantify", "reflect", "save", "test", "track",
+        "pick", "choose", "join", "sign", "register", "talk", "meet", "use", "learn", "define", "decide", "list",
+        "draft", "jot", "narrow", "compare", "ask", "set", "try", "turn",
     ]
 
     static func startsWithVerb(_ tasks: [String]) -> Check {

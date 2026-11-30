@@ -71,7 +71,7 @@ struct RecordChatSheet: View {
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { recorder.stop() }
         }
-        .onDisappear { recorder.reset() }
+        .onDisappear { recorder.reset(); LiveTranscriber.deactivateAudio() }
     }
 
     // MARK: Sections
@@ -239,6 +239,7 @@ struct RecordChatSheet: View {
 
     private func close() {
         recorder.reset()
+        LiveTranscriber.deactivateAudio()
         dismiss()
     }
 }

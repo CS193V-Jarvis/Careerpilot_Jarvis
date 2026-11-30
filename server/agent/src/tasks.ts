@@ -1,4 +1,4 @@
-// The seven things the app can ask for. Each one checks the request, builds the prompt on the
+// Everything the app can ask for (listed in index.ts). Each one checks the request, builds the prompt on the
 // server (the app never sends instructions), asks Claude, and checks the answer's shape before
 // anything goes back to the phone. Every string in an answer goes through noLinks().
 
@@ -109,6 +109,171 @@ export function checkPrep(out: Record<string, unknown>, results: SearchResult[])
     sources: order.map((n) => sources[n - 1]) };
 }
 
+const personas = new Set(["recruiter", "manager", "case", "technical"]);
+
+/** Company findings the app got from the prep task. Web text: cleaned, kept short, and fenced in the prompt. */
+export function companyPrep(v: unknown): P.CompanyPrep | null {
+  if (!v || typeof v !== "object") return null;
+  const p = v as Record<string, unknown>;
+  const out = { overview: line(p.overview, 400), tips: strings(p.tips, 5, 200), questions: strings(p.questions, 6, 200) };
+  return out.overview || out.tips.length || out.questions.length ? out : null;
+}
+
+/**
+ * Checks a drafted interview answer against the student's own words:
+ * - a number they didn't write becomes a placeholder, "[your number]", so nothing is made up;
+ * - the story must be one of theirs (exact title) or empty;
+ * - at most 3 short tips; every string loses its links.
+ */
+/** A number the student never wrote becomes "[your number]", so AI text can't invent results. */
+export function placeholderNumbers(answer: string, source: string): string {
+  const known = new Set(source.match(/\d+(?:[.,]\d+)?/g) ?? []);
+  return answer.replace(/\$?\d+(?:[.,]\d+)?(?:\s?%|\s?percent|k\b|x\b)?/gi, (m) => {
+    const digits = m.match(/\d+(?:[.,]\d+)?/)?.[0] ?? "";
+    return known.has(digits) ? m : "[your number]";
+  });
+}
+
+export function checkDraft(out: Record<string, unknown>, stories: P.Story[], lines: string[], attempt: string, question: string) {
+  const source = [question, attempt, ...lines, ...stories.flatMap((s) => [s.title, s.situation, s.action, s.result])].join(" ");
+  const answer = placeholderNumbers(text(out.answer).slice(0, 1500), source);
+  const titles = new Set(stories.map((s) => s.title));
+  const story = titles.has(str(out.story).trim()) ? str(out.story).trim() : "";
+  const tips = arr(out.tips).map(text).map((t) => t.slice(0, 160)).filter(Boolean).slice(0, 3);
+  return { answer, story, tips };
+}
+
+const questionKinds = new Set(["role", "industry", "company", "round", "behavioral", "technical"]);
+
+/**
+ * Checks a question set: known kinds only (anything else becomes "role"), real questions of 4 to 40
+ * words, no links, no repeats, at most 10. The app checks again (QuestionSets.check).
+ */
+export function checkQuestions(out: Record<string, unknown>) {
+  const seen = new Set<string>();
+  const questions = arr(out.questions).flatMap((q) => {
+    const item = (q ?? {}) as Record<string, unknown>;
+    const t = line(noLinks(str(item.text)), 220);
+    const words = tokens(t);
+    const key = words.join(" ");
+    if (words.length < 4 || words.length > 40 || /\[link removed\]/.test(t) || seen.has(key)) return [];
+    seen.add(key);
+    const kind = str(item.kind).toLowerCase();
+    return [{ text: t, kind: questionKinds.has(kind) ? kind : "role", why: line(noLinks(str(item.why)), 120) }];
+  }).slice(0, 10);
+  return { questions };
+}
+
+/** Numbers in a text, with thousands commas ignored and decimals kept ("8,000" = "8000", "3.5" ≠ "35"). */
+const numbersIn = (s: string) => (s.replace(/(\d),(\d{3})(?!\d)/g, "$1$2").match(/\d+(?:\.\d+)?/g) ?? []).map((n) => n.replace(/^0+(?=\d)/, ""));
+const numbersFrom = (s: string, source: string) => { const have = new Set(numbersIn(source)); return numbersIn(s).every((n) => have.has(n)); };
+
+/**
+ * Checks the Job Reader's answer against the post: keywords must be in it (whole words), list items must
+ * share a real word with it, numbers must come from it, values and level from fixed lists, no links.
+ */
+export function checkJobRead(out: Record<string, unknown>, job: string) {
+  const postText = ` ${tokens(job).join(" ")} `;
+  const postWords = new Set(tokens(job).filter((w) => w.length >= 4));
+  const clean = (v: unknown, n: number) => line(noLinks(str(v)), n);
+  const ok = (t: string) => t && !/\[link removed\]/.test(t) && numbersFrom(t, job) && tokens(t).some((w) => postWords.has(w));
+  const list = (v: unknown, limit: number) => {
+    const seen = new Set<string>();
+    return arr(v).map((x) => clean(x, 160)).filter((t) => ok(t) && !seen.has(t.toLowerCase()) && seen.add(t.toLowerCase())).slice(0, limit);
+  };
+  const seenK = new Set<string>();
+  const keywords = arr(out.keywords).map((k) => clean(k, 40)).filter((k) => {
+    const key = tokens(k).join(" ");
+    if (!key || seenK.has(key) || !postText.includes(` ${key} `)) return false;
+    seenK.add(key);
+    return true;
+  }).slice(0, 15);
+  const lookingFor = clean(out.lookingFor, 400);
+  return {
+    lookingFor: lookingFor && !/\[link removed\]/.test(lookingFor) && numbersFrom(lookingFor, job) ? lookingFor : "",
+    mustHave: list(out.mustHave, 8), niceToHave: list(out.niceToHave, 6), responsibilities: list(out.responsibilities, 6),
+    keywords, values: arr(out.values).map(str).filter((v) => P.valueNames.includes(v)).slice(0, 4),
+    level: ["Internship", "New grad", "Early career"].includes(str(out.level)) ? str(out.level) : "",
+  };
+}
+
+/** The Writer's letter: links removed, and any sentence with a number the student or post didn't have is dropped. */
+export function checkLetter(out: Record<string, unknown>, facts: string) {
+  const letter = noLinks(str(out.letter)).replace(/\[link removed\]/g, "").slice(0, 4000);
+  const kept = (letter.match(/[^.!?\n]+(?:[.!?]+|\n|$)|\n/g) ?? []).filter((s) => numbersFrom(s, facts));
+  return { letter: kept.join("").replace(/\n{3,}/g, "\n\n").trim().slice(0, 3000) };
+}
+
+/** The Writer's line rewrites: real line numbers, once each, same numbers as the original line, no links. */
+export function checkRewrites(out: Record<string, unknown>, lines: { number: number; text: string }[]) {
+  const used = new Set<number>();
+  const result = arr(out.lines).flatMap((x) => {
+    const item = (x ?? {}) as Record<string, unknown>;
+    const n = int(item.number);
+    const original = lines.find((l) => l.number === n);
+    const t = line(noLinks(str(item.text)), 220);
+    if (!original || used.has(n) || !t || /\[link removed\]/.test(t)) return [];
+    const a = [...numbersIn(t)].sort().join(","), b = [...numbersIn(original.text)].sort().join(",");
+    if (a !== b) return [];
+    used.add(n);
+    return [{ number: n, text: t }];
+  });
+  return { lines: result.slice(0, 8) };
+}
+
+const weakSpots = new Set(["tooShort", "tooLong", "noResult", "noNumbers", "teamNotYou", "offQuestion"]);
+const score = (v: unknown) => { const n = int(v); return n >= 1 && n <= 5 ? n : 3; };
+const normalized = (s: string) => tokens(s).join(" ");
+
+/** The coach's input: the question, the job, the company reports, the student's facts and the answers so far. */
+export function coachInput(body: Record<string, unknown>): P.CoachInput {
+  const turns = arr(body.turns).slice(0, 3).map((t) => {
+    const x = (t ?? {}) as Record<string, unknown>;
+    return { asked: line(x.asked, 300), answer: plain(x.answer, 2500) };
+  }).filter((t) => t.asked);
+  const question = plain(body.question, max.question);
+  if (!question || turns.length === 0 || !turns.some((t) => t.answer)) throw new BadRequest("Send the question and an answer.");
+  const stories: P.Story[] = arr(body.stories).slice(0, 8).map((s) => {
+    const st = (s ?? {}) as Record<string, unknown>;
+    return { title: line(st.title, 80), situation: line(st.situation, 200), action: line(st.action, 200), result: line(st.result, 200) };
+  }).filter((s) => s.title);
+  return {
+    question, category: line(body.category, 40), tip: line(body.tip, 200), company: line(body.company, 60),
+    role: line(body.role, 80), job: plain(body.job, 2500), prep: companyPrep(body.prep),
+    focus: strings(body.focus, 4, 60), stories, lines: strings(body.lines, 20, 200), turns,
+  };
+}
+
+/**
+ * The coach's turn: a short spoken reaction (no links), and a follow-up only if one is left, it's a real
+ * question (ends with "?", 4 to 40 words) and it wasn't already asked. Scores 1 to 5; weak spots from the app's list.
+ */
+export function checkCoachTurn(out: Record<string, unknown>, asked: string[], followUpsLeft: number) {
+  const reaction = line(noLinks(str(out.reaction)), 300).replace(/\[link removed\]/g, "").trim();
+  let followUp = line(noLinks(str(out.followUp)), 240).trim();
+  const words = tokens(followUp).length;
+  const askedBefore = new Set(asked.map(normalized));
+  if (followUpsLeft <= 0 || !followUp.endsWith("?") || words < 4 || words > 40 || /\[link removed\]/.test(followUp)
+      || askedBefore.has(normalized(followUp))) followUp = "";
+  return {
+    reaction, followUp, structure: score(out.structure), specifics: score(out.specifics),
+    weakSpots: [...new Set(arr(out.weakSpots).map(str).filter((w) => weakSpots.has(w)))],
+  };
+}
+
+/** The coach's review: the stronger answer can't invent numbers (they become "[your number]"); no links anywhere. */
+export function checkCoachReview(out: Record<string, unknown>, r: P.CoachInput) {
+  const source = [r.question, ...r.turns.flatMap((t) => [t.asked, t.answer]), ...r.lines,
+    ...r.stories.flatMap((s) => [s.title, s.situation, s.action, s.result])].join(" ");
+  const clean = (v: unknown, n: number) => line(noLinks(str(v)), n).replace(/\[link removed\]/g, "").trim();
+  const stronger = placeholderNumbers(noLinks(str(out.stronger)).replace(/\[link removed\]/g, "").trim().slice(0, 1400), source);
+  return {
+    strengths: arr(out.strengths).map((x) => clean(x, 160)).filter(Boolean).slice(0, 2),
+    topFix: clean(out.topFix, 240), stronger,
+    structure: score(out.structure), specifics: score(out.specifics),
+  };
+}
+
 export async function run(task: string, body: Record<string, unknown>): Promise<unknown> {
   switch (task) {
     case "assistant": {
@@ -188,6 +353,102 @@ export async function run(task: string, body: Record<string, unknown>): Promise<
       if (!company || !role) throw new BadRequest("Send the company and role.");
       const { text: answer, results } = await completeWithSearch(P.coachInstructions, P.prepPrompt(company, role, round), allowedDomains, 3);
       return checkPrep(parseObject(answer), results);
+    }
+
+    case "interview": {
+      // The interviewer's next turn. Only the role, company, job post and this conversation go in.
+      const persona = (personas.has(str(body.persona)) ? str(body.persona) : "manager") as P.Persona;
+      const role = line(body.role, 80), company = line(body.company, 60), job = plain(body.job, 3000);
+      const history: Message[] = arr(body.messages).slice(-16).flatMap((m) => {
+        const msg = (m ?? {}) as Record<string, unknown>;
+        const r = msg.role === "assistant" ? "assistant" : msg.role === "user" ? "user" : null;
+        const content = plain(msg.content, max.question * 2);
+        return r && content ? [{ role: r, content }] : [];
+      });
+      const last = history.at(-1);
+      if (last?.role === "user" && isCrisis(last.content)) return { text: crisisReply, crisis: true };
+      // Starting: the model needs a user turn to answer.
+      if (!last || last.role === "assistant") history.push({ role: "user", content: last ? "(The student is ready for the next question.)" : "(The student is ready. Greet them in one sentence and ask your first question.)" });
+      const reply = await complete([{ role: "system", content: P.interviewerInstructions(persona, role, company, job, companyPrep(body.prep)) }, ...history]);
+      return { text: noLinks(reply).slice(0, 800) };
+    }
+
+    case "interview_draft": {
+      // An answer the student could give, built only from their own stories and resume lines.
+      const persona = (personas.has(str(body.persona)) ? str(body.persona) : "manager") as P.Persona;
+      const question = plain(body.question, max.question), attempt = plain(body.attempt, 2000);
+      if (!question) throw new BadRequest("Send the question.");
+      if (isCrisis(attempt)) return { answer: crisisReply, story: "", tips: [], crisis: true };
+      const stories: P.Story[] = arr(body.stories).slice(0, 12).map((s) => {
+        const st = (s ?? {}) as Record<string, unknown>;
+        return { title: line(st.title, 80), situation: line(st.situation, 200), action: line(st.action, 200), result: line(st.result, 200) };
+      }).filter((s) => s.title);
+      const lines = strings(body.lines, max.lines, 200);
+      const out = parseObject(await ask(P.coachInstructions, P.draftPrompt(persona, question, line(body.role, 80),
+        line(body.company, 60), stories, lines, attempt, companyPrep(body.prep))));
+      if (!str(out.answer)) throw new ModelError("The AI left out the answer.");
+      return checkDraft(out, stories, lines, attempt, question);
+    }
+
+    case "read_job": {
+      // The Job Reader: only the post, company and role. Nothing about the student.
+      const company = line(body.company, 60), role = line(body.role, 80), job = plain(body.job, 4000);
+      if (job.length < 100) throw new BadRequest("Send the job post.");
+      return checkJobRead(parseObject(await ask(P.readerInstructions, P.readJobPrompt(company, role, job))), job);
+    }
+
+    case "write_cover_letter": {
+      // The Writer: the student's own resume facts (cloud AI is on, so they agreed), never their name.
+      const r: P.WriterInput = {
+        company: line(body.company, 60), role: line(body.role, 80), job: plain(body.job, 4000),
+        lookingFor: line(body.lookingFor, 400), mustHave: strings(body.mustHave, 8, 160), keywords: strings(body.keywords, 15, 40),
+        summary: withoutName(plain(body.summary, 400)), education: line(body.education, 200), skills: strings(body.skills, 20, 40),
+        lines: arr(body.lines).slice(0, 8).map((l) => {
+          const item = (l ?? {}) as Record<string, unknown>;
+          return { section: line(item.section, 60), text: line(item.text, 200) };
+        }).filter((l) => l.text),
+      };
+      if (!r.role || !r.company) throw new BadRequest("Send the company and role.");
+      const facts = [r.summary, r.education, r.skills.join(" "), ...r.lines.map((l) => l.text), r.job].join("\n");
+      return checkLetter(parseObject(await ask(P.writerInstructions, P.coverLetterPrompt(r))), facts);
+    }
+
+    case "rewrite_lines": {
+      const lines = arr(body.lines).slice(0, 8).map((l) => {
+        const item = (l ?? {}) as Record<string, unknown>;
+        return { number: int(item.number), text: line(item.text, 200) };
+      }).filter((l) => Number.isInteger(l.number) && l.number >= 1 && l.number <= 8 && l.text);
+      if (lines.length === 0) throw new BadRequest("Send at least one resume line.");
+      const r = { company: line(body.company, 60), role: line(body.role, 80), keywords: strings(body.keywords, 15, 40),
+        mustHave: strings(body.mustHave, 8, 160), skills: strings(body.skills, 20, 40), lines };
+      return checkRewrites(parseObject(await ask(P.writerInstructions, P.rewriteLinesPrompt(r))), lines);
+    }
+
+    case "coach_turn": {
+      // The coach's reaction and follow-up. The student's answers go in only for this question.
+      const r = coachInput(body);
+      const followUpsLeft = Math.max(0, Math.min(2, int(body.followUpsLeft) || 0));
+      if (isCrisis(r.turns.at(-1)?.answer ?? "")) return { reaction: crisisReply, followUp: "", structure: 3, specifics: 3, weakSpots: [], crisis: true };
+      const out = parseObject(await ask(P.coachTurnInstructions, P.coachTurnPrompt(r, followUpsLeft)));
+      if (!str(out.reaction)) throw new ModelError("The AI left out the reaction.");
+      return checkCoachTurn(out, r.turns.map((t) => t.asked), followUpsLeft);
+    }
+
+    case "coach_review": {
+      // The end of a coached question: strengths, the one fix, and a stronger answer from their own facts.
+      const r = coachInput(body);
+      if (r.turns.some((t) => isCrisis(t.answer))) return { strengths: [], topFix: "", stronger: crisisReply, structure: 3, specifics: 3, crisis: true };
+      const out = parseObject(await ask(P.coachTurnInstructions, P.coachReviewPrompt(r)));
+      if (!str(out.topFix) && !str(out.stronger)) throw new ModelError("The AI left out the review.");
+      return checkCoachReview(out, r);
+    }
+
+    case "interview_questions": {
+      // Only the job's own details: nothing about the student. The post is someone else's text (fenced).
+      const r = { company: line(body.company, 60), role: line(body.role, 80), round: line(body.round, 40),
+        format: line(body.format, 20), industry: line(body.industry, 40), job: plain(body.job, 3000) };
+      if (!r.role && !r.company) throw new BadRequest("Send the role or the company.");
+      return checkQuestions(parseObject(await ask(P.coachInstructions, P.interviewQuestionsPrompt(r))));
     }
 
     default:

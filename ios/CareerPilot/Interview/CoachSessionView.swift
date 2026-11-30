@@ -5,6 +5,8 @@ import SwiftUI
 
 struct CoachSessionView: View {
     let question: PracticeQuestion
+    /// The job this practice is for, so the coach knows the company, role and post. Nil: general practice.
+    var applicationID: String? = nil
     /// Called with the rating to save when the student finishes.
     let onFinish: (PracticeRating) -> Void
     @Environment(CareerStore.self) private var store
@@ -43,7 +45,8 @@ struct CoachSessionView: View {
         }
         .task {
             guard session == nil else { return }
-            let s = CoachSession(question: question, focus: store.coaching.isOn ? store.coaching.focus : [], speakAloud: speakAloud)
+            let s = CoachSession(question: question, focus: store.coaching.isOn ? store.coaching.focus : [], speakAloud: speakAloud,
+                                 context: coachContext())
             session = s
         }
         .onChange(of: scenePhase) { _, phase in
@@ -175,6 +178,7 @@ struct CoachSessionView: View {
         Button(action: action) {
             Label(title, systemImage: symbol)
                 .font(.headline)
+                .foregroundStyle(.white)
                 .frame(maxWidth: .infinity, minHeight: 44)
         }
         .buttonStyle(.borderedProminent)
@@ -187,7 +191,9 @@ struct CoachSessionView: View {
             scoreRow("Structure", summary.scores.structure, "Clear start, your actions, a result")
             scoreRow("Specifics", summary.scores.specifics, "Details, numbers, your own part")
             scoreRow("Delivery", summary.scores.delivery, "Pace, length, filler words")
-            if summary.focus.isEmpty {
+            if let review = summary.review {
+                reviewSection(review)
+            } else if summary.focus.isEmpty {
                 Text("Nothing to fix on this one. Try a harder question next.")
             } else {
                 Text("Focus next time").font(.subheadline.bold()).padding(.top, 4)
@@ -204,13 +210,56 @@ struct CoachSessionView: View {
                     .font(.footnote)
                     .foregroundStyle(Theme.ink2)
             }
-            Text(summary.usedAI ? "Coached by Apple Intelligence on this iPhone." : "Coached by Career Pilot’s built-in rules, on this iPhone.")
+            Text(sourceLine(summary.source))
                 .font(.caption2)
                 .foregroundStyle(Theme.ink2)
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.agentSoft, in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    /// The job, the company research and the student's own facts, for the cloud coach. Resume lines
+    /// come from this job's tailored version when there is one (what they'll actually send), else the master.
+    private func coachContext() -> CoachSession.Context {
+        let app = applicationID.flatMap { store.application($0) }
+        let lines = app.flatMap { store.resumeDoc(for: $0.id) }.map { doc in doc.groups.flatMap(\.entries).flatMap(\.bullets) }
+            ?? store.bullets.map(\.text)
+        let stories = store.stories.map { CloudAI.StoryData(title: $0.title, situation: $0.situation, action: $0.action, result: $0.result) }
+        let id = app?.id
+        return CoachSession.Context(
+            applicationID: id, company: app?.company ?? "", role: app?.role ?? "", job: app?.jobText ?? "",
+            lines: lines, stories: stories,
+            research: id.map { id in { await store.research(for: id) } })
+    }
+
+    @ViewBuilder
+    private func reviewSection(_ review: CoachSession.Review) -> some View {
+        if !review.strengths.isEmpty {
+            Text("What worked").font(.subheadline.bold()).padding(.top, 4)
+            ForEach(review.strengths, id: \.self) { Label($0, systemImage: "checkmark.circle").font(.footnote) }
+        }
+        if !review.topFix.isEmpty {
+            Text("The one thing to change").font(.subheadline.bold()).padding(.top, 4)
+            Text(review.topFix)
+        }
+        if !review.stronger.isEmpty {
+            Text("A stronger version, from your own answers").font(.subheadline.bold()).padding(.top, 4)
+            Text(review.stronger)
+                .font(.callout)
+                .padding(10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Theme.background, in: RoundedRectangle(cornerRadius: 10))
+            if review.stronger.contains("[") {
+                Text("Fill in each [ … ] with your real detail. Nothing was made up for you.")
+                    .font(.caption).foregroundStyle(Theme.ink2)
+            }
+            HStack {
+                Button("Copy", systemImage: "doc.on.doc") { UIPasteboard.general.string = review.stronger }
+                Button("Hear it", systemImage: "speaker.wave.2") { Task { await session?.voice.speak(review.stronger) } }
+            }
+            .font(.footnote.weight(.semibold))
+        }
     }
 
     private func scoreRow(_ name: String, _ score: Int, _ hint: String) -> some View {
@@ -229,6 +278,19 @@ struct CoachSessionView: View {
             Text(hint).font(.caption).foregroundStyle(Theme.ink2)
         }
         .accessibilityElement(children: .combine)
+    }
+
+    private func sourceLine(_ source: CoachSession.Source) -> String {
+        switch source {
+        case .claude:
+            let app = applicationID.flatMap { store.application($0) }
+            let research = applicationID.flatMap { store.companyResearch[$0] }
+            return "Coached by \(CloudAI.sourceName)" + (app.map { " for \($0.role) at \($0.company)" } ?? "")
+                + (research == nil ? "." : ", with what candidates report about its interviews.")
+        case .apple: return "Coached by Apple Intelligence on this iPhone."
+        case .rules: return CloudAI.isOn ? "The cloud AI didn’t answer, so Career Pilot’s built-in rules coached this one."
+                                         : "Coached by Career Pilot’s built-in rules, on this iPhone. Turn on the cloud AI for follow-ups that fit the company."
+        }
     }
 
     private func save(_ s: CoachSession, _ summary: CoachSession.Summary) {

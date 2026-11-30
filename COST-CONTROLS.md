@@ -1,6 +1,6 @@
 Costs:
 Neon databse costs money for jobs, userdata, and agent. 
-Hermes AI calls (off by default)
+Claude AI calls through the Anthropic API (the cloud AI is off until each student turns it on). Find prep online also pays for web searches, capped at 20 a day per account.
 
 Limits per account:
 Data: 300 per hour and 3,000 per day

@@ -3,6 +3,8 @@
 //
 //   GET /data   Your saved data: { data, savedAt }, or { data: null } if nothing is saved yet.
 //   PUT /data   Saves your data. Body: { data, savedAt }. An older save never replaces a newer one.
+//   DELETE /data  Deletes your saved data and your request counts, for "Delete account" (#83).
+//                 The app then deletes the sign-in account itself in Neon Auth.
 //
 // Who you are comes only from your Neon Auth token (the app sends it as "Authorization: Bearer").
 // Nobody can read or change another account's data, whatever they put in the request.
@@ -114,6 +116,13 @@ export default {
       return json({ saved: rows.length > 0 });
     }
 
-    return json({ error: "Use GET or PUT." }, 405);
+    if (request.method === "DELETE") {
+      // Everything kept for this account: the encrypted copy and the request counts.
+      const { rowCount } = await pool.query("delete from user_data where user_id = $1", [user]);
+      await pool.query("delete from rate_limits where key = $1", [user]);
+      return json({ deleted: (rowCount ?? 0) > 0 });
+    }
+
+    return json({ error: "Use GET, PUT or DELETE." }, 405);
   },
 };

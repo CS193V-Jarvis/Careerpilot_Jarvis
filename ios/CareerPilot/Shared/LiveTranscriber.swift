@@ -38,8 +38,16 @@ final class LiveTranscriber {
 
     static let maxDuration: TimeInterval = 60 * 60
 
-    private let engine = AVAudioEngine()
+    /// A fresh engine for each recording: reusing one after the audio session changed (the coach's
+    /// voice speaks between answers) could leave it delivering no sound.
+    private var engine = AVAudioEngine()
     private let box = RequestBox()
+    /// Which recognition stretch is current. Callbacks from an older one (a cancelled or finished
+    /// task can still report a little later) are ignored, so the last answer never leaks into this one.
+    private var generation = 0
+    /// Quick restarts after errors, so a recognizer that keeps failing can't spin in a loop.
+    private var quickRestarts = 0
+    private var stretchStarted = Date.distantPast
     private var task: SFSpeechRecognitionTask?
     private var recognizer: SFSpeechRecognizer?
     private var limitTask: Task<Void, Never>?
@@ -69,11 +77,15 @@ final class LiveTranscriber {
         }
         self.recognizer = recognizer
         do {
-            let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.record, mode: .measurement, options: .duckOthers)
-            try session.setActive(true, options: .notifyOthersOnDeactivation)
+            // One mode for listening and the coach's voice (CoachVoice), so nothing switches between turns.
+            try Self.activateAudio()
+            engine = AVAudioEngine()
             let input = engine.inputNode
             let format = input.outputFormat(forBus: 0)
+            guard format.sampleRate > 0, format.channelCount > 0 else {
+                fail("The microphone isn’t available right now. Try again in a moment.")
+                return
+            }
             input.removeTap(onBus: 0)
             let box = self.box
             // Runs on the audio thread: hand the sound to the recognizer, keep nothing.
@@ -83,6 +95,7 @@ final class LiveTranscriber {
             if state == .idle { finished = ""; partial = "" } else { commitPartial() }
             startedAt = .now
             stoppedAt = nil
+            quickRestarts = 0
             startRecognition()
             engine.prepare()
             try engine.start()
@@ -108,7 +121,7 @@ final class LiveTranscriber {
 
     /// Clears the text (after it's saved or thrown away).
     func reset() {
-        if state == .recording { tearDown() }
+        if state == .recording || state == .starting { tearDown() }
         finished = ""
         partial = ""
         startedAt = nil
@@ -134,6 +147,9 @@ final class LiveTranscriber {
     /// after a long pause, so a new one starts while still recording.
     private func startRecognition() {
         guard let recognizer else { return }
+        generation += 1
+        let mine = generation
+        stretchStarted = .now
         let request = SFSpeechAudioBufferRecognitionRequest()
         request.requiresOnDeviceRecognition = true
         request.shouldReportPartialResults = true
@@ -143,12 +159,23 @@ final class LiveTranscriber {
             let text = result?.bestTranscription.formattedString
             let isFinal = result?.isFinal ?? false
             Task { @MainActor [weak self] in
-                guard let self, self.state == .recording else { return }
+                guard let self, self.state == .recording, mine == self.generation else { return }
                 if let text { self.partial = text }
-                if isFinal || error != nil {
-                    self.commitPartial()
-                    self.startRecognition()
+                guard isFinal || error != nil else { return }
+                self.commitPartial()
+                // An error right after starting, again and again, means recognition isn't working:
+                // stop with what was heard instead of looping.
+                if error != nil, Date.now.timeIntervalSince(self.stretchStarted) < 1.5 {
+                    self.quickRestarts += 1
+                    if self.quickRestarts > 4 {
+                        self.problem = "Speech recognition stopped. What was heard so far is kept."
+                        self.stop()
+                        return
+                    }
+                    try? await Task.sleep(for: .milliseconds(400))
+                    guard self.state == .recording, mine == self.generation else { return }
                 }
+                self.startRecognition()
             }
         }
     }
@@ -156,11 +183,26 @@ final class LiveTranscriber {
     private func tearDown() {
         limitTask?.cancel()
         limitTask = nil
+        generation += 1 // late callbacks from this recording are ignored from now on
         engine.stop()
         engine.inputNode.removeTap(onBus: 0)
         box.endAudio()
         task?.cancel()
         task = nil
+        // The audio session stays active: the coach's voice speaks next. CoachSession.cancel
+        // and the recording screens' reset() turn it off at the end.
+    }
+
+    /// Play and record in one mode (speaker, not the earpiece), for this and the coach's voice.
+    static func activateAudio() throws {
+        let session = AVAudioSession.sharedInstance()
+        if session.category != .playAndRecord {
+            try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothHFP, .duckOthers])
+        }
+        try session.setActive(true)
+    }
+
+    static func deactivateAudio() {
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 

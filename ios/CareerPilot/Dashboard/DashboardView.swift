@@ -17,6 +17,7 @@ enum DashboardSheet: Identifiable {
     case followUp(applicationID: String)
     case brief(applicationID: String)
     case coverLetter(applicationID: String)
+    case newCoverLetter
     case addTask
     case editTask(taskID: String)
     case addBlock
@@ -30,6 +31,7 @@ enum DashboardSheet: Identifiable {
         case .followUp(let id): return "follow-\(id)"
         case .brief(let id): return "brief-\(id)"
         case .coverLetter(let id): return "cover-\(id)"
+        case .newCoverLetter: return "new-cover-letter"
         case .addTask: return "add-task"
         case .editTask(let id): return "edit-\(id)"
         case .addBlock: return "add-block"
@@ -606,6 +608,7 @@ struct DashboardView: View {
                 }
             }
             ButtonWithIcon("Plan a time block", systemImage: "calendar.badge.plus") { sheet = .addBlock }
+            ButtonWithIcon("Draft a cover letter", systemImage: "envelope") { sheet = .newCoverLetter }
         } label: {
             Image(systemName: "plus")
                 .font(.body.weight(.semibold))
@@ -765,12 +768,14 @@ struct DashboardView: View {
             }
         case .coverLetter(let applicationID):
             if let app = store.application(applicationID) {
-                DraftSheet(title: "Cover letter: \(app.company)", initialText: store.coverLetterDraft(for: app),
-                           confirmTitle: "Copy, then mark as applied") {
+                CoverLetterSheet(applicationID: applicationID) {
                     store.markApplied(applicationID)
                     show("Copied. \(app.company) moved to Applied.")
                 }
             }
+        case .newCoverLetter:
+            CoverLetterStart()
+                .environment(store)
         case .brief(let applicationID):
             if let app = store.application(applicationID) {
                 BriefSheet(application: app)

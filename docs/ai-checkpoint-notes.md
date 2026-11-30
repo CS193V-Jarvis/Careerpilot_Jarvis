@@ -1,5 +1,7 @@
 # Checkpoint 2: technical notes
 
+> **Note (Nov 29):** this records the plan at the time, when the cloud AI was a Hermes Agent on Agent37. The app now calls Claude (Anthropic's API) from our own `agent` Neon Function, and Hermes isn't used. For the current setup, see `AI-SAFETY.md`, `AI-CONSENT.md` and `server/agent/README.md`.
+
 Facts and numbers to draw on when writing `AI-EVALS.md`, `AI-SAFETY.md` and `AI-CONSENT.md`. Those three files have to be written by hand (course rule), so this file only records what the system does and what the evals measured. It doesn't argue for any of it.
 
 ## Every use of an LLM

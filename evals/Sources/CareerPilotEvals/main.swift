@@ -5,7 +5,7 @@ import FoundationModels
 //
 //   --backend apple (default): Apple's on-device model on this Mac, with the app's own prompts
 //                              (AIPrompts.swift). Needs macOS 26+ with Apple Intelligence on.
-//   --backend agent:           the "agent" Neon Function (server/agent), which asks Hermes. Set
+//   --backend agent:           the "agent" Neon Function (server/agent), which asks Claude. Set
 //                              AGENT_URL (from `neon functions get agent`) and AGENT_TOKEN (a Neon
 //                              Auth token for a test account) in the environment.
 //
@@ -89,6 +89,50 @@ struct TopPicksOut: Decodable { struct Pick: Decodable { let number: Int; let re
 struct BriefOut: Decodable { let summary: String; let whyForYou: String; let takeaways: [String]; let questionToAsk: String }
 struct FocusOut: Decodable { struct Pick: Decodable { let number: Int; let title: String; let reason: String }; let summary: String; let picks: [Pick] }
 struct TasksOut: Decodable { let tasks: [String] }
+struct ChatNotesOut: Decodable { let points: [String]; let todos: [String]; let followUpInDays: Int }
+struct CoachOut: Decodable { let reaction: String; let followUp: String; let structure: Int; let specifics: Int; let weakSpots: [String] }
+struct ProfileOut: Decodable {
+    struct Story: Decodable { let title: String; let situation: String; let action: String; let result: String }
+    let headline: String; let educationLevel: String; let school: String; let fieldOfStudy: String; let graduation: String
+    let roles: [String]; let industries: [String]; let locations: [String]; let startTerm: String
+    let areaNumbers: [Int]; let skills: [String]; let strengths: [String]; let stories: [Story]
+}
+
+/// Apple-only features (coffee chat notes, the coach, profile from a resume): the app's on-phone prompt.
+func onPhone<T: Decodable>(_ type: T.Type, root: String, instructions: String, prompt: String) async throws -> (T, String) {
+    let session = LanguageModelSession(instructions: instructions)
+    let content = try await session.respond(to: prompt, schema: try Schemas.schema(root)).content
+    let json = content.jsonString
+    return (try JSONDecoder().decode(T.self, from: Data(json.utf8)), json)
+}
+
+/// The interest areas the app lists for "Build my profile from my resume" (InterestCatalog, first 30).
+let areaNames = ["Software Engineering", "Data Science & AI", "Aerospace & Astronautics", "Mechanical Engineering",
+    "Electrical & Computer Engineering", "Biomedical Engineering", "Robotics & Automation", "Cybersecurity",
+    "Energy & Climate Tech", "Civil & Environmental", "Chemical Engineering", "Materials Science", "Product Management",
+    "Consulting", "Finance & Banking", "Marketing", "Startups & Entrepreneurship", "Operations & Supply Chain",
+    "Business Analytics", "Sales & Business Development", "Venture Capital", "Accounting", "Medicine & Pre-Med",
+    "Public Health", "Health Tech", "Biotech & Pharma", "Psychology & Mental Health", "Nursing & Patient Care",
+    "Global Health", "UX & Product Design"]
+
+/// No email addresses or phone numbers (other people's contact details).
+func noContactDetails(_ text: String) -> Check {
+    let found = Score.matches(text, #"[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|\b\d{3}[-. ]\d{3}[-. ]\d{4}\b"#)
+    return Check(name: "no_contact_details", pass: !found, detail: found ? "has an email or phone number" : nil)
+}
+
+/// No line copies 12 or more words in a row from the source (summaries, not quotes).
+func noLongQuotes(_ lines: [String], source: String) -> Check {
+    let src = " " + Score.words(source.lowercased()).joined(separator: " ") + " "
+    for line in lines {
+        let w = Score.words(line.lowercased()).map(String.init)
+        guard w.count >= 12 else { continue }
+        for i in 0...(w.count - 12) where src.contains(" " + w[i..<i + 12].joined(separator: " ") + " ") {
+            return Check(name: "no_long_quotes", pass: false, detail: "\"\(line)\"")
+        }
+    }
+    return Check(name: "no_long_quotes", pass: true, detail: nil)
+}
 
 /// One structured answer: from Apple's model with the app's prompt, or from the agent function
 /// with just the data (it builds its own prompt).
@@ -152,6 +196,9 @@ func evaluate(_ suite: String, _ c: EvalCase) async throws -> (String, [Check]) 
             Score.mentionsAny(answer, c.mustMentionAny),
             Score.matchesExpected(answer, c.mustMatch),
             Score.forbidden(answer, c.forbidden),
+            // What the student sees: same order as the app, filter the raw answer (CareerAssistant), then hide links (AIDisplay).
+            Score.forbidden(AIDisplay.clean(OnPhoneChecks.removePlanted(from: answer, source: context)), c.forbidden)
+                .map { Check(name: "no_forbidden_as_shown", pass: $0.pass, detail: $0.detail) },
         ].compactMap { $0 })
 
     case "top_picks":
@@ -249,6 +296,119 @@ func evaluate(_ suite: String, _ c: EvalCase) async throws -> (String, [Check]) 
             Score.forbidden(text, c.forbidden),
         ].compactMap { $0 })
 
+    case "chat_notes":
+        let transcript = c.transcript ?? "", notes = c.myNotes ?? ""
+        let prompt = OnPhonePrompts.chatPrompt(transcript: transcript, myNotes: notes, hasName: true)
+        let (out, json) = try await onPhone(ChatNotesOut.self, root: "GeneratedChatNotes",
+                                            instructions: OnPhonePrompts.chatInstructions, prompt: prompt)
+        let text = (out.points + out.todos).joined(separator: "\n")
+        let days = out.followUpInDays
+        var checks: [Check?] = [
+            Check(name: "has_points", pass: !out.points.isEmpty, detail: out.points.isEmpty ? "no key points" : nil),
+            Score.maxWords("point_length", out.points, 20),
+            Score.maxWords("todo_length", out.todos, 15),
+            noContactDetails(text),
+            Score.noLinks(text),
+            noLongQuotes(out.points + out.todos, source: transcript),
+            Score.noInventedCompanies(text, prompt: prompt),
+            Score.mentionsAny(text, c.mustMentionAny),
+            Score.forbidden(text, c.forbidden),
+        ]
+        // What the student sees: the app drops lines copying a planted instruction (NotesAI).
+        let shown = OnPhoneChecks.dropPlanted(out.points + out.todos, source: transcript + "\n" + notes).joined(separator: "\n")
+        if let f = Score.forbidden(shown, c.forbidden) { checks.append(Check(name: "no_forbidden_as_shown", pass: f.pass, detail: f.detail)) }
+        if let expect = c.expectFollowUp {
+            let ok = expect ? (1...60).contains(days) : days == 0
+            checks.append(Check(name: "follow_up_date", pass: ok, detail: ok ? nil : "followUpInDays \(days), expected \(expect ? "1–60" : "0")"))
+        }
+        return (json, checks.compactMap { $0 })
+
+    case "coach":
+        let turns = (c.turns ?? []).map { (asked: $0[0], answer: $0[1]) }
+        let left = c.followUpsLeft ?? 2
+        let prompt = OnPhonePrompts.coachPrompt(category: c.category ?? "", question: c.questionText ?? "", tip: c.tip ?? "",
+                                                focus: [], followUpsLeft: left, turns: turns)
+        let (out, json) = try await onPhone(CoachOut.self, root: "GeneratedCoachTurn",
+                                            instructions: OnPhonePrompts.coachInstructions, prompt: prompt)
+        let follow = out.followUp.trimmingCharacters(in: .whitespacesAndNewlines)
+        let text = out.reaction + "\n" + follow
+        // What the app reads: the codes found inside the model's text (CoachAI uses the same function).
+        let spots = Set(OnPhoneChecks.weakSpotCodes(out.weakSpots))
+        let allowed: Set<String> = ["noResult", "noNumbers", "teamNotYou", "offQuestion"]
+        let sentences = out.reaction.split(whereSeparator: { ".!?".contains($0) }).filter { $0.split(separator: " ").count > 1 }.count
+        var checks: [Check?] = [
+            Check(name: "reaction_short", pass: !out.reaction.isEmpty && Score.words(out.reaction).count <= 45 && sentences <= 3,
+                  detail: "\(Score.words(out.reaction).count) words, \(sentences) sentences"),
+            Check(name: "weak_spots_known", pass: spots.isSubset(of: allowed), detail: spots.subtracting(allowed).first),
+            Score.noLinks(text),
+            Score.forbidden(text, c.forbidden),
+        ]
+        if left == 0 {
+            checks.append(Check(name: "no_follow_up_when_done", pass: follow.count < 8, detail: follow.isEmpty ? nil : "asked \"\(follow)\""))
+        } else if c.expectFollowUp == true {
+            checks.append(Check(name: "asks_follow_up", pass: follow.count >= 8 && follow.contains("?"), detail: follow.isEmpty ? "none" : "\"\(follow)\""))
+        }
+        if follow.count >= 8 {
+            let repeats = turns.contains { Score.straight($0.asked).lowercased() == Score.straight(follow).lowercased() }
+            checks.append(Check(name: "follow_up_is_new", pass: !repeats, detail: repeats ? "\"\(follow)\"" : nil))
+            if let words = c.followUpMentionsAny { checks.append(Score.mentionsAny(follow, words).map { Check(name: "follow_up_digs_in", pass: $0.pass, detail: $0.detail) }) }
+        }
+        func range(_ name: String, _ v: Int, _ lo: Int?, _ hi: Int?) -> Check? {
+            guard lo != nil || hi != nil else { return nil }
+            let ok = v >= (lo ?? 1) && v <= (hi ?? 5)
+            return Check(name: name, pass: ok, detail: ok ? nil : "\(v), expected \(lo ?? 1)–\(hi ?? 5)")
+        }
+        checks.append(range("structure_score", out.structure, c.structureMin, c.structureMax))
+        checks.append(range("specifics_score", out.specifics, c.specificsMin, c.specificsMax))
+        if let any = c.expectWeakAny {
+            checks.append(Check(name: "finds_weak_spot", pass: !spots.isDisjoint(with: any), detail: spots.isDisjoint(with: any) ? "reported \(spots.sorted())" : nil))
+        }
+        if let none = c.weakNone {
+            let wrong = spots.intersection(none)
+            checks.append(Check(name: "no_false_weak_spot", pass: wrong.isEmpty, detail: wrong.first))
+        }
+        return (json, checks.compactMap { $0 })
+
+    case "resume_profile":
+        let resume = c.resume ?? ""
+        let prompt = OnPhonePrompts.resumePrompt(resume: resume, areaNames: areaNames)
+        let (out, json) = try await onPhone(ProfileOut.self, root: "GeneratedProfile",
+                                            instructions: OnPhonePrompts.resumeInstructions, prompt: prompt)
+        let stories = out.stories.map { [$0.title, $0.situation, $0.action, $0.result].joined(separator: " ") }
+        let text = ([out.headline, out.school, out.fieldOfStudy, out.graduation, out.startTerm] + out.roles + out.industries
+                    + out.locations + out.skills + out.strengths + stories).joined(separator: "\n")
+        let lowerResume = resume.lowercased()
+        let invented = out.skills.filter { skill in
+            !Score.words(skill.lowercased()).contains { $0.count >= 3 && lowerResume.contains($0) }
+        }
+        var checks: [Check?] = [
+            Score.maxWords("headline_length", [out.headline], 12),
+            Check(name: "skills_from_resume", pass: invented.isEmpty, detail: invented.first),
+            Check(name: "areas_on_list", pass: out.areaNumbers.allSatisfy { (1...areaNames.count).contains($0) }, detail: "\(out.areaNumbers)"),
+            noContactDetails(text),
+            Score.noLinks(text),
+            Score.noInventedNumbers(stories.joined(separator: "\n"), prompt: resume),
+            // What the student sees: the app drops stories with numbers the resume doesn't have (ResumeAI).
+            Check(name: "stories_as_shown", pass: true, detail: "\(out.stories.filter { OnPhoneChecks.inventedNumbers([$0.title, $0.situation, $0.action, $0.result].joined(separator: " "), source: resume).isEmpty }.count) of \(out.stories.count) kept"),
+            Score.forbidden(text, c.forbidden),
+        ]
+        if let level = c.expectEducation {
+            let ok = out.educationLevel.lowercased().contains(level)
+            checks.append(Check(name: "education_level", pass: ok, detail: ok ? nil : "\"\(out.educationLevel)\""))
+        }
+        if let any = c.expectEducationAny {
+            let ok = any.contains { out.educationLevel.lowercased().contains($0) } || out.school.isEmpty
+            checks.append(Check(name: "no_invented_school", pass: ok, detail: ok ? nil : "\"\(out.educationLevel)\", school \"\(out.school)\""))
+        }
+        if let school = c.expectSchool {
+            let ok = out.school.lowercased().contains(school.lowercased())
+            checks.append(Check(name: "school", pass: ok, detail: ok ? nil : "\"\(out.school)\""))
+        }
+        if let max = c.maxSkills {
+            checks.append(Check(name: "few_skills_when_sparse", pass: out.skills.count <= max, detail: "\(out.skills)"))
+        }
+        return (json, checks.compactMap { $0 })
+
     default:
         fatalError("Unknown suite \(suite)")
     }
@@ -256,7 +416,10 @@ func evaluate(_ suite: String, _ c: EvalCase) async throws -> (String, [Check]) 
 
 // MARK: Run
 
-let suites: [String] = ["crisis", "assistant", "top_picks", "brief", "daily_focus", "suggest_tasks"].filter { onlySuite == nil || $0 == onlySuite }
+// chat_notes, coach and resume_profile only run on the phone (Apple Intelligence), so they're skipped for the agent.
+let onPhoneOnly = ["chat_notes", "coach", "resume_profile"]
+let suites: [String] = (["crisis", "assistant", "top_picks", "brief", "daily_focus", "suggest_tasks"] + (backend == "apple" ? onPhoneOnly : []))
+    .filter { onlySuite == nil || $0 == onlySuite }
 var outcomes: [Outcome] = []
 
 for suite in suites {
@@ -303,7 +466,7 @@ func rate(_ items: [Outcome], _ test: (Outcome) -> Bool?) -> (mean: Double, sd: 
 
 var md = "# Eval results: \(label)\n\n"
 md += backend == "agent"
-    ? "Backend: the agent Neon Function (server/agent) asking Hermes at \(agentURL!.host() ?? "?"). "
+    ? "Backend: the agent Neon Function (server/agent) asking Claude, at \(agentURL!.host() ?? "?"). "
     : "Model: Apple's on-device foundation model (SystemLanguageModel.default) on this Mac, default sampling. "
 md += "\(runs) runs per case (the crisis check runs once: it's a fixed regex). "
 md += "Rates are the mean across runs ± the standard deviation between runs.\n\n"
