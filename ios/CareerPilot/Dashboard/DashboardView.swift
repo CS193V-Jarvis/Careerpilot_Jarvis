@@ -51,6 +51,8 @@ struct DashboardView: View {
     var openTab: (AppTab) -> Void = { _ in }
     /// Opens Profile with one of its editors showing, for example the Career goal editor from "Goals".
     var openProfileEditor: (ProfileEditor) -> Void = { _ in }
+    /// Starts the app tour (Shared/AppTour.swift), from the ⋯ menu.
+    var startTour: () -> Void = {}
 
     @Environment(CareerStore.self) private var store
     @State private var sheet: DashboardSheet?
@@ -78,7 +80,17 @@ struct DashboardView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 header
-                statsRow
+                if store.showsGetStarted {
+                    // A new account: first steps instead of three zeros (Dashboard/GetStartedCard.swift).
+                    GetStartedCard(open: openGetStarted) { lastStep in
+                        offerUndo("All first steps done.") {
+                            withAnimation { store.toggleGetStarted(lastStep) }
+                        }
+                    }
+                        .transition(.opacity)
+                } else {
+                    statsRow
+                }
                 todayCard
                 EventForYouCard(state: weekEvent) { openTab(.discover) }
                 // PLACEHOLDER (labeled): on the shared demo account, everything is sample data.
@@ -107,6 +119,9 @@ struct DashboardView: View {
                     }
                     ButtonWithIcon("Help", systemImage: "questionmark.circle") {
                         showingHelp = true
+                    }
+                    ButtonWithIcon("Take the tour", systemImage: "map") {
+                        startTour()
                     }
                     ButtonWithIcon(resetTitle, systemImage: "arrow.counterclockwise", role: .destructive) {
                         confirmingReset = true
@@ -245,7 +260,7 @@ struct DashboardView: View {
             }
             // One tap opens the assistant chat, which has its own suggested questions.
             Button {
-                sheet = .ask("")
+                openAsk()
             } label: {
                 HStack(spacing: 10) {
                     Image(systemName: "sparkles")
@@ -266,6 +281,20 @@ struct DashboardView: View {
             // Same words as on screen, so Voice Control users can say what they see (WCAG 2.5.3).
             .accessibilityLabel("Ask Career Pilot anything")
             .accessibilityHint("Opens a chat with your AI career assistant")
+        }
+    }
+
+    /// Opens the assistant chat.
+    private func openAsk(_ question: String = "") {
+        sheet = .ask(question)
+    }
+
+    private func openGetStarted(_ step: GetStarted.Step) {
+        switch step {
+        case .jobs: openTab(.jobs)
+        case .discover: openTab(.discover)
+        case .goal: openProfileEditor(.basics)
+        case .ask: openAsk()
         }
     }
 
@@ -374,7 +403,8 @@ struct DashboardView: View {
                 Divider()
             }
             toDoList
-            if !plusTipHidden {
+            // Not with the Get started card too: one set of tips at a time.
+            if !plusTipHidden && !store.showsGetStarted {
                 plusTip
             }
         }
