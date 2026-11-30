@@ -143,3 +143,23 @@ enum JobsAPI {
         let applyBy: String?
     }
 }
+
+extension JobsAPI {
+    private struct DescriptionBody: Decodable { let description: String }
+
+    /// A crawled role's job description from our jobs server (server/jobs, GET /description), or nil
+    /// if the server has none for it (it then comes from the careers site: JobPostImporter).
+    static func description(postingID: String) async throws -> String? {
+        var parts = URLComponents(url: JobsConfig.baseURL.appending(path: "description"), resolvingAgainstBaseURL: false)!
+        parts.queryItems = [URLQueryItem(name: "id", value: postingID)]
+        guard let url = parts.url else { return nil }
+        var request = URLRequest(url: url)
+        request.setValue("Bearer \(try await AuthToken.current())", forHTTPHeaderField: "Authorization")
+        request.timeoutInterval = 15
+        let (data, response) = try await URLSession.shared.data(for: request)
+        try checkStatus(response)
+        let text = try JSONDecoder().decode(DescriptionBody.self, from: data).description
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.count >= 200 ? String(text.prefix(Tailoring.maxJobText)) : nil
+    }
+}

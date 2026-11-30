@@ -70,6 +70,10 @@ enum CloudAI {
         let sources: [Source]
     }
     private struct Prep: Encodable { let company: String; let role: String; let round: String }
+    struct QuestionsRequest: Encodable {
+        let company: String; let role: String; let round: String; let format: String; let industry: String; let job: String
+    }
+    struct QuestionsAnswer: Decodable { let questions: [GeneratedQuestion] }
     private struct Tailor: Encodable { let job: String; let summary: String; let lines: [ResumeLine] }
 
     /// The student's data without their name: coaching doesn't need it, so it never leaves the
@@ -139,19 +143,15 @@ enum CloudAI {
                                                          attempt: String(attempt.prefix(2000)), prep: prep), as: DraftAnswerBody.self)
     }
 
-    // MARK: Cover letter
 
-    private struct CoverLetter: Encodable {
-        let company: String; let role: String; let job: String; let summary: String; let lines: [String]; let stories: [StoryData]
+    /// Interview questions for a role, industry and round (QuestionAI.swift). Nothing about the student.
+    static func interviewQuestions(_ request: QuestionsRequest) async throws -> [GeneratedQuestion] {
+        try await call("interview_questions", request, as: QuestionsAnswer.self).questions
     }
-    private struct CoverLetterBody: Decodable { let letter: String }
 
-    /// A cover letter from the job post and the student's own lines and stories. No name is sent.
-    static func coverLetter(company: String, role: String, job: String, summary: String, lines: [String],
-                            stories: [StoryData]) async throws -> String {
-        try await call("cover_letter", CoverLetter(company: company, role: role, job: String(job.prefix(8000)), summary: summary,
-                                                   lines: Array(lines.prefix(12)), stories: Array(stories.prefix(8))),
-                       as: CoverLetterBody.self).letter
+    /// The job agents' tasks (JobAgents.swift): read_job, write_cover_letter, rewrite_lines.
+    static func agent<Body: Encodable, Answer: Decodable>(_ task: String, _ body: Body, as: Answer.Type) async throws -> Answer {
+        try await call(task, body, as: Answer.self)
     }
 
     // MARK: Calling the function

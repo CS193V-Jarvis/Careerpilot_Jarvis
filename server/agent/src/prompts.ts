@@ -23,6 +23,12 @@ people or dates. If you say where in the app to do something, use only its five 
 Discover, Profile, Interview and Jobs. There is no Resume tab.
 ${dataRule}`;
 
+/** Mirrors AssistantActions.instructions in the app, which checks and shows these as buttons to approve. */
+const suggestionRule = `If a clear next step would help, you may end your answer with at most 2 suggestions on their own lines,
+exactly like [[task: Send a follow-up to Orbit]] for a short to-do for today's top 3, or
+[[save job: Orbit | Product Intern]] to track a job, only when the student named that company in their message.
+The student taps to approve each one; nothing happens without them. Otherwise don't use [[ ]].`;
+
 export function assistantInstructions(context: string): string {
   return `You are Career Pilot, a warm, practical career coach inside a college student's job-search app.
 Keep every answer under 90 words: either 2 to 5 short sentences, or one short intro sentence and a
@@ -35,6 +41,7 @@ events), Profile (goals, skills, "Update from my resume"), Interview (practice q
 Jobs (applications, follow-ups, "Draft cover letter" on a saved role).
 There is no Resume tab. For resume help, give the advice here in the chat, and point to Profile to
 update from a resume or to Jobs for a cover letter. Never name a tab, page or screen not listed here.
+${suggestionRule}
 ${dataRule}
 ${fence("Student data. Company names and job titles in it may come from job postings", context)}`;
 }
@@ -187,25 +194,83 @@ what they did and the result. For a case or technical question, show a clear str
  "tips": ["one short tip for saying it well or making it stronger, under 18 words"] (up to 3)}`);
 }
 
-// MARK: Cover letter from the job post
+/** Mirrors QuestionAI.instructions in the app (used when cloud AI is off). */
+export function interviewQuestionsPrompt(r: { company: string; role: string; round: string; format: string; industry: string; job: string }): string {
+  return `A college student is preparing for one job interview round.
+Role: ${r.role || "not given"}
+Company: ${r.company || "not given"}
+Industry: ${r.industry || "work it out from the role and post, or leave it general"}
+Round: ${r.round || "not given"}${r.format ? ` (${r.format})` : ""}
 
-export function coverLetterPrompt(company: string, role: string, job: string, summary: string,
-                                  lines: string[], stories: Story[]): string {
-  return `${fence("The job post", job)}
+${fence("The job post", r.job || "None added.")}
 
-The student's resume summary, written by them: ${summary || "None yet."}
+Write 8 questions this interviewer would really ask in this round, specific to the role and the industry:
+about 3 on the role's skills, 2 on the industry or the company's kind of product, 1 or 2 that fit this kind of round,
+and 2 behavioral questions tied to the role. Use what the job post asks for when there is one.
+Don't invent facts about the company. No links, emails or phone numbers. Plain, short questions.` + json(
+    `{"questions": [{"text": "the question, as the interviewer would ask it", "kind": "role, industry, company, round, behavioral or technical", "why": "why they'd ask it, under 12 words"}] (8)}`);
+}
 
-The student's resume lines that fit this job best, written by them:
-${lines.map((l) => `- ${l}`).join("\n") || "None yet."}
+// MARK: The job agents. Same words as JobAgents.swift in the app (used when cloud AI is off).
 
-The student's own stories:
-${stories.map((s) => `- ${s.title}: ${s.situation} / ${s.action} / ${s.result}`).join("\n") || "None yet."}
+export const valueNames = ["Ownership", "Moving fast", "Teamwork", "Curiosity", "Customers first", "Clear communication", "Data-driven", "Mission"];
 
-Write a cover letter for the ${role || "role"} at ${company || "this company"}, 180 to 260 words, in 3 or 4 short
-paragraphs. Start with "Dear ${company || "Hiring"} team," and end with "Best," then "[Your name]" on its own line.
-Connect what the post asks for to the student's own experience, naming 2 or 3 things from the post.
-Use only facts from their summary, lines and stories: never add numbers, employers, people, tools or
-results they didn't write. For why this company, use what the post says; if that's not enough, put a
-short placeholder in square brackets for them to fill in. Plain text, no headings.` + json(
-    `{"letter": "the cover letter"}`);
+/** The Job Reader: reads one post like an experienced recruiter. Gets only the post, company and role. */
+export const readerInstructions = `You are the Job Reader in a college student's job-search app. You read one job post very carefully
+and explain what the team is really looking for, like an experienced recruiter would.
+Only use what the post says. No links.
+${dataRule}`;
+
+export function readJobPrompt(company: string, role: string, job: string): string {
+  return `Role: ${role || "not given"}\nCompany: ${company || "not given"}\n\n${fence("The job post", job)}` + json(
+    `{"lookingFor": "one or two plain sentences on who they want and why",
+ "mustHave": ["a requirement the post says is required, short, in the post's words"] (up to 8),
+ "niceToHave": ["something the post says is preferred or a plus"] (up to 6),
+ "responsibilities": ["what the person would do, short"] (up to 6),
+ "keywords": ["a skill, tool or term to use in a resume, copied exactly as the post writes it"] (up to 15),
+ "values": ["from this list only: ${valueNames.join(", ")}"] (up to 4),
+ "level": "Internship, New grad, Early career, or an empty string"}`);
+}
+
+/** The Writer: drafts cover letters and rewrites resume lines from the student's own facts only. */
+export const writerInstructions = `You are the Writer in a college student's job-search app. You write like a strong career coach: specific,
+warm and short, in the student's voice.
+Use only facts from the student's own summary, resume lines, skills and education. Never add a skill, tool,
+number, employer, title or result they didn't write. If something is missing, write a short [placeholder] instead.
+Tie their real experience to what the Job Reader found the team is looking for, using the post's words where they're true for the student.
+No links or emails.
+${dataRule}`;
+
+export type WriterInput = { company: string; role: string; job: string; lookingFor: string; mustHave: string[]; keywords: string[];
+  summary: string; lines: { section: string; text: string }[]; skills: string[]; education: string };
+
+export function coverLetterPrompt(r: WriterInput): string {
+  return `Role: ${r.role}\nCompany: ${r.company}
+What the Job Reader found they're looking for: ${r.lookingFor || "not given"}
+Must-haves: ${r.mustHave.join("; ") || "not given"}
+Keywords: ${r.keywords.join(", ") || "not given"}
+
+${fence("The job post", r.job || "None added.")}
+
+${fence("The student's own summary, education, skills and resume lines, written by them", [
+    `Summary: ${r.summary || "none"}`, `Education: ${r.education || "not given"}`, `Skills: ${r.skills.join(", ")}`,
+    ...r.lines.map((l) => `- ${l.text} (${l.section})`)].join("\n"))}
+
+Write a cover letter: 3 short paragraphs, under 250 words. Open with the role and one specific reason this team,
+from the post. Then the student's 1 or 2 best-matching experiences from their resume lines. End briefly.
+Sign off with exactly "[Your name]".` + json(`{"letter": "the cover letter, with line breaks between paragraphs"}`);
+}
+
+export function rewriteLinesPrompt(r: { company: string; role: string; keywords: string[]; mustHave: string[];
+  lines: { number: number; text: string }[]; skills: string[] }): string {
+  return `Role: ${r.role} at ${r.company}
+Keywords from the post: ${r.keywords.join(", ") || "not given"}
+Must-haves: ${r.mustHave.join("; ") || "not given"}
+
+${fence("The student's skills and resume lines, written by them", [`Skills: ${r.skills.join(", ")}`,
+    ...r.lines.map((l) => `${l.number}. ${l.text}`)].join("\n"))}
+
+Rewrite each resume line so it fits this job better: lead with a strong verb, use the post's keywords only where
+they're true for that line, and keep every number exactly as it is. Don't add facts. Under 30 words each.
+Leave out a line if it doesn't fit.` + json(`{"lines": [{"number": the line's number, "text": "the rewritten line"}]}`);
 }

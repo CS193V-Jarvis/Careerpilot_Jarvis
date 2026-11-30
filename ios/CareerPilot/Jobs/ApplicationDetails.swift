@@ -6,12 +6,14 @@ import SwiftUI
 struct ApplicationDetailsForm: View {
     let applicationID: String
     @Environment(CareerStore.self) private var store
+    @State private var addingCall = false
 
     var body: some View {
         if let app = store.application(applicationID) {
             Form {
                 deadlineSection(app)
                 roundsSection(app)
+                callsSection(app)
                 if app.stage == .offer || app.offer != nil {
                     offerSection(app)
                 }
@@ -105,6 +107,29 @@ struct ApplicationDetailsForm: View {
         return round.format.isEmpty ? when : "\(when) · \(round.format)"
     }
 
+    // MARK: Recruiter calls
+
+    private func callsSection(_ app: JobApplication) -> some View {
+        Section {
+            if let notes = app.callNotes, !notes.isEmpty {
+                Text(notes).font(.callout).textSelection(.enabled)
+                Button("Clear call notes", role: .destructive) {
+                    store.updateApplication(applicationID) { $0.callNotes = nil }
+                }
+            }
+            Button {
+                addingCall = true
+            } label: {
+                Label("Add notes from a recruiter call", systemImage: "phone.badge.plus")
+            }
+        } header: {
+            Text("Recruiter calls")
+        } footer: {
+            Text("After the call, say what they told you. Pay and dates you mention can fill in the offer details.")
+        }
+        .sheet(isPresented: $addingCall) { DebriefSheet(applicationID: applicationID, kind: .call) }
+    }
+
     // MARK: Offer
 
     private func offerSection(_ app: JobApplication) -> some View {
@@ -156,6 +181,7 @@ struct RoundForm: View {
     let roundID: String
     @Environment(CareerStore.self) private var store
     @State private var findingPrep = false
+    @State private var debriefing = false
 
     var body: some View {
         if let app = store.application(applicationID), let round = app.rounds?.first(where: { $0.id == roundID }) {
@@ -186,6 +212,18 @@ struct RoundForm: View {
                     }
                 } footer: {
                     Text("Searches trusted career sites for how \(app.company) runs this kind of round. Sends only the company, role and round name.")
+                }
+                Section {
+                    Button {
+                        debriefing = true
+                    } label: {
+                        Label("How did it go? Make a debrief", systemImage: "mic.badge.plus")
+                    }
+                } footer: {
+                    Text("After the round, say or type what they asked and how it went. Saves the questions for practice and writes a thank-you note.")
+                }
+                .sheet(isPresented: $debriefing) {
+                    DebriefSheet(applicationID: applicationID, kind: .interview(roundID: roundID))
                 }
                 .sheet(isPresented: $findingPrep) {
                     PrepSearchSheet(company: app.company, role: app.role, round: round.name) { text in

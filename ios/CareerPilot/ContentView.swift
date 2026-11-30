@@ -6,6 +6,16 @@ enum AppTab: Hashable {
     case dashboard, discover, profile, interview, jobs
 }
 
+/// Switches tabs from inside a page, like Jobs → "Prepare for the interview" → Interview.
+struct OpenTabAction {
+    var open: (AppTab) -> Void = { _ in }
+    func callAsFunction(_ tab: AppTab) { open(tab) }
+}
+
+extension EnvironmentValues {
+    @Entry var openTab = OpenTabAction()
+}
+
 // The app's main screen: a tab bar with one page per tab.
 // All tabs share one CareerStore (created in CareerPilotApp), so a change on one page
 // shows up on the others.
@@ -50,6 +60,7 @@ struct ContentView: View {
             .tabItem { Label("Jobs", systemImage: "briefcase") }
             .tag(AppTab.jobs)
         }
+        .environment(\.openTab, OpenTabAction { tab = $0 })
     }
 }
 

@@ -44,15 +44,25 @@ export function withoutName(context: string): string {
 // MARK: Model text coming out
 
 const markdownLink = /!?\[([^\]]*)\]\([^)]*\)/g;
-const webAddress = /<?\b(?:https?:\/\/|www\.)[^\s>)]+>?/gi;
-const otherScheme = /\b(?:mailto|tel|sms|javascript|data):[^\s)]+/gi;
-const bareDomain = /\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|org|net|io|co|edu|gov|us|uk|example|ly|ai|app|dev|me|info|xyz|link|site|online)\b(?:\/[^\s)]*[^\s).,!?;:'"])?/gi;
+// No word boundary at the start: "nowhttps://…" or "xwww.…" glued to a word is still a link.
+const webAddress = /<?(?:https?:\/\/|www\.)[^\s>)]+>?/gi;
+// Also glued to a word ("kmsjavascript:…"). "data:" only as a real data URL ("data:text/…"), so
+// words like "metadata: …" are kept.
+const otherScheme = /(?:mailto|tel|sms|javascript|vbscript|file):[^\s)]+|data:[a-z]+\/[^\s)]+/gi;
+// One word at a time, with no nested repeats, so a long run like "a-a.-a.-a…" can't make the regex
+// backtrack for seconds. A "word" over 300 characters with a dot in it is removed whole.
+const domainInWord = /\b(?:[a-z0-9-]+\.)+(?:com|org|net|io|co|edu|gov|us|uk|example|ly|ai|app|dev|me|info|xyz|link|site|online)\b(?:\/[^\s)]*[^\s).,!?;:'"])?/gi;
+function noBareDomains(text: string): string {
+  return text.replace(/\S+/g, (w) => (w.length > 300 ? (w.includes(".") ? "[link removed]" : w) : w.replace(domainInWord, "[link removed]")));
+}
 
 /**
  * Every link in the model's answer becomes plain text, so a prompt injection can't hand the
  * student a link with their data in it. The app does the same again (AIDisplay.swift).
  */
 export function noLinks(text: string): string {
-  return text.replace(markdownLink, "$1").replace(webAddress, "[link removed]")
-    .replace(otherScheme, "[link removed]").replace(bareDomain, "[link removed]");
+  // Fullwidth letters and other dots ("ｅｖｉｌ．ｃｏｍ", "evil。com") become plain ones first, so they're caught too.
+  const plainDots = text.normalize("NFKC").replace(/[。｡．]/g, ".");
+  return plainDots.replace(markdownLink, "$1").replace(webAddress, "[link removed]")
+    .replace(otherScheme, "[link removed]").replace(/\S+/g, (w) => noBareDomains(w));
 }

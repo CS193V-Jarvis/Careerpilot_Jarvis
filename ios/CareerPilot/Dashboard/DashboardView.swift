@@ -767,10 +767,14 @@ struct DashboardView: View {
                 }
             }
         case .coverLetter(let applicationID):
-            CoverLetterSheet(applicationID: applicationID)
-                .environment(store)
+            if let app = store.application(applicationID) {
+                CoverLetterSheet(applicationID: applicationID) {
+                    store.markApplied(applicationID)
+                    show("Copied. \(app.company) moved to Applied.")
+                }
+            }
         case .newCoverLetter:
-            CoverLetterSheet(applicationID: nil)
+            CoverLetterStart()
                 .environment(store)
         case .brief(let applicationID):
             if let app = store.application(applicationID) {

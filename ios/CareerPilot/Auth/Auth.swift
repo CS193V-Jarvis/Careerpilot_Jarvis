@@ -316,6 +316,8 @@ final class AuthModel {
             // still forgets the session, so the person is signed out here either way.
             _ = try? await AuthAPI.send("sign-out", json: [:], cookie: cookie)
         }
+        // The next person on this phone shouldn't get this account's reminders.
+        await CheckInScheduler.clearAll()
         forget()
     }
 
@@ -345,6 +347,8 @@ final class AuthModel {
     }
 
     private func forget() {
+        // Any way of being signed out (sign-out, an expired session): this account's reminders go too.
+        Task { await CheckInScheduler.clearAll() }
         Keychain.delete()
         SavedUser.delete()
         DataKey.deleteAll()

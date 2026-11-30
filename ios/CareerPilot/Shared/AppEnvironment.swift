@@ -33,6 +33,9 @@ enum SignInProvider: String, CaseIterable, Identifiable {
         case .microsoft: "square.grid.2x2.fill"
         }
     }
+    /// The provider's own logo in Assets, where its brand rules ask for it (Google's "G", #141).
+    /// nil uses `symbol`.
+    var logo: String? { self == .google ? "GoogleG" : nil }
 }
 
 enum AppEnvironment: String {

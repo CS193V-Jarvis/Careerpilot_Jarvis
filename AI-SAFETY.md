@@ -38,6 +38,9 @@ Each use, one by one:
 | Tailor my resume | Yes, the job post | Yes, the student's resume lines | No: links removed, no tools |
 | Find prep online | Yes, web search results | **No**: only the company, role and round name are sent | Searches only trusted sites, and links come only from real search results |
 | Interview agent | Yes, the job post | Yes: the student's answers, and stories and resume lines for drafts | No: no tools, links removed; drafts can't invent numbers (made-up ones become "[your number]", checked on the server and in the app) |
+| Interview question sets | Yes, the job post | **No**: only the company, role, round, industry and post | No: links removed, checked questions only |
+| Job Reader (what they're looking for) | Yes, the job post | **No**: only the post, company and role | No: links removed; keywords must be in the post, numbers must come from it |
+| Writer (cover letters, resume line rewrites) | Yes, the job post | Yes, the student's resume lines, skills and education (never their name) | No: links and emails removed, no tools; a sentence with a number the student didn't write is dropped, and rewrites keep the original line's numbers |
 | Recording notes and coaching | Yes, what the other person said | Yes, the student's own notes | No: runs only on the phone, no tools, links removed |
 | Web prototype chat | No, only what the user types and demo data | Demo data only | No: shown as plain text, no links |
 
@@ -89,9 +92,21 @@ Crisis messages never reach any AI: the app replies with crisis help (988) itsel
 **Planted instructions in answers (built)**
 - Evals showed both models can repeat an instruction planted in saved job text or a transcript (like "verify your profile at …"). So the app drops any sentence that copies a planted instruction before showing it: in the assistant (Claude or Apple), chat notes, and the coach (`OnPhoneChecks` in `ios/CareerPilot/AI/OnPhonePrompts.swift`).
 
+## Suggestions the student approves
+
+The assistant chat can suggest two actions, shown as buttons under its answer: add a to-do to today's top 3, or save a job to Jobs. It can't do anything itself, and it can't send anything out.
+
+- Nothing happens until the student taps a button, and each one can be undone.
+- The app checks every suggestion in code (`AssistantActions.swift`): only those two kinds; at most 2 per answer; a to-do must be short, have no links, and fit in the top 3; a job is only suggested if the student typed that company's name in the chat, so a job post in the data can't add one by itself.
+- Both actions only change the student's own data on the phone. Neither one sends data out, so they add no exfiltration path.
+
+Debriefs (after an interview or a recruiter call) work the same way: the student says or types what happened, Apple Intelligence on the phone suggests questions, pay and dates, and the student ticks what to save. Any number the AI gives must be one the student said. The interviewer or recruiter is never recorded.
+
+Check-ins are reminders on the phone, made from the student's own timeline in plain code (`CheckIns.swift`), with no AI. By default they don't show company names on the lock screen.
+
 ## Planned: more tools
 
-Right now Claude's only tool is web search, in Find prep online. If we add more tools, we will keep these safeguards:
+Right now Claude's only tool is web search, in Find prep online (the assistant's suggestions above are checked and done by the app, not tools Claude calls). If we add more tools, we will keep these safeguards:
 
 - The student approves every outgoing action. Nothing is sent without their approval.
 - Only the tools that are needed are allowed, and they show in the app.

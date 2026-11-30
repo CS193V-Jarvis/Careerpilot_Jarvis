@@ -1,6 +1,8 @@
-// Checks the rules that decide which postings are student roles and read apply-by dates.
-// No network: npm run jobs:test
+// Checks for the jobs function's rules, with no network and no database: npm run jobs:test
+// - which postings are student roles (every grad level, MBA and early-career programs), and apply-by dates;
+// - the crawler's description cleaning.
 import { applyByFrom, areasFor, isStudentRole, kindFor, plainText } from "../src/match.ts";
+import { cleanDescription } from "../src/clean.ts";
 
 let pass = 0, fail = 0;
 const ok = (c: boolean, what: string, got: unknown = "") => {
@@ -48,6 +50,22 @@ const cases: [string, string | null][] = [
 ];
 for (const [text, want] of cases) ok(iso(applyByFrom(text, posted)) === want, `"${text}" → ${want}`, iso(applyByFrom(text, posted)));
 ok(plainText("&lt;p&gt;Apply by &lt;strong&gt;March 1&lt;/strong&gt;&lt;/p&gt;").trim() === "Apply by March 1", "HTML is turned into plain text");
+
+console.log("Job descriptions (cleanDescription)");
+const gh = "&lt;p&gt;We build &lt;strong&gt;payments&lt;/strong&gt;.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Write specs&lt;/li&gt;&lt;li&gt;Use SQL&lt;/li&gt;&lt;/ul&gt;";
+const g = cleanDescription(gh);
+ok(g === "We build payments.\n\n• Write specs\n• Use SQL", "Greenhouse's escaped HTML becomes paragraphs and bullets", g);
+const hostile = "<p>Hi</p><script>steal()</script><style>p{}</style><!-- note --><iframe src=x></iframe>Apply at https://evil.example/x or www.evil.com now\u202e\u200b.";
+const h = cleanDescription(hostile);
+ok(!/steal|<|>|evil|note|\u202e|\u200b/.test(h), "scripts, styles, comments, iframes, links and hidden characters are removed", h);
+ok(cleanDescription("&#99999999; &#0; ok").endsWith("ok"), "bad numeric entities don't crash");
+ok(!cleanDescription("&#99999999;&#xD800;x").includes("\uD800"), "invalid code points become spaces");
+ok(cleanDescription("x".repeat(20000)).length === 8000, "cut to 8,000 characters");
+ok(cleanDescription(null) === "" && cleanDescription(undefined) === "" && cleanDescription("") === "", "nothing in, nothing out");
+const start = performance.now();
+cleanDescription("<" + "a ".repeat(200000) + "<div>".repeat(50000));
+ok(performance.now() - start < 2000, "a 1 MB page of broken tags cleans in under 2 s", `${(performance.now() - start).toFixed(0)} ms`);
+ok(cleanDescription("Line one\n\n\n\n\nLine two") === "Line one\n\nLine two", "no runs of blank lines");
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -8,7 +8,8 @@ struct InterviewAgentSetup: View {
     @Environment(CareerStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     @State private var persona: InterviewPersona = .manager
-    @State private var applicationID = ""
+    /// The job to interview for ("" = general practice). Starts as the job the Interview tab is preparing for.
+    @State var applicationID = ""
     @State private var started: InterviewAgent?
 
     var body: some View {

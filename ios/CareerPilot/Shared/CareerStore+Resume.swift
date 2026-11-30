@@ -40,7 +40,22 @@ extension CareerStore {
     func setJobText(_ applicationID: String, _ text: String) {
         let trimmed = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(Tailoring.maxJobText))
         guard let i = applications.firstIndex(where: { $0.id == applicationID }) else { return }
+        if applications[i].jobText != (trimmed.isEmpty ? nil : trimmed) { jobReads[applicationID] = nil }
         applications[i].jobText = trimmed.isEmpty ? nil : trimmed
+    }
+
+    /// Uses the Writer's rewrite of a line in this job's tailored resume (the master resume stays as it is).
+    /// Starts a tailored version from the best-fitting lines if there isn't one yet.
+    func useRewrite(_ applicationID: String, lineID: String, text: String) {
+        guard application(applicationID) != nil, bullets.contains(where: { $0.id == lineID }) else { return }
+        var v = tailored[applicationID] ?? TailoredResume(lineIDs: bestLines(for: applicationID).map(\.id), summary: cvSummary,
+                                                          keywords: jobRead(for: applicationID)?.keywords ?? [], updated: Demo.today)
+        if !v.lineIDs.contains(lineID) { v.lineIDs.append(lineID) }
+        var r = v.rewrites ?? [:]
+        r[lineID] = String(text.prefix(220))
+        v.rewrites = r
+        v.updated = Demo.today
+        tailored[applicationID] = v
     }
 
     func saveTailored(_ applicationID: String, _ version: TailoredResume) {
@@ -59,18 +74,6 @@ extension CareerStore {
         tailored[applicationID] = v
     }
 
-    /// The cover letter to show: the one the student edited, or a fresh template.
-    func coverLetterText(for app: JobApplication) -> String {
-        app.coverLetter ?? coverLetterDraft(for: app)
-    }
-
-    /// Keeps the student's edits to a cover letter. An unchanged template isn't stored.
-    func saveCoverLetter(_ applicationID: String, _ text: String) {
-        guard let i = applications.firstIndex(where: { $0.id == applicationID }) else { return }
-        let trimmed = String(text.prefix(6000))
-        applications[i].coverLetter = trimmed == coverLetterDraft(for: applications[i]) || trimmed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : trimmed
-    }
-
     /// A job's tailored resume as plain text. Lines removed from the master resume are skipped.
     func tailoredPlainText(_ applicationID: String) -> String? {
         guard let v = tailored[applicationID] else { return nil }
@@ -84,7 +87,8 @@ extension CareerStore {
         for line in chosen where !sections.contains(line.section) { sections.append(line.section) }
         for section in sections {
             parts.append("\n" + section.uppercased())
-            parts += chosen.filter { $0.section == section }.map { "• " + (v.edits?[$0.id] ?? $0.text) }
+            // The student's own rewording first, then the Writer's rewrite, then the master line.
+            parts += chosen.filter { $0.section == section }.map { "• " + (v.edits?[$0.id] ?? v.rewrites?[$0.id] ?? $0.text) }
         }
         return parts.joined(separator: "\n")
     }
@@ -124,7 +128,7 @@ extension CareerStore {
             middle = coverLetterHighlight(for: app)
         }
         let why = app.jobText == nil
-            ? "[One line on why \(app.company): a product you use, or a recent launch. Tip: add the job post in Profile → Resume → Draft documents, and this letter will match it.]"
+            ? "[One line on why \(app.company): a product you use, or a recent launch. Tip: paste the job post above, and this letter will match it.]"
             : "[One line on why \(app.company): something in the post that excites you, a product you use, or a recent launch.]"
         return """
         Dear \(app.company) team,
@@ -145,7 +149,7 @@ extension CareerStore {
     func coverLetterLines(for app: JobApplication, limit: Int = 2) -> [(section: String, text: String)] {
         let byID = Dictionary(uniqueKeysWithValues: bullets.map { ($0.id, $0) })
         if let version = tailored[app.id] {
-            let chosen = version.lineIDs.compactMap { byID[$0] }.map { ($0.section, version.edits?[$0.id] ?? $0.text) }
+            let chosen = version.lineIDs.compactMap { byID[$0] }.map { ($0.section, version.edits?[$0.id] ?? version.rewrites?[$0.id] ?? $0.text) }
             if !chosen.isEmpty { return Array(chosen.prefix(limit)) }
         }
         let ranked = Tailoring.rank(bullets, by: keywords(for: app))

@@ -23,6 +23,8 @@ struct JobApplication: Identifiable, Codable {
     var followedUp = false
     /// The real posting it came from, when it was saved from "Open roles".
     var postingURL: URL? = nil
+    /// The crawler's id for the posting ("gh-…", "lv-…", "wd-…"), to fetch its post (JobPostImporter.swift).
+    var postingID: String? = nil
     var location: String? = nil
     // Added for the timeline (Jobs/ApplicationTimelineView.swift). Optional so older saves still load.
     /// The last day to apply.
@@ -32,8 +34,8 @@ struct JobApplication: Identifiable, Codable {
     var offer: OfferDetails? = nil
     /// The job post's text, pasted or fetched from `postingURL`, for tailoring the resume.
     var jobText: String? = nil
-    /// The cover letter as the student last edited it (nil: not started, the template is offered).
-    var coverLetter: String? = nil
+    /// Notes from recruiter calls (Debrief.swift), newest last. Only the student's own words.
+    var callNotes: String? = nil
 }
 
 /// Someone met for networking, like a coffee chat. Only what the student needs to follow up: no
@@ -251,6 +253,18 @@ final class CareerStore {
     var hiddenRoles: [String] = []
     /// What the app learned from what you open and save, for ranking Discover (CareerMemory.swift).
     var memory = CareerMemory()
+    /// Reminders on the phone (CheckIns.swift). Off until the student turns them on.
+    var checkIns = CheckInSettings()
+    /// Questions interviewers really asked, from debriefs (Debrief.swift), for practice.
+    var askedQuestions: [AskedQuestion] = []
+    /// What the Interview tab prepares for (InterviewPrep.swift): "job:<id>" or "role:<title>".
+    var prepFocusKey: String?
+    /// Interview question sets made with AI, by PrepFocus.key (QuestionSets.swift).
+    var questionSets: [String: QuestionSet] = [:]
+    /// The Job Reader's AI reads of job posts, by job id (JobReader.swift).
+    var jobReads: [String: JobRead] = [:]
+    /// Cover letters the Writer drafted, by job id (Writer.swift).
+    var coverLetters: [String: CoverLetterDraft] = [:]
     /// Whether the app keeps learning. They can turn it off in Profile; saving events still works.
     var rememberActivity = true
     /// What the interview coach remembers: scores and weak spots, never what was said (CoachRules.swift).

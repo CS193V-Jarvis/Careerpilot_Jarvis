@@ -51,6 +51,12 @@ struct TailorSheet: View {
                         }
                     }
                     .onAppear { start(app) }
+                    .task {
+                        // A crawled job without its post: fetch it, then pick lines for its keywords.
+                        if await JobPostImporter.importIfNeeded(app.id, store: store), store.tailored[applicationID] == nil {
+                            resetPicks()
+                        }
+                    }
             }
         }
     }

@@ -225,7 +225,7 @@ struct ResumeView: View {
                         }
                     }
                     documentRow(icon: "envelope", title: "Cover letter", status: coverStatus(app),
-                                button: app.coverLetter == nil ? "Draft it" : "Edit") {
+                                button: store.coverLetters[app.id] == nil ? "Draft it" : "Edit") {
                         sheet = .coverLetter(applicationID: app.id)
                     } extra: { EmptyView() }
                 }
@@ -265,7 +265,7 @@ struct ResumeView: View {
     }
 
     private func coverStatus(_ app: JobApplication) -> String {
-        switch (app.stage == .saved, app.coverLetter != nil) {
+        switch (app.stage == .saved, store.coverLetters[app.id] != nil) {
         case (true, false): return "Not written yet"
         case (true, true): return "Draft saved"
         case (false, false): return "Applied"
@@ -286,8 +286,12 @@ struct ResumeView: View {
                 }
             }
         case .coverLetter(let applicationID):
-            CoverLetterSheet(applicationID: applicationID)
-                .environment(store)
+            if let app = store.application(applicationID) {
+                CoverLetterSheet(applicationID: applicationID) {
+                    store.markApplied(applicationID)
+                    toast = "\(app.company) moved to Applied."
+                }
+            }
         case .editLine(let bulletID):
             if let bullet = store.bullets.first(where: { $0.id == bulletID }) {
                 EditTextSheet(title: "Edit line", initialText: bullet.text,

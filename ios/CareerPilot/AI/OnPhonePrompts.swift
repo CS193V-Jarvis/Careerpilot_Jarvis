@@ -259,10 +259,11 @@ enum OnPhoneChecks {
     /// A number in a drafted answer that the student never wrote becomes "[your number]", the
     /// same check as the server's checkDraft, so a draft can't invent results.
     static func placeholderInventedNumbers(_ answer: String, source: String) -> String {
-        let known = Set(source.matches(of: /\d+(?:[.,]\d+)?/).map { String($0.output) })
+        // #/…/# literals, which also build in the evals package's Swift 5 mode.
+        let known = Set(source.matches(of: #/\d+(?:[.,]\d+)?/#).map { String($0.output) })
         var result = answer
-        for match in answer.matches(of: /\$?\d+(?:[.,]\d+)?(?:\s?%|\s?percent|k\b|x\b)?/).reversed() {
-            let digits = String(match.output).firstMatch(of: /\d+(?:[.,]\d+)?/).map { String($0.output) } ?? ""
+        for match in answer.matches(of: #/\$?\d+(?:[.,]\d+)?(?:\s?%|\s?percent|k\b|x\b)?/#).reversed() {
+            let digits = String(match.output).firstMatch(of: #/\d+(?:[.,]\d+)?/#).map { String($0.output) } ?? ""
             if !known.contains(digits) { result.replaceSubrange(match.range, with: "[your number]") }
         }
         return result
