@@ -190,15 +190,22 @@ async function workday(board: Extract<Board, { host: "workday" }>): Promise<Raw[
   const base = `https://${board.board}.${board.wd}.myworkdayjobs.com`;
   const found = new Map<string, Raw>();
   // "MBA", "PhD" and "rotational" find graduate-level roles and early-career programs too.
-  for (const search of ["intern", "new grad", "university graduate", "co-op", "MBA", "PhD", "rotational"]) {
+  searches: for (const search of ["intern", "new grad", "university graduate", "co-op", "MBA", "PhD", "rotational"]) {
     for (let offset = 0; offset < 100; offset += 20) {
       await sleep(2000);
-      const body = (await getJSON(`${base}/wday/cxs/${board.board}/${board.site}/jobs`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ appliedFacets: {}, limit: 20, offset, searchText: search }),
-      })) as { total?: number; jobPostings?: { title: string; externalPath: string; locationsText?: string;
+      let body: { total?: number; jobPostings?: { title: string; externalPath: string; locationsText?: string;
         postedOn?: string }[] };
+      try {
+        body = (await getJSON(`${base}/wday/cxs/${board.board}/${board.site}/jobs`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ appliedFacets: {}, limit: 20, offset, searchText: search }),
+        })) as typeof body;
+      } catch (error) {
+        // The site started refusing ("too many requests"): keep what was found, try again next run.
+        if (found.size > 0) break searches;
+        throw error;
+      }
       const page = body.jobPostings ?? [];
       for (const job of page) {
         found.set(job.externalPath, {

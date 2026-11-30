@@ -118,11 +118,10 @@ export const titleWords: Record<string, string[]> = {
   community: ["community organizing", "community outreach", "community engagement", "outreach", "volunteer"],
 };
 
-const scienceWords = ["engineer", "engineering", "technician", "scientist", "research", "researcher"];
-
 /**
- * Every area a title matches. When it names no area but is clearly an engineering or science
- * role ("Systems Engineering Intern" at SpaceX), it gets the company's main area.
+ * Every area a title matches. When it names no area ("Systems Engineering Intern" at SpaceX,
+ * "Brex Rotational Program", "MBA Intern"), it gets the company's main area, so no student role
+ * is lost for having a general title. (Lists of many companies have no main area.)
  */
 export function areasFor(title: string, mainArea: string | undefined): string[] {
   const text = title.toLowerCase();
@@ -130,7 +129,7 @@ export function areasFor(title: string, mainArea: string | undefined): string[] 
   const hits = Object.entries(titleWords)
     .filter(([, list]) => list.some((k) => has(k, found, text)))
     .map(([area]) => area);
-  if (hits.length === 0 && mainArea && scienceWords.some((w) => found.has(w))) return [mainArea];
+  if (hits.length === 0 && mainArea) return [mainArea];
   return hits;
 }
 

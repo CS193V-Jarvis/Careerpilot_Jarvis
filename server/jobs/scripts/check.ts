@@ -1,6 +1,6 @@
 // Checks the rules that decide which postings are student roles and read apply-by dates.
 // No network: npm run jobs:test
-import { applyByFrom, isStudentRole, kindFor, plainText } from "../src/match.ts";
+import { applyByFrom, areasFor, isStudentRole, kindFor, plainText } from "../src/match.ts";
 
 let pass = 0, fail = 0;
 const ok = (c: boolean, what: string, got: unknown = "") => {
@@ -22,6 +22,9 @@ for (const t of ["Senior Software Engineer", "Staff Product Manager", "Universit
   ok(!isStudentRole(t), `left out: ${t}`);
 }
 ok(kindFor("2027 MBA Intern – Product Manager") === "internship", "MBA intern is an internship");
+ok(areasFor("Brex Rotational Program", "finance").join() === "finance", "a general title gets the company's main area");
+ok(areasFor("Product Manager MBA Intern", "finance").includes("product"), "a title with an area keeps its own");
+ok(areasFor("Summer Intern", undefined).length === 0, "on a list of many companies there's no main area to fall back on");
 ok(kindFor("Senior Brand Manager (2027 MBA Graduates)") === "newgrad", "post-MBA role counts as new grad");
 ok(kindFor("Brex Rotational Program") === "newgrad", "rotational program counts as new grad");
 ok(kindFor("Research Scientist, PhD") === "newgrad", "a PhD role counts as new grad (for people finishing a PhD)");
