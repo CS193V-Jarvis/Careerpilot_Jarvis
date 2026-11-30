@@ -63,7 +63,8 @@ enum Writer {
     }
 
     /// Checks a cover letter. Returns the letter to show and the list of things to check.
-    static func check(letter raw: String, studentText: String, post: String, read: JobRead?, name: String) -> (text: String, checks: [String]) {
+    static func check(letter raw: String, studentText: String, post: String, read: JobRead?, name: String,
+                      contactName: String? = nil) -> (text: String, checks: [String]) {
         var checks: [String] = []
         var kept: [String] = []
         let allowedNumbers = studentText + "\n" + post
@@ -85,6 +86,9 @@ enum Writer {
         // The name is filled in on the phone; the AI only ever saw "[Your name]".
         let first = name.trimmingCharacters(in: .whitespaces)
         if !first.isEmpty { text = text.replacingOccurrences(of: "[Your name]", with: first) }
+        // A coffee chat's person: their first name goes back in on the phone (one person only; else it's
+        // left for the student to fill in).
+        if let contactName, !contactName.isEmpty { text = text.replacingOccurrences(of: "[their name]", with: contactName) }
         if text.split(whereSeparator: \.isWhitespace).count > maxLetterWords {
             checks.append("It’s long: most cover letters are under 300 words.")
         }
@@ -119,13 +123,20 @@ enum Writer {
     }
 
     /// The template letter (no AI), using what the Job Reader found and the student's best matching line.
-    static func template(company: String, role: String, read: JobRead?, bestLine: String?, strengths: [String], name: String) -> String {
+    static func template(company: String, role: String, read: JobRead?, bestLine: String?, strengths: [String], name: String,
+                         chat: ChatInsight? = nil) -> String {
         let fit = strengths.prefix(2).joined(separator: " and ")
         let line = bestLine.map { l -> String in
             let t = l.trimmingCharacters(in: .whitespacesAndNewlines)
             return "One example: \(t.prefix(1).lowercased() + t.dropFirst())\(t.hasSuffix(".") ? "" : ".")"
         } ?? "[Two lines on something you did that fits this role, with a number if you have one.]"
-        let what = read?.responsibilities.first.map { "I’m excited about the chance to \($0.prefix(1).lowercased() + $0.dropFirst())\($0.hasSuffix(".") ? "" : ".")" }
+        let lower = { (s: String) -> String in
+            let t = s.trimmingCharacters(in: .whitespacesAndNewlines)
+            return (t.prefix(1).lowercased() + t.dropFirst()).trimmingCharacters(in: CharacterSet(charactersIn: "."))
+        }
+        // A coffee chat is the most specific reason there is.
+        let heard = chat.flatMap { c in c.points.first.map { "Talking with \(c.firstName)\(c.role.isEmpty ? "" : ", a \(c.role) on your team,") made me even more excited: \(lower($0))." } }
+        let what = heard ?? read?.responsibilities.first.map { "I’m excited about the chance to \(lower($0))." }
             ?? "[One line on why this company: a product you use, or a recent launch.]"
         return """
             Dear \(company) team,
@@ -158,9 +169,11 @@ extension CareerStore {
         if isDemoAccount { return CoverLetterDraft(text: coverLetterDraft(for: app), made: Demo.today, source: "Template", checks: []) }
         let read = jobRead(for: applicationID)
         let strengths = read.map { split($0.keywords).have } ?? []
+        let chat = chatInsights(for: applicationID).first
         let text = Writer.template(company: app.company, role: app.role, read: read, bestLine: bestLines(for: applicationID).first?.text,
-                                   strengths: strengths, name: name)
-        let checked = Writer.check(letter: text, studentText: studentText, post: app.jobText ?? "", read: read, name: name)
+                                   strengths: strengths, name: name, chat: chat)
+        let checked = Writer.check(letter: text, studentText: studentText + "\n" + (chat?.points.joined(separator: "\n") ?? ""),
+                                   post: app.jobText ?? "", read: read, name: name)
         return CoverLetterDraft(text: checked.text, made: Demo.today, source: "Template", checks: checked.checks)
     }
 }

@@ -175,7 +175,7 @@ No links or emails.
 ${dataRule}`;
 
 export type WriterInput = { company: string; role: string; job: string; lookingFor: string; mustHave: string[]; keywords: string[];
-  summary: string; lines: { section: string; text: string }[]; skills: string[]; education: string };
+  summary: string; lines: { section: string; text: string }[]; skills: string[]; education: string; chatNotes: string[] };
 
 export function coverLetterPrompt(r: WriterInput): string {
   return `Role: ${r.role}\nCompany: ${r.company}
@@ -189,8 +189,11 @@ ${fence("The student's own summary, education, skills and resume lines, written 
     `Summary: ${r.summary || "none"}`, `Education: ${r.education || "not given"}`, `Skills: ${r.skills.join(", ")}`,
     ...r.lines.map((l) => `- ${l.text} (${l.section})`)].join("\n"))}
 
+${fence("What the student learned in coffee chats with people at the company, from their own notes (names replaced with [their name])", r.chatNotes.map((n) => `- ${n}`).join("\n") || "None.")}
+
 Write a cover letter: 3 short paragraphs, under 250 words. Open with the role and one specific reason this team,
-from the post. Then the student's 1 or 2 best-matching experiences from their resume lines. End briefly.
+from the post or from what they learned in a coffee chat (say who as "[their name]"). Then the student's 1 or 2
+best-matching experiences from their resume lines. End briefly.
 Sign off with exactly "[Your name]".` + json(`{"letter": "the cover letter, with line breaks between paragraphs"}`);
 }
 

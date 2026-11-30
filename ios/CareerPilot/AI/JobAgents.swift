@@ -77,6 +77,8 @@ enum JobAgents {
         let company: String; let role: String; let job: String
         let lookingFor: String; let mustHave: [String]; let keywords: [String]
         let summary: String; let lines: [Line]; let skills: [String]; let education: String
+        /// What the student learned in coffee chats at this company, with names replaced by "[their name]".
+        let chatNotes: [String]
     }
     struct LetterAnswer: Decodable { let letter: String }
     struct NumberedLine: Encodable { let number: Int; let text: String }
@@ -97,7 +99,8 @@ enum JobAgents {
                             lookingFor: read?.lookingFor ?? "", mustHave: read?.mustHave ?? [], keywords: read?.keywords ?? [],
                             summary: String(store.cvSummary.prefix(400)),
                             lines: store.bestLines(for: app.id, limit: 8).map { Line(section: String($0.section.prefix(60)), text: String($0.text.prefix(200))) },
-                            skills: Array(store.skills.map(\.name).prefix(20)), education: String(store.education.summary.prefix(200)))
+                            skills: Array(store.skills.map(\.name).prefix(20)), education: String(store.education.summary.prefix(200)),
+                            chatNotes: Array(store.chatNotesForWriter(app.id).prefix(6)))
     }
 
     /// A cover letter for a job, checked (Writer.check). The name is filled in on the phone.
@@ -113,8 +116,10 @@ enum JobAgents {
             letter = try await letterOnDevice(request)
         }
         guard let letter, !letter.isEmpty else { throw AIError.unavailable }
-        let checked = Writer.check(letter: letter, studentText: store.studentText, post: app.jobText ?? "",
-                                   read: store.jobRead(for: applicationID), name: store.name)
+        let insights = store.chatInsights(for: applicationID)
+        let checked = Writer.check(letter: letter, studentText: store.studentText + "\n" + insights.flatMap(\.points).joined(separator: "\n"),
+                                   post: app.jobText ?? "", read: store.jobRead(for: applicationID), name: store.name,
+                                   contactName: insights.count == 1 ? insights[0].firstName : nil)
         return CoverLetterDraft(text: checked.text, made: Demo.today, source: source, checks: checked.checks)
     }
 
@@ -155,8 +160,8 @@ enum JobAgents {
 
     static let letterTask = """
         Write a cover letter: 3 short paragraphs, under 250 words. Open with the role and one specific reason this team, \
-        from the post. Then the student's 1 or 2 best-matching experiences from their resume lines. End briefly. \
-        Sign off with exactly "[Your name]".
+        from the post or from what they learned in a coffee chat (say who as "[their name]"). Then the student's 1 or 2 \
+        best-matching experiences from their resume lines. End briefly. Sign off with exactly "[Your name]".
         """
 
     static let rewriteTask = """
@@ -185,6 +190,8 @@ enum JobAgents {
         Their skills: \(r.skills.joined(separator: ", "))
         Their resume lines:
         \(r.lines.map { "- \($0.text) (\($0.section))" }.joined(separator: "\n"))
+        What they learned in coffee chats with people at the company (their own notes; names replaced with [their name]):
+        \(r.chatNotes.isEmpty ? "none" : r.chatNotes.map { "- \($0)" }.joined(separator: "\n"))
         """
     }
 

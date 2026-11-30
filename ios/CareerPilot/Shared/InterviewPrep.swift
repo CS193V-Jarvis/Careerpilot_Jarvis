@@ -62,6 +62,8 @@ struct PrepPlan {
     let stories: [String]
     let skillsToLeadWith: [String]
     let skillsToShow: [String]
+    /// What you learned in coffee chats with people at this company (ChatInsights.swift).
+    let chatInsights: [ChatInsight]
 
     var allQuestions: [PracticeQuestion] { companyQuestions + tailoredQuestions + roleQuestions + generalQuestions }
 }
@@ -157,9 +159,16 @@ extension CareerStore {
         // practice rating when the set is made again.
         let set = questionSet(for: focus)
         let shownBefore = companyQuestions.map(\.text)
-        let tailored = set.questions.filter { q in !shownBefore.contains { DebriefRules.sameQuestion($0, q.text) } }.map { q in
+        var tailored = set.questions.filter { q in !shownBefore.contains { DebriefRules.sameQuestion($0, q.text) } }.map { q in
             PracticeQuestion(id: "gq-" + String(DebriefRules.key(q.text).prefix(80)), category: q.kind.capitalized,
                              text: q.text, tip: q.why.isEmpty ? "Answer with one real example." : q.why, storyID: nil)
+        }
+        // Coffee chats: a question that uses what you learned, first, since it's the most specific.
+        let insights = app.map { chatInsights(for: $0.id) } ?? []
+        if let app, let first = insights.first, let point = first.points.first {
+            tailored.insert(PracticeQuestion(id: "cc-\(app.id)", category: "Company",
+                                             text: "What do you know about our team, and why does it fit you?",
+                                             tip: "Use what \(first.firstName) told you: \(point)", storyID: nil), at: 0)
         }
         let inSet = tailored.map(\.text)
         let roleQuestions = (guideQuestions + similar.prefix(Self.prepMaxAskedPerSection).map { asked($0, "Asked for similar roles") })
@@ -199,7 +208,7 @@ extension CareerStore {
                         nextRound: app.flatMap(prepRound(for:)), companyQuestions: Array(companyQuestions),
                         questionSet: set, tailoredQuestions: tailored,
                         roleQuestions: roleQuestions, generalQuestions: CareerStore.questions,
-                        stories: stories, skillsToLeadWith: lead, skillsToShow: missing)
+                        stories: stories, skillsToLeadWith: lead, skillsToShow: missing, chatInsights: insights)
     }
 
     private func storyIDs(fitting skills: [String], storyText: (Story) -> String) -> [String] {

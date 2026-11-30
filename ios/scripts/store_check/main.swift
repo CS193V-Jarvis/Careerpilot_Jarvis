@@ -1054,6 +1054,51 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     let oldDraft = #"{"text":"Hi"}"#
     check((try? JSONDecoder().decode(CoverLetterDraft.self, from: Data(oldDraft.utf8)))?.source == "Template", "a saved letter missing keys still loads")
     check((try? JSONDecoder().decode(JobRead.self, from: Data("{}".utf8)))?.source == "Built in", "a saved read missing keys still loads")
+
+    print("\nCoffee chats feed cover letters and interview prep")
+    let chatNotes = """
+        Chat on Nov 3
+        • The PM intern team ships a feature every 2 weeks
+        • Dana Kim said they value user research over polish
+        To do:
+        • Send a thank-you note to Dana
+        My notes: They use SQL daily. Ask about the mentorship program.
+        """
+    let pts = ChatInsights.points(in: chatNotes)
+    check(pts.contains("The PM intern team ships a feature every 2 weeks") && pts.contains("They use SQL daily."), "key points and your own notes count", pts)
+    check(!pts.contains { $0.contains("thank-you") } && !pts.contains { $0.hasPrefix("Chat on") }, "your to-dos and the date line aren't things you learned", pts)
+    check(ChatInsights.points(in: "").isEmpty && ChatInsights.points(in: "ok\n\n•\n- hi").isEmpty, "empty or one-word notes: nothing")
+    check(ChatInsights.withoutNames("Dana Kim said Dana likes kim chi. DANA too.", names: ["Dana Kim"]) == "[their name] said [their name] likes [their name] chi. [their name] too.",
+          "names (full, first, last, any case) are replaced", ChatInsights.withoutNames("Dana Kim said Dana likes kim chi. DANA too.", names: ["Dana Kim"]))
+    check(ChatInsights.withoutNames("Danaher is big", names: ["Dana"]) == "Danaher is big", "only whole words: “Danaher” stays")
+    check(ChatInsights.withoutNames("a (b) c", names: ["(b)", "a.b"]) .contains("c"), "names with symbols don't break the pattern")
+
+    let cc = emptyStore()
+    cc.name = "Sam"
+    cc.bullets = [ResumeBullet(id: "b1", section: "Club", text: "Ran user research with 8 students", strong: true)]
+    cc.applications = [JobApplication(id: "c1", company: "Payly", role: "PM Intern", stage: .interview, applied: nil, lastContact: nil, interview: day("2026-11-20", "10:00")),
+                       JobApplication(id: "c2", company: "Other", role: "PM", stage: .saved, applied: nil, lastContact: nil, interview: nil)]
+    cc.contacts = [Contact(name: "Dana Kim", company: "payly ", role: "Product Manager", chats: [day("2026-11-03")], notes: chatNotes),
+                   Contact(name: "Lee", company: "Other", chats: [], notes: "Said the team is small and scrappy."),
+                   Contact(name: "Empty", company: "Payly", notes: "")]
+    let ins = cc.chatInsights(for: "c1")
+    check(ins.count == 1 && ins[0].firstName == "Dana" && ins[0].role == "Product Manager", "Payly's chats: Dana (company matched ignoring case and spaces); empty notes skipped", ins.map(\.firstName))
+    check(cc.chatInsights(for: "nope").isEmpty, "a missing job: nothing")
+    let forWriter = cc.chatNotesForWriter("c1")
+    check(!forWriter.joined().contains("Dana") && !forWriter.joined().contains("Kim") && forWriter.first?.hasPrefix("From a chat with a Product Manager there:") == true,
+          "what the cloud Writer gets has no names", forWriter)
+    let tpl = cc.coverLetter(for: "c1")!.text
+    check(tpl.contains("Talking with Dana, a Product Manager on your team,") && tpl.contains("ships a feature every 2 weeks"), "the template cover letter uses the chat", tpl)
+    let wc = Writer.check(letter: "Talking with [their name], I learned you ship every 2 weeks. You also have 900 interns.\n[Your name]",
+                          studentText: cc.studentText + "\n" + ins[0].points.joined(separator: "\n"), post: "", read: nil, name: "Sam", contactName: "Dana")
+    check(wc.text.contains("Talking with Dana") && wc.text.contains("2 weeks") && !wc.text.contains("900") && wc.text.hasSuffix("Sam"),
+          "the phone puts the name back; numbers from the chat are allowed, made-up ones are not", wc.text)
+    let ccPlan = cc.prepPlan(.job("c1"))
+    check(ccPlan.chatInsights.count == 1, "the Interview tab shows what you learned at Payly")
+    check(ccPlan.tailoredQuestions.first?.id == "cc-c1" && ccPlan.tailoredQuestions.first?.tip.contains("Dana told you") == true, "with a question that uses it", ccPlan.tailoredQuestions.first?.tip ?? "nil")
+    check(cc.nextCoachQuestion(in: ccPlan).id == "cc-c1", "the coach starts there")
+    check(cc.prepPlan(.job("c2")).chatInsights.first?.firstName == "Lee" && cc.prepPlan(.role("Product management")).chatInsights.isEmpty,
+          "each company gets its own chats; a kind of role has none")
 }
 
 MainActor.assumeIsolated { run() }
