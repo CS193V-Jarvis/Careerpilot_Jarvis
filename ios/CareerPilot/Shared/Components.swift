@@ -114,23 +114,12 @@ struct DraftSheet: View {
     let title: String
     var to: String?
     let initialText: String
-    /// The untouched template, for "Start over" (cover letters).
-    var templateText: String? = nil
     let confirmTitle: String
-    /// When set, every edit is kept (cover letters), so closing never loses them.
-    var onSave: ((String) -> Void)? = nil
-    /// "Write it from the job post with AI" (cover letters). Nil hides the button.
-    var aiWrite: (() async throws -> String)? = nil
-    /// Shown instead of the AI button, saying what's needed to use it.
-    var aiHint: String? = nil
     let onConfirm: () -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var text = ""
     @State private var copied = false
-    @State private var writing = false
-    @State private var beforeAI: String?
-    @State private var aiProblem: String?
 
     var body: some View {
         NavigationStack {
@@ -140,41 +129,11 @@ struct DraftSheet: View {
                         Text(to)
                     }
                 }
-                if let aiWrite {
-                    Section {
-                        Button {
-                            Task {
-                                writing = true
-                                aiProblem = nil
-                                defer { writing = false }
-                                do {
-                                    let new = try await aiWrite()
-                                    beforeAI = text
-                                    text = new
-                                } catch {
-                                    aiProblem = "Couldn’t write it right now. Your draft is unchanged."
-                                }
-                            }
-                        } label: {
-                            if writing { HStack { ProgressView(); Text("Writing from the job post…") } }
-                            else { Label("Write it from the job post with AI", systemImage: "wand.and.stars") }
-                        }
-                        .disabled(writing)
-                        if let before = beforeAI {
-                            Button("Undo the AI version") { text = before; beforeAI = nil }
-                        }
-                        if let aiProblem { Text(aiProblem).font(.footnote).foregroundStyle(Theme.error) }
-                    } footer: {
-                        Text("Uses the job post and your own resume lines and stories. Check every line is true; fill in any [brackets].")
-                    }
-                } else if let aiHint {
-                    Section { Label(aiHint, systemImage: "info.circle").font(.footnote).foregroundStyle(Theme.ink2) }
-                }
                 Section {
                     TextEditor(text: $text)
                         .frame(minHeight: 260)
                 } header: {
-                    Text(onSave == nil ? "Template" : "Your draft")
+                    Text("Template")
                 } footer: {
                     // PLACEHOLDER (labeled): drafts are templates, and the app doesn't send email.
                     Label("A template to edit. Career Pilot doesn’t send email: copy it into your email app and send it from there.",
@@ -202,19 +161,12 @@ struct DraftSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(onSave == nil ? "Not now" : "Close") { dismiss() }
-                }
-                if onSave != nil {
-                    ToolbarItem(placement: .primaryAction) {
-                        Button("Start over") { text = templateText ?? initialText }
-                            .disabled(templateText == nil || text == templateText)
-                    }
+                    Button("Not now") { dismiss() }
                 }
             }
             .onAppear {
                 if text.isEmpty { text = initialText }
             }
-            .onChange(of: text) { _, new in onSave?(new) }
         }
     }
 }

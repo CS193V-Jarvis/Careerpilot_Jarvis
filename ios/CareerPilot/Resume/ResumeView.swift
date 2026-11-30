@@ -286,22 +286,8 @@ struct ResumeView: View {
                 }
             }
         case .coverLetter(let applicationID):
-            if let app = store.application(applicationID) {
-                DraftSheet(title: "Cover letter: \(app.company)",
-                           initialText: store.coverLetterText(for: app),
-                           templateText: store.coverLetterDraft(for: app),
-                           confirmTitle: app.stage == .saved ? "Copy, then mark as applied" : "Copy",
-                           onSave: { store.saveCoverLetter(applicationID, $0) },
-                           aiWrite: CoverLetterAI.unavailableReason(for: app) == nil ? { try await CoverLetterAI.write(for: app, store: store) } : nil,
-                           aiHint: CoverLetterAI.unavailableReason(for: app)) {
-                    if app.stage == .saved {
-                        store.markApplied(applicationID)
-                        toast = "\(app.company) moved to Applied."
-                    } else {
-                        toast = "Copied."
-                    }
-                }
-            }
+            CoverLetterSheet(applicationID: applicationID)
+                .environment(store)
         case .editLine(let bulletID):
             if let bullet = store.bullets.first(where: { $0.id == bulletID }) {
                 EditTextSheet(title: "Edit line", initialText: bullet.text,

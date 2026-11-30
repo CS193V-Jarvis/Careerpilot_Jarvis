@@ -297,16 +297,8 @@ struct JobsView: View {
                 }
             }
         case .coverLetter(let applicationID):
-            if let app = store.application(applicationID) {
-                DraftSheet(title: "Cover letter: \(app.company)", initialText: store.coverLetterText(for: app),
-                           templateText: store.coverLetterDraft(for: app),
-                           confirmTitle: "Copy, then mark as applied",
-                           onSave: { store.saveCoverLetter(applicationID, $0) },
-                           aiWrite: CoverLetterAI.unavailableReason(for: app) == nil ? { try await CoverLetterAI.write(for: app, store: store) } : nil,
-                           aiHint: CoverLetterAI.unavailableReason(for: app)) {
-                    toast = "Copied. " + store.setStage(applicationID, to: .applied)
-                }
-            }
+            CoverLetterSheet(applicationID: applicationID)
+                .environment(store)
         case .followUp(let applicationID):
             if let app = store.application(applicationID) {
                 DraftSheet(title: "Follow up: \(app.company)", to: "\(app.company) recruiting",
