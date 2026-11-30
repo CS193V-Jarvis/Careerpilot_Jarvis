@@ -8,6 +8,7 @@ The iPhone app is checked against Jakob Nielsen's [10 usability heuristics](http
 - Profile says whether your data is saved to your account ("Saved to your account", "Saving…", "Saved on this phone…").
 - Counts: "3 of 5 picked" on the interests screen, "2 of 5 done" on Home's To do list, "Profile 60% complete", how many roles each Jobs filter has.
 - **Added:** Jobs says how fresh the list is: "Updated 2 hours ago · Pull down to refresh".
+- **Added:** setup ends on **You're all set**, which says what your picks found ("14 open roles", "6 upcoming events") before the app opens, instead of dropping you on Home.
 - Short confirmations after actions ("Saved Stripe to your tracker").
 
 ## 2. Match between the system and the real world
@@ -54,6 +55,7 @@ The iPhone app is checked against Jakob Nielsen's [10 usability heuristics](http
 *Only what's needed.*
 - Home is one greeting, three numbers, one Today card and one event; the Today card has a single To do list.
 - Short rows instead of big cards on Jobs; tips can be dismissed with Got it.
+- **Changed:** a new account's Home shows **Get started** (four first steps, "1 of 4 done") in place of the numbers row, and the + tip waits until it's done or hidden.
 - **Removed:** the filler "Career Pilot uses your profile…" box at the end of Profile.
 
 ## 9. Help people recognize, diagnose and recover from errors
@@ -65,6 +67,7 @@ The iPhone app is checked against Jakob Nielsen's [10 usability heuristics](http
 
 ## 10. Help and documentation
 *Easy-to-find, task-focused help.*
+- **Added:** an app tour. **You're all set** offers it at the end of setup, and **Take the tour** in Home's ⋯ menu starts it again. It walks through the real tabs one at a time, with a short card above the tab bar (Back, Next, Skip tour).
 - **Added:** **Help** in Home's ⋯ menu: what each tab does and common questions (saving, Apple Intelligence, undo, appearance, the Resume tab).
 - About this demo on Profile (demo account), and short footnotes where a feature needs explaining.
 

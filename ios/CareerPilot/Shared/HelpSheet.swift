@@ -19,6 +19,9 @@ struct HelpSheet: View {
             "Tap + to add a task, plan a time block, or get suggested tasks.",
             "Tap a circle to check something off. Clear completed removes checked items (you can undo it).",
             "Ask Career Pilot at the top answers questions about your job search.",
+            "Take the tour, in the ⋯ menu, walks through what each tab does.",
+            "A new account starts with Get started: a few first steps. Tap one to go there, and tap its circle when you’ve done it. Hide it any time.",
+            "The numbers at the top count your applications, interviews and goals. Until you have one, each says where to add it.",
         ]),
         Topic(title: "Discover", symbol: "sparkle.magnifyingglass", points: [
             "Stanford events that match your interests, best matches first.",

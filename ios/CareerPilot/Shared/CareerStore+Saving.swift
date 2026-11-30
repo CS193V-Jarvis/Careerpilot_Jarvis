@@ -47,6 +47,7 @@ extension CareerStore {
         var registeredEvents: [RegisteredEvent]?
         var appearance: SavedAppearance?
         var education: Education?
+        var getStarted: GetStarted?
         /// When this data was last changed.
         var savedAt: Date?
     }
@@ -59,7 +60,7 @@ extension CareerStore {
                  tailorID: tailorID, followUpsSent: followUpsSent, startedEmpty: startedEmpty,
                  interests: interests, interestsStepDone: interestsStepDone, jobsNear: jobsNear,
                  roleFilters: roleFilters, hiddenRoles: hiddenRoles, registeredEvents: registeredEvents,
-                 appearance: appearance, education: education,
+                 appearance: appearance, education: education, getStarted: getStarted,
                  savedAt: savedAt == .distantPast ? nil : savedAt)
     }
 
@@ -93,6 +94,8 @@ extension CareerStore {
         roleFilters = saved.roleFilters ?? RoleFilters()
         hiddenRoles = saved.hiddenRoles ?? []
         registeredEvents = saved.registeredEvents ?? []
+        // Not "if let" either: starting over clears it, and setup shows it again.
+        getStarted = saved.getStarted
         // A copy saved before Education existed: none was entered (the demo keeps its example).
         education = saved.education ?? (isDemoAccount ? education : Education())
         if let value = saved.savedAt { savedAt = value }

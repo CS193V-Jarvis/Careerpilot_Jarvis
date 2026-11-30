@@ -40,6 +40,10 @@ struct RootView: View {
     @State private var unlockLater = false
     /// The "Build your profile from your resume" step is done or skipped, for this launch.
     @State private var resumeStepDone = false
+    /// Setup (resume or interests) was shown this launch, so "You're all set" comes before the app.
+    @State private var finishingSetup = false
+    /// "Take the tour" was tapped on "You're all set".
+    @State private var startsTour = false
 
     var body: some View {
         switch auth.state {
@@ -68,6 +72,7 @@ struct RootView: View {
                     // finds are already picked on the next screen (or it's skipped if there are enough).
                     ResumeFlow(context: .onboarding) { _ in withAnimation { resumeStepDone = true } }
                         .environment(store)
+                        .onAppear { finishingSetup = true }
                 } else if store.needsInterests {
                     // First time: "What are you interested in?" before the app.
                     InterestsPicker(initial: store.interests, isFirstTime: true, name: store.name) { picks in
@@ -76,8 +81,21 @@ struct RootView: View {
                             store.interestsStepDone = true
                         }
                     }
+                    .onAppear { finishingSetup = true }
+                } else if finishingSetup {
+                    // Setup just ended: show what the picks found, then open the app.
+                    AllSetView { takeTour in
+                        startsTour = takeTour
+                        withAnimation { finishingSetup = false }
+                    }
+                    .environment(store)
+                    .onAppear {
+                        // Home's first steps. Set here, not on Continue, so a resume that skips the
+                        // interests screen gets them too.
+                        if store.getStarted == nil { store.getStarted = GetStarted() }
+                    }
                 } else {
-                    ContentView()
+                    ContentView(startsTour: startsTour)
                         .environment(store)
                         .sheet(isPresented: Binding(
                             get: { store.cloudStatus == .locked && !unlockLater },

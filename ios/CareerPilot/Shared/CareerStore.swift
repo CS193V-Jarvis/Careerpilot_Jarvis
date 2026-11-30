@@ -200,6 +200,8 @@ final class CareerStore {
     /// The look picked in Appearance, saved with the account so it follows you to another phone.
     /// nil until you change it (the phone's current look is used).
     var appearance: SavedAppearance?
+    /// The "Get started" steps on Home for a new account (Dashboard/GetStartedCard.swift). nil: not shown.
+    var getStarted: GetStarted?
     var skills = [
         Skill(name: "User research", level: 3),
         Skill(name: "Writing specs", level: 3),
