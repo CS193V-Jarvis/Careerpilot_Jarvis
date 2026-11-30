@@ -78,6 +78,12 @@ struct InterviewChatView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var reply = ""
     @State private var recorder = LiveTranscriber()
+    /// Voice mode, like the coach: the interviewer speaks each question, then listens for the answer.
+    @AppStorage("agentVoiceMode") private var voiceMode = true
+    @State private var voice = CoachVoice()
+    @State private var speaking = false
+    /// The last interviewer message that was read aloud, so each is spoken once.
+    @State private var spokenID: UUID?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -121,12 +127,27 @@ struct InterviewChatView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
+                Button {
+                    voiceMode.toggle()
+                    if !voiceMode { voice.stop(); stopListening() }
+                } label: {
+                    Label(voiceMode ? "Voice mode on" : "Voice mode off",
+                          systemImage: voiceMode ? "speaker.wave.2.fill" : "speaker.slash")
+                }
+            }
+            ToolbarItem(placement: .status) {
                 Text(agent.source.rawValue).font(.caption).foregroundStyle(Theme.ink2)
             }
         }
         .task { await agent.start() }
-        .onChange(of: scenePhase) { _, phase in if phase != .active { stopListening() } }
-        .onDisappear { recorder.reset(); LiveTranscriber.deactivateAudio() }
+        // A new question from the interviewer: in voice mode, say it, then listen for the answer.
+        .onChange(of: agent.messages.last?.id) { _, _ in
+            guard voiceMode, let last = agent.messages.last, last.role == .interviewer, last.id != spokenID else { return }
+            spokenID = last.id
+            Task { await speakThenListen(last.text) }
+        }
+        .onChange(of: scenePhase) { _, phase in if phase != .active { voice.stop(); stopListening() } }
+        .onDisappear { voice.stop(); recorder.reset(); LiveTranscriber.deactivateAudio() }
     }
 
     /// What makes this interview specific to the company, and where it came from.
@@ -203,6 +224,14 @@ struct InterviewChatView: View {
                     .foregroundStyle(.white)
                 Button("Copy") { UIPasteboard.general.string = d.answer }
                     .buttonStyle(.bordered)
+                Button {
+                    stopListening()
+                    Task { await voice.speak(d.answer) }
+                } label: {
+                    Label("Listen", systemImage: "speaker.wave.2")
+                }
+                .buttonStyle(.bordered)
+                .accessibilityLabel("Hear this answer read aloud")
             }
         }
         .padding(12)
@@ -219,6 +248,43 @@ struct InterviewChatView: View {
             if agent.finished {
                 Text("Interview over. Scroll up for help with any answer, or go back to start another.")
                     .font(.footnote).foregroundStyle(Theme.ink2)
+            } else if speaking {
+                HStack {
+                    Label("The interviewer is speaking…", systemImage: "waveform").foregroundStyle(Theme.ink2)
+                    Spacer()
+                    Button("Skip") { voice.stop() }
+                }
+            } else if voiceMode, recorder.state == .recording {
+                // Hands-free: say your answer, then tap Done.
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        TimelineView(.periodic(from: .now, by: 1)) { context in
+                            Label(Duration.seconds(recorder.elapsed(at: context.date)).formatted(.time(pattern: .minuteSecond)),
+                                  systemImage: "mic.fill")
+                                .monospacedDigit()
+                                .foregroundStyle(Theme.error)
+                        }
+                        Spacer()
+                        Button("Type instead") { stopListening() }.font(.footnote)
+                    }
+                    if !recorder.text.isEmpty {
+                        Text(recorder.text).font(.footnote).foregroundStyle(Theme.ink2).frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    Button {
+                        stopListening()
+                        let text = reply
+                        reply = ""
+                        Task { await agent.answer(text) }
+                    } label: {
+                        Label("Done answering", systemImage: "checkmark")
+                            .font(.headline)
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(Theme.agent)
+                    .disabled(recorder.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && reply.isEmpty)
+                }
             } else {
                 HStack(alignment: .bottom, spacing: 8) {
                     TextField(recorder.state == .recording ? "Listening…" : "Type or tap the mic to answer", text: $reply, axis: .vertical)
@@ -253,6 +319,16 @@ struct InterviewChatView: View {
         }
         .padding()
         .background(.bar)
+    }
+
+    /// Says the interviewer's line, then (still in voice mode, interview not over) listens for the answer.
+    private func speakThenListen(_ text: String) async {
+        stopListening()
+        speaking = true
+        await voice.speak(text)
+        speaking = false
+        guard voiceMode, !agent.finished, LiveTranscriber.supported, recorder.state != .recording else { return }
+        await recorder.start()
     }
 
     private func stopListening() {
