@@ -111,6 +111,14 @@ export function checkPrep(out: Record<string, unknown>, results: SearchResult[])
 
 const personas = new Set(["recruiter", "manager", "case", "technical"]);
 
+/** Company findings the app got from the prep task. Web text: cleaned, kept short, and fenced in the prompt. */
+export function companyPrep(v: unknown): P.CompanyPrep | null {
+  if (!v || typeof v !== "object") return null;
+  const p = v as Record<string, unknown>;
+  const out = { overview: line(p.overview, 400), tips: strings(p.tips, 5, 200), questions: strings(p.questions, 6, 200) };
+  return out.overview || out.tips.length || out.questions.length ? out : null;
+}
+
 /**
  * Checks a drafted interview answer against the student's own words:
  * - a number they didn't write becomes a placeholder, "[your number]", so nothing is made up;
@@ -226,7 +234,7 @@ export async function run(task: string, body: Record<string, unknown>): Promise<
       if (last?.role === "user" && isCrisis(last.content)) return { text: crisisReply, crisis: true };
       // Starting: the model needs a user turn to answer.
       if (!last || last.role === "assistant") history.push({ role: "user", content: last ? "(The student is ready for the next question.)" : "(The student is ready. Greet them in one sentence and ask your first question.)" });
-      const reply = await complete([{ role: "system", content: P.interviewerInstructions(persona, role, company, job) }, ...history]);
+      const reply = await complete([{ role: "system", content: P.interviewerInstructions(persona, role, company, job, companyPrep(body.prep)) }, ...history]);
       return { text: noLinks(reply).slice(0, 800) };
     }
 
@@ -242,7 +250,7 @@ export async function run(task: string, body: Record<string, unknown>): Promise<
       }).filter((s) => s.title);
       const lines = strings(body.lines, max.lines, 200);
       const out = parseObject(await ask(P.coachInstructions, P.draftPrompt(persona, question, line(body.role, 80),
-        line(body.company, 60), stories, lines, attempt)));
+        line(body.company, 60), stories, lines, attempt, companyPrep(body.prep))));
       if (!str(out.answer)) throw new ModelError("The AI left out the answer.");
       return checkDraft(out, stories, lines, attempt, question);
     }

@@ -39,7 +39,7 @@ struct InterviewAgentSetup: View {
                     }
                 } footer: {
                     Text(CloudAI.isOn
-                         ? "The interviewer is Claude, through Career Pilot's cloud AI. It gets the role and its job post. Your stories and resume lines are sent only when you tap Help me answer."
+                         ? "The interviewer is Claude, through Career Pilot's cloud AI. For a saved role, it first searches trusted sites for how that company runs this interview (only the company, role and round name are sent; one of your 20 prep searches a day). It gets the role and its job post. Your stories and resume lines are sent only when you tap Help me answer."
                          : "The interviewer runs on this iPhone (Apple Intelligence, or built-in questions without it).")
                 }
                 Section {
@@ -84,6 +84,7 @@ struct InterviewChatView: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
+                        companyBanner
                         ForEach(agent.messages) { m in
                             bubble(m)
                             if m.role == .interviewer, let draft = agent.drafts[m.id] {
@@ -126,6 +127,45 @@ struct InterviewChatView: View {
         .task { await agent.start() }
         .onChange(of: scenePhase) { _, phase in if phase != .active { stopListening() } }
         .onDisappear { recorder.reset(); LiveTranscriber.deactivateAudio() }
+    }
+
+    /// What makes this interview specific to the company, and where it came from.
+    @ViewBuilder
+    private var companyBanner: some View {
+        switch agent.companyState {
+        case .general:
+            EmptyView()
+        case .needsCloud:
+            Label("Turn on the cloud AI (Profile → Where your AI runs) for questions specific to \(agent.company).", systemImage: "info.circle")
+                .font(.footnote).foregroundStyle(Theme.ink2)
+        case .searching:
+            HStack { ProgressView(); Text("Looking up how \(agent.company) runs this interview…").font(.footnote).foregroundStyle(Theme.ink2) }
+        case .nothingFound:
+            Label("No reports found for \(agent.company), so these are general questions for this kind of interview.", systemImage: "info.circle")
+                .font(.footnote).foregroundStyle(Theme.ink2)
+        case .found:
+            if let prep = agent.prep {
+                VStack(alignment: .leading, spacing: 6) {
+                    Label("Specific to \(agent.company)", systemImage: "building.2").font(.caption.bold()).foregroundStyle(Theme.agent)
+                    if !prep.overview.isEmpty { Text(prep.overview).font(.footnote) }
+                    if !prep.questions.isEmpty {
+                        Text("\(prep.questions.count) question\(prep.questions.count == 1 ? "" : "s") reported by candidates may come up.")
+                            .font(.footnote).foregroundStyle(Theme.ink2)
+                    }
+                    ForEach(Array(prep.sources.enumerated()), id: \.offset) { _, source in
+                        if let url = source.url.safeWebLink {
+                            Link(destination: url) {
+                                Label("\(source.label): \(source.url.host() ?? "")", systemImage: "arrow.up.right.square").font(.caption)
+                            }
+                        }
+                    }
+                }
+                .padding(10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Theme.card, in: RoundedRectangle(cornerRadius: 12))
+                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.line))
+            }
+        }
     }
 
     private func bubble(_ m: InterviewAgent.Message) -> some View {

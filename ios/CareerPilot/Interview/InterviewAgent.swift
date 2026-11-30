@@ -25,6 +25,32 @@ final class InterviewAgent {
 
     enum Source: String { case claude = "Claude", apple = "Apple Intelligence", builtIn = "Built-in questions" }
 
+    /// Looking up how the company runs this kind of interview (the prep search; cloud AI only).
+    enum CompanyState: Equatable {
+        case general            // no company picked
+        case needsCloud         // a company, but the cloud AI is off
+        case searching
+        case found              // see `prep`
+        case nothingFound
+    }
+    private(set) var companyState: CompanyState = .general
+    private(set) var prep: CloudAI.PrepAnswer?
+
+    /// The round to search for, by interviewer.
+    var round: String {
+        switch persona {
+        case .recruiter: "Recruiter screen"
+        case .manager: "Behavioral interview with the hiring manager"
+        case .caseProduct: "Product sense or case interview"
+        case .technical: "Technical interview"
+        }
+    }
+
+    private var prepContext: CloudAI.CompanyPrep? {
+        guard let prep else { return nil }
+        return .init(overview: prep.overview, tips: prep.tips.map(\.text), questions: prep.questions.map(\.text))
+    }
+
     let persona: InterviewPersona
     let role: String
     let company: String
@@ -49,8 +75,24 @@ final class InterviewAgent {
     var lastQuestion: Message? { messages.last { $0.role == .interviewer } }
 
     func start() async {
-        guard messages.isEmpty else { return }
+        guard messages.isEmpty, !thinking else { return }
+        await lookUpCompany()
         await nextTurn()
+    }
+
+    /// One prep search per interview (it counts toward the 20 a day). Only the company, role and
+    /// round name are sent for it.
+    private func lookUpCompany() async {
+        guard !company.isEmpty else { companyState = .general; return }
+        guard CloudAI.isOn else { companyState = .needsCloud; return }
+        companyState = .searching
+        if let found = try? await CloudAI.prep(company: company, role: role.isEmpty ? "intern" : role, round: round),
+           !(found.questions.isEmpty && found.tips.isEmpty && found.sources.isEmpty) {
+            prep = found
+            companyState = .found
+        } else {
+            companyState = .nothingFound
+        }
     }
 
     func answer(_ text: String) async {
@@ -77,7 +119,7 @@ final class InterviewAgent {
                 let d = try await CloudAI.interviewDraft(
                     persona: persona.rawValue, question: question.text, role: role, company: company,
                     stories: stories.map { .init(title: $0.title, situation: $0.situation, action: $0.action, result: $0.result) },
-                    lines: lines, attempt: attempt)
+                    lines: lines, attempt: attempt, prep: prepContext)
                 drafts[question.id] = clean(DraftAnswer(answer: d.answer, story: d.story.isEmpty ? nil : d.story, tips: d.tips), source: source)
                 return
             } catch {
@@ -130,7 +172,8 @@ final class InterviewAgent {
                 case .note: nil
                 }
             }
-            if let text = try? await CloudAI.interview(persona: persona.rawValue, role: role, company: company, job: job, messages: lines),
+            if let text = try? await CloudAI.interview(persona: persona.rawValue, role: role, company: company, job: job,
+                                                       messages: lines, prep: prepContext),
                !text.isEmpty {
                 source = .claude
                 return AIDisplay.clean(text)
@@ -145,7 +188,7 @@ final class InterviewAgent {
                 if m.role == .student, let q = pending { turns.append((q, String(m.text.prefix(1200)))); pending = nil }
             }
             let session = LanguageModelSession(instructions: OnPhonePrompts.interviewerInstructions(
-                persona: persona.rawValue, role: role, company: company))
+                persona: persona.rawValue, role: role, company: company, reported: prep?.questions.map(\.text) ?? []))
             if let text = try? await session.respond(to: OnPhonePrompts.interviewerPrompt(turns: Array(turns.suffix(6)))).content,
                !text.isEmpty {
                 source = .apple

@@ -111,27 +111,32 @@ enum CloudAI {
 
     struct InterviewLine: Codable { let role: String; let content: String }
     struct StoryData: Encodable { let title: String; let situation: String; let action: String; let result: String }
+    /// What the prep search found about how the company interviews, passed along (the server fences it).
+    struct CompanyPrep: Encodable { let overview: String; let tips: [String]; let questions: [String] }
     private struct Interview: Encodable {
         let persona: String; let role: String; let company: String; let job: String; let messages: [InterviewLine]
+        let prep: CompanyPrep?
     }
     private struct InterviewDraft: Encodable {
         let persona: String; let question: String; let role: String; let company: String
-        let stories: [StoryData]; let lines: [String]; let attempt: String
+        let stories: [StoryData]; let lines: [String]; let attempt: String; let prep: CompanyPrep?
     }
     struct DraftAnswerBody: Decodable { let answer: String; let story: String; let tips: [String] }
 
     /// The mock interviewer's next turn. Sends only the role, company, job post and this conversation.
-    static func interview(persona: String, role: String, company: String, job: String, messages: [InterviewLine]) async throws -> String {
+    static func interview(persona: String, role: String, company: String, job: String, messages: [InterviewLine],
+                          prep: CompanyPrep? = nil) async throws -> String {
         try await call("interview", Interview(persona: persona, role: role, company: company, job: String(job.prefix(3000)),
-                                              messages: Array(messages.suffix(16))), as: ChatAnswer.self).text
+                                              messages: Array(messages.suffix(16)), prep: prep), as: ChatAnswer.self).text
     }
 
     /// A drafted answer, from the student's own stories and resume lines (sent only when they ask).
     static func interviewDraft(persona: String, question: String, role: String, company: String,
-                               stories: [StoryData], lines: [String], attempt: String) async throws -> DraftAnswerBody {
+                               stories: [StoryData], lines: [String], attempt: String,
+                               prep: CompanyPrep? = nil) async throws -> DraftAnswerBody {
         try await call("interview_draft", InterviewDraft(persona: persona, question: question, role: role, company: company,
                                                          stories: Array(stories.prefix(12)), lines: Array(lines.prefix(40)),
-                                                         attempt: String(attempt.prefix(2000))), as: DraftAnswerBody.self)
+                                                         attempt: String(attempt.prefix(2000)), prep: prep), as: DraftAnswerBody.self)
     }
 
     // MARK: Calling the function

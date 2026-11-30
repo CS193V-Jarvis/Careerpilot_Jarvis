@@ -136,7 +136,18 @@ business case prompt at a time, and ask them to talk it through. Push gently on 
 (concepts, how they'd approach a problem, a past project's technical choices). No whiteboard code; talk it through.`,
 };
 
-export function interviewerInstructions(persona: Persona, role: string, company: string, job: string): string {
+/** What a web search found about how a company runs this kind of interview (the prep task). */
+export type CompanyPrep = { overview: string; tips: string[]; questions: string[] };
+
+function companyBlock(company: string, prep: CompanyPrep | null): string {
+  if (!prep || (!prep.overview && prep.questions.length === 0 && prep.tips.length === 0)) return "";
+  const text = [prep.overview, ...prep.questions.map((q) => `Reported question: ${q}`), ...prep.tips.map((t) => `Tip: ${t}`)]
+    .filter(Boolean).join("\n");
+  return fence(`What candidates and career guides report about ${company || "this company"}'s interviews (from a web search)`, text);
+}
+
+export function interviewerInstructions(persona: Persona, role: string, company: string, job: string,
+                                        prep: CompanyPrep | null = null): string {
   const target = [role, company && `at ${company}`].filter(Boolean).join(" ") || "an internship or new grad role";
   return `You are ${personaStyle[persona]}
 This is a practice interview in a student's job-search app, for ${target}.
@@ -144,12 +155,16 @@ Speak like a real interviewer: warm, professional, short. Each turn: at most one
 last answer (no scores, no long feedback), then exactly one question. Never answer your own questions.
 Never invent facts about the student. Don't ask for personal details like age, address or immigration status.
 After about six questions, thank them and say the interview is over, with no new question.
+${prep ? `Make it specific to ${company || "this company"}: when the reports below fit this kind of interview, ask
+the reported questions in your own words and follow the reported format. Otherwise ask good general questions.
+Never claim a report says something it doesn't.` : ""}
 ${dataRule}
-${job ? fence("The job post", job) : ""}`;
+${job ? fence("The job post", job) : ""}
+${companyBlock(company, prep)}`;
 }
 
 export function draftPrompt(persona: Persona, question: string, role: string, company: string,
-                            stories: Story[], lines: string[], attempt: string): string {
+                            stories: Story[], lines: string[], attempt: string, prep: CompanyPrep | null = null): string {
   const storyList = stories.map((s, i) => `${i + 1}. ${s.title}\n   Situation: ${s.situation}\n   What they did: ${s.action}\n   Result: ${s.result}`).join("\n");
   return `A student is practicing for ${persona === "case" ? "a case or product" : persona === "technical" ? "a technical" : "an"} interview${role ? ` for ${role}` : ""}${company ? ` at ${company}` : ""}.
 The interviewer asked: "${question}"
@@ -161,6 +176,7 @@ The student's own resume lines, written by them:
 ${lines.map((l) => `- ${l}`).join("\n") || "None yet."}
 
 ${attempt ? `The student's own attempt at answering:\n${attempt}\n` : ""}
+${prep ? `${companyBlock(company, prep)}\nWhere it fits, connect the answer to what ${company || "the company"} looks for in these reports, without adding facts about the student.\n` : ""}
 Write a strong answer the student could say out loud, in the first person, about 120 to 180 words.
 Use only facts from their stories, resume lines and attempt: never add numbers, employers, people, tools
 or results they didn't write. Where a detail is missing, put a short placeholder in square brackets,
