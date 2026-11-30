@@ -518,6 +518,55 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     check(CheckIns.plan(for: ci, settings: oddCI, now: noon).first?.kind == .weekly, "a bad saved day or hour is clamped, not a crash")
     let saved = try? JSONEncoder().encode(details)
     check(saved.flatMap { try? JSONDecoder().decode(CheckInSettings.self, from: $0) } == details, "check-in settings save and load")
+
+    print("\nDebriefs (after an interview or a recruiter call)")
+    let spoken = "So it went okay. They asked me about a time I failed. Then why do you want to work at Orbit? I talked about the class app. They asked me to walk through a project I built"
+    let qs = DebriefRules.questions(in: spoken)
+    check(qs.contains("A time I failed?"), "“They asked me about a time I failed” → a question", qs)
+    check(qs.contains("Then why do you want to work at Orbit?"), "a sentence ending in ? is a question", qs)
+    check(qs.contains("Walk through a project I built?"), "“asked me to …” → a question, with no ending punctuation", qs)
+    check(!qs.contains { $0.lowercased().contains("went okay") || $0.lowercased().contains("class app") }, "plain sentences aren't questions", qs)
+    check(DebriefRules.questions(in: "They asked me about a time I failed. they asked me ABOUT a time I failed!").count == 1, "the same question twice is kept once")
+    check(DebriefRules.questions(in: "").isEmpty && DebriefRules.questions(in: "???  ?").isEmpty && DebriefRules.questions(in: "Why?").isEmpty,
+          "empty, only question marks, or one word: nothing")
+    let manyQ = (1...30).map { "They asked me question number \($0) about things" }.joined(separator: ". ")
+    check(DebriefRules.questions(in: manyQ).count == DebriefRules.maxQuestions, "a long debrief: at most \(DebriefRules.maxQuestions) questions")
+    check(DebriefRules.questions(in: String(repeating: "word ", count: 3000) + "?").first.map { $0.count <= 201 } ?? true, "a huge run-on question is cut to 200 characters")
+
+    check(DebriefRules.pay(in: "She said it pays $45 an hour and starts in June.") == "$45 an hour", "pay: “$45 an hour”", DebriefRules.pay(in: "She said it pays $45 an hour and starts in June.") ?? "nil")
+    check(DebriefRules.pay(in: "Pay is $8,000/month. Housing too") == "$8,000/month", "pay: “$8,000/month”", DebriefRules.pay(in: "Pay is $8,000/month. Housing too") ?? "nil")
+    check(DebriefRules.pay(in: "it's 50 dollars an hour") == "50 dollars an hour", "pay: “50 dollars an hour”", DebriefRules.pay(in: "it's 50 dollars an hour") ?? "nil")
+    check(DebriefRules.pay(in: "We didn't talk about pay. Next round in 2 weeks.") == nil, "no pay said: none (a number alone isn't pay)")
+    check(DebriefRules.decideInDays(in: "I need to decide in two weeks") == 14, "“decide in two weeks” → 14 days")
+    check(DebriefRules.decideInDays(in: "get back to them within 10 days") == 10, "“get back … 10 days” → 10")
+    check(DebriefRules.decideInDays(in: "The team has 10 people and 2 weeks of onboarding") == nil, "numbers that aren't a deadline: none")
+    check(DebriefRules.decideInDays(in: "decide in 400 days") == nil, "an unlikely deadline (400 days): none")
+    check(DebriefRules.numbersAreFrom("$45 an hour", in: "it pays $45 an hour"), "a number the student said is kept")
+    check(!DebriefRules.numbersAreFrom("$55 an hour", in: "it pays $45 an hour"), "a number the student never said (made up) is dropped")
+    check(DebriefRules.numbersAreFrom("$8000", in: "$8,000 a month"), "commas don't matter: 8,000 = 8000")
+    let call = DebriefRules.callFallback("Recruiter said $45 an hour, I have to decide in a week")
+    check(call.pay == "$45 an hour" && call.decideInDays == 7, "a recruiter call without AI: pay and decide-by still found", call)
+
+    let ty = DebriefRules.thankYou(company: "Orbit", role: "PM Intern", round: "Phone screen", interviewer: "", point: nil)
+    check(ty.contains("[name]") && ty.contains("[something from the conversation]") && ty.contains("Orbit") && ty.contains("PM Intern"),
+          "thank-you note: brackets for what the student didn't say, never made-up details")
+    let ty2 = DebriefRules.thankYou(company: "Orbit", role: "PM Intern", round: "Phone screen", interviewer: "Dana", point: "The roadmap for students.")
+    check(ty2.hasPrefix("Hi Dana,") && ty2.contains("talking about the roadmap for students."), "with a name and a point, it uses them", ty2)
+
+    let ds = emptyStore()
+    ds.applications = [JobApplication(id: "x1", company: "Orbit", role: "PM", stage: .interview, applied: nil, lastContact: nil, interview: nil)]
+    ds.addAskedQuestions(["Why Orbit?", "Tell me about a failure?", "why orbit"], applicationID: "x1")
+    check(ds.askedQuestions.count == 2, "asked questions: no repeats (case and punctuation ignored)", ds.askedQuestions.map(\.text))
+    check(ds.askedQuestions.first?.text == "Why Orbit?", "in the order they were said, newest debrief first", ds.askedQuestions.map(\.text))
+    ds.addAskedQuestions(["Anything"], applicationID: "nope")
+    check(ds.askedQuestions.count == 2, "a job that doesn't exist: nothing added (no crash)")
+    ds.addAskedQuestions((1...150).map { "Question number \($0) here?" }, applicationID: "x1")
+    check(ds.askedQuestions.count == DebriefRules.maxAsked, "at most \(DebriefRules.maxAsked) saved", ds.askedQuestions.count)
+    let qid = ds.askedQuestions[0].id
+    ds.setAskedPracticed(qid, true); ds.setAskedPracticed("missing", true)
+    check(ds.askedQuestions[0].practiced, "mark one practiced")
+    ds.removeAskedQuestion(qid)
+    check(!ds.askedQuestions.contains { $0.id == qid }, "remove one")
 }
 
 MainActor.assumeIsolated { run() }

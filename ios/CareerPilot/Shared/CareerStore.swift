@@ -32,6 +32,8 @@ struct JobApplication: Identifiable, Codable {
     var offer: OfferDetails? = nil
     /// The job post's text, pasted or fetched from `postingURL`, for tailoring the resume.
     var jobText: String? = nil
+    /// Notes from recruiter calls (Debrief.swift), newest last. Only the student's own words.
+    var callNotes: String? = nil
 }
 
 /// Someone met for networking, like a coffee chat. Only what the student needs to follow up: no
@@ -251,6 +253,8 @@ final class CareerStore {
     var memory = CareerMemory()
     /// Reminders on the phone (CheckIns.swift). Off until the student turns them on.
     var checkIns = CheckInSettings()
+    /// Questions interviewers really asked, from debriefs (Debrief.swift), for practice.
+    var askedQuestions: [AskedQuestion] = []
     /// Whether the app keeps learning. They can turn it off in Profile; saving events still works.
     var rememberActivity = true
     /// What the interview coach remembers: scores and weak spots, never what was said (CoachRules.swift).

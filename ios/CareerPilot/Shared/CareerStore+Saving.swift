@@ -53,6 +53,7 @@ extension CareerStore {
         var contacts: [Contact]?
         var coaching: CoachMemory?
         var checkIns: CheckInSettings?
+        var askedQuestions: [AskedQuestion]?
         /// When this data was last changed.
         var savedAt: Date?
     }
@@ -66,7 +67,7 @@ extension CareerStore {
                  interests: interests, interestsStepDone: interestsStepDone, jobsNear: jobsNear, roleFilters: roleFilters, hiddenRoles: hiddenRoles,
                  appearance: appearance, education: education, cvSummary: cvSummary,
                  memory: memory, rememberActivity: rememberActivity, tailored: tailored,
-                 contacts: contacts, coaching: coaching, checkIns: checkIns,
+                 contacts: contacts, coaching: coaching, checkIns: checkIns, askedQuestions: askedQuestions,
                  savedAt: savedAt == .distantPast ? nil : savedAt)
     }
 
@@ -112,6 +113,7 @@ extension CareerStore {
         coaching = saved.coaching ?? CoachMemory()
         // Not "if let": starting over turns them off.
         checkIns = saved.checkIns ?? CheckInSettings()
+        askedQuestions = saved.askedQuestions ?? []
         if let value = saved.savedAt { savedAt = value }
         // Use this account's look (also when it arrives from another phone). Start over keeps it.
         if let value = saved.appearance {

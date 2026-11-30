@@ -44,6 +44,11 @@ struct InterviewView: View {
                     questionsCard(category)
                 }
 
+                if !store.askedQuestions.isEmpty {
+                    SectionTitle("Questions you were asked")
+                    AskedQuestionsCard()
+                }
+
                 SectionTitle("Story bank")
                 storyBankCard
             }
