@@ -76,23 +76,32 @@ enum EventsAPI {
         return events
     }
 
-    /// The next `days` days of events, up to `pages` × 100 of them.
-    private static func download(days: Int = 21, pages: Int = 3) async throws -> [CampusEvent] {
-        try await withThrowingTaskGroup(of: [CampusEvent].self) { group in
-            for page in 1...pages {
-                group.addTask { try await fetch(days: days, page: page) }
+    /// Every event in the next `days` days, up to `maxPages` × 100 of them.
+    ///
+    /// Stanford lists hundreds of events in 3 weeks, in date order, 100 per page. This used to get only
+    /// the first 3 pages, which ran out in about the first week, so later weeks on Discover's calendar
+    /// looked empty. Now it reads page 1, which says how many pages there are, then gets the rest at once.
+    private static func download(days: Int = 21, maxPages: Int = 12) async throws -> [CampusEvent] {
+        let first = try await fetch(days: days, page: 1)
+        var all = first.events
+        let pages = min(first.pages, maxPages)
+        if pages > 1 {
+            try await withThrowingTaskGroup(of: [CampusEvent].self) { group in
+                for page in 2...pages {
+                    group.addTask { try await fetch(days: days, page: page).events }
+                }
+                for try await events in group { all += events }
             }
-            var all: [CampusEvent] = []
-            for try await events in group { all += events }
-            // Keep one of each: the same event can come back on two pages, and some events are
-            // listed twice under the same title. Keep the earliest.
-            var seen = Set<String>()
-            return all.sorted { $0.start < $1.start }
-                .filter { seen.insert($0.title.lowercased()).inserted }
         }
+        // Keep one of each: the same event can come back on two pages, and some events are
+        // listed twice under the same title. Keep the earliest.
+        var seen = Set<String>()
+        return all.sorted { $0.start < $1.start }
+            .filter { seen.insert($0.title.lowercased()).inserted }
     }
 
-    private static func fetch(days: Int, page: Int) async throws -> [CampusEvent] {
+    /// One page of events, and how many pages there are in all.
+    private static func fetch(days: Int, page: Int) async throws -> (events: [CampusEvent], pages: Int) {
         var parts = URLComponents(string: "https://events.stanford.edu/api/2/events")!
         parts.queryItems = [
             URLQueryItem(name: "days", value: String(days)),
@@ -104,7 +113,7 @@ enum EventsAPI {
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
         let body = try decoder.decode(Body.self, from: data)
-        return body.events.compactMap { makeEvent($0.event) }
+        return (body.events.compactMap { makeEvent($0.event) }, body.page?.total ?? 1)
     }
 
     private static func makeEvent(_ raw: Raw) -> CampusEvent? {
@@ -157,7 +166,12 @@ enum EventsAPI {
     }
 
     // The parts of Localist's answer the app uses.
-    private struct Body: Decodable { let events: [Wrapper] }
+    private struct Body: Decodable {
+        let events: [Wrapper]
+        /// "page": { "current": 1, "total": 8, … }
+        let page: Page?
+    }
+    private struct Page: Decodable { let total: Int? }
     private struct Wrapper: Decodable { let event: Raw }
     private struct Named: Decodable { let name: String }
     private struct Filters: Decodable {
@@ -195,19 +209,24 @@ enum EventMatcher {
     /// an area's word in the title or tags counts most, in the description less.
     /// An event that only matches a whole field's subject (like "Engineering/Technology")
     /// still shows, but ranks lower and is labeled with the field ("STEM").
+    ///
+    /// Notices aren't events to go to, so they're left out (issue #162): cancelled events always,
+    /// and closures, holiday hours and deadlines unless one of your interests is in the title itself.
     static func match(_ events: [CampusEvent], to picks: [InterestSector]) -> [MatchedEvent] {
         let fields = Set(picks.map(\.field))
         return events.compactMap { event in
+            if isCancelled(event.title) { return nil }
             let titleText = (event.title + " " + event.tags.joined(separator: " ")).lowercased()
             let detailText = event.details.lowercased()
             let titleWords = words(in: titleText)
             let detailWords = words(in: detailText)
 
             var scored: [(MatchTag, Int)] = []
+            var inTitle = false
             for pick in picks {
                 var score = 0
                 for keyword in pick.keywords {
-                    if has(keyword, words: titleWords, text: titleText) { score += 4 }
+                    if has(keyword, words: titleWords, text: titleText) { score += 4; inTitle = true }
                     else if has(keyword, words: detailWords, text: detailText) { score += 1 }
                 }
                 if score > 0 {
@@ -222,9 +241,31 @@ enum EventMatcher {
                 }
             }
             guard !scored.isEmpty else { return nil }
+            if isNotice(event.title) && !inTitle { return nil }
             scored.sort { $0.1 > $1.1 }
             return MatchedEvent(event: event, matches: scored.map(\.0), score: scored.map(\.1).reduce(0, +))
         }
+    }
+
+    /// "CANCELLED: …", "Canceled – …", "POSTPONED: …"
+    static func isCancelled(_ title: String) -> Bool {
+        let start = title.trimmingCharacters(in: .whitespaces).lowercased()
+        return ["cancelled", "canceled", "postponed"].contains { start.hasPrefix($0) }
+    }
+
+    /// Administrative notices rather than events: a gym closed for the holiday, library hours,
+    /// a deadline. ("Office hours" and "closing reception" are real events, so they don't count.)
+    static func isNotice(_ title: String) -> Bool {
+        let text = title.lowercased()
+        let titleWords = words(in: text)
+        // Whole words, so "deadline" doesn't hide "Deadlines and Productivity" but "closed" does catch
+        // "Gym closed". ("Maintenance" and "recess" were left out: "low-maintenance" and "recession"
+        // show up in real talk titles.)
+        let noticeWords: Set<String> = ["closed", "closure", "closures", "deadline", "outage"]
+        let phrases = ["holiday hours", "reduced hours", "modified hours", "hours of operation", "building hours",
+                       "library hours", "gym hours", "no classes", "holiday schedule", "university holiday",
+                       "academic holiday"]
+        return !noticeWords.isDisjoint(with: titleWords) || phrases.contains { text.contains($0) }
     }
 
     /// One-word keywords match whole words only, so "art" doesn't match "start".
