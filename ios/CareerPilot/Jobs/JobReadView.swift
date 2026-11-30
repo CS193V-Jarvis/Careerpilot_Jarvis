@@ -249,7 +249,9 @@ struct CoverLetterSheet: View {
                             }
                             .disabled(writing)
                         }
-                        ShareLink("Copy or share", item: text)
+                        ShareDocumentMenu(text: text, title: "Cover letter - \(store.name) - \(app.company)", isResume: false) {
+                            Label("Share as Word, PDF or text", systemImage: "square.and.arrow.up")
+                        }
                         if let onSent {
                             Button("Copy, then mark as applied") {
                                 UIPasteboard.general.string = text

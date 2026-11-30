@@ -67,8 +67,8 @@ struct ResumeView: View {
         .navigationTitle("Resume")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                ShareLink(item: store.resumePlainText, subject: Text("Resume")) {
-                    Label("Share as text", systemImage: "square.and.arrow.up")
+                ShareDocumentMenu(text: store.resumePlainText, title: "Resume - \(store.name)", isResume: true) {
+                    Label("Share", systemImage: "square.and.arrow.up")
                 }
                 .disabled(store.bullets.isEmpty && store.cvSummary.isEmpty)
             }
@@ -217,7 +217,7 @@ struct ResumeView: View {
                         sheet = .tailor(applicationID: app.id)
                     } extra: {
                         if let text = store.tailoredPlainText(app.id) {
-                            ShareLink(item: text, subject: Text("Resume for \(app.company)")) {
+                            ShareDocumentMenu(text: text, title: "Resume - \(store.name) - \(app.company)", isResume: true) {
                                 Label("Share", systemImage: "square.and.arrow.up").labelStyle(.iconOnly)
                             }
                             .frame(minWidth: 44, minHeight: 44)
@@ -227,7 +227,15 @@ struct ResumeView: View {
                     documentRow(icon: "envelope", title: "Cover letter", status: coverStatus(app),
                                 button: store.coverLetters[app.id] == nil ? "Draft it" : "Edit") {
                         sheet = .coverLetter(applicationID: app.id)
-                    } extra: { EmptyView() }
+                    } extra: {
+                        if let letter = store.coverLetters[app.id]?.text, !letter.isEmpty {
+                            ShareDocumentMenu(text: letter, title: "Cover letter - \(store.name) - \(app.company)", isResume: false) {
+                                Label("Share", systemImage: "square.and.arrow.up").labelStyle(.iconOnly)
+                            }
+                            .frame(minWidth: 44, minHeight: 44)
+                            .accessibilityLabel("Share the \(app.company) cover letter")
+                        }
+                    }
                 }
             }
         }

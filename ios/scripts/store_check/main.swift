@@ -1151,6 +1151,20 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     check((try? JSONDecoder().decode(CoverLetterDraft.self, from: Data(oldDraft.utf8)))?.source == "Template", "a saved letter missing keys still loads")
     check((try? JSONDecoder().decode(JobRead.self, from: Data("{}".utf8)))?.source == "Built in", "a saved read missing keys still loads")
 
+    print("26b. Share a resume or cover letter as a Word document or PDF")
+    let resumeText = "Ana Lee\nCS student\n\nEDUCATION\nStanford, BS 2027\n\nEXPERIENCE\n• Built SQL <dashboards> & more"
+    check(DocExport.blocks(resumeText, isResume: true) == [.title("Ana Lee"), .paragraph("CS student"), .heading("EDUCATION"),
+                                                           .paragraph("Stanford, BS 2027"), .heading("EXPERIENCE"), .bullet("Built SQL <dashboards> & more")],
+          "a resume reads as name, headings and bullets", DocExport.blocks(resumeText, isResume: true))
+    check(DocExport.blocks("Dear team,\nI'm applying.\n\nThanks,\nAna", isResume: false).count == 4, "each letter line stays its own paragraph")
+    let docx = DocExport.docx(resumeText, isResume: true)
+    check(docx.prefix(4) == Data([0x50, 0x4B, 0x03, 0x04]), "a .docx is a zip file")
+    let docxText = String(decoding: docx, as: UTF8.self)
+    check(docxText.contains("word/document.xml") && docxText.contains("Built SQL &lt;dashboards&gt; &amp; more"), "with the text, safely escaped")
+    check(Zip.crc32(Data("The quick brown fox jumps over the lazy dog".utf8)) == 0x414FA339, "zip checksums are right")
+    check(DocExport.fileName("Resume - Ana / Payly: PM?", ext: "docx") == "Resume - Ana Payly PM.docx", "file names have no slashes or colons")
+    check(!DocExport.html("<script>x</script>", isResume: false).contains("<script>"), "the PDF's HTML escapes the text")
+
     print("27. Make it stronger: a real suggestion for every line")
     let weak = ResumeCoach.suggestion(for: "Responsible for managing the club's social media")
     check(weak?.hasPrefix("Managed the club's social media") == true, "“Responsible for managing” becomes “Managed”", weak ?? "nil")

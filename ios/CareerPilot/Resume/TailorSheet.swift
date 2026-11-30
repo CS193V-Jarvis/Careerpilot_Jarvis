@@ -72,8 +72,8 @@ struct TailorSheet: View {
                 Section {
                     Label("Saved for \(app.company)", systemImage: "checkmark.circle.fill")
                         .foregroundStyle(Theme.agent)
-                    ShareLink(item: text, subject: Text("Resume for \(app.company)")) {
-                        Label("Share this version as text", systemImage: "square.and.arrow.up")
+                    ShareDocumentMenu(text: text, title: "Resume - \(store.name) - \(app.company)", isResume: true) {
+                        Label("Share as Word, PDF or text", systemImage: "square.and.arrow.up")
                     }
                 } footer: {
                     Text("It’s on the Resume page under this job too. Paste it into a document or the application form.")
