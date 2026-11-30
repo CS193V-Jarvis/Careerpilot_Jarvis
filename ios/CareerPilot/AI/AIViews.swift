@@ -13,111 +13,115 @@ enum TopPicksState: Equatable {
     case failed
 }
 
-/// "Top picks for you": three events Apple Intelligence chose from your matches, with reasons.
+/// "Recommended for you": three events Apple Intelligence chose from your matches, each with a short
+/// reason, as compact cards you swipe through sideways (they used to be stacked, which took a lot of
+/// the screen).
 struct TopPicksCard: View {
     let state: TopPicksState
     /// Looks up an event by id, to show its title and date.
     let event: (Int) -> MatchedEvent?
     let onRefresh: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// Narrow enough that the next card peeks in, so it's clear you can swipe.
+    private var cardWidth: CGFloat { typeSize.isAccessibilitySize ? 300 : 240 }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Top picks for you")
-                        .font(.title3.bold())
+                    Text("Recommended for you")
+                        .font(.headline)
+                        .accessibilityAddTraits(.isHeader)
                     AILabel()
                 }
                 Spacer()
                 if state != .loading {
                     Button(action: onRefresh) {
                         Image(systemName: "arrow.clockwise")
-                            .font(.body.weight(.semibold))
+                            .font(.subheadline.weight(.semibold))
                             .frame(width: 44, height: 44)
                     }
-                    .accessibilityLabel("Pick again")
+                    .foregroundStyle(Theme.agent)
+                    .accessibilityLabel("Recommend again")
                 }
             }
 
             switch state {
             case .loading:
-                placeholder
+                cards { ForEach(0..<3, id: \.self) { _ in placeholderCard } }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Loading recommendations")
             case .ready(let result):
-                if !result.headline.isEmpty {
-                    Text(result.headline)
-                        .font(.body)
-                        .foregroundStyle(Theme.ink2)
-                }
-                ForEach(Array(result.picks.enumerated()), id: \.element.eventID) { index, pick in
-                    if let match = event(pick.eventID) {
-                        NavigationLink(value: match.event.id) {
-                            pickRow(number: index + 1, match: match, reason: pick.reason)
+                cards {
+                    ForEach(result.picks, id: \.eventID) { pick in
+                        if let match = event(pick.eventID) {
+                            NavigationLink(value: match.event.id) {
+                                pickCard(match: match, reason: pick.reason)
+                            }
+                            .buttonStyle(.plain)
                         }
-                        .buttonStyle(.plain)
                     }
                 }
             case .failed:
-                Text("Couldn’t pick events right now. Tap ↻ to try again, or browse everything below.")
+                Text("Couldn’t recommend events right now. Tap ↻ to try again, or pick a day below.")
+                    .font(.subheadline)
                     .foregroundStyle(Theme.ink2)
             }
         }
-        .padding(18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.agentSoft, in: RoundedRectangle(cornerRadius: 20))
     }
 
-    private func pickRow(number: Int, match: MatchedEvent, reason: String) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            Text("\(number)")
-                .font(.headline)
-                .foregroundStyle(.white)
-                .frame(width: 32, height: 32)
-                .background(Theme.solid, in: Circle())
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(match.event.title)
-                    .font(.headline)
-                    .multilineTextAlignment(.leading)
-                    .lineLimit(2)
-                Text(match.event.whenText)
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.ink2)
-                Text(reason)
-                    .font(.subheadline)
-                    .fixedSize(horizontal: false, vertical: true)
+    /// A row that scrolls sideways and stops on each card.
+    private func cards<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            LazyHStack(alignment: .top, spacing: 10) {
+                content()
             }
-            Spacer(minLength: 0)
-            Image(systemName: "chevron.right")
-                .font(.footnote.weight(.semibold))
+            .scrollTargetLayout()
+        }
+        .scrollTargetBehavior(.viewAligned)
+        // Lets the cards run to the screen's edge instead of stopping at the page's padding.
+        .scrollClipDisabled()
+    }
+
+    private func pickCard(match: MatchedEvent, reason: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(match.event.whenText)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Theme.agent)
+            Text(match.event.title)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Theme.ink)
+                .multilineTextAlignment(.leading)
+                .lineLimit(2)
+            Text(reason)
+                .font(.caption)
                 .foregroundStyle(Theme.ink2)
-                .padding(.top, 8)
-                .accessibilityHidden(true)
+                .multilineTextAlignment(.leading)
+                .lineLimit(typeSize.isAccessibilitySize ? nil : 3)
+            Spacer(minLength: 0)
         }
         .padding(12)
+        .frame(width: cardWidth, alignment: .leading)
+        .frame(minHeight: 120, alignment: .top)
         .background(Theme.card, in: RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.line))
         .contentShape(RoundedRectangle(cornerRadius: 14))
         .accessibilityElement(children: .combine)
     }
 
-    /// Gray bars where the picks will appear, so it's clear something is on its way.
-    private var placeholder: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Reading this week’s events for you…")
-                .foregroundStyle(Theme.ink2)
-            ForEach(0..<3, id: \.self) { _ in
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("An event title that takes up a line")
-                        .font(.headline)
-                    Text("Why it fits you, in a short sentence")
-                        .font(.subheadline)
-                }
-                .padding(12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Theme.card, in: RoundedRectangle(cornerRadius: 14))
-                .redacted(reason: .placeholder)
-            }
+    /// A gray card where a recommendation will appear.
+    private var placeholderCard: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Tue, Dec 2 · 4:00 PM").font(.caption)
+            Text("An event title that takes up a line").font(.subheadline)
+            Text("Why it fits you, in a short sentence or two").font(.caption)
         }
-        .accessibilityLabel("Loading top picks")
+        .padding(12)
+        .frame(width: cardWidth, alignment: .leading)
+        .frame(minHeight: 120, alignment: .top)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 14))
+        .redacted(reason: .placeholder)
     }
 }
 

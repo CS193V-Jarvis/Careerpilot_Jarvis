@@ -1,64 +1,62 @@
 import SwiftUI
 
 // One event in the Discover list. Shows only what you need to decide whether to tap:
-// the date, title, time and place, and which of your interests it matches.
+// the title, time and place, and a quiet line with its type and the interest it matches.
 
 struct EventCard: View {
     let match: MatchedEvent
 
     private var event: CampusEvent { match.event }
-    private var topColor: Color {
-        let hex = match.matches.first?.color ?? 0x3550E6
-        return Color(light: hex, dark: hex)
-    }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 14) {
-            DateBadge(date: event.start, color: topColor)
-
-            VStack(alignment: .leading, spacing: 6) {
-                if let kind = event.kind {
-                    Text(kind.uppercased())
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(Theme.ink2)
-                }
+        // No date block: the day is already the heading above the cards (DiscoverView), and the big
+        // colored blocks added clutter. Tags are a quiet gray line, not colored pills.
+        HStack(alignment: .top, spacing: 8) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(event.title)
                     .font(.headline)
-                    .lineLimit(3)
+                    .lineLimit(2)
                     .multilineTextAlignment(.leading)
-                Label(event.allDay ? "All day" : event.start.formatted(date: .omitted, time: .shortened),
-                      systemImage: "clock")
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.ink2)
-                Label(event.place, systemImage: event.format == .online ? "video" : "mappin.and.ellipse")
+                Label(timeAndPlace, systemImage: event.format == .online ? "video" : "clock")
                     .font(.subheadline)
                     .foregroundStyle(Theme.ink2)
                     .lineLimit(1)
-                tags
-                    .padding(.top, 2)
+                if !details.isEmpty {
+                    Text(details)
+                        .font(.caption)
+                        .foregroundStyle(Theme.ink2)
+                        .lineLimit(1)
+                }
             }
             Spacer(minLength: 0)
+            Image(systemName: "chevron.right")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Theme.ink2)
+                .padding(.top, 4)
+                .accessibilityHidden(true)
         }
-        .padding(16)
+        .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 18))
-        .overlay(RoundedRectangle(cornerRadius: 18).stroke(Theme.line))
-        .contentShape(RoundedRectangle(cornerRadius: 18))
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.line))
+        .contentShape(RoundedRectangle(cornerRadius: 14))
         .accessibilityElement(children: .combine)
     }
 
-    private var tags: some View {
-        FlowLayout(spacing: 6) {
-            if let first = match.matches.first {
-                Tag(text: first.name, color: Color(light: first.color, dark: first.color))
-            }
-            if event.isFree {
-                Tag(text: "Free", color: Theme.kept)
-            }
-            if event.format != .inPerson {
-                Tag(text: event.format == .online ? "Online" : "Online too", color: Theme.ink2)
-            }
-        }
+    /// "4:00 PM · Huang Engineering Center"
+    private var timeAndPlace: String {
+        let time = event.allDay ? "All day" : event.start.formatted(date: .omitted, time: .shortened)
+        return event.place.isEmpty ? time : "\(time) · \(event.place)"
+    }
+
+    /// "Talk · Product Management · Free · Online"
+    private var details: String {
+        var parts: [String] = []
+        if let kind = event.kind { parts.append(kind) }
+        if let first = match.matches.first { parts.append(first.name) }
+        if event.isFree { parts.append("Free") }
+        if event.format != .inPerson { parts.append(event.format == .online ? "Online" : "Online too") }
+        return parts.joined(separator: " · ")
     }
 }
 

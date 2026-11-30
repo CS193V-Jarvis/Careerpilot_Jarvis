@@ -4,26 +4,37 @@ import SwiftUI
 //
 // Top to bottom:
 //   1. Top picks (Apple Intelligence): 3 events chosen for you, with a reason each.
-//   2. Filter chips: All, This week, Free, Online.
-//   3. Every matching event, grouped by day, as simple cards. Tap one for its page.
+//   2. Small All / Free / Online chips (Free and Online can both be on). Event type and interest are in
+//      the menu at the top right.
+//   3. A small calendar of the next 3 weeks, with dots on days that have events (EventCalendar).
+//   4. Just the picked day's events, as simple cards: the first 5, then "Show more". Tap one for its page.
+// Showing one day at a time keeps the page short; it used to list every event for 3 weeks (issue #162).
 //
 // Events come from Stanford's public events calendar (see CampusEvent.swift).
 // Matching uses your picks; the AI only helps choose and explain, so the feed works without it.
 
-enum FeedFilter: String, CaseIterable, Identifiable {
-    case all = "All", thisWeek = "This week", free = "Free", online = "Online"
-    var id: String { rawValue }
+/// Discover's filters. All / Free / Online are small chips above the calendar: Free and Online can be
+/// on together (free online events), and All turns both off. Event type and interest are the advanced
+/// ones, in the menu at the top right.
+struct FeedFilters: Equatable {
+    var freeOnly = false
+    var onlineOnly = false
+    /// An event type, like "Workshop" (CampusEvent.kind). nil is any type.
+    var kind: String?
+    /// One of your interests, like "Product Management" (a MatchTag name). nil is any.
+    var interest: String?
 
-    func includes(_ event: CampusEvent) -> Bool {
-        switch self {
-        case .all: return true
-        case .thisWeek:
-            let weekOut = Calendar.current.date(byAdding: .day, value: 7, to: .now) ?? .now
-            return event.start < weekOut
-        case .free: return event.isFree
-        case .online: return event.format != .inPerson
-        }
+    func includes(_ match: MatchedEvent) -> Bool {
+        let event = match.event
+        if freeOnly && !event.isFree { return false }
+        if onlineOnly && event.format == .inPerson { return false }
+        if let kind, event.kind != kind { return false }
+        if let interest, !match.matches.contains(where: { $0.name == interest }) { return false }
+        return true
     }
+
+    /// How many advanced filters are on, for the menu's icon and the line under the chips.
+    var advancedCount: Int { (kind == nil ? 0 : 1) + (interest == nil ? 0 : 1) }
 }
 
 struct DiscoverView: View {
@@ -33,7 +44,13 @@ struct DiscoverView: View {
     @State private var phase: Phase = .loading
     @State private var events: [CampusEvent] = []
     @State private var matched: [MatchedEvent] = []
-    @State private var filter: FeedFilter = .all
+    @State private var filter = FeedFilters()
+    /// The day picked on the calendar. Only its events show.
+    @State private var selectedDay = Calendar.current.startOfDay(for: .now)
+    /// "Show more" on the picked day. Goes back to the first 5 when the day or filters change.
+    @State private var showingAllOfDay = false
+    /// How many of a day's events show before "Show more".
+    private let dayPreviewCount = 5
     /// nil when Apple Intelligence isn't available, so the card doesn't show at all.
     @State private var topPicks: TopPicksState?
     @State private var editingInterests = false
@@ -54,13 +71,7 @@ struct DiscoverView: View {
         .foregroundStyle(Theme.ink)
         .navigationTitle("Discover")
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    editingInterests = true
-                } label: {
-                    Label("Edit interests", systemImage: "slider.horizontal.3")
-                }
-            }
+            ToolbarItem(placement: .topBarTrailing) { advancedMenu }
         }
         .navigationDestination(for: Int.self) { id in
             if let match = matched.first(where: { $0.id == id }) {
@@ -78,6 +89,10 @@ struct DiscoverView: View {
             if events.isEmpty { await loadEvents() }
         }
         .onChange(of: store.interests) { rematch() }
+        // When the day picked has nothing (new filter, new picks), move to the first day that does.
+        .onChange(of: filter) { showingAllOfDay = false; pickDayWithEvents() }
+        .onChange(of: matched) { pickDayWithEvents() }
+        .onChange(of: selectedDay) { showingAllOfDay = false }
     }
 
     // MARK: Content
@@ -112,50 +127,164 @@ struct DiscoverView: View {
         }
     }
 
+    /// All / Free / Online as small chips. Free and Online each turn on and off, and can be on together;
+    /// All is on when neither is, and tapping it turns them both off. The number is how many events
+    /// that chip would show.
+    /// Under them, a line naming any advanced filter that's on, so a filter is never hidden.
     private var filterChips: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(FeedFilter.allCases) { option in
-                    let count = matched.filter { option.includes($0.event) }.count
-                    Button {
-                        withAnimation { filter = option }
-                    } label: {
-                        Text("\(option.rawValue) \(count)")
-                            .font(.subheadline.weight(.semibold))
-                            .padding(.horizontal, 16)
-                            .frame(minHeight: 44)
-                            .background(filter == option ? Theme.ink : Theme.card, in: Capsule())
-                            .foregroundStyle(filter == option ? Theme.background : Theme.ink)
-                            .overlay(Capsule().stroke(Theme.border))
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                quickChip("All", selected: !filter.freeOnly && !filter.onlineOnly) { filters in
+                    filters.freeOnly = false
+                    filters.onlineOnly = false
+                }
+                quickChip("Free", selected: filter.freeOnly) { $0.freeOnly.toggle() }
+                quickChip("Online", selected: filter.onlineOnly) { $0.onlineOnly.toggle() }
+                Spacer(minLength: 0)
+            }
+            if filter.advancedCount > 0 {
+                HStack(spacing: 6) {
+                    Label([filter.kind, filter.interest].compactMap { $0 }.joined(separator: " · "),
+                          systemImage: "line.3.horizontal.decrease.circle")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.ink2)
+                        .lineLimit(1)
+                    Button("Clear") {
+                        withAnimation { filter.kind = nil; filter.interest = nil }
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(filter == option ? .isSelected : [])
+                    .font(.footnote.weight(.semibold))
+                    .frame(minHeight: 44)
+                    .accessibilityLabel("Clear advanced filters")
                 }
             }
         }
-        .scrollClipDisabled()
+    }
+
+    /// One chip. `change` is what tapping it does to the filters; the count is what you'd see after,
+    /// or, for a chip that's already on, what you see now.
+    private func quickChip(_ title: String, selected: Bool,
+                           change: @escaping (inout FeedFilters) -> Void) -> some View {
+        var after = filter
+        if !selected { change(&after) }
+        let count = matched.filter { after.includes($0) }.count
+        return Button {
+            withAnimation { change(&filter) }
+        } label: {
+            Text("\(title) \(count)")
+                .font(.footnote.weight(.semibold))
+                .monospacedDigit()
+                .padding(.horizontal, 12)
+                .frame(minHeight: 30)
+                .background(selected ? Theme.agent : Theme.card, in: Capsule())
+                .foregroundStyle(selected ? Theme.onAccent : Theme.ink)
+                .overlay(Capsule().stroke(selected ? Color.clear : Theme.border))
+                // Small to look at, but still an easy target.
+                .padding(.vertical, 7)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(title), \(count) events")
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    /// The menu at the top right: event type, interest, and Edit interests.
+    private var advancedMenu: some View {
+        let kinds = Array(Set(matched.compactMap(\.event.kind))).sorted()
+        let interests = Array(Set(matched.flatMap { $0.matches.map(\.name) })).sorted()
+        return Menu {
+            Picker("Event type", selection: $filter.kind) {
+                Text("Any type").tag(String?.none)
+                ForEach(kinds, id: \.self) { Text($0).tag(Optional($0)) }
+            }
+            .pickerStyle(.menu)
+            Picker("Interest", selection: $filter.interest) {
+                Text("Any interest").tag(String?.none)
+                ForEach(interests, id: \.self) { Text($0).tag(Optional($0)) }
+            }
+            .pickerStyle(.menu)
+            if filter.advancedCount > 0 {
+                Button("Clear filters", systemImage: "xmark.circle") {
+                    filter.kind = nil
+                    filter.interest = nil
+                }
+            }
+            Divider()
+            Button("Edit interests", systemImage: "heart.text.square") { editingInterests = true }
+        } label: {
+            Label("Filters and interests",
+                  systemImage: filter.advancedCount > 0 ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+        }
+        .accessibilityValue(filter.advancedCount > 0 ? "\(filter.advancedCount) on" : "")
     }
 
     @ViewBuilder
     private var feed: some View {
-        let shown = matched.filter { filter.includes($0.event) }
+        let shown = matched.filter { filter.includes($0) }
         if shown.isEmpty {
-            message(title: "Nothing for “\(filter.rawValue)” right now",
-                    detail: "Try another filter, or see everything that matches.",
-                    button: "Show all") { withAnimation { filter = .all } }
+            message(title: "No events match these filters",
+                    detail: "Try All, or clear the filters in the menu at the top right.",
+                    button: "Clear filters") { withAnimation { filter = FeedFilters() } }
         } else {
-            ForEach(days(of: shown), id: \.day) { group in
-                Text(dayTitle(group.day))
+            let calendar = Calendar.current
+            let groups = days(of: shown)
+            let counts = Dictionary(uniqueKeysWithValues: groups.map { ($0.day, $0.events.count) })
+            EventCalendar(first: today, last: lastDay, counts: counts, selected: $selectedDay)
+
+            let dayEvents = groups.first { calendar.isDate($0.day, inSameDayAs: selectedDay) }?.events ?? []
+            VStack(alignment: .leading, spacing: 2) {
+                Text(dayTitle(selectedDay))
                     .font(.title3.bold())
-                    .padding(.top, 4)
-                ForEach(group.events) { match in
+                    .accessibilityAddTraits(.isHeader)
+                Text(dayEvents.isEmpty ? "No events for you" : dayEvents.count == 1 ? "1 event" : "\(dayEvents.count) events")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.ink2)
+            }
+            .padding(.top, 4)
+            if dayEvents.isEmpty {
+                if let next = groups.first(where: { $0.day > selectedDay }) {
+                    Button("Next: \(dayTitle(next.day))") {
+                        withAnimation { selectedDay = next.day }
+                    }
+                    .buttonStyle(.bordered)
+                }
+            } else {
+                let visible = showingAllOfDay ? dayEvents : Array(dayEvents.prefix(dayPreviewCount))
+                ForEach(visible) { match in
                     NavigationLink(value: match.id) {
                         EventCard(match: match)
                     }
                     .buttonStyle(.plain)
                 }
+                if dayEvents.count > dayPreviewCount {
+                    Button {
+                        withAnimation { showingAllOfDay.toggle() }
+                    } label: {
+                        Label(showingAllOfDay ? "Show fewer" : "Show \(dayEvents.count - dayPreviewCount) more",
+                              systemImage: showingAllOfDay ? "chevron.up" : "chevron.down")
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.bordered)
+                }
             }
         }
+    }
+
+    private var today: Date { Calendar.current.startOfDay(for: .now) }
+
+    /// The calendar runs 3 weeks from today, or to the last event if that's later.
+    private var lastDay: Date {
+        let calendar = Calendar.current
+        let threeWeeks = calendar.date(byAdding: .day, value: 20, to: today) ?? today
+        let lastEvent = matched.map { calendar.startOfDay(for: $0.event.start) }.max() ?? today
+        return max(threeWeeks, lastEvent)
+    }
+
+    /// Keeps the picked day if it has events; otherwise the first day from today that does.
+    private func pickDayWithEvents() {
+        let shown = matched.filter { filter.includes($0) && $0.event.start >= today }
+        let days = Set(shown.map { Calendar.current.startOfDay(for: $0.event.start) })
+        if days.contains(selectedDay) { return }
+        if let first = days.min() { selectedDay = first }
     }
 
     // MARK: States
