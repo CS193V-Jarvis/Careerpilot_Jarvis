@@ -44,6 +44,7 @@ extension CareerStore {
         var jobsNear: NearPlace?
         var roleFilters: RoleFilters?
         var hiddenRoles: [String]?
+        var registeredEvents: [RegisteredEvent]?
         var appearance: SavedAppearance?
         var education: Education?
         /// When this data was last changed.
@@ -56,7 +57,8 @@ extension CareerStore {
                  stories: stories, practice: practice, applications: applications, topThree: topThree,
                  blocks: blocks, resumeVersion: resumeVersion, resumeUpdated: resumeUpdated, bullets: bullets,
                  tailorID: tailorID, followUpsSent: followUpsSent, startedEmpty: startedEmpty,
-                 interests: interests, interestsStepDone: interestsStepDone, jobsNear: jobsNear, roleFilters: roleFilters, hiddenRoles: hiddenRoles,
+                 interests: interests, interestsStepDone: interestsStepDone, jobsNear: jobsNear,
+                 roleFilters: roleFilters, hiddenRoles: hiddenRoles, registeredEvents: registeredEvents,
                  appearance: appearance, education: education,
                  savedAt: savedAt == .distantPast ? nil : savedAt)
     }
@@ -90,6 +92,7 @@ extension CareerStore {
         jobsNear = saved.jobsNear
         roleFilters = saved.roleFilters ?? RoleFilters()
         hiddenRoles = saved.hiddenRoles ?? []
+        registeredEvents = saved.registeredEvents ?? []
         // A copy saved before Education existed: none was entered (the demo keeps its example).
         education = saved.education ?? (isDemoAccount ? education : Education())
         if let value = saved.savedAt { savedAt = value }

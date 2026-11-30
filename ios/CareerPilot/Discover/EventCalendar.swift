@@ -11,6 +11,8 @@ struct EventCalendar: View {
     let last: Date
     /// How many events each day has, keyed by the start of the day.
     let counts: [Date: Int]
+    /// Days with an event you registered for (issue #163), keyed by the start of the day. They get a ✓.
+    var registeredDays: Set<Date> = []
     @Binding var selected: Date
 
     /// One week (the default) or every week.
@@ -155,13 +157,20 @@ struct EventCalendar: View {
                     .frame(width: 34, height: 34)
                     .background(isSelected ? Theme.agent : Color.clear, in: Circle())
                     .overlay(Circle().stroke(Theme.agent, lineWidth: isToday && !isSelected ? 1.5 : 0))
-                // Up to 3 dots, so a busy day looks busier without getting noisy.
+                // Up to 3 dots, so a busy day looks busier without getting noisy. A day you're
+                // registered for shows a ✓ instead.
                 HStack(spacing: 2) {
-                    ForEach(0..<min(count, 3), id: \.self) { _ in
-                        Circle().fill(Theme.agent).frame(width: 5, height: 5)
+                    if registeredDays.contains(day) {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 8, weight: .heavy))
+                            .foregroundStyle(Theme.agent)
+                    } else {
+                        ForEach(0..<min(count, 3), id: \.self) { _ in
+                            Circle().fill(Theme.agent).frame(width: 5, height: 5)
+                        }
                     }
                 }
-                .frame(height: 5)
+                .frame(height: 8)
             }
             .frame(maxWidth: .infinity, minHeight: 48)
             .contentShape(Rectangle())
@@ -177,6 +186,7 @@ struct EventCalendar: View {
     private func label(_ day: Date, count: Int, isToday: Bool) -> String {
         let date = day.formatted(.dateTime.weekday(.wide).month(.wide).day())
         let events = count == 0 ? "no events" : count == 1 ? "1 event" : "\(count) events"
-        return "\(isToday ? "Today, " : "")\(date), \(events)"
+        let registered = registeredDays.contains(day) ? ", registered for one" : ""
+        return "\(isToday ? "Today, " : "")\(date), \(events)\(registered)"
     }
 }
