@@ -553,6 +553,7 @@ struct PostingRow: View {
     private var meta: String {
         var parts = [posting.kind.single]
         if let term = posting.terms.first { parts.append(term) }
+        if let applyBy = posting.applyByText { parts.append(applyBy) }
         if let distance = posting.distanceText(from: place) { parts.append(distance) }
         if let posted = posting.posted, let text = JobPosting.ago(posted) { parts.append(text) }
         return parts.joined(separator: " · ")
@@ -691,6 +692,9 @@ struct PostingDetailSheet: View {
                     }
                     if let posted = posting.posted {
                         LabeledContent("Posted", value: posted.formatted(date: .abbreviated, time: .omitted))
+                    }
+                    if let applyBy = posting.applyBy {
+                        LabeledContent("Apply by", value: applyBy.formatted(date: .abbreviated, time: .omitted))
                     }
                 }
                 Section {

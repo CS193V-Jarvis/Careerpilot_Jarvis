@@ -34,6 +34,18 @@ struct JobPosting: Identifiable, Hashable {
     let terms: [String]
     /// Degrees it asks for ("bachelors", "masters", "phd", "mba"). Empty means it doesn't say.
     let degrees: [String]
+    /// The last day to apply, when the company says (Greenhouse and Lever boards; see server/jobs).
+    var applyBy: Date? = nil
+
+    /// "Apply by Mar 1", or "Apply by today" / "tomorrow" when it's close.
+    var applyByText: String? {
+        guard let applyBy else { return nil }
+        let days = Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: .now),
+                                                    to: Calendar.current.startOfDay(for: applyBy)).day ?? 0
+        if days == 0 { return "Apply by today" }
+        if days == 1 { return "Apply by tomorrow" }
+        return "Apply by \(applyBy.formatted(.dateTime.month(.abbreviated).day()))"
+    }
 
     /// "today", "yesterday", "3 days ago", or "Mar 2026" for older ones.
     static func ago(_ date: Date) -> String? {
@@ -95,7 +107,8 @@ enum JobsAPI {
                               url: link, posted: role.posted.flatMap { Self.date(from: $0) }, matches: matches,
                               isInUS: role.inUS, places: places, isRemote: role.remote ?? false,
                               kind: RoleKind(rawValue: role.kind ?? "") ?? .other,
-                              terms: role.terms ?? [], degrees: role.degrees ?? [])
+                              terms: role.terms ?? [], degrees: role.degrees ?? [],
+                              applyBy: role.applyBy.flatMap { Self.date(from: $0) })
         }
         await cache.store(roles, for: key)
         return roles
@@ -127,5 +140,6 @@ enum JobsAPI {
         let kind: String?
         let terms: [String]?
         let degrees: [String]?
+        let applyBy: String?
     }
 }

@@ -466,6 +466,15 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
         let got = URL(string: link)?.safeWebLink != nil
         check(got == ok, "\(link) is \(ok ? "opened" : "not shown")", got)
     }
+
+    print("22. Saving a role keeps its apply-by date")
+    let js = emptyStore()
+    let due = day("2026-12-01")
+    js.save(JobPosting(id: "p1", company: "Clorox", title: "MBA Brand Intern", url: URL(string: "https://example.com/j")!, location: "Oakland, CA", applyBy: due))
+    check(js.applications.first?.deadline == due, "the posting's apply-by becomes the application's deadline", js.applications.first?.deadline as Any)
+    check(js.timeline.contains { $0.date == due }, "and it shows on the timeline")
+    js.save(JobPosting(id: "p2", company: "Brex", title: "Rotational Program", url: URL(string: "https://example.com/k")!, location: ""))
+    check(js.applications.last?.deadline == nil, "a role without a date has no deadline")
 }
 
 MainActor.assumeIsolated { run() }

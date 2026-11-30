@@ -76,7 +76,7 @@ export default {
           id: r.id, company: cleanText(r.company, limits.company), title: cleanText(r.title, limits.title),
           location: cleanText(r.location, limits.location), url: cleanURL(r.url),
           posted: r.posted_at, areas: r.areas, inUS: r.in_us, places: r.places, remote: r.remote,
-          kind: r.kind, terms: r.terms, degrees: r.degrees,
+          kind: r.kind, terms: r.terms, degrees: r.degrees, applyBy: r.apply_by,
         })),
       });
       const headers: Record<string, string> = { "Content-Type": "application/json" };

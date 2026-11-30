@@ -75,12 +75,13 @@ struct RoleFilters: Codable, Equatable {
     }
 
     enum Sort: String, Codable, CaseIterable {
-        case best, newest, nearest, company
+        case best, newest, applyBy, nearest, company
 
         var name: String {
             switch self {
             case .best: return "Best match"
             case .newest: return "Newest first"
+            case .applyBy: return "Apply by (soonest)"
             case .nearest: return "Nearest first"
             case .company: return "Company A to Z"
             }
@@ -174,6 +175,10 @@ struct RoleFilters: Codable, Equatable {
             return scored.sorted { $0.score != $1.score ? $0.score > $1.score : $0.index < $1.index }.map(\.posting)
         case .newest:
             return list // the server sends newest first
+        case .applyBy:
+            // Roles with a deadline first, soonest first; then the rest, newest first (the server's order).
+            let dated = list.filter { $0.applyBy != nil }.sorted { $0.applyBy! < $1.applyBy! }
+            return dated + list.filter { $0.applyBy == nil }
         case .company:
             return list.sorted { $0.company.localizedCaseInsensitiveCompare($1.company) == .orderedAscending }
         case .nearest:

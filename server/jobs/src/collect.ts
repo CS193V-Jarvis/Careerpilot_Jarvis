@@ -7,7 +7,7 @@
 //               limits how fast you can ask, so requests go one at a time with a pause between.
 
 import type { Board } from "./boards.ts";
-import { areasFor, degreesFor, isInUS, isStudentRole, kindFor, termsFor, type Degree, type Kind } from "./match.ts";
+import { applyByFrom, areasFor, degreesFor, isInUS, isStudentRole, kindFor, plainText, termsFor, type Degree, type Kind } from "./match.ts";
 import { isRemote, pointsFor, type Point } from "./geo.ts";
 import { cleanText, cleanURL, limits } from "./clean.ts";
 
@@ -26,6 +26,8 @@ export type Posting = {
   kind: Kind;
   terms: string[];
   degrees: Degree[];
+  /** The last day to apply, when the company says. */
+  applyBy: Date | null;
 };
 
 type Raw = {
@@ -37,6 +39,7 @@ type Raw = {
   /** Terms and degrees the list itself gives (Simplify). */
   terms?: string[];
   degrees?: Degree[];
+  applyBy?: Date | null;
 };
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -74,6 +77,8 @@ export async function collect(board: Board): Promise<Posting[]> {
     if (!raw.title || !raw.url) continue;
     // Everything on the Simplify lists is already a student role.
     if (seen.has(raw.id) || (!isList && !isStudentRole(raw.title))) continue;
+    // Closed: the deadline has passed (a day of slack for time zones).
+    if (raw.applyBy && raw.applyBy.getTime() < Date.now() - 24 * 3600 * 1000) continue;
     seen.add(raw.id);
     const areas = [...new Set([...(raw.areas ?? []), ...areasFor(raw.title, isList ? undefined : board.areas[0])])];
     if (areas.length === 0) continue;
@@ -84,6 +89,7 @@ export async function collect(board: Board): Promise<Posting[]> {
       kind: kindFor(raw.title, listKind(board)),
       terms: raw.terms?.length ? raw.terms : termsFor(raw.title),
       degrees: raw.degrees?.length ? raw.degrees : degreesFor(raw.title),
+      applyBy: raw.applyBy ?? null,
     });
   }
   return result;
@@ -92,28 +98,42 @@ export async function collect(board: Board): Promise<Posting[]> {
 async function download(board: Board): Promise<Raw[]> {
   switch (board.host) {
     case "greenhouse": {
-      const body = (await getJSON(`https://boards-api.greenhouse.io/v1/boards/${board.board}/jobs`)) as {
+      // content=true adds each posting's text and deadline field, for the apply-by date.
+      const body = (await getJSON(`https://boards-api.greenhouse.io/v1/boards/${board.board}/jobs?content=true`)) as {
         jobs: { id: number; title: string; absolute_url: string; location?: { name?: string };
-          first_published?: string; updated_at?: string }[];
+          first_published?: string; updated_at?: string; application_deadline?: string | null; content?: string }[];
       };
-      return body.jobs.map((job) => ({
-        id: `gh-${board.board}-${job.id}`,
-        title: job.title.trim(),
-        location: job.location?.name?.trim() ?? "",
-        url: job.absolute_url,
-        postedAt: date(job.first_published ?? job.updated_at),
-      }));
+      return body.jobs.map((job) => {
+        const postedAt = date(job.first_published ?? job.updated_at);
+        // Only student roles need their text read.
+        const applyBy = date(job.application_deadline ?? undefined)
+          ?? (isStudentRole(job.title) && job.content ? applyByFrom(plainText(job.content), postedAt) : null);
+        return {
+          id: `gh-${board.board}-${job.id}`,
+          title: job.title.trim(),
+          location: job.location?.name?.trim() ?? "",
+          url: job.absolute_url,
+          postedAt,
+          applyBy,
+        };
+      });
     }
     case "lever": {
       const jobs = (await getJSON(`https://api.lever.co/v0/postings/${board.board}?mode=json`)) as {
-        id: string; text: string; hostedUrl: string; categories?: { location?: string }; createdAt?: number }[];
-      return jobs.map((job) => ({
-        id: `lv-${board.board}-${job.id}`,
-        title: job.text.trim(),
-        location: job.categories?.location?.trim() ?? "",
-        url: job.hostedUrl,
-        postedAt: job.createdAt ? new Date(job.createdAt) : null,
-      }));
+        id: string; text: string; hostedUrl: string; categories?: { location?: string }; createdAt?: number;
+        descriptionPlain?: string; additionalPlain?: string }[];
+      return jobs.map((job) => {
+        const postedAt = job.createdAt ? new Date(job.createdAt) : null;
+        const text = `${job.descriptionPlain ?? ""} ${job.additionalPlain ?? ""}`;
+        return {
+          id: `lv-${board.board}-${job.id}`,
+          title: job.text.trim(),
+          location: job.categories?.location?.trim() ?? "",
+          url: job.hostedUrl,
+          postedAt,
+          applyBy: isStudentRole(job.text) ? applyByFrom(text, postedAt) : null,
+        };
+      });
     }
     case "simplify":
       return simplify(board.board);
@@ -169,7 +189,8 @@ async function simplify(list: string): Promise<Raw[]> {
 async function workday(board: Extract<Board, { host: "workday" }>): Promise<Raw[]> {
   const base = `https://${board.board}.${board.wd}.myworkdayjobs.com`;
   const found = new Map<string, Raw>();
-  for (const search of ["intern", "new grad", "university graduate", "co-op"]) {
+  // "MBA", "PhD" and "rotational" find graduate-level roles and early-career programs too.
+  for (const search of ["intern", "new grad", "university graduate", "co-op", "MBA", "PhD", "rotational"]) {
     for (let offset = 0; offset < 100; offset += 20) {
       await sleep(2000);
       const body = (await getJSON(`${base}/wday/cxs/${board.board}/${board.site}/jobs`, {
