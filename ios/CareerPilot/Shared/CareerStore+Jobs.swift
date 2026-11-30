@@ -162,3 +162,10 @@ extension CareerStore {
         applications[i].lastContact = nil
     }
 }
+
+extension JobApplication {
+    /// "Mon, Dec 7, 10:00 AM", or nil when the date isn't set.
+    var interviewText: String? {
+        interview?.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute())
+    }
+}

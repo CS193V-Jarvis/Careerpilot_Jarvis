@@ -421,6 +421,9 @@ struct StageSheet: View {
                     NavigationLink("What they’re looking for") {
                         JobReadView(applicationID: application.id)
                     }
+                    NavigationLink("Find someone for a coffee chat") {
+                        ChatTargetsView(applicationID: application.id)
+                    }
                     NavigationLink("Suggested for this role") {
                         RoleSuggestionsView(applicationID: application.id)
                     }

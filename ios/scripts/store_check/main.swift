@@ -423,9 +423,35 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     let f2 = vg.followUp(category: "Behavioral", asked: [f1!])
     check(f2 != nil && f2 != f1, "a second follow-up is different", f2 ?? "nil")
     let every = ["Can you tell me more about what you did, step by step?", "What was the result? Can you put a number on it?", "What was your part, not the team’s?",
-                 "How would you measure that? Give me one number.", "What would you do differently next time?"]
+                 "How would you measure that? Give me one number.", "What would you do differently next time?", "What did you learn from that?"]
     check(vg.followUp(category: "Behavioral", asked: every) == nil, "no follow-up left once all were asked (never repeats)")
-    check(good.followUp(category: "Product sense", asked: [])?.contains("worked") == true, "product questions get a product follow-up")
+    check(good.followUp(category: "Product sense", asked: [])?.contains("user") == true, "product questions get a product follow-up", good.followUp(category: "Product sense", asked: []) ?? "nil")
+
+    print("\nThe coach judges a question by what it asks, not its label")
+    check(QuestionKind.of("Tell me about a time you had to learn something quickly.", category: "Round") == .behavioral, "a story question from a question set (label “Round”) is behavioral")
+    check(QuestionKind.of("Why do you want to work at Payly?", category: "Role") == .motivation, "“Why … Payly?” is motivation")
+    check(QuestionKind.of("What do you know about our team, and why does it fit you?", category: "Company") == .company, "the coffee-chat question is about the company")
+    check(QuestionKind.of("How would you measure whether a new feature is working?", category: "Product management") == .metrics, "measuring is metrics, even with “new feature”")
+    check(QuestionKind.of("Write a SQL query to find the top 5 customers by spending last month.", category: "Data and analytics") == .technical, "SQL is technical")
+    check(QuestionKind.of("Estimate how many bikes are on campus.", category: "Consulting and strategy") == .caseStudy, "an estimate is a case")
+    check(QuestionKind.of("Tell me about a product you love and how you'd improve it.", category: "Role") == .productSense, "a product you love is product sense")
+    check(QuestionKind.of("", category: "") == .general && QuestionKind.of("", category: "Behavioral") == .behavioral, "no words: the label decides")
+    let storyAnswer = "We had a deadline and the team worked hard on it in a lot of meetings and planning together as a group of people over many weeks of time"
+    let fromSet = AnswerCheck(answer: storyAnswer, seconds: 40, category: "Round", question: "Tell me about a time you had to learn something quickly.")
+    check(fromSet.weakSpots.contains(.noResult), "a story question from a set now gets the story checks (no result)", fromSet.weakSpots)
+    let q1 = fromSet.followUp(category: "Round", asked: [], question: "Tell me about a time you had to learn something quickly.")
+    let q2 = fromSet.followUp(category: "Round", asked: [q1 ?? ""], question: "Tell me about a time you had to learn something quickly.")
+    check(q1?.contains("step by step") == true && q2?.contains("result") == true, "and follow-ups that dig for more, then the result", [q1, q2])
+    let motive = AnswerCheck(answer: "I like the company a lot and it seems cool and I think I would be good at it there for sure because I like it", seconds: 20, category: "Role",
+                             question: "Why do you want to work at Payly?")
+    let mf = motive.followUp(category: "Role", asked: [], question: "Why do you want to work at Payly?")
+    check(mf == "What specifically about this team draws you, beyond the name?", "a vague “why us” gets a why-us follow-up, not a generic one", mf ?? "nil")
+    var askedSoFar: [String] = []
+    while let next = motive.followUp(category: "Role", asked: askedSoFar, question: "Why do you want to work at Payly?") { askedSoFar.append(next); if askedSoFar.count > 20 { break } }
+    check(Set(askedSoFar).count == askedSoFar.count && askedSoFar.count <= 8, "follow-ups never repeat, and run out", askedSoFar)
+    for kind in QuestionKind.allCases {
+        check(!kind.goodAnswer.isEmpty && !kind.followUps.isEmpty && !kind.label.isEmpty, "\(kind.rawValue): guidance, a label and follow-ups")
+    }
     let short = AnswerCheck(answer: "I did it.", seconds: 2, category: "Behavioral")
     check(short.weakSpots.first == .tooShort, "a one-line answer is too short, asked about first", short.weakSpots)
     check(short.followUp(category: "Behavioral", asked: [])?.contains("step by step") == true, "and the follow-up asks for more")
@@ -452,13 +478,15 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     check(encoded.flatMap { try? JSONDecoder().decode(CoachMemory.self, from: $0) } == cm, "coach memory saves and loads")
 
     let cs = emptyStore()
-    check(cs.nextCoachQuestion.id == "q1", "first session: the first question", cs.nextCoachQuestion.id)
-    cs.rate("q1", .strong); cs.coaching.record(questionID: "q1", scores: CoachScores(structure: 5, specifics: 5, delivery: 5), spots: [])
-    check(cs.nextCoachQuestion.id == "q2", "then a question not practiced yet", cs.nextCoachQuestion.id)
-    for q in CareerStore.questions { cs.rate(q.id, .okay) }
-    cs.coaching.record(questionID: "q2", scores: CoachScores(structure: 2, specifics: 2, delivery: 4), spots: [.noResult])
-    check(CareerStore.questions.first { $0.id == cs.nextCoachQuestion.id }?.category == "Behavioral", "a weak spot about stories picks a behavioral question", cs.nextCoachQuestion.id)
-    check(cs.nextCoachQuestion.id != "q2", "and not the one just practiced", cs.nextCoachQuestion.id)
+    // The coach picks from this student's questions (CareerStore.practiceQuestions).
+    let firstQ = cs.practiceQuestions[0].id, secondQ = cs.practiceQuestions[1].id
+    check(cs.nextCoachQuestion.id == firstQ, "first session: the first question", cs.nextCoachQuestion.id)
+    cs.rate(firstQ, .strong); cs.coaching.record(questionID: firstQ, scores: CoachScores(structure: 5, specifics: 5, delivery: 5), spots: [])
+    check(cs.nextCoachQuestion.id == secondQ, "then a question not practiced yet", cs.nextCoachQuestion.id)
+    for q in cs.practiceQuestions { cs.rate(q.id, .okay) }
+    cs.coaching.record(questionID: secondQ, scores: CoachScores(structure: 2, specifics: 2, delivery: 4), spots: [.noResult])
+    check(CareerStore.allQuestions.first { $0.id == cs.nextCoachQuestion.id }?.category == "Behavioral", "a weak spot about stories picks a behavioral question", cs.nextCoachQuestion.id)
+    check(cs.nextCoachQuestion.id != secondQ, "and not the one just practiced", cs.nextCoachQuestion.id)
 
     print("21. Outside links: only secure web pages open (#81)")
     for (link, ok) in [("https://boards.greenhouse.io/acme/jobs/1", true), ("HTTPS://jobs.lever.co/acme/1", true),
@@ -491,7 +519,7 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     check(ss.story(first.id)?.title.count == 60, "long text is cut to the same limits as adding", ss.story(first.id)?.title.count ?? 0)
     ss.removeStory(first.id)
     check(ss.story(first.id) == nil && !ss.stories.contains { $0.id == first.id }, "a story can be deleted")
-    check(CareerStore.questions.contains { $0.storyID == first.id }, "a question that suggested it still exists (it just has no story now)")
+    check(CareerStore.allQuestions.contains { $0.storyID == first.id }, "a question that suggested it still exists (it just has no story now)")
     ss.updateStory("missing", title: "x", situation: "", action: "", result: "")
     check(ss.stories.count == 2, "editing a story that doesn't exist does nothing")
 
@@ -824,7 +852,7 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     let anyPlan = noJobs.prepPlan(nil)
     check(anyPlan.title == "Any interview" && anyPlan.application == nil && anyPlan.guide.id == "general", "and the page shows general practice", anyPlan.title)
     check(RoleGuides.general.questions.allSatisfy { g in (anyPlan.tailoredQuestions + anyPlan.roleQuestions).contains { $0.text == g } }
-          && anyPlan.generalQuestions.count == CareerStore.questions.count, "with the general questions")
+          && anyPlan.generalQuestions.count == noJobs.practiceQuestions.count, "with the general questions")
     noJobs.roles = ["Product Analyst"]
     check(noJobs.currentPrepFocus == .role("Product Analyst"), "no jobs but a profile role: that role")
     check(noJobs.prepPlan(noJobs.currentPrepFocus).guide.id == "data", "a product analyst gets the data guide", noJobs.prepPlan(noJobs.currentPrepFocus).guide.id)
@@ -1229,6 +1257,109 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     let demoWeak = CareerStore().bullets.first { $0.suggestion != nil }!
     check(ResumeCoach.suggestion(for: demoWeak.text) != nil, "the demo's weak lines get a rules suggestion too (its written one still wins)")
 
+    print("\nCoffee chats feed cover letters and interview prep")
+    let chatNotes = """
+        Chat on Nov 3
+        • The PM intern team ships a feature every 2 weeks
+        • Dana Kim said they value user research over polish
+        To do:
+        • Send a thank-you note to Dana
+        My notes: They use SQL daily. Ask about the mentorship program.
+        """
+    let pts = ChatInsights.points(in: chatNotes)
+    check(pts.contains("The PM intern team ships a feature every 2 weeks") && pts.contains("They use SQL daily."), "key points and your own notes count", pts)
+    check(!pts.contains { $0.contains("thank-you") } && !pts.contains { $0.hasPrefix("Chat on") }, "your to-dos and the date line aren't things you learned", pts)
+    check(ChatInsights.points(in: "").isEmpty && ChatInsights.points(in: "ok\n\n•\n- hi").isEmpty, "empty or one-word notes: nothing")
+    check(ChatInsights.withoutNames("Dana Kim said Dana likes kim chi. DANA too.", names: ["Dana Kim"]) == "[their name] said [their name] likes [their name] chi. [their name] too.",
+          "names (full, first, last, any case) are replaced", ChatInsights.withoutNames("Dana Kim said Dana likes kim chi. DANA too.", names: ["Dana Kim"]))
+    check(ChatInsights.withoutNames("Danaher is big", names: ["Dana"]) == "Danaher is big", "only whole words: “Danaher” stays")
+    check(ChatInsights.withoutNames("a (b) c", names: ["(b)", "a.b"]) .contains("c"), "names with symbols don't break the pattern")
+
+    let cc = emptyStore()
+    cc.name = "Sam"
+    cc.bullets = [ResumeBullet(id: "b1", section: "Club", text: "Ran user research with 8 students", strong: true)]
+    cc.applications = [JobApplication(id: "c1", company: "Payly", role: "PM Intern", stage: .interview, applied: nil, lastContact: nil, interview: day("2026-11-20", "10:00")),
+                       JobApplication(id: "c2", company: "Other", role: "PM", stage: .saved, applied: nil, lastContact: nil, interview: nil)]
+    cc.contacts = [Contact(name: "Dana Kim", company: "payly ", role: "Product Manager", chats: [day("2026-11-03")], notes: chatNotes),
+                   Contact(name: "Lee", company: "Other", chats: [], notes: "Said the team is small and scrappy."),
+                   Contact(name: "Empty", company: "Payly", notes: "")]
+    let ins = cc.chatInsights(for: "c1")
+    check(ins.count == 1 && ins[0].firstName == "Dana" && ins[0].role == "Product Manager", "Payly's chats: Dana (company matched ignoring case and spaces); empty notes skipped", ins.map(\.firstName))
+    check(cc.chatInsights(for: "nope").isEmpty, "a missing job: nothing")
+    let forWriter = cc.chatNotesForWriter("c1")
+    check(!forWriter.joined().contains("Dana") && !forWriter.joined().contains("Kim") && forWriter.first?.hasPrefix("From a chat with a Product Manager there:") == true,
+          "what the cloud Writer gets has no names", forWriter)
+    let tpl = cc.coverLetter(for: "c1")!.text
+    check(tpl.contains("Talking with Dana, a Product Manager on your team,") && tpl.contains("ships a feature every 2 weeks"), "the template cover letter uses the chat", tpl)
+    let wc = Writer.check(letter: "Talking with [their name], I learned you ship every 2 weeks. You also have 900 interns.\n[Your name]",
+                          studentText: cc.studentText + "\n" + ins[0].points.joined(separator: "\n"), post: "", read: nil, name: "Sam", contactName: "Dana")
+    check(wc.text.contains("Talking with Dana") && wc.text.contains("2 weeks") && !wc.text.contains("900") && wc.text.hasSuffix("Sam"),
+          "the phone puts the name back; numbers from the chat are allowed, made-up ones are not", wc.text)
+    let ccPlan = cc.prepPlan(.job("c1"))
+    check(ccPlan.chatInsights.count == 1, "the Interview tab shows what you learned at Payly")
+    check(ccPlan.tailoredQuestions.first?.id == "cc-c1" && ccPlan.tailoredQuestions.first?.tip.contains("Dana told you") == true, "with a question that uses it", ccPlan.tailoredQuestions.first?.tip ?? "nil")
+    check(cc.nextCoachQuestion(in: ccPlan).id == "cc-c1", "the coach starts there")
+    check(cc.prepPlan(.job("c2")).chatInsights.first?.firstName == "Lee" && cc.prepPlan(.role("Product management")).chatInsights.isEmpty,
+          "each company gets its own chats; a kind of role has none")
+
+    print("\nWho to coffee chat with: one-tap searches")
+    let tg = ChatTargets.targets(role: "Associate Product Manager Intern", company: "Payly", school: "Stanford University")
+    check(tg.map(\.key) == ["alum", "early", "intern", "manager", "recruiter"], "a PM internship: an alum, someone early, last year's intern, a manager, a recruiter", tg.map(\.key))
+    check(tg[0].who == "A Stanford University alum working as an Associate Product Manager at Payly", "searches use the job's own title, with “an” before a vowel", tg.map(\.who))
+    check(ChatTargets.targets(role: "Software Engineer", company: "Payly", school: "").map(\.key) == ["early", "manager", "recruiter"],
+          "no school: no alum search; not an internship: no intern search")
+    func parts(_ r: String) -> String { let p = ChatTargets.roleParts(r); return p.team.isEmpty ? p.title : "\(p.title) | \(p.team)" }
+    check(parts("2027 Summer Intern, BS/MS/PhD, Software Engineer, Eval Data Infra") == "Software Engineer | Eval Data Infra", "Waymo's title: the role and its team", parts("2027 Summer Intern, BS/MS/PhD, Software Engineer, Eval Data Infra"))
+    check(parts("AI Engineering Intern, Operational Safety [Summer 2027]") == "AI Engineer | Operational Safety", "Zoox's title", parts("AI Engineering Intern, Operational Safety [Summer 2027]"))
+    check(parts("Software Engineering Intern") == "Software Engineer", "NVIDIA's title: “Engineering Intern” → people titled “Engineer”", parts("Software Engineering Intern"))
+    check(parts("Data Science Intern - Summer 2027") == "Data Scientist", "“Data Science Intern” → “Data Scientist”", parts("Data Science Intern - Summer 2027"))
+    check(parts("Product Design Intern (UX)") == "Product Designer | UX", "“Product Design Intern (UX)”", parts("Product Design Intern (UX)"))
+    check(parts("Payments, Software Engineer New Grad 2026") == "Software Engineer | Payments", "a team named before the title", parts("Payments, Software Engineer New Grad 2026"))
+    check(parts("Intern") == "" && parts("") == "", "a title with only level words: no search title (nothing made up)", parts("Intern"))
+    check(parts("Summer 2027 Internship (Product)") == "Product Manager", "only a team-like word: the role guide's title", parts("Summer 2027 Internship (Product)"))
+    check(parts("2027 Summer Intern, PhD, Machine Learning, Simulation Realism") == "Machine Learning Engineer | Simulation Realism", "a field becomes a person's title", parts("2027 Summer Intern, PhD, Machine Learning, Simulation Realism"))
+    check(parts("2027 Summer Intern, MBA, Strategic Finance") == "Strategic Finance Analyst", "finance → Analyst", parts("2027 Summer Intern, MBA, Strategic Finance"))
+    check(parts("MBA Program Manager Intern [Summer 2027]") == "Program Manager", "“Program Manager” keeps “Program”", parts("MBA Program Manager Intern [Summer 2027]"))
+    check(parts("Master's Machine Learning Engineer, Intern") == "Machine Learning Engineer", "degree words dropped", parts("Master's Machine Learning Engineer, Intern"))
+    check(parts("High School Internship, Software Engineering (Summer 2027)") == "Software Engineer", "“High School” isn't a team")
+    check(parts("2027 Summer Intern, MS/PhD, Conflict Behavior") == " | Conflict Behavior", "only a team: search the team", parts("2027 Summer Intern, MS/PhD, Conflict Behavior"))
+    let teamOnly = ChatTargets.targets(role: "2027 Summer Intern, MS/PhD, Conflict Behavior", company: "Waymo", school: "Stanford")
+    check(teamOnly.map(\.key) == ["alum", "team", "manager", "recruiter"] && teamOnly.allSatisfy { !$0.who.contains("  ") && !$0.who.hasPrefix("A  ") },
+          "team only: alum, team, its manager, recruiter, with no blank titles", teamOnly.map(\.who))
+    let zoox = ChatTargets.targets(role: "AI Engineering Intern, Operational Safety [Summer 2027]", company: "Zoox", school: "Stanford")
+    check(zoox.map(\.key) == ["alum", "team", "early", "intern", "manager", "recruiter"], "with a team: someone on that team too", zoox.map(\.key))
+    check(zoox.first { $0.key == "team" }?.who == "Someone on the Operational Safety team" && zoox.first { $0.key == "team" }?.searchWords == "AI Engineer Operational Safety",
+          "the team search uses the role and team", zoox.first { $0.key == "team" }?.searchWords ?? "nil")
+    check(zoox.first { $0.key == "manager" }?.who == "A manager of AI Engineers on Operational Safety", "and their manager", zoox.first { $0.key == "manager" }?.who ?? "nil")
+    check(ChatTargets.targets(role: "Intern", company: "X", school: "").allSatisfy { !$0.who.contains("  ") }, "no blank titles in what's shown")
+    let chatSearches = ChatTargets.searches(for: tg[0], company: "Payly", schoolDirectory: ChatTargets.alumniDirectory(for: "Stanford University"))
+    check(chatSearches.map(\.name) == ["LinkedIn", "Google", "Alumni directory"], "alum: LinkedIn, Google and the alumni directory", chatSearches.map(\.name))
+    check(chatSearches.allSatisfy { $0.url.scheme == "https" } && chatSearches[0].url.host == "www.linkedin.com" && chatSearches[1].url.host == "www.google.com" && chatSearches[2].url.host == "alumni.stanford.edu",
+          "only https, fixed hosts", chatSearches.map(\.url.absoluteString))
+    let liKeywords = URLComponents(url: chatSearches[0].url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "keywords" }?.value
+    check(liKeywords == "Payly Associate Product Manager Stanford University", "the LinkedIn search words", liKeywords ?? "nil")
+    check(ChatTargets.searches(for: tg[1], company: "Payly", schoolDirectory: nil).map(\.name) == ["LinkedIn", "Google"], "others: no directory link")
+    let evil = ChatTargets.searches(for: tg[1], company: "Evil&keywords=x#frag?y=1 https://evil.com", schoolDirectory: nil)
+    check(evil.allSatisfy { $0.url.host == "www.linkedin.com" || $0.url.host == "www.google.com" } && evil.allSatisfy { $0.url.fragment == nil },
+          "a hostile company name can't change the host or add a fragment", evil.map(\.url.absoluteString))
+    let evilKW = URLComponents(url: evil[0].url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+    check(evilKW.count == 1 && !(evilKW[0].value ?? "").contains("="), "and can't add query parameters", evilKW)
+    check(ChatTargets.searches(for: tg[1], company: "", schoolDirectory: nil).isEmpty && ChatTargets.searches(for: tg[1], company: "!!!", schoolDirectory: nil).isEmpty,
+          "no company: no searches")
+    check(ChatTargets.alumniDirectory(for: "UC Berkeley") == nil, "a school without a known directory: no link")
+    check(ChatTargets.cleanWords("\u{202E}Pay\u{200B}ly <script>", max: 6) == "Payly script", "hidden characters and markup are stripped from search words",
+          ChatTargets.cleanWords("\u{202E}Pay\u{200B}ly <script>", max: 6))
+    let ct = emptyStore()
+    ct.applications = [JobApplication(id: "t1", company: "Payly", role: "PM Intern", stage: .saved, applied: nil, lastContact: nil, interview: nil)]
+    ct.contacts = [Contact(name: "Ana", company: "PAYLY"), Contact(name: "Bo", company: "Else")]
+    check(ct.knownPeople(for: "t1").map(\.name) == ["Ana"], "people you already know there (company ignoring case)")
+    let foundID = ct.addPerson("  Cam Lee  ", role: "PM", for: "t1")
+    check(foundID.flatMap { ct.contact($0) }.map { $0.name == "Cam Lee" && $0.company == "Payly" && $0.applicationID == "t1" } == true, "someone you found is added, linked to the job")
+    check(ct.addPerson("X", role: "", for: "gone") == nil, "a removed job: nothing added")
+    ct.contacts.append(Contact(name: "Dee", company: "Orbit", role: "Product Manager"))
+    ct.contacts.append(Contact(name: "Eli", company: "Kite", role: "Software Engineer"))
+    check(ct.peopleInSameRole(for: "t1").map(\.name) == ["Dee"], "people you know in this kind of role elsewhere (a PM, not the engineer)", ct.peopleInSameRole(for: "t1").map(\.name))
+    check(!ct.peopleInSameRole(for: "t1").contains { $0.name == "Cam Lee" }, "people at this company aren't listed twice")
 }
 
 MainActor.assumeIsolated { run() }

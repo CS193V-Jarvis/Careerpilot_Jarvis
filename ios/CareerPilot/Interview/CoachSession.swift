@@ -135,10 +135,10 @@ final class CoachSession {
         phase = .thinking
         notice = nil
 
-        let check = AnswerCheck(answer: answer, seconds: turn.seconds, category: question.category)
+        let check = AnswerCheck(answer: answer, seconds: turn.seconds, category: question.category, question: question.text)
         let followUpsLeft = CoachAI.maxFollowUps - (turns.count - 1)
         var reaction = Self.rulesReaction(check)
-        var followUp = check.followUp(category: question.category, asked: turns.map(\.asked))
+        var followUp = check.followUp(category: question.category, asked: turns.map(\.asked), question: question.text)
         if followUpsLeft <= 0 { followUp = nil }
 
         var coached = false
@@ -237,10 +237,10 @@ final class CoachSession {
     /// otherwise from the rules; delivery always from the rules, over all the answers.
     private func finish() {
         let answered = turns.filter { !$0.answer.isEmpty }
-        let checks = answered.map { AnswerCheck(answer: $0.answer, seconds: $0.seconds, category: question.category) }
+        let checks = answered.map { AnswerCheck(answer: $0.answer, seconds: $0.seconds, category: question.category, question: question.text) }
         let all = AnswerCheck(answer: answered.map(\.answer).joined(separator: " "),
                               seconds: answered.map(\.seconds).reduce(0, +),
-                              category: question.category)
+                              category: question.category, question: question.text)
         func mean(_ xs: [Int]) -> Int { xs.isEmpty ? 3 : Int((Double(xs.reduce(0, +)) / Double(xs.count)).rounded()) }
         let structure = aiScores.isEmpty ? mean(checks.map(\.scores.structure)) : mean(aiScores.map(\.structure))
         // The first answer counts most for specifics: follow-ups are there to fill gaps.

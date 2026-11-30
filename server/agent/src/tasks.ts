@@ -403,13 +403,14 @@ export async function run(task: string, body: Record<string, unknown>): Promise<
         company: line(body.company, 60), role: line(body.role, 80), job: plain(body.job, 4000),
         lookingFor: line(body.lookingFor, 400), mustHave: strings(body.mustHave, 8, 160), keywords: strings(body.keywords, 15, 40),
         summary: withoutName(plain(body.summary, 400)), education: line(body.education, 200), skills: strings(body.skills, 20, 40),
+        chatNotes: strings(body.chatNotes, 6, 220),
         lines: arr(body.lines).slice(0, 8).map((l) => {
           const item = (l ?? {}) as Record<string, unknown>;
           return { section: line(item.section, 60), text: line(item.text, 200) };
         }).filter((l) => l.text),
       };
       if (!r.role || !r.company) throw new BadRequest("Send the company and role.");
-      const facts = [r.summary, r.education, r.skills.join(" "), ...r.lines.map((l) => l.text), r.job].join("\n");
+      const facts = [r.summary, r.education, r.skills.join(" "), ...r.lines.map((l) => l.text), ...r.chatNotes, r.job].join("\n");
       return checkLetter(parseObject(await ask(P.writerInstructions, P.coverLetterPrompt(r))), facts);
     }
 

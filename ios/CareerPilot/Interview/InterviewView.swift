@@ -61,6 +61,11 @@ struct InterviewView: View {
                 SectionTitle("Interview agent")
                 agentCard
 
+                if !plan.chatInsights.isEmpty {
+                    SectionTitle("From your coffee chats")
+                    chatsCard(plan)
+                }
+
                 SectionTitle("Your coach")
                 coachCard(plan)
 
@@ -341,6 +346,26 @@ struct InterviewView: View {
         } catch {
             setProblem = "Couldn’t make questions right now. The ones here still fit this job."
         }
+    }
+
+    // MARK: Coffee chats
+
+    private func chatsCard(_ plan: PrepPlan) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ForEach(plan.chatInsights) { insight in
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(insight.role.isEmpty ? insight.firstName : "\(insight.firstName) · \(insight.role)")
+                        .font(.subheadline.weight(.semibold))
+                    ForEach(insight.points, id: \.self) { Text("• \($0)").font(.callout) }
+                }
+            }
+            Text("Bring one of these up in the interview: it shows you did your homework. Mention who told you only if they’re fine with it.")
+                .font(.footnote)
+                .foregroundStyle(Theme.ink2)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
     }
 
     // MARK: Readiness

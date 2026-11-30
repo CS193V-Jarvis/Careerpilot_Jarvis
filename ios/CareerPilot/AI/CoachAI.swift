@@ -31,7 +31,10 @@ enum CoachAI {
         #if canImport(FoundationModels) && !CAREERPILOT_EVALS
         if #available(iOS 26.0, *), isAvailable {
             let session = LanguageModelSession(instructions: instructions)
-            let prompt = OnPhonePrompts.coachPrompt(category: question.category, question: question.text, tip: question.tip,
+            // The question's kind and what a good answer has (CoachRules.swift), then the question's own tip.
+            let kind = QuestionKind.of(question.text, category: question.category)
+            let prompt = OnPhonePrompts.coachPrompt(category: kind.label, question: question.text,
+                                                    tip: kind.goodAnswer + (question.tip.isEmpty ? "" : "\nAlso: \(question.tip)"),
                                                     focus: focus.map(\.name), followUpsLeft: followUpsLeft,
                                                     turns: turns.map { ($0.asked, NotesAI.trimmed(String($0.answer.prefix(2500)))) })
             let a = try await session.respond(to: prompt, generating: GeneratedCoachTurn.self).content

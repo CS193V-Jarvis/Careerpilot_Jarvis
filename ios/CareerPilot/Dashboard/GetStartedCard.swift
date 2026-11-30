@@ -4,39 +4,7 @@ import SwiftUI
 // after setup. Tapping a step opens where it's done; people check it off themselves with its
 // circle, like the To do list. The card goes away when every step is checked, or with Hide.
 // Saved with the account (CareerStore+Saving.swift), so it follows them to another phone.
-
-struct GetStarted: Codable, Equatable {
-    enum Step: String, Codable, CaseIterable {
-        case jobs, discover, goal, ask
-    }
-    /// Steps checked off with their circle.
-    var done: Set<Step> = []
-    /// "Hide" was tapped.
-    var dismissed = false
-}
-
-extension CareerStore {
-    /// True while Home shows the Get started card. Accounts set up before it existed have none.
-    var showsGetStarted: Bool {
-        guard let getStarted, !getStarted.dismissed else { return false }
-        return !GetStarted.Step.allCases.allSatisfy(isDone)
-    }
-
-    func isDone(_ step: GetStarted.Step) -> Bool {
-        getStarted?.done.contains(step) == true
-    }
-
-    /// Checks a step off, or back on.
-    func toggleGetStarted(_ step: GetStarted.Step) {
-        guard var value = getStarted else { return }
-        if value.done.contains(step) { value.done.remove(step) } else { value.done.insert(step) }
-        getStarted = value
-    }
-
-    func dismissGetStarted() {
-        getStarted?.dismissed = true
-    }
-}
+// The steps and what's done are in Shared/GetStarted.swift.
 
 struct GetStartedCard: View {
     @Environment(CareerStore.self) private var store
