@@ -19,4 +19,6 @@ Recording a coffee chat or a practice answer uses the microphone only while the 
 
 The interview coach also runs only on the phone. It remembers scores and things to work on, never what the student said, and they can turn that off or clear it in Profile.
 
+In a mock interview with the interview agent, the cloud AI gets the role, its job post and the student's answers. Their story details and resume lines are sent only when they tap Help me answer. Drafts use only facts the student wrote; a number they didn't write becomes a placeholder for them to fill in.
+
 What's never sent to any AI: the student's name, their coffee chat contacts, and what Career Pilot remembers about them. Memory stays on the phone and in their encrypted account copy, and they can see it, turn it off or clear it in Profile → "What Career Pilot remembers".

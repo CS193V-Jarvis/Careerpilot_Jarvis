@@ -1,4 +1,4 @@
-// The seven things the app can ask for. Each one checks the request, builds the prompt on the
+// The nine things the app can ask for. Each one checks the request, builds the prompt on the
 // server (the app never sends instructions), asks Claude, and checks the answer's shape before
 // anything goes back to the phone. Every string in an answer goes through noLinks().
 
@@ -109,6 +109,28 @@ export function checkPrep(out: Record<string, unknown>, results: SearchResult[])
     sources: order.map((n) => sources[n - 1]) };
 }
 
+const personas = new Set(["recruiter", "manager", "case", "technical"]);
+
+/**
+ * Checks a drafted interview answer against the student's own words:
+ * - a number they didn't write becomes a placeholder, "[your number]", so nothing is made up;
+ * - the story must be one of theirs (exact title) or empty;
+ * - at most 3 short tips; every string loses its links.
+ */
+export function checkDraft(out: Record<string, unknown>, stories: P.Story[], lines: string[], attempt: string, question: string) {
+  const source = [question, attempt, ...lines, ...stories.flatMap((s) => [s.title, s.situation, s.action, s.result])].join(" ");
+  const known = new Set(source.match(/\d+(?:[.,]\d+)?/g) ?? []);
+  let answer = text(out.answer).slice(0, 1500);
+  answer = answer.replace(/\$?\d+(?:[.,]\d+)?(?:\s?%|\s?percent|k\b|x\b)?/gi, (m) => {
+    const digits = m.match(/\d+(?:[.,]\d+)?/)?.[0] ?? "";
+    return known.has(digits) ? m : "[your number]";
+  });
+  const titles = new Set(stories.map((s) => s.title));
+  const story = titles.has(str(out.story).trim()) ? str(out.story).trim() : "";
+  const tips = arr(out.tips).map(text).map((t) => t.slice(0, 160)).filter(Boolean).slice(0, 3);
+  return { answer, story, tips };
+}
+
 export async function run(task: string, body: Record<string, unknown>): Promise<unknown> {
   switch (task) {
     case "assistant": {
@@ -188,6 +210,41 @@ export async function run(task: string, body: Record<string, unknown>): Promise<
       if (!company || !role) throw new BadRequest("Send the company and role.");
       const { text: answer, results } = await completeWithSearch(P.coachInstructions, P.prepPrompt(company, role, round), allowedDomains, 3);
       return checkPrep(parseObject(answer), results);
+    }
+
+    case "interview": {
+      // The interviewer's next turn. Only the role, company, job post and this conversation go in.
+      const persona = (personas.has(str(body.persona)) ? str(body.persona) : "manager") as P.Persona;
+      const role = line(body.role, 80), company = line(body.company, 60), job = plain(body.job, 3000);
+      const history: Message[] = arr(body.messages).slice(-16).flatMap((m) => {
+        const msg = (m ?? {}) as Record<string, unknown>;
+        const r = msg.role === "assistant" ? "assistant" : msg.role === "user" ? "user" : null;
+        const content = plain(msg.content, max.question * 2);
+        return r && content ? [{ role: r, content }] : [];
+      });
+      const last = history.at(-1);
+      if (last?.role === "user" && isCrisis(last.content)) return { text: crisisReply, crisis: true };
+      // Starting: the model needs a user turn to answer.
+      if (!last || last.role === "assistant") history.push({ role: "user", content: last ? "(The student is ready for the next question.)" : "(The student is ready. Greet them in one sentence and ask your first question.)" });
+      const reply = await complete([{ role: "system", content: P.interviewerInstructions(persona, role, company, job) }, ...history]);
+      return { text: noLinks(reply).slice(0, 800) };
+    }
+
+    case "interview_draft": {
+      // An answer the student could give, built only from their own stories and resume lines.
+      const persona = (personas.has(str(body.persona)) ? str(body.persona) : "manager") as P.Persona;
+      const question = plain(body.question, max.question), attempt = plain(body.attempt, 2000);
+      if (!question) throw new BadRequest("Send the question.");
+      if (isCrisis(attempt)) return { answer: crisisReply, story: "", tips: [], crisis: true };
+      const stories: P.Story[] = arr(body.stories).slice(0, 12).map((s) => {
+        const st = (s ?? {}) as Record<string, unknown>;
+        return { title: line(st.title, 80), situation: line(st.situation, 200), action: line(st.action, 200), result: line(st.result, 200) };
+      }).filter((s) => s.title);
+      const lines = strings(body.lines, max.lines, 200);
+      const out = parseObject(await ask(P.coachInstructions, P.draftPrompt(persona, question, line(body.role, 80),
+        line(body.company, 60), stories, lines, attempt)));
+      if (!str(out.answer)) throw new ModelError("The AI left out the answer.");
+      return checkDraft(out, stories, lines, attempt, question);
     }
 
     default:

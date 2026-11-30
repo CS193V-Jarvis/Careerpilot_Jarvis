@@ -16,8 +16,9 @@ The places it's used:
 5. Event briefs
 6. Tailor my resume for a job (which master resume lines fit a job post)
 7. Find prep online, for an interview round (Claude's web search, on trusted sites only)
-8. Coffee chat notes from a recording, and the interview coach (Apple Intelligence on the phone only, never the cloud AI; the coach falls back to fixed rules on iPhones without it)
-9. The web prototype's chat, only when it's hosted on claude.ai
+8. The interview agent: a mock interviewer (recruiter, hiring manager, case or technical) and "Help me answer" drafts from the student's own stories and resume lines (Claude, then Apple Intelligence, then built-in questions)
+9. Coffee chat notes from a recording, and the interview coach (Apple Intelligence on the phone only, never the cloud AI; the coach falls back to fixed rules on iPhones without it)
+10. The web prototype's chat, only when it's hosted on claude.ai
 
 ## Why no use has all three parts of the Lethal Trifecta
 
@@ -36,6 +37,7 @@ Each use, one by one:
 | Event brief | Yes, event descriptions | Almost none, just interests | No: links removed |
 | Tailor my resume | Yes, the job post | Yes, the student's resume lines | No: links removed, no tools |
 | Find prep online | Yes, web search results | **No**: only the company, role and round name are sent | Searches only trusted sites, and links come only from real search results |
+| Interview agent | Yes, the job post | Yes: the student's answers, and stories and resume lines for drafts | No: no tools, links removed; drafts can't invent numbers (made-up ones become "[your number]", checked on the server and in the app) |
 | Recording notes and coaching | Yes, what the other person said | Yes, the student's own notes | No: runs only on the phone, no tools, links removed |
 | Web prototype chat | No, only what the user types and demo data | Demo data only | No: shown as plain text, no links |
 

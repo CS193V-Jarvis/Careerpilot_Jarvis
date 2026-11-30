@@ -522,6 +522,25 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     check(tr.bullets[0].text == line.text, "the master resume keeps its own wording")
     let oldVersion = try? JSONDecoder().decode(TailoredResume.self, from: Data(#"{"lineIDs":["b1"],"summary":"S","keywords":[],"updated":0}"#.utf8))
     check(oldVersion != nil && oldVersion?.edits == nil, "versions saved before rewording existed still load")
+
+    print("25. Interview agent: built-in interviewer and drafts")
+    for p in InterviewPersona.allCases {
+        check(p.questions.count == 6 && Set(p.questions).count == 6, "\(p.name): 6 different questions")
+    }
+    check(InterviewBank.nextTurn(persona: .manager, asked: 0).hasPrefix("Hi,"), "the first turn greets")
+    check(InterviewBank.nextTurn(persona: .manager, asked: 2) == "Thanks. " + InterviewPersona.manager.questions[2], "then one question at a time, in order")
+    check(InterviewBank.nextTurn(persona: .recruiter, asked: 6) == InterviewPersona.closing, "after the last question it closes")
+    let demoStories = CareerStore().stories
+    let failDraft = InterviewBank.draft(question: "Tell me about a time you failed.", persona: .manager, stories: demoStories, headline: "", goal: "", lines: [])
+    check(failDraft.story == demoStories.first { $0.tags.contains("Failure") }?.title, "a “failed” question uses the failure story", failDraft.story ?? "nil")
+    check(failDraft.answer.contains("As a result") && failDraft.answer.contains("[one lesson"), "a story draft follows situation, action, result, lesson", failDraft.answer)
+    let me = InterviewBank.draft(question: "Tell me about yourself.", persona: .recruiter, stories: [], headline: "Cognitive Science junior", goal: "Land a PM internship", lines: ["Led a 4-person team on StudyLoop"])
+    check(me.answer.contains("cognitive Science junior") || me.answer.contains("Cognitive Science junior"), "“about yourself” uses your headline", me.answer)
+    check(me.answer.contains("land a PM internship") && me.answer.contains("[why it matters to you]"), "and your goal, with a bracket to fill in", me.answer)
+    let noStories = InterviewBank.draft(question: "Tell me about a conflict.", persona: .manager, stories: [], headline: "", goal: "", lines: [])
+    check(noStories.story == nil && noStories.answer.contains("[the situation]") && noStories.tips.first?.contains("story bank") == true, "no stories: a template with brackets, and a tip to add one")
+    let caseDraft = InterviewBank.draft(question: "How would you improve Spotify?", persona: .caseProduct, stories: demoStories, headline: "", goal: "", lines: [])
+    check(caseDraft.answer.contains("metric") && caseDraft.story == nil, "case questions get a structure, not a story")
 }
 
 MainActor.assumeIsolated { run() }

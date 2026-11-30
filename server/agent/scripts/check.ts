@@ -2,7 +2,7 @@
 //   npm run agent:test
 // The model's answers here are made up, including bad ones, to check what gets through.
 
-import { checkPrep, checkTailor } from "../src/tasks.ts";
+import { checkDraft, checkPrep, checkTailor } from "../src/tasks.ts";
 import { labelFor } from "../src/sources.ts";
 import { noLinks } from "../src/safety.ts";
 
@@ -103,6 +103,18 @@ check(p.tips.length === 0 && p.questions.length === 0 && p.overview === "", "jun
 const many = Array.from({ length: 30 }, (_, i) => ({ url: `https://www.indeed.com/a${i}`, title: `T${i}` }));
 p = checkPrep({ tips: many.map((m) => ({ text: m.title, source: m.url })) }, many);
 check(p.sources.length <= 5 && p.tips.length === 5, "30 results: at most 5 tips, so at most 5 sources", p.sources.length);
+
+console.log("Interview answer drafts");
+const stories = [{ title: "Growing StudyLoop", situation: "Our study app had 40 users", action: "I ran 12 user interviews and rewrote onboarding", result: "Sign-ups grew to 600" }];
+const dlines = ["Led a 4-person team on a campus app"];
+let d = checkDraft({ answer: "I grew StudyLoop from 40 to 600 users after 12 interviews, a 1400% jump, saving $50k.", story: "Growing StudyLoop", tips: ["Pause", "Smile", "Breathe", "Extra"] }, stories, dlines, "", "Tell me about a time you led.");
+check(d.answer.includes("40") && d.answer.includes("600") && d.answer.includes("12"), "keeps the student's own numbers", d.answer);
+check(!d.answer.includes("1400") && !d.answer.includes("50k") && d.answer.includes("[your number]"), "made-up numbers become placeholders", d.answer);
+check(d.story === "Growing StudyLoop" && d.tips.length === 3, "a real story title is kept; tips capped at 3", d);
+d = checkDraft({ answer: "Visit careerverify.example to check.", story: "A story I made up", tips: [] }, stories, dlines, "", "Why us?");
+check(!d.answer.includes("careerverify.example") && d.story === "", "links are removed and a made-up story title is dropped", d);
+d = checkDraft({ answer: "In my attempt I said 3 teammates.", story: "", tips: [] }, stories, dlines, "I worked with 3 teammates", "Q");
+check(d.answer.includes("3 teammates"), "numbers from the student's own attempt are kept", d.answer);
 
 console.log(failures === 0 ? "\nAll agent checks passed." : `\n${failures} check(s) failed.`);
 process.exit(failures === 0 ? 0 : 1);

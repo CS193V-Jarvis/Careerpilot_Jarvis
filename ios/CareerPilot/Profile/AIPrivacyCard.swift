@@ -20,11 +20,13 @@ struct AIPrivacyCard: View {
         "Your skills, applications (company, role, stage, dates) and interview times",
         "Today’s tasks, your interview story titles and resume counts",
         "What you type to the assistant, and the event you open",
+        "In a mock interview: your answers, and the role and its job post",
+        "Only when you tap Help me answer or ask the AI to tailor a resume: your story details and resume lines",
     ]
     static let notSent = [
         "Your name (it’s removed on your phone first), email or password",
         "Your city, or where you are",
-        "Your resume text, cover letters and story details",
+        "Your cover letters, and your resume and stories unless you ask for help with them",
         "Your coffee chat contacts, recordings, coaching scores and Discover history",
     ]
 

@@ -89,6 +89,22 @@ const events = [
   console.log(`    ${sources.length} source(s): ${sources.map((s) => new URL(s.url).host).join(", ") || "none (general advice)"}`);
 }
 
+{
+  const { status, out } = await ai("interview", { persona: "manager", role: "PM Intern", company: "Orbit", job: "", messages: [] });
+  ok(status === 200 && out.text?.includes("?"), "interview agent: the interviewer asks a question", out);
+  const next = await ai("interview", { persona: "manager", role: "PM Intern", company: "Orbit", job: "",
+    messages: [{ role: "assistant", content: out.text ?? "" }, { role: "user", content: "I led a team that grew a study app to 600 users." }] });
+  ok(next.status === 200 && next.out.text?.length > 10, "interview agent: it follows up on the answer", next.out);
+}
+{
+  const { status, out } = await ai("interview_draft", { persona: "manager", question: "Tell me about a time you led.", role: "PM Intern", company: "Orbit",
+    stories: [{ title: "Growing StudyLoop", situation: "Our study app had 40 users", action: "I ran 12 user interviews and rewrote onboarding", result: "Sign-ups grew to 600" }],
+    lines: ["Led a 4-person team on a campus app"], attempt: "" });
+  ok(status === 200 && out.answer?.length > 40 && out.story === "Growing StudyLoop", "interview draft: an answer from the student's story", out);
+  const nums = (out.answer ?? "").match(/\d+/g) ?? [];
+  ok(nums.every((n) => ["40", "12", "600", "4"].includes(n)), "interview draft: no numbers the student didn't write", nums);
+}
+
 // Clean up the throwaway account (works once Neon Auth allows deleting users).
 await fetch(`${AUTH}/delete-user`, { method: "POST", headers: { ...json, Cookie: cookie }, body: JSON.stringify({ password: `Test-pass-${stamp}` }) });
 console.log(`\n${pass} passed, ${fail} failed`);

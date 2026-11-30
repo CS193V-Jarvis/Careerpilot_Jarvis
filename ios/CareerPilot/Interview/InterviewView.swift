@@ -10,6 +10,7 @@ enum InterviewSheet: Identifiable {
     case story(storyID: String)
     case addStory
     case coach(questionID: String)
+    case agent
 
     var id: String {
         switch self {
@@ -18,6 +19,7 @@ enum InterviewSheet: Identifiable {
         case .story(let id): return "story-\(id)"
         case .addStory: return "add-story"
         case .coach(let id): return "coach-\(id)"
+        case .agent: return "agent"
         }
     }
 }
@@ -32,6 +34,9 @@ struct InterviewView: View {
             VStack(alignment: .leading, spacing: 16) {
                 SectionTitle("Coming up")
                 comingUp
+
+                SectionTitle("Interview agent")
+                agentCard
 
                 SectionTitle("Your coach")
                 coachCard
@@ -204,6 +209,30 @@ struct InterviewView: View {
         .card()
     }
 
+    // MARK: Interview agent
+
+    private var agentCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("A mock interview in a chat: a recruiter, hiring manager, case or technical interviewer asks and follows up. Stuck? Tap Help me answer for a draft from your own stories.")
+                .font(.subheadline)
+                .foregroundStyle(Theme.ink2)
+                .fixedSize(horizontal: false, vertical: true)
+            Button {
+                sheet = .agent
+            } label: {
+                Label("Start a mock interview", systemImage: "person.wave.2")
+                    .font(.headline)
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 4)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(Theme.agent)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
+    }
+
     // MARK: Coach
 
     private var coachCard: some View {
@@ -269,6 +298,10 @@ struct InterviewView: View {
                     rated(questionID, rating)
                 }
             }
+        case .agent:
+            InterviewAgentSetup()
+                .environment(store)
+                .interactiveDismissDisabled()
         case .coach(let questionID):
             if let question = CareerStore.questions.first(where: { $0.id == questionID }) {
                 CoachSessionView(question: question) { rating in
