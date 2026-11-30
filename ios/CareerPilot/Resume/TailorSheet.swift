@@ -21,6 +21,8 @@ struct TailorSheet: View {
     /// Lines reworded for this job only (line id → text).
     @State private var edits: [String: String] = [:]
     @State private var editingLine: String?
+    /// The Writer's rewrites saved for this job (kept when you save).
+    private var rewrites: [String: String] { store.tailored[applicationID]?.rewrites ?? [:] }
 
     private enum AIState: Equatable {
         case idle, working, failed(String)
@@ -33,9 +35,9 @@ struct TailorSheet: View {
                 form(app)
                     .navigationTitle("Tailor for \(app.company)")
                     .navigationBarTitleDisplayMode(.inline)
-            .sheet(item: Binding(get: { editingLine.map(TailorTarget.init) }, set: { editingLine = $0?.id })) { target in
+                    .sheet(item: Binding(get: { editingLine.map(TailorTarget.init) }, set: { editingLine = $0?.id })) { target in
                 let master = store.bullets.first { $0.id == target.id }?.text ?? ""
-                EditTextSheet(title: "Edit for this job", initialText: edits[target.id] ?? master,
+                EditTextSheet(title: "Edit for this job", initialText: edits[target.id] ?? rewrites[target.id] ?? master,
                               footer: "Only for this job’s version. Keep it true: same facts, words that fit the post.") { text in
                     let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
                     edits[target.id] = t.isEmpty || t == master ? nil : t
@@ -46,11 +48,12 @@ struct TailorSheet: View {
                     .toolbar {
                         ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
                         ToolbarItem(placement: .confirmationAction) {
-                            Button("Save") { save(app) }
-                                .disabled(chosen.isEmpty)
+                            Button(saved ? "Saved" : "Save") { save(app) }
+                                .disabled(chosen.isEmpty || saved)
                         }
                     }
                     .onAppear { start(app) }
+                    .onChange(of: summary) { if summary != store.tailored[applicationID]?.summary { saved = false } }
                     .task {
                         // A crawled job without its post: fetch it, then pick lines for its keywords.
                         if await JobPostImporter.importIfNeeded(app.id, store: store), store.tailored[applicationID] == nil {
@@ -65,22 +68,22 @@ struct TailorSheet: View {
     private func form(_ app: JobApplication) -> some View {
         let keywords = store.keywords(for: app)
         Form {
-            postSection(app)
-            if !keywords.isEmpty {
-                keywordSection(keywords)
-                linesSection(keywords)
-                summarySection
-                aiSection(app)
-                if saved, let text = store.tailoredPlainText(applicationID) {
-                    Section {
-                        ShareLink(item: text, subject: Text("Resume for \(app.company)")) {
-                            Label("Share this version as text", systemImage: "square.and.arrow.up")
-                        }
-                    } footer: {
-                        Text("Paste it into a document or the application form. Google Docs export comes with Google sign-in.")
+            if saved, let text = store.tailoredPlainText(applicationID) {
+                Section {
+                    Label("Saved for \(app.company)", systemImage: "checkmark.circle.fill")
+                        .foregroundStyle(Theme.agent)
+                    ShareLink(item: text, subject: Text("Resume for \(app.company)")) {
+                        Label("Share this version as text", systemImage: "square.and.arrow.up")
                     }
+                } footer: {
+                    Text("It’s on the Resume page under this job too. Paste it into a document or the application form.")
                 }
             }
+            postSection(app)
+            if !keywords.isEmpty { keywordSection(keywords) }
+            linesSection(keywords)
+            summarySection
+            aiSection(app)
         }
     }
 
@@ -178,9 +181,11 @@ struct TailorSheet: View {
                             .foregroundStyle(chosen.contains(item.line.id) ? Theme.agent : Theme.ink2)
                             .font(.title3)
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(edits[item.line.id] ?? item.line.text).foregroundStyle(Theme.ink)
+                            Text(edits[item.line.id] ?? rewrites[item.line.id] ?? item.line.text).foregroundStyle(Theme.ink)
                             if edits[item.line.id] != nil {
                                 Text("Reworded for this job").font(.caption).foregroundStyle(Theme.agent)
+                            } else if rewrites[item.line.id] != nil {
+                                Text("The Writer’s wording for this job").font(.caption).foregroundStyle(Theme.agent)
                             }
                             Text(item.hits.isEmpty ? item.line.section : "\(item.line.section) · shows \(item.hits.joined(separator: ", "))")
                                 .font(.caption)
@@ -297,7 +302,7 @@ struct TailorSheet: View {
         let ids = order.filter { chosen.contains($0) }
         store.saveTailored(applicationID, TailoredResume(lineIDs: ids, summary: summary,
                                                          keywords: store.keywords(for: app), updated: Demo.today,
-                                                         edits: edits))
+                                                         edits: edits, rewrites: store.tailored[applicationID]?.rewrites))
         saved = true
     }
 

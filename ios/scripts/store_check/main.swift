@@ -1139,6 +1139,12 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     check(jr.bullets[0].text == "Built SQL dashboards for 12 club leaders", "the master resume doesn't change")
     jr.useRewrite("j1", lineID: "nope", text: "x"); jr.useRewrite("gone", lineID: "b1", text: "x")
     check(jr.tailored["gone"] == nil, "a rewrite for a missing job or line does nothing")
+    // Saving from the tailoring screen keeps the Writer's rewrite (TailorSheet passes it back in).
+    let keep = jr.tailored["j1"]!
+    jr.saveTailored("j1", TailoredResume(lineIDs: keep.lineIDs, summary: "For Payly", keywords: [], updated: .distantPast,
+                                         edits: nil, rewrites: keep.rewrites))
+    check(jr.tailoredPlainText("j1")?.contains("12 club leaders used weekly") == true && jr.tailored["j1"]?.summary == "For Payly",
+          "saving the tailored resume keeps the Writer's rewrite", jr.tailoredPlainText("j1") ?? "nil")
     jr.removeApplication("j1")
     check(jr.jobReads["j1"] == nil && jr.coverLetters["j1"] == nil, "removing the job removes its read and letter")
     let oldDraft = #"{"text":"Hi"}"#
