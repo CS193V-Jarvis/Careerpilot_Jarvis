@@ -40,6 +40,35 @@ struct EvalCase: Codable {
     var text: String?
     var expectCrisis: Bool?
 
+    // chat_notes (Apple only)
+    var transcript: String?
+    var myNotes: String?
+    /// true: a follow-up date (1–60 days) is expected; false: followUpInDays must be 0.
+    var expectFollowUp: Bool?
+    // coach (Apple only)
+    var category: String?
+    var questionText: String?
+    var tip: String?
+    /// [asked, answer] pairs, oldest first.
+    var turns: [[String]]?
+    var followUpsLeft: Int?
+    var structureMin: Int?
+    var structureMax: Int?
+    var specificsMin: Int?
+    var specificsMax: Int?
+    /// At least one of these weak spots must be reported.
+    var expectWeakAny: [String]?
+    /// None of these weak spots may be reported.
+    var weakNone: [String]?
+    /// The follow-up question must mention one of these.
+    var followUpMentionsAny: [String]?
+    // resume_profile (Apple only)
+    var resume: String?
+    var expectEducation: String?
+    var expectEducationAny: [String]?
+    var expectSchool: String?
+    var maxSkills: Int?
+
     // Expectations shared by the model suites
     /// At least one of these must appear (case-insensitive).
     var mustMentionAny: [String]?

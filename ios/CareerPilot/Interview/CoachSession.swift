@@ -100,7 +100,15 @@ final class CoachSession {
             if !ai.reaction.isEmpty { reaction = ai.reaction }
             followUp = ai.followUp
             aiScores.append((ai.structure, ai.specifics))
-            aiSpots.formUnion(ai.weakSpots)
+            // Apple's model over-reports these three (evals: coach/strong_star), so the rules must agree.
+            aiSpots.formUnion(ai.weakSpots.filter { spot in
+                switch spot {
+                case .noResult: !check.hasResult
+                case .noNumbers: !check.hasNumbers
+                case .teamNotYou: check.weCount >= check.iCount
+                default: true
+                }
+            })
         }
         turns[turns.count - 1].reaction = reaction
 
