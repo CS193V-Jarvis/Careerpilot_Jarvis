@@ -35,6 +35,23 @@ struct ChatTargetsView: View {
                         Text("Start here: a warm intro beats a cold message.")
                     }
                 }
+                let sameRole = store.peopleInSameRole(for: applicationID)
+                if !sameRole.isEmpty {
+                    Section {
+                        ForEach(sameRole) { c in
+                            NavigationLink { ContactForm(contactID: c.id) } label: {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(c.name)
+                                    Text([c.role, c.company].filter { !$0.isEmpty }.joined(separator: " · ")).font(.caption).foregroundStyle(Theme.ink2)
+                                }
+                            }
+                        }
+                    } header: {
+                        Text("People you know in this kind of role")
+                    } footer: {
+                        Text("At other companies, but they can tell you what the job is like or give you a practice interview.")
+                    }
+                }
                 ForEach(targets) { target in
                     Section {
                         Text(target.why).foregroundStyle(Theme.ink2)

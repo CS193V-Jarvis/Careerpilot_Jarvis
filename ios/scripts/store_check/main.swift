@@ -1102,16 +1102,40 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
 
     print("\nWho to coffee chat with: one-tap searches")
     let tg = ChatTargets.targets(role: "Associate Product Manager Intern", company: "Payly", school: "Stanford University")
-    check(tg.map(\.key) == ["alum", "early", "intern", "recruiter"], "a PM internship: an alum, someone early, last year's intern, a recruiter", tg.map(\.key))
-    check(tg[0].who == "A Stanford University alum at Payly" && tg[1].who == "A product manager 1 to 3 years in", "plain titles", tg.map(\.who))
-    check(ChatTargets.targets(role: "Software Engineer", company: "Payly", school: "").map(\.key) == ["early", "recruiter"],
+    check(tg.map(\.key) == ["alum", "early", "intern", "manager", "recruiter"], "a PM internship: an alum, someone early, last year's intern, a manager, a recruiter", tg.map(\.key))
+    check(tg[0].who == "A Stanford University alum working as an Associate Product Manager at Payly", "searches use the job's own title, with “an” before a vowel", tg.map(\.who))
+    check(ChatTargets.targets(role: "Software Engineer", company: "Payly", school: "").map(\.key) == ["early", "manager", "recruiter"],
           "no school: no alum search; not an internship: no intern search")
+    func parts(_ r: String) -> String { let p = ChatTargets.roleParts(r); return p.team.isEmpty ? p.title : "\(p.title) | \(p.team)" }
+    check(parts("2027 Summer Intern, BS/MS/PhD, Software Engineer, Eval Data Infra") == "Software Engineer | Eval Data Infra", "Waymo's title: the role and its team", parts("2027 Summer Intern, BS/MS/PhD, Software Engineer, Eval Data Infra"))
+    check(parts("AI Engineering Intern, Operational Safety [Summer 2027]") == "AI Engineer | Operational Safety", "Zoox's title", parts("AI Engineering Intern, Operational Safety [Summer 2027]"))
+    check(parts("Software Engineering Intern") == "Software Engineer", "NVIDIA's title: “Engineering Intern” → people titled “Engineer”", parts("Software Engineering Intern"))
+    check(parts("Data Science Intern - Summer 2027") == "Data Scientist", "“Data Science Intern” → “Data Scientist”", parts("Data Science Intern - Summer 2027"))
+    check(parts("Product Design Intern (UX)") == "Product Designer | UX", "“Product Design Intern (UX)”", parts("Product Design Intern (UX)"))
+    check(parts("Payments, Software Engineer New Grad 2026") == "Software Engineer | Payments", "a team named before the title", parts("Payments, Software Engineer New Grad 2026"))
+    check(parts("Intern") == "" && parts("") == "", "a title with only level words: no search title (nothing made up)", parts("Intern"))
+    check(parts("Summer 2027 Internship (Product)") == "Product Manager", "only a team-like word: the role guide's title", parts("Summer 2027 Internship (Product)"))
+    check(parts("2027 Summer Intern, PhD, Machine Learning, Simulation Realism") == "Machine Learning Engineer | Simulation Realism", "a field becomes a person's title", parts("2027 Summer Intern, PhD, Machine Learning, Simulation Realism"))
+    check(parts("2027 Summer Intern, MBA, Strategic Finance") == "Strategic Finance Analyst", "finance → Analyst", parts("2027 Summer Intern, MBA, Strategic Finance"))
+    check(parts("MBA Program Manager Intern [Summer 2027]") == "Program Manager", "“Program Manager” keeps “Program”", parts("MBA Program Manager Intern [Summer 2027]"))
+    check(parts("Master's Machine Learning Engineer, Intern") == "Machine Learning Engineer", "degree words dropped", parts("Master's Machine Learning Engineer, Intern"))
+    check(parts("High School Internship, Software Engineering (Summer 2027)") == "Software Engineer", "“High School” isn't a team")
+    check(parts("2027 Summer Intern, MS/PhD, Conflict Behavior") == " | Conflict Behavior", "only a team: search the team", parts("2027 Summer Intern, MS/PhD, Conflict Behavior"))
+    let teamOnly = ChatTargets.targets(role: "2027 Summer Intern, MS/PhD, Conflict Behavior", company: "Waymo", school: "Stanford")
+    check(teamOnly.map(\.key) == ["alum", "team", "manager", "recruiter"] && teamOnly.allSatisfy { !$0.who.contains("  ") && !$0.who.hasPrefix("A  ") },
+          "team only: alum, team, its manager, recruiter, with no blank titles", teamOnly.map(\.who))
+    let zoox = ChatTargets.targets(role: "AI Engineering Intern, Operational Safety [Summer 2027]", company: "Zoox", school: "Stanford")
+    check(zoox.map(\.key) == ["alum", "team", "early", "intern", "manager", "recruiter"], "with a team: someone on that team too", zoox.map(\.key))
+    check(zoox.first { $0.key == "team" }?.who == "Someone on the Operational Safety team" && zoox.first { $0.key == "team" }?.searchWords == "AI Engineer Operational Safety",
+          "the team search uses the role and team", zoox.first { $0.key == "team" }?.searchWords ?? "nil")
+    check(zoox.first { $0.key == "manager" }?.who == "A manager of AI Engineers on Operational Safety", "and their manager", zoox.first { $0.key == "manager" }?.who ?? "nil")
+    check(ChatTargets.targets(role: "Intern", company: "X", school: "").allSatisfy { !$0.who.contains("  ") }, "no blank titles in what's shown")
     let ss = ChatTargets.searches(for: tg[0], company: "Payly", schoolDirectory: ChatTargets.alumniDirectory(for: "Stanford University"))
     check(ss.map(\.name) == ["LinkedIn", "Google", "Alumni directory"], "alum: LinkedIn, Google and the alumni directory", ss.map(\.name))
     check(ss.allSatisfy { $0.url.scheme == "https" } && ss[0].url.host == "www.linkedin.com" && ss[1].url.host == "www.google.com" && ss[2].url.host == "alumni.stanford.edu",
           "only https, fixed hosts", ss.map(\.url.absoluteString))
     let liKeywords = URLComponents(url: ss[0].url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "keywords" }?.value
-    check(liKeywords == "Payly Product Manager Stanford University", "the LinkedIn search words", liKeywords ?? "nil")
+    check(liKeywords == "Payly Associate Product Manager Stanford University", "the LinkedIn search words", liKeywords ?? "nil")
     check(ChatTargets.searches(for: tg[1], company: "Payly", schoolDirectory: nil).map(\.name) == ["LinkedIn", "Google"], "others: no directory link")
     let evil = ChatTargets.searches(for: tg[1], company: "Evil&keywords=x#frag?y=1 https://evil.com", schoolDirectory: nil)
     check(evil.allSatisfy { $0.url.host == "www.linkedin.com" || $0.url.host == "www.google.com" } && evil.allSatisfy { $0.url.fragment == nil },
@@ -1130,6 +1154,10 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     let foundID = ct.addPerson("  Cam Lee  ", role: "PM", for: "t1")
     check(foundID.flatMap { ct.contact($0) }.map { $0.name == "Cam Lee" && $0.company == "Payly" && $0.applicationID == "t1" } == true, "someone you found is added, linked to the job")
     check(ct.addPerson("X", role: "", for: "gone") == nil, "a removed job: nothing added")
+    ct.contacts.append(Contact(name: "Dee", company: "Orbit", role: "Product Manager"))
+    ct.contacts.append(Contact(name: "Eli", company: "Kite", role: "Software Engineer"))
+    check(ct.peopleInSameRole(for: "t1").map(\.name) == ["Dee"], "people you know in this kind of role elsewhere (a PM, not the engineer)", ct.peopleInSameRole(for: "t1").map(\.name))
+    check(!ct.peopleInSameRole(for: "t1").contains { $0.name == "Cam Lee" }, "people at this company aren't listed twice")
 }
 
 MainActor.assumeIsolated { run() }
