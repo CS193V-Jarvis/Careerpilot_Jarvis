@@ -38,6 +38,7 @@ struct HelpSheet: View {
             "Use the filters at the top of See all, swipe right to save a role, left to hide it.",
             "Apply opens the company’s own page. Save to tracker keeps it in Your applications.",
             "Tap an application to move it to another stage or remove it.",
+            "Moving one to Interview asks when it is. Not scheduled yet is fine: add or change the date later from its card.",
         ]),
     ]
 

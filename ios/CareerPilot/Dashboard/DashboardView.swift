@@ -276,7 +276,8 @@ struct DashboardView: View {
     /// and at 0 that line says where to add one instead.
     private var statsRow: some View {
         let applications = store.activeApplications.count
-        let interviews = store.upcomingInterviews.count
+        // Interviews without a date yet count too: they're real, the date just isn't known.
+        let interviews = store.upcomingInterviews.count + store.unscheduledInterviews.count
         let goals = store.careerGoals.filter(\.inProgress).count
         let noGoal = store.careerGoals.isEmpty
         return rowLayout(spacing: 0) {

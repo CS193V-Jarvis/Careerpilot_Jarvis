@@ -10,6 +10,7 @@ enum JobsSheet: Identifiable {
     case coverLetter(applicationID: String)
     case followUp(applicationID: String)
     case brief(applicationID: String)
+    case interviewDate(applicationID: String)
     case addRole
     case editInterests
 
@@ -19,6 +20,7 @@ enum JobsSheet: Identifiable {
         case .coverLetter(let id): return "cover-\(id)"
         case .followUp(let id): return "follow-\(id)"
         case .brief(let id): return "brief-\(id)"
+        case .interviewDate(let id): return "date-\(id)"
         case .addRole: return "add-role"
         case .editInterests: return "edit-interests"
         }
@@ -232,8 +234,17 @@ struct JobsView: View {
                 Button("Draft follow-up") { sheet = .followUp(applicationID: app.id) }
                     .buttonStyle(ChipStyle())
             } else if app.stage == .interview {
-                Button("Prep brief") { sheet = .brief(applicationID: app.id) }
-                    .buttonStyle(ChipStyle())
+                HStack(spacing: 10) {
+                    Button("Prep brief") { sheet = .brief(applicationID: app.id) }
+                        .buttonStyle(ChipStyle())
+                    Button(app.interview == nil ? "Add date" : "Change date") {
+                        sheet = .interviewDate(applicationID: app.id)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .accessibilityLabel(app.interview == nil ? "Add the \(app.company) interview date"
+                                                             : "Change the \(app.company) interview date")
+                }
             }
         }
         .card()
@@ -256,6 +267,8 @@ struct JobsView: View {
             if let app = store.application(applicationID) {
                 StageSheet(application: app) { stage in
                     toast = store.setStage(applicationID, to: stage)
+                } onInterview: { date in
+                    toast = store.setStage(applicationID, to: .interview, interviewDate: date)
                 } onRemove: {
                     store.removeApplication(applicationID)
                     toast = "Removed."
@@ -279,6 +292,10 @@ struct JobsView: View {
         case .brief(let applicationID):
             if let app = store.application(applicationID) {
                 BriefSheet(application: app)
+            }
+        case .interviewDate(let applicationID):
+            if let app = store.application(applicationID) {
+                InterviewDateSheet(application: app)
             }
         case .editInterests:
             InterestsPicker(initial: store.interests) { picks in
@@ -329,12 +346,15 @@ struct StageBadge: View {
     }
 }
 
-/// Tap a job to move it to another stage, or remove it.
+/// Tap a job to move it to another stage, or remove it. Moving to Interview asks for the date first.
 struct StageSheet: View {
     let application: JobApplication
     let onMove: (Stage) -> Void
+    /// Moved to Interview, with the date picked (nil: not scheduled yet).
+    let onInterview: (Date?) -> Void
     let onRemove: () -> Void
     @State private var confirmingRemove = false
+    @State private var askingDate = false
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -347,8 +367,12 @@ struct StageSheet: View {
                 Section("Move to") {
                     ForEach(Stage.allCases, id: \.self) { stage in
                         Button {
-                            if stage != application.stage { onMove(stage) }
-                            dismiss()
+                            if stage == .interview && application.stage != .interview {
+                                askingDate = true
+                            } else {
+                                if stage != application.stage { onMove(stage) }
+                                dismiss()
+                            }
                         } label: {
                             HStack {
                                 Text(stage.name)
@@ -380,6 +404,12 @@ struct StageSheet: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Close") { dismiss() }
+                }
+            }
+            .navigationDestination(isPresented: $askingDate) {
+                InterviewDateForm(company: application.company, current: application.interview) { date in
+                    onInterview(date)
+                    dismiss()
                 }
             }
         }

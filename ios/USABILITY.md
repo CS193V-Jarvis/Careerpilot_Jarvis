@@ -36,6 +36,7 @@ The iPhone app is checked against Jakob Nielsen's [10 usability heuristics](http
 - Sign-up shows the password rule before you type.
 - Picking from suggestions instead of typing avoids typos (Profile, interests, filters).
 - **Added:** Plan a time block won't let you pick a time that has already passed today.
+- **Fixed:** moving an application to Interview used to make up a date (a week later, 10 AM), so a real interview could show as "Sunday". Now it asks when the interview is (or **Not scheduled yet**), the date can be changed from the job card, the Interview tab and the prep brief, and an interview with no date says **Date not set** instead of counting down to a guess. Dates the app made up before were cleared once.
 
 ## 6. Recognition rather than recall
 *Show options instead of making people remember them.*

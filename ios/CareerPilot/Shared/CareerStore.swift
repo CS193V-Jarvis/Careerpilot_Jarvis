@@ -306,6 +306,13 @@ final class CareerStore {
         applications.filter { ($0.applied ?? .distantPast) >= Demo.weekStart }.count
     }
 
+    /// At the Interview stage with no date yet. They count as interviews, but nothing that needs
+    /// a date (countdowns, Today's focus, "Needs your attention") uses them.
+    var unscheduledInterviews: [JobApplication] {
+        applications.filter { $0.stage == .interview && $0.interview == nil }
+    }
+
+    /// Interviews with a date, today or later, soonest first.
     var upcomingInterviews: [JobApplication] {
         applications
             .filter { $0.stage == .interview && ($0.interview ?? .distantPast) >= Demo.today }
