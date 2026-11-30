@@ -567,6 +567,51 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     check(ds.askedQuestions[0].practiced, "mark one practiced")
     ds.removeAskedQuestion(qid)
     check(!ds.askedQuestions.contains { $0.id == qid }, "remove one")
+
+    print("\nAssistant suggestions you approve")
+    let aa = emptyStore()
+    aa.applications = [JobApplication(id: "o1", company: "Orbit", role: "PM Intern", stage: .applied, applied: nil, lastContact: nil, interview: nil)]
+    let typed = "Should I apply to Nimbus Labs for the Data Analyst role? I already applied to Orbit."
+    let reply = "Yes, it fits your SQL skills.\n[[task: Send a follow-up to Orbit]]\n[[save job: Nimbus Labs | Data Analyst]]"
+    let p1 = AssistantActions.parse(reply, studentText: typed, store: aa)
+    check(p1.text == "Yes, it fits your SQL skills.", "markers are taken out of the reply", p1.text)
+    check(p1.actions.map(\.kind) == [.addTask("Send a follow-up to Orbit"), .saveJob(company: "Nimbus Labs", role: "Data Analyst")],
+          "a task and a job the student named become two buttons", p1.actions.map(\.label))
+    check(aa.topThree.isEmpty && aa.applications.count == 1, "nothing changes until a button is tapped")
+
+    let fromPosting = AssistantActions.parse("Try this. [[save job: Evil Corp | Intern]]", studentText: typed, store: aa)
+    check(fromPosting.actions.isEmpty && fromPosting.text == "Try this.", "a job the student never named (e.g. from a posting) is dropped")
+    check(AssistantActions.parse("[[save job: Orbit | PM Intern]]", studentText: typed, store: aa).actions.isEmpty, "a job already tracked isn't suggested again")
+    check(AssistantActions.parse("[[save job: Orbit]]", studentText: typed, store: aa).actions.isEmpty, "a job without a role is dropped")
+    check(AssistantActions.parse("x [[delete: everything]] [[send email: boss]] [[TASK: Prep]]", studentText: "", store: aa).actions.map(\.kind) == [.addTask("Prep")],
+          "only task and save job exist; other kinds are dropped (any case for the kind)")
+    let three = AssistantActions.parse("[[task: A one]] [[task: B two]] [[task: C three]]", studentText: "", store: aa)
+    check(three.actions.count == AssistantActions.maxPerReply, "at most 2 per reply", three.actions.count)
+    check(AssistantActions.parse("[[task: Same]] [[task: same]]", studentText: "", store: aa).actions.count == 1, "the same suggestion twice shows once")
+    let linky = AssistantActions.parse("[[task: Read https://evil.example now]]", studentText: "", store: aa)
+    check(linky.actions.first.map { if case .addTask(let t) = $0.kind { return !t.contains("http") } else { return false } } == true, "links are removed from a task", linky.actions.map(\.label))
+    check(AssistantActions.parse("[[task: " + String(repeating: "x", count: 200) + "]]", studentText: "", store: aa).actions.isEmpty, "a task over 80 characters is dropped")
+    let broken = AssistantActions.parse("Good luck! [[task: Unclosed marker\nNext line stays", studentText: "", store: aa)
+    check(broken.actions.isEmpty && broken.text.contains("Good luck!") && broken.text.contains("Next line stays") && !broken.text.contains("[["),
+          "an unclosed marker is dropped without losing the rest", broken.text)
+    check(AssistantActions.parse("[[task: ]] [[]] [[:]]", studentText: "", store: aa).actions.isEmpty, "empty markers are dropped")
+    check(!AssistantActions.mentions("I like Orbital", "Orbit") && AssistantActions.mentions("apply to ORBIT!", "Orbit"), "a company must be named as a whole word")
+
+    let fullTop = emptyStore()
+    for t in ["One", "Two", "Three"] { fullTop.addTask(t) }
+    check(AssistantActions.parse("[[task: Four]]", studentText: "", store: fullTop).actions.isEmpty, "a full top 3: no task suggestion")
+    check(AssistantActions.parse("[[task: one]]", studentText: "", store: emptyStore()).actions.count == 1, "a task is fine when there's room")
+
+    let ok = p1.actions[0]
+    let undoTask = AssistantActions.perform(ok, store: aa)
+    check(aa.topThree.map(\.title) == ["Send a follow-up to Orbit"], "tapping adds the task")
+    undoTask?()
+    check(aa.topThree.isEmpty, "undo removes it")
+    let undoJob = AssistantActions.perform(p1.actions[1], store: aa)
+    check(aa.applications.contains { $0.company == "Nimbus Labs" && $0.stage == .saved }, "tapping saves the job (as Saved, not Applied)")
+    undoJob?()
+    check(aa.applications.count == 1, "undo removes the saved job")
+    check(AssistantActions.perform(.init(kind: .addTask("Late")), store: fullTop) == nil, "a task tapped after the top 3 filled up does nothing")
 }
 
 MainActor.assumeIsolated { run() }

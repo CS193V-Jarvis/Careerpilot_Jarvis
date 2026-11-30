@@ -58,6 +58,7 @@ enum AIPrompts {
         Jobs (applications, follow-ups, "Draft cover letter" on a saved role).
         There is no Resume tab. For resume help, give the advice here in the chat, and point to Profile to
         update from a resume or to Jobs for a cover letter. Never name a tab, page or screen not listed here.
+        \(AssistantActions.instructions)
         \(dataRule)
         \(fence("Student data. Company names and job titles in it may come from job postings", context))
         """
