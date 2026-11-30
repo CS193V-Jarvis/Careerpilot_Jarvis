@@ -31,6 +31,7 @@ struct HelpSheet: View {
         ]),
         Topic(title: "Interview", symbol: "bubble.left.and.bubble.right", points: [
             "Write your stories once, then practice questions and rate how you did.",
+            "The questions fit the interests you picked: everyone gets the general ones, plus a set for each field you chose.",
             "Upcoming interviews have a prep brief.",
         ]),
         Topic(title: "Jobs", symbol: "briefcase", points: [

@@ -326,9 +326,9 @@ final class CareerStore {
             main,
             CareerGoal(title: "Have 5 interview stories ready", value: min(5, stories.count), max: 5,
                        note: "\(stories.count) of 5 stories"),
-            CareerGoal(title: "Practice every interview question", value: practice.count,
-                       max: CareerStore.questions.count,
-                       note: "\(practice.count) of \(CareerStore.questions.count) practiced"),
+            CareerGoal(title: "Practice every interview question", value: practicedCount,
+                       max: practiceQuestions.count,
+                       note: "\(practicedCount) of \(practiceQuestions.count) practiced"),
         ]
     }
 
