@@ -125,14 +125,18 @@ export function companyPrep(v: unknown): P.CompanyPrep | null {
  * - the story must be one of theirs (exact title) or empty;
  * - at most 3 short tips; every string loses its links.
  */
-export function checkDraft(out: Record<string, unknown>, stories: P.Story[], lines: string[], attempt: string, question: string) {
-  const source = [question, attempt, ...lines, ...stories.flatMap((s) => [s.title, s.situation, s.action, s.result])].join(" ");
+/** A number the student never wrote becomes "[your number]", so AI text can't invent results. */
+export function placeholderNumbers(answer: string, source: string): string {
   const known = new Set(source.match(/\d+(?:[.,]\d+)?/g) ?? []);
-  let answer = text(out.answer).slice(0, 1500);
-  answer = answer.replace(/\$?\d+(?:[.,]\d+)?(?:\s?%|\s?percent|k\b|x\b)?/gi, (m) => {
+  return answer.replace(/\$?\d+(?:[.,]\d+)?(?:\s?%|\s?percent|k\b|x\b)?/gi, (m) => {
     const digits = m.match(/\d+(?:[.,]\d+)?/)?.[0] ?? "";
     return known.has(digits) ? m : "[your number]";
   });
+}
+
+export function checkDraft(out: Record<string, unknown>, stories: P.Story[], lines: string[], attempt: string, question: string) {
+  const source = [question, attempt, ...lines, ...stories.flatMap((s) => [s.title, s.situation, s.action, s.result])].join(" ");
+  const answer = placeholderNumbers(text(out.answer).slice(0, 1500), source);
   const titles = new Set(stories.map((s) => s.title));
   const story = titles.has(str(out.story).trim()) ? str(out.story).trim() : "";
   const tips = arr(out.tips).map(text).map((t) => t.slice(0, 160)).filter(Boolean).slice(0, 3);
@@ -253,6 +257,24 @@ export async function run(task: string, body: Record<string, unknown>): Promise<
         line(body.company, 60), stories, lines, attempt, companyPrep(body.prep))));
       if (!str(out.answer)) throw new ModelError("The AI left out the answer.");
       return checkDraft(out, stories, lines, attempt, question);
+    }
+
+    case "cover_letter": {
+      // A cover letter from the job post and the student's own resume lines and stories. No name is
+      // sent: the letter ends with "[Your name]", which the app fills in on the phone.
+      const job = plain(body.job, max.job);
+      if (job.length < 50) throw new BadRequest("Send the job post.");
+      const stories: P.Story[] = arr(body.stories).slice(0, 8).map((s) => {
+        const st = (s ?? {}) as Record<string, unknown>;
+        return { title: line(st.title, 80), situation: line(st.situation, 200), action: line(st.action, 200), result: line(st.result, 200) };
+      }).filter((s) => s.title);
+      const lines = strings(body.lines, 12, 200), summary = plain(body.summary, max.summary);
+      const out = parseObject(await ask(P.coachInstructions, P.coverLetterPrompt(line(body.company, 60), line(body.role, 80),
+        job, summary, lines, stories)));
+      if (!str(out.letter)) throw new ModelError("The AI left out the letter.");
+      // Numbers must be the student's own (or the post's, like a team size it mentions).
+      const source = [summary, job, ...lines, ...stories.flatMap((s) => [s.situation, s.action, s.result])].join(" ");
+      return { letter: placeholderNumbers(text(out.letter).slice(0, 4000), source) };
     }
 
     default:

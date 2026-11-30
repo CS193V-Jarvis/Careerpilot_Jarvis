@@ -107,19 +107,65 @@ extension CareerStore {
 
     // MARK: Drafts
 
+    /// The first draft, without AI. With the job post: names the skills it asks for that the student
+    /// has, and the two resume lines that show them best (from the tailored version, if made).
     func coverLetterDraft(for app: JobApplication) -> String {
-        """
+        let keywords = keywords(for: app)
+        let lines = coverLetterLines(for: app)
+        let middle: String
+        if app.jobText != nil, !lines.isEmpty {
+            let matched = Array(keywords.filter { resumeHas($0) }.prefix(3))
+            let asks = matched.isEmpty ? "The post describes work I’ve done before." : "The post asks for \(Self.list(matched)), and that’s work I’ve done."
+            let examples = lines.enumerated().map { i, line in
+                (i == 0 ? "For example, from \(line.section): " : "And from \(line.section): ") + Self.sentence(line.text)
+            }.joined(separator: " ")
+            middle = "\(asks) \(examples)"
+        } else {
+            middle = coverLetterHighlight(for: app)
+        }
+        let why = app.jobText == nil
+            ? "[One line on why \(app.company): a product you use, or a recent launch. Tip: add the job post in Profile → Resume → Draft documents, and this letter will match it.]"
+            : "[One line on why \(app.company): something in the post that excites you, a product you use, or a recent launch.]"
+        return """
         Dear \(app.company) team,
 
-        I’m applying for the \(app.role) role. \(coverLetterHighlight(for: app))
+        I’m applying for the \(app.role) role. \(middle)
 
-        [One line on why this company: a product you use, or a recent launch.]
+        \(why)
 
         I’d love to bring that to your team.
 
         Best,
         \(name)
         """
+    }
+
+    /// The resume lines that fit this job best: the tailored version's (with its rewording), or the
+    /// lines that show the post's keywords. At most 2 for the template; more for the AI.
+    func coverLetterLines(for app: JobApplication, limit: Int = 2) -> [(section: String, text: String)] {
+        let byID = Dictionary(uniqueKeysWithValues: bullets.map { ($0.id, $0) })
+        if let version = tailored[app.id] {
+            let chosen = version.lineIDs.compactMap { byID[$0] }.map { ($0.section, version.edits?[$0.id] ?? $0.text) }
+            if !chosen.isEmpty { return Array(chosen.prefix(limit)) }
+        }
+        let ranked = Tailoring.rank(bullets, by: keywords(for: app))
+        let fitting = ranked.filter { !$0.hits.isEmpty }.map(\.line)
+        let use = fitting.isEmpty ? (bullets.filter(\.strong) + bullets.filter { !$0.strong }) : fitting
+        return use.prefix(limit).map { ($0.section, $0.text) }
+    }
+
+    private static func sentence(_ text: String) -> String {
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return t.hasSuffix(".") ? t : t + "."
+    }
+
+    private static func list(_ items: [String]) -> String {
+        switch items.count {
+        case 0: return ""
+        case 1: return items[0]
+        case 2: return "\(items[0]) and \(items[1])"
+        default: return items.dropLast().joined(separator: ", ") + " and " + items.last!
+        }
     }
 
     /// The "what I've done" part of a cover letter. The demo account uses Olivia's story; everyone

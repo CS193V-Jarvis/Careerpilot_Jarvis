@@ -105,6 +105,16 @@ const events = [
   ok(nums.every((n) => ["40", "12", "600", "4"].includes(n)), "interview draft: no numbers the student didn't write", nums);
 }
 
+{
+  const { status, out } = await ai("cover_letter", { company: "Orbit", role: "PM Intern",
+    job: "We're hiring a PM intern to run user interviews, analyze retention with SQL, and work with designers on our roadmap.",
+    summary: "Cognitive Science junior who builds products people use.", lines: ["Ran 12 user interviews and rewrote onboarding", "Grew a study app to 600 users"],
+    stories: [{ title: "Growing StudyLoop", situation: "Our app had 40 users", action: "I ran interviews", result: "Sign-ups grew to 600" }] });
+  ok(status === 200 && /Dear Orbit/i.test(out.letter ?? "") && /\[Your name\]/.test(out.letter ?? ""), "cover letter: from the post, no name sent", out);
+  const nums = (out.letter ?? "").match(/\d+/g) ?? [];
+  ok(nums.every((n) => ["12", "600", "40"].includes(n)), "cover letter: no numbers the student didn't write", nums);
+}
+
 // Clean up the throwaway account (works once Neon Auth allows deleting users).
 await fetch(`${AUTH}/delete-user`, { method: "POST", headers: { ...json, Cookie: cookie }, body: JSON.stringify({ password: `Test-pass-${stamp}` }) });
 console.log(`\n${pass} passed, ${fail} failed`);

@@ -541,6 +541,28 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     check(noStories.story == nil && noStories.answer.contains("[the situation]") && noStories.tips.first?.contains("story bank") == true, "no stories: a template with brackets, and a tip to add one")
     let caseDraft = InterviewBank.draft(question: "How would you improve Spotify?", persona: .caseProduct, stories: demoStories, headline: "", goal: "", lines: [])
     check(caseDraft.answer.contains("metric") && caseDraft.story == nil, "case questions get a structure, not a story")
+
+    print("26. Cover letters from the job post")
+    let lt = emptyStore()
+    lt.name = "Sam"
+    lt.skills = [Skill(name: "SQL", level: 3), Skill(name: "Figma", level: 2)]
+    lt.addBullet(section: "Café Co", text: "Served customers on busy shifts")
+    lt.addBullet(section: "StudyLoop", text: "Ran user interviews and analyzed retention with SQL")
+    lt.addApplication(company: "Orbit", role: "PM Intern")
+    let lid = lt.applications[0].id
+    let noPost = lt.coverLetterDraft(for: lt.applications[0])
+    check(noPost.contains("add the job post"), "without a job post, it says to add one", noPost)
+    lt.setJobText(lid, "We're hiring a PM intern who can run user interviews, use SQL to analyze retention, and work with designers in Figma on our roadmap.")
+    let withPost = lt.coverLetterDraft(for: lt.applications[0])
+    check(withPost.contains("SQL") && withPost.contains("The post asks for"), "with the post, it names skills the post asks for that you have", withPost)
+    check(withPost.contains("analyzed retention with SQL") && withPost.range(of: "analyzed retention")!.lowerBound < (withPost.range(of: "Served customers")?.lowerBound ?? withPost.endIndex),
+          "the line that shows the post's keywords comes first", withPost)
+    check(withPost.hasSuffix("Sam"), "signed with your name (added on the phone)")
+    let firstLine = lt.bullets.first { $0.text.contains("SQL") }!
+    lt.saveTailored(lid, TailoredResume(lineIDs: [firstLine.id], summary: "", keywords: [], updated: day("2026-11-10"),
+                                        edits: [firstLine.id: "Analyzed retention for 600 users with SQL and user interviews"]))
+    check(lt.coverLetterDraft(for: lt.applications[0]).contains("Analyzed retention for 600 users"), "it uses your tailored version's rewording for that job")
+    check(lt.coverLetterLines(for: lt.applications[0], limit: 6).count == 1, "the AI gets the tailored version's lines")
 }
 
 MainActor.assumeIsolated { run() }

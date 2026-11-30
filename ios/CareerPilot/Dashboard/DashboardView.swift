@@ -768,7 +768,9 @@ struct DashboardView: View {
                 DraftSheet(title: "Cover letter: \(app.company)", initialText: store.coverLetterText(for: app),
                            templateText: store.coverLetterDraft(for: app),
                            confirmTitle: "Copy, then mark as applied",
-                           onSave: { store.saveCoverLetter(applicationID, $0) }) {
+                           onSave: { store.saveCoverLetter(applicationID, $0) },
+                           aiWrite: CoverLetterAI.unavailableReason(for: app) == nil ? { try await CoverLetterAI.write(for: app, store: store) } : nil,
+                           aiHint: CoverLetterAI.unavailableReason(for: app)) {
                     store.markApplied(applicationID)
                     show("Copied. \(app.company) moved to Applied.")
                 }

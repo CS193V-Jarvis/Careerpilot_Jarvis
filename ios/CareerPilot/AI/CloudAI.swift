@@ -139,6 +139,21 @@ enum CloudAI {
                                                          attempt: String(attempt.prefix(2000)), prep: prep), as: DraftAnswerBody.self)
     }
 
+    // MARK: Cover letter
+
+    private struct CoverLetter: Encodable {
+        let company: String; let role: String; let job: String; let summary: String; let lines: [String]; let stories: [StoryData]
+    }
+    private struct CoverLetterBody: Decodable { let letter: String }
+
+    /// A cover letter from the job post and the student's own lines and stories. No name is sent.
+    static func coverLetter(company: String, role: String, job: String, summary: String, lines: [String],
+                            stories: [StoryData]) async throws -> String {
+        try await call("cover_letter", CoverLetter(company: company, role: role, job: String(job.prefix(8000)), summary: summary,
+                                                   lines: Array(lines.prefix(12)), stories: Array(stories.prefix(8))),
+                       as: CoverLetterBody.self).letter
+    }
+
     // MARK: Calling the function
 
     private struct ErrorBody: Decodable { let error: String }

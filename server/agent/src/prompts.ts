@@ -186,3 +186,26 @@ what they did and the result. For a case or technical question, show a clear str
  "story": "the title of the story you used, exactly as listed, or an empty string",
  "tips": ["one short tip for saying it well or making it stronger, under 18 words"] (up to 3)}`);
 }
+
+// MARK: Cover letter from the job post
+
+export function coverLetterPrompt(company: string, role: string, job: string, summary: string,
+                                  lines: string[], stories: Story[]): string {
+  return `${fence("The job post", job)}
+
+The student's resume summary, written by them: ${summary || "None yet."}
+
+The student's resume lines that fit this job best, written by them:
+${lines.map((l) => `- ${l}`).join("\n") || "None yet."}
+
+The student's own stories:
+${stories.map((s) => `- ${s.title}: ${s.situation} / ${s.action} / ${s.result}`).join("\n") || "None yet."}
+
+Write a cover letter for the ${role || "role"} at ${company || "this company"}, 180 to 260 words, in 3 or 4 short
+paragraphs. Start with "Dear ${company || "Hiring"} team," and end with "Best," then "[Your name]" on its own line.
+Connect what the post asks for to the student's own experience, naming 2 or 3 things from the post.
+Use only facts from their summary, lines and stories: never add numbers, employers, people, tools or
+results they didn't write. For why this company, use what the post says; if that's not enough, put a
+short placeholder in square brackets for them to fill in. Plain text, no headings.` + json(
+    `{"letter": "the cover letter"}`);
+}

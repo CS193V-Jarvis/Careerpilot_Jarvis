@@ -119,11 +119,18 @@ struct DraftSheet: View {
     let confirmTitle: String
     /// When set, every edit is kept (cover letters), so closing never loses them.
     var onSave: ((String) -> Void)? = nil
+    /// "Write it from the job post with AI" (cover letters). Nil hides the button.
+    var aiWrite: (() async throws -> String)? = nil
+    /// Shown instead of the AI button, saying what's needed to use it.
+    var aiHint: String? = nil
     let onConfirm: () -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var text = ""
     @State private var copied = false
+    @State private var writing = false
+    @State private var beforeAI: String?
+    @State private var aiProblem: String?
 
     var body: some View {
         NavigationStack {
@@ -132,6 +139,36 @@ struct DraftSheet: View {
                     Section("To") {
                         Text(to)
                     }
+                }
+                if let aiWrite {
+                    Section {
+                        Button {
+                            Task {
+                                writing = true
+                                aiProblem = nil
+                                defer { writing = false }
+                                do {
+                                    let new = try await aiWrite()
+                                    beforeAI = text
+                                    text = new
+                                } catch {
+                                    aiProblem = "Couldn’t write it right now. Your draft is unchanged."
+                                }
+                            }
+                        } label: {
+                            if writing { HStack { ProgressView(); Text("Writing from the job post…") } }
+                            else { Label("Write it from the job post with AI", systemImage: "wand.and.stars") }
+                        }
+                        .disabled(writing)
+                        if let before = beforeAI {
+                            Button("Undo the AI version") { text = before; beforeAI = nil }
+                        }
+                        if let aiProblem { Text(aiProblem).font(.footnote).foregroundStyle(Theme.error) }
+                    } footer: {
+                        Text("Uses the job post and your own resume lines and stories. Check every line is true; fill in any [brackets].")
+                    }
+                } else if let aiHint {
+                    Section { Label(aiHint, systemImage: "info.circle").font(.footnote).foregroundStyle(Theme.ink2) }
                 }
                 Section {
                     TextEditor(text: $text)

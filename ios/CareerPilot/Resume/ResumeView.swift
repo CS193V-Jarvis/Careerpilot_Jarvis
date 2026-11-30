@@ -291,7 +291,9 @@ struct ResumeView: View {
                            initialText: store.coverLetterText(for: app),
                            templateText: store.coverLetterDraft(for: app),
                            confirmTitle: app.stage == .saved ? "Copy, then mark as applied" : "Copy",
-                           onSave: { store.saveCoverLetter(applicationID, $0) }) {
+                           onSave: { store.saveCoverLetter(applicationID, $0) },
+                           aiWrite: CoverLetterAI.unavailableReason(for: app) == nil ? { try await CoverLetterAI.write(for: app, store: store) } : nil,
+                           aiHint: CoverLetterAI.unavailableReason(for: app)) {
                     if app.stage == .saved {
                         store.markApplied(applicationID)
                         toast = "\(app.company) moved to Applied."
