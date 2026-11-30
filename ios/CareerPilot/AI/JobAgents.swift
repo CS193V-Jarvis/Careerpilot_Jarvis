@@ -14,6 +14,28 @@ import FoundationModels
 
 enum JobAgents {
     static var aiAvailable: Bool { CloudAI.isOn || CareerAI.appleAvailability == .available }
+
+    /// Asks the server; on failure, Apple Intelligence on the phone takes over if it can. If neither
+    /// works, the server's reason is shown (an older server answers "Unknown task" for the agents).
+    @MainActor
+    private static func cloudThenPhone<T>(_ cloud: () async throws -> T, phone: () async throws -> T) async throws -> (T, String) {
+        var cloudError: Error?
+        if CloudAI.isOn {
+            do { return (try await cloud(), "Claude") } catch { cloudError = error }
+        }
+        if CareerAI.appleAvailability == .available || cloudError == nil {
+            return (try await phone(), "Apple Intelligence")
+        }
+        throw explain(cloudError!)
+    }
+
+    static func explain(_ error: Error) -> Error {
+        let message = error.localizedDescription
+        if message.contains("Unknown task") {
+            return CloudAI.Failure(message: "Career Pilot’s server doesn’t have this AI agent yet. Redeploy the agent function (server/agent), then try again.")
+        }
+        return CloudAI.Failure(message: message)
+    }
     static let maxPost = 4000
 
     // MARK: Job Reader
@@ -29,14 +51,8 @@ enum JobAgents {
         guard let app = store.application(applicationID), let post = app.jobText, !post.isEmpty else { throw AIError.unavailable }
         let rules = JobReader.read(post: post, role: app.role, studentSkills: store.skills.map(\.name))
         let request = ReadRequest(company: String(app.company.prefix(60)), role: String(app.role.prefix(80)), job: String(post.prefix(maxPost)))
-        var answer: ReadAnswer?
-        var source = "Claude"
-        if CloudAI.isOn { answer = try? await CloudAI.agent("read_job", request, as: ReadAnswer.self) }
-        if answer == nil {
-            source = "Apple Intelligence"
-            answer = try await readOnDevice(request)
-        }
-        guard let a = answer else { throw AIError.unavailable }
+        let (a, source) = try await cloudThenPhone({ try await CloudAI.agent("read_job", request, as: ReadAnswer.self) },
+                                                   phone: { try await readOnDevice(request) })
         let ai = JobRead(lookingFor: a.lookingFor ?? "", mustHave: a.mustHave ?? [], niceToHave: a.niceToHave ?? [],
                          responsibilities: a.responsibilities ?? [], keywords: a.keywords ?? [], values: a.values ?? [],
                          level: a.level ?? "", source: source)
@@ -105,14 +121,9 @@ enum JobAgents {
     static func coverLetter(_ applicationID: String, store: CareerStore) async throws -> CoverLetterDraft {
         guard let app = store.application(applicationID) else { throw AIError.unavailable }
         let request = writeRequest(app, store: store)
-        var letter: String?
-        var source = "Claude"
-        if CloudAI.isOn { letter = try? await CloudAI.agent("write_cover_letter", request, as: LetterAnswer.self).letter }
-        if letter == nil {
-            source = "Apple Intelligence"
-            letter = try await letterOnDevice(request)
-        }
-        guard let letter, !letter.isEmpty else { throw AIError.unavailable }
+        let (letter, source) = try await cloudThenPhone({ try await CloudAI.agent("write_cover_letter", request, as: LetterAnswer.self).letter },
+                                                        phone: { try await letterOnDevice(request) })
+        guard !letter.isEmpty else { throw AIError.unavailable }
         let checked = Writer.check(letter: letter, studentText: store.studentText, post: app.jobText ?? "",
                                    read: store.jobRead(for: applicationID), name: store.name)
         return CoverLetterDraft(text: checked.text, made: Demo.today, source: source, checks: checked.checks)
@@ -129,11 +140,10 @@ enum JobAgents {
                                      keywords: read?.keywords ?? [], mustHave: read?.mustHave ?? [],
                                      lines: lines.enumerated().map { NumberedLine(number: $0 + 1, text: String($1.text.prefix(200))) },
                                      skills: Array(store.skills.map(\.name).prefix(20)))
-        var answer: [RewriteAnswer.Item]?
-        if CloudAI.isOn { answer = try? await CloudAI.agent("rewrite_lines", request, as: RewriteAnswer.self).lines }
-        if answer == nil { answer = try await rewritesOnDevice(request) }
+        let (answer, _) = try await cloudThenPhone({ try await CloudAI.agent("rewrite_lines", request, as: RewriteAnswer.self).lines },
+                                                   phone: { try await rewritesOnDevice(request) })
         var out: [LineRewrite] = []
-        for item in answer ?? [] where (1...lines.count).contains(item.number) {
+        for item in answer where (1...lines.count).contains(item.number) {
             let line = lines[item.number - 1]
             guard !out.contains(where: { $0.lineID == line.id }),
                   let text = Writer.checkRewrite(original: line.text, rewrite: item.text, studentText: store.studentText, read: read)

@@ -164,7 +164,7 @@ struct JobReadView: View {
         do {
             store.jobReads[applicationID] = try await JobAgents.read(applicationID, store: store)
         } catch {
-            problem = "Couldn’t read it with AI right now. The read above still comes from the post."
+            problem = "Couldn’t read it with AI right now (\(error.localizedDescription)). The read above still comes from the post."
         }
     }
 
@@ -175,7 +175,7 @@ struct JobReadView: View {
             rewrites = try await JobAgents.rewrites(applicationID, store: store)
             if rewrites.isEmpty { problem = "No rewrites passed the checks this time (they can’t add numbers or skills you don’t have)." }
         } catch {
-            problem = "Couldn’t rewrite lines right now."
+            problem = "Couldn’t rewrite lines right now. \(error.localizedDescription)"
         }
     }
 }
@@ -293,7 +293,7 @@ struct CoverLetterSheet: View {
             let draft = try await JobAgents.coverLetter(applicationID, store: store)
             text = draft.text; checks = draft.checks; source = draft.source
         } catch {
-            problem = "Couldn’t write a draft right now. Your letter is still here."
+            problem = "Couldn’t write a draft right now. \(error.localizedDescription) Your letter is still here."
         }
     }
 }
