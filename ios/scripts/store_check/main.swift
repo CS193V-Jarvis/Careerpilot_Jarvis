@@ -1152,6 +1152,28 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     check((try? JSONDecoder().decode(CoverLetterDraft.self, from: Data(oldDraft.utf8)))?.source == "Template", "a saved letter missing keys still loads")
     check((try? JSONDecoder().decode(JobRead.self, from: Data("{}".utf8)))?.source == "Built in", "a saved read missing keys still loads")
 
+    print("26c. Company research, shared by the coach and the interview agent")
+    let cr = emptyStore()
+    cr.addApplication(company: "Payly", role: "Product Manager Intern")
+    let crID = cr.applications[0].id
+    check(cr.prepPlan(.job(crID)).companyQuestions.isEmpty, "no research yet: no reported questions")
+    cr.companyResearch[crID] = CompanyResearch(round: "Interview", found: Demo.today, overview: "Two rounds.",
+        tips: [.init(text: "Know the product", source: 1)],
+        questions: [.init(text: "How would you improve Payly's checkout for small shops?", source: 1),
+                    .init(text: "Tell me about a time you used data to make a decision.", source: 0)],
+        sources: [.init(title: "Guide", url: URL(string: "https://example.com")!, label: "Example")])
+    let crPlan = cr.prepPlan(.job(crID))
+    check(crPlan.companyQuestions.count == 2 && crPlan.companyQuestions[0].category == "Reported at Payly",
+          "reported questions join this job's company questions", crPlan.companyQuestions.map(\.text))
+    check(cr.nextCoachQuestion(in: crPlan).text.contains("checkout"), "so the coach starts with what the company asks")
+    check(cr.prepPlan(.job(crID)).companyQuestions.map(\.id) == crPlan.companyQuestions.map(\.id), "their ids stay the same, so ratings stick")
+    let crCoded = try? JSONDecoder().decode(CompanyResearch.self, from: JSONEncoder().encode(cr.companyResearch[crID]!))
+    check(crCoded == cr.companyResearch[crID], "the research saves and loads unchanged")
+    check(cr.companyResearch[crID]!.isFresh(Demo.today) && !cr.companyResearch[crID]!.isFresh(Demo.today.addingTimeInterval(40 * 86_400)),
+          "research older than 30 days is searched again")
+    cr.removeApplication(crID)
+    check(cr.companyResearch[crID] == nil, "removing the job removes its research")
+
     print("26b. Share a resume or cover letter as a standard one-page Word document or PDF")
     let rdoc = ResumeDoc.make(name: "Ana Lee", contact: "ana@school.edu · Stanford, CA", summary: "PM-minded CS student",
                               education: [.init(name: "Stanford University", detail: "Computer Science", date: "Expected 2027")],

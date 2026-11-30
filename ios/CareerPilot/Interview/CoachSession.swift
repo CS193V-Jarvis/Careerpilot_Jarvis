@@ -9,8 +9,10 @@ import Observation
 //    (at most 2 follow-ups, so 3 answers in all).
 // 4. At the end: scores for structure, specifics and delivery, what to focus on next time, and a
 //    suggested rating. Weak spots are remembered (CoachMemory) to focus the next session.
-// Apple Intelligence runs the coach when this iPhone has it; otherwise the rules do (CoachRules.swift).
-// Nothing leaves the phone.
+// Who coaches, best first: Claude (when the cloud AI is on), with the job, the company research and the
+// student's own resume lines and stories in view, so follow-ups build on what they said and fit the
+// company; then Apple Intelligence on this iPhone; then the rules (CoachRules.swift). With Claude, the
+// end of the question also brings strengths, the one fix, and a stronger answer built only from their facts.
 
 @MainActor
 @Observable
@@ -26,14 +28,41 @@ final class CoachSession {
         var reaction: String?
     }
 
+    enum Source: Equatable { case claude, apple, rules }
+
+    /// The coach's review at the end (Claude only).
+    struct Review: Equatable {
+        let strengths: [String]
+        let topFix: String
+        /// A stronger answer from the student's own facts; "[...]" marks a detail for them to fill in.
+        let stronger: String
+    }
+
     struct Summary: Equatable {
         let scores: CoachScores
         let focus: [WeakSpot]
-        let usedAI: Bool
+        let source: Source
+        var review: Review?
+        var usedAI: Bool { source != .rules }
+    }
+
+    /// The job and the student's facts, for the cloud coach. Nil for a question not tied to a job.
+    struct Context {
+        var applicationID: String?
+        var company: String
+        var role: String
+        var job: String
+        var lines: [String]
+        var stories: [CloudAI.StoryData]
+        /// Gets (and saves) the company research; called once, while the question is read out.
+        var research: (() async -> CompanyResearch?)?
     }
 
     let question: PracticeQuestion
     let focus: [WeakSpot]
+    let context: Context?
+    private var research: CompanyResearch?
+    private var researchTask: Task<Void, Never>?
     private(set) var phase = Phase.ready
     private(set) var turns: [Turn] = []
     private(set) var summary: Summary?
@@ -46,25 +75,44 @@ final class CoachSession {
 
     private var aiScores: [(structure: Int, specifics: Int)] = []
     private var aiSpots: Set<WeakSpot> = []
-    private var usedAI = false
+    private var source = Source.rules
 
-    init(question: PracticeQuestion, focus: [WeakSpot], speakAloud: Bool) {
+    init(question: PracticeQuestion, focus: [WeakSpot], speakAloud: Bool, context: Context? = nil) {
         self.question = question
         self.focus = focus
         self.speakAloud = speakAloud
+        self.context = context
     }
 
     /// The coach's opening: the question, with a nudge toward a weak spot from earlier sessions.
     var opening: String {
         let nudge = focus.first.map { " Last time we worked on \($0.name.lowercased()), so keep that in mind." } ?? ""
-        return "Here’s your question.\(nudge) \(question.text)"
+        let forWhom = context.map { $0.company.isEmpty ? "" : " for \($0.company)" } ?? ""
+        return "Here’s your question\(forWhom).\(nudge) \(question.text)"
     }
 
     func start() async {
         notice = nil
         turns = [Turn(asked: question.text)]
+        // Look up the company while the question is read out, so the follow-ups can use it.
+        if researchTask == nil, CloudAI.isOn, let lookup = context?.research {
+            researchTask = Task { [weak self] in
+                let found = await lookup()
+                self?.research = found
+            }
+        }
         await say(opening)
         await listen()
+    }
+
+    /// What the cloud coach gets: this question, the job, the research and the answers so far.
+    private func cloudRequest(followUpsLeft: Int) -> CloudAI.CoachRequest {
+        CloudAI.CoachRequest(
+            question: question.text, category: question.category, tip: question.tip,
+            company: context?.company ?? "", role: context?.role ?? "", job: String((context?.job ?? "").prefix(2500)),
+            prep: research.map(\.context), focus: focus.map(\.name),
+            stories: Array((context?.stories ?? []).prefix(8)), lines: Array((context?.lines ?? []).prefix(20)),
+            turns: turns.map { .init(asked: $0.asked, answer: $0.answer) }, followUpsLeft: followUpsLeft)
     }
 
     /// The student finished answering.
@@ -93,12 +141,26 @@ final class CoachSession {
         var followUp = check.followUp(category: question.category, asked: turns.map(\.asked))
         if followUpsLeft <= 0 { followUp = nil }
 
-        if CoachAI.isAvailable,
+        var coached = false
+        if CloudAI.isOn {
+            if let task = researchTask { await task.value } // usually done while the student answered
+            let request = cloudRequest(followUpsLeft: max(0, followUpsLeft))
+            if let cloud = await Self.withTimeLimit(25, { try await CloudAI.coachTurn(request) }) {
+                if cloud.crisis == true { phase = .crisis; return }
+                coached = true
+                source = .claude
+                if !cloud.reaction.isEmpty { reaction = cloud.reaction }
+                followUp = followUpsLeft > 0 && !cloud.followUp.isEmpty ? cloud.followUp : nil
+                aiScores.append((cloud.structure, cloud.specifics))
+                aiSpots.formUnion(cloud.weakSpots.compactMap(WeakSpot.init(rawValue:)))
+            }
+        }
+        if !coached, CoachAI.isAvailable,
            let ai = await Self.withTimeLimit(20, { [question, focus] in
                try await CoachAI.react(question: question, turns: self.turns.map { ($0.asked, $0.answer) },
                                        focus: focus, followUpsLeft: followUpsLeft)
            }) {
-            usedAI = true
+            if source == .rules { source = .apple }
             if !ai.reaction.isEmpty { reaction = ai.reaction }
             followUp = ai.followUp
             aiScores.append((ai.structure, ai.specifics))
@@ -120,8 +182,10 @@ final class CoachSession {
             await listen()
         } else {
             finish()
+            await review()
             if let summary {
-                let tip = summary.focus.first.map { " Next time, focus on this: \($0.tip)" } ?? " That was a strong answer."
+                let tip = summary.review.map { $0.topFix.isEmpty ? "" : " The one thing to change: \($0.topFix)" }
+                    ?? summary.focus.first.map { " Next time, focus on this: \($0.tip)" } ?? " That was a strong answer."
                 await say("\(reaction) Structure \(summary.scores.structure), specifics \(summary.scores.specifics), delivery \(summary.scores.delivery), out of 5.\(tip)")
             }
             phase = .finished
@@ -134,6 +198,7 @@ final class CoachSession {
     }
 
     func cancel() {
+        researchTask?.cancel()
         voice.stop()
         recorder.reset()
         LiveTranscriber.deactivateAudio()
@@ -189,7 +254,18 @@ final class CoachSession {
         spots.formUnion(aiSpots)
         let order = WeakSpot.allCases
         summary = Summary(scores: scores, focus: spots.sorted { order.firstIndex(of: $0)! < order.firstIndex(of: $1)! },
-                          usedAI: usedAI)
+                          source: source)
+    }
+
+    /// Claude's review of the whole question: strengths, the one fix, a stronger answer. Skipped without
+    /// the cloud AI; if it fails, the scores and focus from `finish()` stand on their own.
+    private func review() async {
+        guard CloudAI.isOn, source == .claude else { return }
+        let request = cloudRequest(followUpsLeft: 0)
+        guard let r = await Self.withTimeLimit(30, { try await CloudAI.coachReview(request) }), r.crisis != true else { return }
+        let review = Review(strengths: r.strengths, topFix: r.topFix, stronger: r.stronger)
+        guard !review.topFix.isEmpty || !review.stronger.isEmpty else { return }
+        summary?.review = review
     }
 
     /// The rules' reaction: one thing that worked, one thing to improve.

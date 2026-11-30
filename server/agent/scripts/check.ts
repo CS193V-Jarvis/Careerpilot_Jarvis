@@ -2,7 +2,7 @@
 //   npm run agent:test
 // The model's answers here are made up, including bad ones, to check what gets through.
 
-import { checkDraft, checkJobRead, checkLetter, checkPrep, checkQuestions, checkRewrites, checkTailor, companyPrep, placeholderNumbers } from "../src/tasks.ts";
+import { checkCoachReview, checkCoachTurn, coachInput, checkDraft, checkJobRead, checkLetter, checkPrep, checkQuestions, checkRewrites, checkTailor, companyPrep, placeholderNumbers } from "../src/tasks.ts";
 import { interviewerInstructions } from "../src/prompts.ts";
 import { labelFor } from "../src/sources.ts";
 import { noLinks } from "../src/safety.ts";
@@ -185,6 +185,30 @@ console.log("\ninterview_questions: checking the model's question set");
   check(!q.questions.some((x) => x.text === "Why?"), "one-word questions are dropped");
   check(q.questions.find((x) => x.text.startsWith("Walk"))?.kind === "role", "unknown kinds become role");
   check(checkQuestions({ questions: "nope" }).questions.length === 0 && checkQuestions({}).questions.length === 0, "a broken answer gives no questions, no crash");
+}
+
+console.log("\ncoach_turn and coach_review: the coach's reaction, follow-up and review");
+{
+  const r = coachInput({ question: "Tell me about a time you led a team.", category: "Behavioral", company: "Payly", role: "PM Intern",
+    lines: ["Grew StudyLoop to 600 weekly users"], stories: [{ title: "StudyLoop", situation: "", action: "Led 4 people", result: "600 users" }],
+    turns: [{ asked: "Tell me about a time you led a team.", answer: "I led the StudyLoop team of 4 and we grew it a lot." }] });
+  check(r.company === "Payly" && r.turns.length === 1 && r.stories.length === 1, "the coach's input keeps the job, the facts and the answer");
+  let threw = false; try { coachInput({ question: "Q", turns: [{ asked: "Q", answer: "" }] }); } catch { threw = true; }
+  check(threw, "no answer yet: refused");
+  let t = checkCoachTurn({ reaction: "Good start with the team size. Say what you did yourself.", followUp: "You said you grew it a lot: by how much, and how did you measure it?",
+    structure: 4, specifics: 9, weakSpots: ["noNumbers", "made-up", "noNumbers"] }, ["Tell me about a time you led a team."], 2);
+  check(t.followUp.startsWith("You said") && t.structure === 4 && t.specifics === 3, "a real follow-up is kept; a score out of range becomes 3", t);
+  check(t.weakSpots.length === 1 && t.weakSpots[0] === "noNumbers", "weak spots only from the app's list, once each", t.weakSpots);
+  check(checkCoachTurn({ reaction: "Ok", followUp: "Tell me about a time you led a team." }, ["Tell me about a time you led a team."], 2).followUp === "",
+    "a follow-up that isn't a question, or repeats one, is dropped");
+  check(checkCoachTurn({ reaction: "Ok", followUp: "What did you measure to know it worked?" }, [], 0).followUp === "", "no follow-ups left: none asked");
+  check(!/https?:|evil/.test(checkCoachTurn({ reaction: "See https://evil.com now", followUp: "Visit evil.com to read more, will you?" }, [], 2).reaction),
+    "no links in the reaction");
+  const rv = checkCoachReview({ strengths: ["You named the team size: 4 people.", "b", "c"], topFix: "End with the result in numbers.",
+    stronger: "I led 4 people on StudyLoop and grew it to 600 weekly users, a 300% jump, in 2 months.", structure: 3, specifics: 2 }, r);
+  check(rv.stronger.includes("600 weekly users") && rv.stronger.includes("[your number]") && !rv.stronger.includes("300%") && !rv.stronger.includes("2 months"),
+    "the stronger answer keeps their numbers and can't invent new ones", rv.stronger);
+  check(rv.strengths.length === 2 && rv.topFix.startsWith("End with"), "at most 2 strengths and one fix");
 }
 
 console.log(failures === 0 ? "\nAll agent checks passed." : `\n${failures} check(s) failed.`);

@@ -59,6 +59,7 @@ extension CareerStore {
         var jobReads: [String: JobRead]?
         var coverLetters: [String: CoverLetterDraft]?
         var resumeContact: String?
+        var companyResearch: [String: CompanyResearch]?
         /// When this data was last changed.
         var savedAt: Date?
     }
@@ -73,7 +74,7 @@ extension CareerStore {
                  appearance: appearance, education: education, cvSummary: cvSummary,
                  memory: memory, rememberActivity: rememberActivity, tailored: tailored,
                  contacts: contacts, coaching: coaching, checkIns: checkIns, askedQuestions: askedQuestions, prepFocusKey: prepFocusKey, questionSets: questionSets, jobReads: jobReads, coverLetters: coverLetters,
-                 resumeContact: resumeContact,
+                 resumeContact: resumeContact, companyResearch: companyResearch,
                  savedAt: savedAt == .distantPast ? nil : savedAt)
     }
 
@@ -113,6 +114,7 @@ extension CareerStore {
         memory = saved.memory ?? CareerMemory()
         rememberActivity = saved.rememberActivity ?? true
         tailored = saved.tailored ?? [:]
+        companyResearch = saved.companyResearch ?? [:]
         // A real account without one yet gets its sign-in email (loadSaved); the demo keeps its example.
         resumeContact = saved.resumeContact ?? (isDemoAccount ? resumeContact : "")
         // A copy saved before contacts existed: none were entered (the demo keeps its examples).

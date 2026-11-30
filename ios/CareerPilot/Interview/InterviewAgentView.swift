@@ -46,7 +46,9 @@ struct InterviewAgentSetup: View {
                 Section {
                     Button {
                         let app = store.application(applicationID)
-                        started = InterviewAgent(persona: persona, role: app?.role ?? "", company: app?.company ?? "", job: app?.jobText ?? "")
+                        let id = applicationID
+                        started = InterviewAgent(persona: persona, role: app?.role ?? "", company: app?.company ?? "", job: app?.jobText ?? "",
+                                                 research: { round in await store.research(for: id, round: round) })
                     } label: {
                         Label("Start the interview", systemImage: "play.fill")
                             .font(.headline)

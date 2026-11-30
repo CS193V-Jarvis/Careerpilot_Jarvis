@@ -49,7 +49,7 @@ struct PrepPlan {
     let subtitle: String
     let guide: RoleGuide
     let nextRound: PrepRound?
-    /// Asked at this company before (your debriefs).
+    /// Asked at this company before (your debriefs), then what candidates report it asks (company research).
     let companyQuestions: [PracticeQuestion]
     /// For this role, industry and round (QuestionSets.swift): built in, or made with AI.
     let questionSet: QuestionSet
@@ -147,7 +147,15 @@ extension CareerStore {
             PracticeQuestion(id: "aq-\(q.id)", category: category, text: q.text,
                              tip: "You were asked this at \(q.company). Answer with one real example and what changed.", storyID: nil)
         }
-        let companyQuestions = atCompany.prefix(Self.prepMaxAskedPerSection).map { asked($0, "Asked at \($0.company)") }
+        let fromDebriefs = atCompany.prefix(Self.prepMaxAskedPerSection).map { asked($0, "Asked at \($0.company)") }
+        // Then what candidates report about this company's interviews (the company research, saved per job).
+        let reported = (app.flatMap { companyResearch[$0.id] }?.questions ?? []).enumerated().compactMap { i, item -> PracticeQuestion? in
+            guard let app, !fromDebriefs.contains(where: { DebriefRules.sameQuestion($0.text, item.text) }) else { return nil }
+            return PracticeQuestion(id: "rq-\(app.id)-" + String(DebriefRules.key(item.text).prefix(60)), category: "Reported at \(app.company)",
+                                    text: item.text, tip: "Candidates report \(app.company) asks this. Answer with one real example and what changed.",
+                                    storyID: nil)
+        }
+        let companyQuestions = fromDebriefs + reported.prefix(Self.prepMaxAskedPerSection)
         let guideQuestions = guide.questions.enumerated().map { i, text in
             PracticeQuestion(id: "rg-\(guide.id)-\(i)", category: guide.name, text: text,
                              tip: "Tie your answer to what \(guide.name.lowercased()) roles need: \(guide.skills.prefix(3).joined(separator: ", ")).",

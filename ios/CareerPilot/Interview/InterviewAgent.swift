@@ -65,11 +65,17 @@ final class InterviewAgent {
     private(set) var problem: String?
     private var asked = 0
 
-    init(persona: InterviewPersona, role: String, company: String, job: String) {
+    /// Gets the company research for a round: saved for this job, or searched and saved
+    /// (CareerStore.research(for:round:)), so the coach and this interview share one search.
+    private let research: ((String) async -> CompanyResearch?)?
+
+    init(persona: InterviewPersona, role: String, company: String, job: String,
+         research: ((String) async -> CompanyResearch?)? = nil) {
         self.persona = persona
         self.role = role
         self.company = company
         self.job = job
+        self.research = research
     }
 
     var lastQuestion: Message? { messages.last { $0.role == .interviewer } }
@@ -80,10 +86,20 @@ final class InterviewAgent {
         await nextTurn()
     }
 
-    /// One prep search per interview (it counts toward the 20 a day). Only the company, role and
-    /// round name are sent for it.
+    /// The company research for this round: saved for the job, or one search (it counts toward the
+    /// 20 a day). Only the company, role and round name are sent for it.
     private func lookUpCompany() async {
         guard !company.isEmpty else { companyState = .general; return }
+        if let research {
+            companyState = .searching
+            if let saved = await research(round), !saved.isEmpty {
+                prep = CloudAI.PrepAnswer(saved)
+                companyState = .found
+            } else {
+                companyState = CloudAI.isOn ? .nothingFound : .needsCloud
+            }
+            return
+        }
         guard CloudAI.isOn else { companyState = .needsCloud; return }
         companyState = .searching
         if let found = try? await CloudAI.prep(company: company, role: role.isEmpty ? "intern" : role, round: round),

@@ -147,6 +147,24 @@ struct Story: Identifiable, Codable {
     var result: String
 }
 
+/// A company research result (the server's prep search): an overview, tips and reported questions, each
+/// pointing at one of the sources (numbered from 1; 0 means general advice).
+struct CompanyResearch: Codable, Equatable {
+    struct Item: Codable, Equatable, Hashable { let text: String; let source: Int }
+    struct Source: Codable, Equatable, Hashable { let title: String; let url: URL; let label: String }
+    /// The round it was searched for ("Recruiter screen").
+    var round: String
+    var found: Date
+    var overview: String
+    var tips: [Item]
+    var questions: [Item]
+    var sources: [Source]
+
+    var isEmpty: Bool { overview.isEmpty && tips.isEmpty && questions.isEmpty }
+    /// Searched within the last 30 days: interview formats change, so an older one is searched again.
+    func isFresh(_ today: Date) -> Bool { today.timeIntervalSince(found) < 30 * 86_400 }
+}
+
 struct PracticeQuestion: Identifiable {
     let id: String
     let category: String
@@ -366,6 +384,9 @@ final class CareerStore {
     /// The contact line under the name on a shared resume or letter ("email · phone · city · LinkedIn").
     /// Starts from the sign-in email; the student can change it on the Resume page.
     var resumeContact = "olivia@stanford.edu · (650) 555-0142 · Stanford, CA · linkedin.com/in/olivia"
+    /// What candidates and career guides report about each job's company interviews (a web search on the
+    /// server), by application id. Shared by the interview coach and the interview agent: one search per job.
+    var companyResearch: [String: CompanyResearch] = [:]
     /// Which application the "Tailor for a role" card is showing.
     var tailorID = "a1"
     /// Each job's tailored resume (Profile/Resume/Tailoring.swift), by application id.

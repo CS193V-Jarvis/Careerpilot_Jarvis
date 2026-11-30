@@ -553,7 +553,7 @@ struct InterviewView: View {
                 .interactiveDismissDisabled()
         case .coach(let questionID):
             if let question = plan.allQuestions.first(where: { $0.id == questionID }) {
-                CoachSessionView(question: question) { rating in
+                CoachSessionView(question: question, applicationID: plan.application?.id) { rating in
                     rated(questionID, rating)
                 }
                 .interactiveDismissDisabled()

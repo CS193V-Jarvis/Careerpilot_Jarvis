@@ -4,7 +4,8 @@
 //                     assistant, top_picks, brief, daily_focus, suggest_tasks, tailor, prep,
 //                     interview (a mock interviewer's next turn), interview_draft (an answer drafted
 //                     from the student's own stories and resume lines), interview_questions, read_job,
-//                     write_cover_letter, rewrite_lines.
+//                     write_cover_letter, rewrite_lines, coach_turn (the coach's reaction and follow-up),
+//                     coach_review (what to fix and a stronger answer, from the student's own facts).
 //                     The body is that task's data (see tasks.ts); the answer is JSON.
 //   GET  /            Whether the cloud AI is set up, for checking it's working.
 //

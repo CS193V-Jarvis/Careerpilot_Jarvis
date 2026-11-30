@@ -144,6 +144,36 @@ enum CloudAI {
     }
 
 
+    // MARK: Interview coach
+
+    struct CoachTurnData: Codable { let asked: String; let answer: String }
+    /// Everything the coach gets for one question. Sent only during a coaching session the student started.
+    struct CoachRequest: Encodable {
+        let question: String; let category: String; let tip: String
+        let company: String; let role: String; let job: String; let prep: CompanyPrep?
+        let focus: [String]; let stories: [StoryData]; let lines: [String]
+        let turns: [CoachTurnData]
+        var followUpsLeft = 0
+    }
+    struct CoachTurnAnswer: Decodable {
+        let reaction: String; let followUp: String; let structure: Int; let specifics: Int; let weakSpots: [String]
+        var crisis: Bool? = nil
+    }
+    struct CoachReviewAnswer: Decodable {
+        let strengths: [String]; let topFix: String; let stronger: String; let structure: Int; let specifics: Int
+        var crisis: Bool? = nil
+    }
+
+    /// The coach's reaction to the latest answer and its follow-up, from Claude with the job and company in view.
+    static func coachTurn(_ request: CoachRequest) async throws -> CoachTurnAnswer {
+        try await call("coach_turn", request, as: CoachTurnAnswer.self)
+    }
+
+    /// After the question: strengths, the one fix, and a stronger answer built from the student's own facts.
+    static func coachReview(_ request: CoachRequest) async throws -> CoachReviewAnswer {
+        try await call("coach_review", request, as: CoachReviewAnswer.self)
+    }
+
     /// Interview questions for a role, industry and round (QuestionAI.swift). Nothing about the student.
     static func interviewQuestions(_ request: QuestionsRequest) async throws -> [GeneratedQuestion] {
         try await call("interview_questions", request, as: QuestionsAnswer.self).questions

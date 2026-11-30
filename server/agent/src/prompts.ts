@@ -194,6 +194,67 @@ what they did and the result. For a case or technical question, show a clear str
  "tips": ["one short tip for saying it well or making it stronger, under 18 words"] (up to 3)}`);
 }
 
+/** What the coach knows about the interview and the student. The job post and company reports are fenced. */
+export type CoachInput = {
+  question: string; category: string; tip: string; company: string; role: string; job: string;
+  prep: CompanyPrep | null; focus: string[]; stories: Story[]; lines: string[];
+  turns: { asked: string; answer: string }[];
+};
+
+function coachContext(r: CoachInput): string {
+  const target = [r.role, r.company && `at ${r.company}`].filter(Boolean).join(" ") || "an internship or new grad role";
+  const storyList = r.stories.map((s) => `- ${s.title}: ${[s.situation, s.action, s.result].filter(Boolean).join(" / ")}`).join("\n");
+  const transcript = r.turns.map((t, i) => `${i === 0 ? "Question" : "Follow-up"}: ${t.asked}\nStudent's answer (spoken, transcribed): ${t.answer || "(not answered yet)"}`).join("\n\n");
+  return `The student is practicing out loud for ${target}. This is a ${r.category || "general"} question.
+${r.tip ? `What a good answer does: ${r.tip}\n` : ""}${r.focus.length ? `Earlier sessions showed they need work on: ${r.focus.join(", ")}.\n` : ""}
+${r.job ? fence("The job post", r.job) + "\n" : ""}${companyBlock(r.company, r.prep)}
+The student's own resume lines and stories (theirs, so true; use them to know what they could say):
+${r.lines.map((l) => `- ${l}`).join("\n") || "None yet."}
+${storyList || ""}
+
+The practice so far:
+${transcript}`;
+}
+
+export const coachTurnInstructions = `You are an experienced interview coach running a spoken mock interview with a college student,
+like a sharp interviewer at the company would. You react to what the student actually said and ask the one
+follow-up a real interviewer for this role would ask next. Never ask generic filler questions. Never invent
+facts about the student or the company. Don't ask for personal details like age, address or immigration status.
+${dataRule}`;
+
+/** The coach's reaction to the latest answer, and the follow-up to ask (if any are left). */
+export function coachTurnPrompt(r: CoachInput, followUpsLeft: number): string {
+  return `${coachContext(r)}
+
+React to the student's latest answer, then ${followUpsLeft > 0 ? "ask one follow-up" : "don't ask anything more (the question is over)"}.
+- reaction: one or two short spoken sentences. Name one specific thing that worked in what they said, then the
+  single most important gap. Be honest: if the answer missed the question, say so kindly. No generic praise.
+- followUp: ${followUpsLeft > 0 ? `the question a real interviewer${r.company ? ` at ${r.company}` : ""} would ask next, built on something
+  specific they said (name it), probing the gap: their own part, the result and how they measured it, a trade-off,
+  or what they'd do differently. One sentence ending with "?". If the answer missed the question, ask them to answer
+  it again with one concrete example. Never repeat a question already asked.` : `an empty string.`}
+- weakSpots: the problems in the latest answer, only from this list: tooShort, tooLong, noResult, noNumbers, teamNotYou, offQuestion.` + json(
+    `{"reaction": "spoken reaction", "followUp": "the follow-up question, or an empty string",
+ "structure": 1-5, "specifics": 1-5, "weakSpots": ["noResult"]}`);
+}
+
+/** The end of a question: what to fix first, and a stronger version of their answer from their own facts. */
+export function coachReviewPrompt(r: CoachInput): string {
+  return `${coachContext(r)}
+
+The question is over. Review all of the student's answers together, like a coach after a mock interview.
+- strengths: up to 2 specific things they did well, quoting or naming what they said, each under 18 words.
+- topFix: the single change that would most improve this answer for${r.company ? ` ${r.company}'s` : " this"} interview, as an instruction
+  they can act on next time, under 30 words.
+- stronger: the answer they could give next time, in the first person, about 100 to 160 words, built only from
+  what they said plus their own resume lines and stories. Never add numbers, employers, people, tools or results
+  they didn't give. Where a detail is missing, put a short placeholder in square brackets, like [the result in numbers].
+  For a behavioral question use the situation, what they did and the result; for a case or technical question
+  show a clear structure.
+- structure and specifics: 1 to 5 for the answers as a whole.` + json(
+    `{"strengths": ["..."], "topFix": "...", "stronger": "...", "structure": 1-5, "specifics": 1-5}`);
+}
+
 /** Mirrors QuestionAI.instructions in the app (used when cloud AI is off). */
 export function interviewQuestionsPrompt(r: { company: string; role: string; round: string; format: string; industry: string; job: string }): string {
   return `A college student is preparing for one job interview round.

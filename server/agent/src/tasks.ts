@@ -221,6 +221,59 @@ export function checkRewrites(out: Record<string, unknown>, lines: { number: num
   return { lines: result.slice(0, 8) };
 }
 
+const weakSpots = new Set(["tooShort", "tooLong", "noResult", "noNumbers", "teamNotYou", "offQuestion"]);
+const score = (v: unknown) => { const n = int(v); return n >= 1 && n <= 5 ? n : 3; };
+const normalized = (s: string) => tokens(s).join(" ");
+
+/** The coach's input: the question, the job, the company reports, the student's facts and the answers so far. */
+export function coachInput(body: Record<string, unknown>): P.CoachInput {
+  const turns = arr(body.turns).slice(0, 3).map((t) => {
+    const x = (t ?? {}) as Record<string, unknown>;
+    return { asked: line(x.asked, 300), answer: plain(x.answer, 2500) };
+  }).filter((t) => t.asked);
+  const question = plain(body.question, max.question);
+  if (!question || turns.length === 0 || !turns.some((t) => t.answer)) throw new BadRequest("Send the question and an answer.");
+  const stories: P.Story[] = arr(body.stories).slice(0, 8).map((s) => {
+    const st = (s ?? {}) as Record<string, unknown>;
+    return { title: line(st.title, 80), situation: line(st.situation, 200), action: line(st.action, 200), result: line(st.result, 200) };
+  }).filter((s) => s.title);
+  return {
+    question, category: line(body.category, 40), tip: line(body.tip, 200), company: line(body.company, 60),
+    role: line(body.role, 80), job: plain(body.job, 2500), prep: companyPrep(body.prep),
+    focus: strings(body.focus, 4, 60), stories, lines: strings(body.lines, 20, 200), turns,
+  };
+}
+
+/**
+ * The coach's turn: a short spoken reaction (no links), and a follow-up only if one is left, it's a real
+ * question (ends with "?", 4 to 40 words) and it wasn't already asked. Scores 1 to 5; weak spots from the app's list.
+ */
+export function checkCoachTurn(out: Record<string, unknown>, asked: string[], followUpsLeft: number) {
+  const reaction = line(noLinks(str(out.reaction)), 300).replace(/\[link removed\]/g, "").trim();
+  let followUp = line(noLinks(str(out.followUp)), 240).trim();
+  const words = tokens(followUp).length;
+  const askedBefore = new Set(asked.map(normalized));
+  if (followUpsLeft <= 0 || !followUp.endsWith("?") || words < 4 || words > 40 || /\[link removed\]/.test(followUp)
+      || askedBefore.has(normalized(followUp))) followUp = "";
+  return {
+    reaction, followUp, structure: score(out.structure), specifics: score(out.specifics),
+    weakSpots: [...new Set(arr(out.weakSpots).map(str).filter((w) => weakSpots.has(w)))],
+  };
+}
+
+/** The coach's review: the stronger answer can't invent numbers (they become "[your number]"); no links anywhere. */
+export function checkCoachReview(out: Record<string, unknown>, r: P.CoachInput) {
+  const source = [r.question, ...r.turns.flatMap((t) => [t.asked, t.answer]), ...r.lines,
+    ...r.stories.flatMap((s) => [s.title, s.situation, s.action, s.result])].join(" ");
+  const clean = (v: unknown, n: number) => line(noLinks(str(v)), n).replace(/\[link removed\]/g, "").trim();
+  const stronger = placeholderNumbers(noLinks(str(out.stronger)).replace(/\[link removed\]/g, "").trim().slice(0, 1400), source);
+  return {
+    strengths: arr(out.strengths).map((x) => clean(x, 160)).filter(Boolean).slice(0, 2),
+    topFix: clean(out.topFix, 240), stronger,
+    structure: score(out.structure), specifics: score(out.specifics),
+  };
+}
+
 export async function run(task: string, body: Record<string, unknown>): Promise<unknown> {
   switch (task) {
     case "assistant": {
@@ -369,6 +422,25 @@ export async function run(task: string, body: Record<string, unknown>): Promise<
       const r = { company: line(body.company, 60), role: line(body.role, 80), keywords: strings(body.keywords, 15, 40),
         mustHave: strings(body.mustHave, 8, 160), skills: strings(body.skills, 20, 40), lines };
       return checkRewrites(parseObject(await ask(P.writerInstructions, P.rewriteLinesPrompt(r))), lines);
+    }
+
+    case "coach_turn": {
+      // The coach's reaction and follow-up. The student's answers go in only for this question.
+      const r = coachInput(body);
+      const followUpsLeft = Math.max(0, Math.min(2, int(body.followUpsLeft) || 0));
+      if (isCrisis(r.turns.at(-1)?.answer ?? "")) return { reaction: crisisReply, followUp: "", structure: 3, specifics: 3, weakSpots: [], crisis: true };
+      const out = parseObject(await ask(P.coachTurnInstructions, P.coachTurnPrompt(r, followUpsLeft)));
+      if (!str(out.reaction)) throw new ModelError("The AI left out the reaction.");
+      return checkCoachTurn(out, r.turns.map((t) => t.asked), followUpsLeft);
+    }
+
+    case "coach_review": {
+      // The end of a coached question: strengths, the one fix, and a stronger answer from their own facts.
+      const r = coachInput(body);
+      if (r.turns.some((t) => isCrisis(t.answer))) return { strengths: [], topFix: "", stronger: crisisReply, structure: 3, specifics: 3, crisis: true };
+      const out = parseObject(await ask(P.coachTurnInstructions, P.coachReviewPrompt(r)));
+      if (!str(out.topFix) && !str(out.stronger)) throw new ModelError("The AI left out the review.");
+      return checkCoachReview(out, r);
     }
 
     case "interview_questions": {
