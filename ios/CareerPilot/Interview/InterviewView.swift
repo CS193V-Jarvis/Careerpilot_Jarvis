@@ -9,6 +9,7 @@ enum InterviewSheet: Identifiable {
     case practice(questionID: String)
     case story(storyID: String)
     case addStory
+    case coach(questionID: String)
 
     var id: String {
         switch self {
@@ -16,6 +17,7 @@ enum InterviewSheet: Identifiable {
         case .practice(let id): return "practice-\(id)"
         case .story(let id): return "story-\(id)"
         case .addStory: return "add-story"
+        case .coach(let id): return "coach-\(id)"
         }
     }
 }
@@ -30,6 +32,9 @@ struct InterviewView: View {
             VStack(alignment: .leading, spacing: 16) {
                 SectionTitle("Coming up")
                 comingUp
+
+                SectionTitle("Your coach")
+                coachCard
 
                 SectionTitle("Readiness")
                 readinessCard
@@ -199,6 +204,52 @@ struct InterviewView: View {
         .card()
     }
 
+    // MARK: Coach
+
+    private var coachCard: some View {
+        let next = store.nextCoachQuestion
+        let memory = store.coaching
+        return VStack(alignment: .leading, spacing: 10) {
+            Text("A mock interview out loud: the coach asks, listens, asks follow-ups like a real interviewer, then scores you and plans what’s next.")
+                .font(.subheadline)
+                .foregroundStyle(Theme.ink2)
+            if memory.isOn, !memory.isEmpty {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\(memory.sessions) session\(memory.sessions == 1 ? "" : "s")\(memory.trend.map { " · \($0)" } ?? "")")
+                        .font(.footnote.weight(.semibold))
+                    if let spot = memory.focus.first {
+                        Text("Working on: \(spot.name.lowercased())")
+                            .font(.footnote)
+                            .foregroundStyle(Theme.ink2)
+                    }
+                }
+            }
+            Button {
+                sheet = .coach(questionID: next.id)
+            } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Label("Start a session", systemImage: "mic.fill").font(.headline)
+                    Text(next.text).font(.footnote).multilineTextAlignment(.leading)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 4)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(Theme.agent)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
+    }
+
+    private func rated(_ questionID: String, _ rating: PracticeRating) {
+        store.rate(questionID, rating)
+        switch rating {
+        case .strong: toast = "Strong. Move on to the next one."
+        case .okay: toast = "Okay is a good start. Once more tomorrow will help."
+        case .shaky: toast = "Shaky is normal. That’s what practice is for."
+        }
+    }
+
     // MARK: Sheets
 
     @ViewBuilder
@@ -210,14 +261,17 @@ struct InterviewView: View {
             }
         case .practice(let questionID):
             if let question = CareerStore.questions.first(where: { $0.id == questionID }) {
-                PracticeSheet(question: question, story: store.story(question.storyID)) { rating in
-                    store.rate(questionID, rating)
-                    switch rating {
-                    case .strong: toast = "Strong. Move on to the next one."
-                    case .okay: toast = "Okay is a good start. Once more tomorrow will help."
-                    case .shaky: toast = "Shaky is normal. That’s what practice is for."
-                    }
+                PracticeSheet(question: question, story: store.story(question.storyID),
+                              onCoach: { self.sheet = .coach(questionID: questionID) }) { rating in
+                    rated(questionID, rating)
                 }
+            }
+        case .coach(let questionID):
+            if let question = CareerStore.questions.first(where: { $0.id == questionID }) {
+                CoachSessionView(question: question) { rating in
+                    rated(questionID, rating)
+                }
+                .interactiveDismissDisabled()
             }
         case .story(let storyID):
             if let story = store.story(storyID) {
@@ -241,6 +295,8 @@ struct InterviewView: View {
 struct PracticeSheet: View {
     let question: PracticeQuestion
     let story: Story?
+    /// Opens the interview coach on this question.
+    var onCoach: (() -> Void)?
     let onRate: (PracticeRating) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var showTip = false
@@ -257,7 +313,16 @@ struct PracticeSheet: View {
                     Text("Answer out loud. Aim for under 2 minutes.")
                         .foregroundStyle(Theme.ink2)
 
-                    PracticeRecorder(question: question)
+                    if let onCoach {
+                        Button {
+                            onCoach() // swaps this sheet for the coach
+                        } label: {
+                            Label("Practice with the coach", systemImage: "mic.fill")
+                                .frame(maxWidth: .infinity, minHeight: 32)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(Theme.agent)
+                    }
 
                     if showTip {
                         AgentNote(text: tipText)

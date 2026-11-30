@@ -17,7 +17,7 @@ The places it's used:
 5. Event briefs
 6. Tailor my resume for a job (which master resume lines fit a job post)
 7. Find prep online, for an interview round (Claude's web search, on trusted sites only)
-8. Coffee chat notes and practice coaching from a recording (Apple Intelligence on the phone only, never the cloud AI)
+8. Coffee chat notes from a recording, and the interview coach (Apple Intelligence on the phone only, never the cloud AI; the coach falls back to fixed rules on iPhones without it)
 9. The web prototype's chat, only when it's hosted on claude.ai
 
 ## Why no use has all three parts of the Lethal Trifecta
@@ -73,6 +73,11 @@ Crisis messages never reach any AI: the app replies with crisis help (988) itsel
 **Contacts for coffee chats (built)**
 - Only what the student needs to follow up: name, company, role, notes and a follow-up date. No phone numbers or emails, because it's someone else's information.
 - Contacts stay with the student's encrypted data and are never sent to the cloud AI.
+
+**The interview coach (built)**
+- A mock interview out loud: the coach says the question with the iPhone's built-in voice, listens, asks up to two follow-ups, then scores structure, specifics and delivery.
+- It runs only on the phone. Its follow-up questions come from Apple Intelligence or, without it, from a fixed list in the app, so no text from outside reaches it: the only input is the student's own answer.
+- It remembers only scores and a fixed list of weak spots (like "ending with a clear result"), never what was said. The student can turn this off or clear it in Profile.
 
 **Recording coffee chats and practice answers (built)**
 - Speech is turned into text on the phone (Apple's on-device speech recognition). The audio is never saved, and nothing is sent to Apple or to our server.
