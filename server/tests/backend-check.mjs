@@ -69,6 +69,20 @@ ok(r1.status === 302 && r1.headers.get("location") === "careerpilot://auth/callb
 const r2 = await fetch(`${ret}?neon_auth_session_verifier=${encodeURIComponent('"><script>')}`, { redirect: "manual" });
 ok(r2.headers.get("location") === "careerpilot://auth/callback?error=missing_verifier", "authreturn drops anything malformed", r2.headers.get("location"));
 
+console.log("Ways to sign in (Profile, #150)");
+const authed = { ...json, Cookie: a2.cookie };
+const listed = await fetch(`${AUTH}/list-accounts`, { headers: authed });
+const methods = listed.status === 200 ? (await listed.json()).map((x) => x.providerId ?? x.provider) : [];
+ok(methods.length === 1 && methods[0] === "credential", "a password account lists only its password", JSON.stringify(methods));
+const link = await fetch(`${AUTH}/link-social`, { method: "POST", headers: authed, body: JSON.stringify({ provider: "google", callbackURL: ret, disableRedirect: true }) });
+ok(link.status === 200 && (await link.json()).url, "connecting Google starts while signed in", link.status);
+const linkOut = await fetch(`${AUTH}/link-social`, { method: "POST", headers: json, body: JSON.stringify({ provider: "google", callbackURL: ret, disableRedirect: true }) });
+ok(linkOut.status === 401, "connecting Google needs you signed in", linkOut.status);
+const linkEvil = await fetch(`${AUTH}/link-social`, { method: "POST", headers: authed, body: JSON.stringify({ provider: "google", callbackURL: "https://evil.example/steal", disableRedirect: true }) });
+ok(linkEvil.status >= 400, "connecting Google refuses a return address that isn't trusted", linkEvil.status);
+const unlinkLast = await fetch(`${AUTH}/unlink-account`, { method: "POST", headers: authed, body: JSON.stringify({ providerId: "credential" }) });
+ok(unlinkLast.status >= 400, "your only way to sign in can't be removed", unlinkLast.status);
+
 console.log("Saved data: encryption and privacy");
 const DATA = FN("userdata") + "/data";
 const put = (tok, data, savedAt = new Date().toISOString()) => fetch(DATA, { method: "PUT", headers: { Authorization: `Bearer ${tok}`, "Content-Type": "application/json" }, body: JSON.stringify({ data, savedAt }) });

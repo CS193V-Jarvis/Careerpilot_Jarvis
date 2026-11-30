@@ -245,6 +245,7 @@ struct ProfileView: View {
                     Text(user.email)
                 }
                 cloudLine
+                SignInMethodsView()
                 if store.cloudStatus == .locked {
                     Button("Unlock") { unlocking = true }
                         .buttonStyle(.bordered)
