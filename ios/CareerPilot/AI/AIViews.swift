@@ -134,57 +134,60 @@ enum BriefState: Equatable {
     case unavailable(String)
 }
 
-/// The short version of an event: what it is, why it fits you, what you'd get from it,
-/// and a question to ask. Shown above Stanford's full description.
+/// "Career Pilot AI": the short version of an event. Condensed to start, a few lines of what it is,
+/// so the page stays short; "Show more" adds why it fits you, what you'd get from it, and a question
+/// to ask. Shown above Stanford's full description.
 struct EventBriefCard: View {
     let state: BriefState
     let onRetry: () -> Void
+    @State private var expanded = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                Text("The short version")
-                    .font(.title3.bold())
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                Label("Career Pilot AI", systemImage: "sparkles")
+                    .font(.headline)
+                    .foregroundStyle(Theme.agent)
+                    .accessibilityAddTraits(.isHeader)
                 Spacer()
-                AILabel()
+                // Which AI wrote it, small, so it's still clearly labeled.
+                Text(CloudAI.sourceName)
+                    .font(.caption)
+                    .foregroundStyle(Theme.ink2)
             }
 
             switch state {
             case .loading:
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 6) {
                     Text(CloudAI.isOn ? "Summarizing this event…" : "Summarizing this event on your iPhone…")
                         .foregroundStyle(Theme.ink2)
                     Text("A two sentence summary of what happens at the event goes here for now.")
-                    Text("Why it fits you goes here.")
                 }
+                .font(.subheadline)
                 .redacted(reason: .placeholder)
                 .accessibilityLabel("Loading summary")
 
             case .ready(let brief):
                 Text(brief.summary)
+                    .font(.subheadline)
+                    .lineLimit(expanded ? nil : 3)
                     .fixedSize(horizontal: false, vertical: true)
-
-                section("Why it’s for you", systemImage: "person.fill.checkmark") {
-                    Text(brief.whyForYou)
+                if expanded {
+                    details(brief)
                 }
-                section("What you could get out of it", systemImage: "checklist") {
-                    VStack(alignment: .leading, spacing: 6) {
-                        ForEach(brief.takeaways, id: \.self) { item in
-                            Label(item, systemImage: "checkmark.circle")
-                                .labelStyle(TakeawayLabelStyle())
-                        }
-                    }
+                Button {
+                    withAnimation(.easeInOut(duration: 0.2)) { expanded.toggle() }
+                } label: {
+                    Label(expanded ? "Show less" : "Show more", systemImage: expanded ? "chevron.up" : "chevron.down")
+                        .font(.subheadline.weight(.semibold))
+                        .frame(minHeight: 44)
                 }
-                section("A question to ask", systemImage: "questionmark.bubble") {
-                    Text("“\(brief.questionToAsk)”")
-                        .italic()
-                }
-                Text(CloudAI.isOn ? "Written by Career Pilot’s cloud AI (or Apple Intelligence if it was unreachable). Check the details below before you go." : "Written on your iPhone by Apple Intelligence. Check the details below before you go.")
-                    .font(.footnote)
-                    .foregroundStyle(Theme.ink2)
+                .accessibilityHint(expanded ? "Hides the details"
+                                            : "Why it fits you, what you’d get from it, and a question to ask")
 
             case .failed(let reason):
                 Text("Couldn’t summarize this one. The full description is below.")
+                    .font(.subheadline)
                     .foregroundStyle(Theme.ink2)
                 Text("Reason: \(reason)")
                     .font(.footnote)
@@ -195,12 +198,38 @@ struct EventBriefCard: View {
 
             case .unavailable(let reason):
                 Text(reason)
+                    .font(.subheadline)
                     .foregroundStyle(Theme.ink2)
             }
         }
-        .padding(18)
+        .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.agentSoft, in: RoundedRectangle(cornerRadius: 20))
+        .background(Theme.agentSoft, in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    /// The rest, after Show more.
+    private func details(_ brief: EventBriefResult) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            section("Why it’s for you", systemImage: "person.fill.checkmark") {
+                Text(brief.whyForYou)
+            }
+            section("What you could get out of it", systemImage: "checklist") {
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(brief.takeaways, id: \.self) { item in
+                        Label(item, systemImage: "checkmark.circle")
+                            .labelStyle(TakeawayLabelStyle())
+                    }
+                }
+            }
+            section("A question to ask", systemImage: "questionmark.bubble") {
+                Text("“\(brief.questionToAsk)”")
+                    .italic()
+            }
+            Text(CloudAI.isOn ? "Written by Career Pilot’s cloud AI (or Apple Intelligence if it was unreachable). Check the details below before you go." : "Written on your iPhone by Apple Intelligence. Check the details below before you go.")
+                .font(.footnote)
+                .foregroundStyle(Theme.ink2)
+        }
+        .font(.subheadline)
     }
 
     private func section(_ title: String, systemImage: String,
