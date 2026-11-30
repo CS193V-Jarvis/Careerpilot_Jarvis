@@ -6,7 +6,6 @@ The AI works almost like a personal assistant that helps with the student's job 
 
 If the student turns on the cloud AI, the answer comes from Claude (Anthropic's API), called by our own server (the `agent` Neon Function). If they don't, or if the cloud AI fails, the answer comes from Apple Intelligence on the phone. The app never sends a prompt: it sends only the data for one task, and the prompts live on our server.
 
-(We first planned a Hermes Agent on Agent37 with models from Nous Portal, OpenAI and Claude. We kept it as a backup branch, but the app doesn't use it: calling Claude from our own server lets us check every answer in code, and no outside host has tools or memory we can't see.)
 
 The places it's used:
 
