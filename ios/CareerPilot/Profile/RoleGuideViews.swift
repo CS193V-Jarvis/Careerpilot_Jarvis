@@ -129,11 +129,8 @@ struct RoleSuggestionsView: View {
                     }
                     if let tip = s.peopleTip {
                         Text(tip).foregroundStyle(Theme.ink2)
-                        Button("Add someone") {
-                            let id = store.addContact(name: "New contact", company: app.company)
-                            store.updateContact(id) { $0.applicationID = app.id }
-                        }
                     }
+                    NavigationLink("Find someone for a coffee chat") { ChatTargetsView(applicationID: app.id) }
                 }
                 Section {
                     NavigationLink("Guide: \(s.guide.name)") { RoleGuideView(role: app.role) }

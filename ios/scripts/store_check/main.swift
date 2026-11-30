@@ -1099,6 +1099,37 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     check(cc.nextCoachQuestion(in: ccPlan).id == "cc-c1", "the coach starts there")
     check(cc.prepPlan(.job("c2")).chatInsights.first?.firstName == "Lee" && cc.prepPlan(.role("Product management")).chatInsights.isEmpty,
           "each company gets its own chats; a kind of role has none")
+
+    print("\nWho to coffee chat with: one-tap searches")
+    let tg = ChatTargets.targets(role: "Associate Product Manager Intern", company: "Payly", school: "Stanford University")
+    check(tg.map(\.key) == ["alum", "early", "intern", "recruiter"], "a PM internship: an alum, someone early, last year's intern, a recruiter", tg.map(\.key))
+    check(tg[0].who == "A Stanford University alum at Payly" && tg[1].who == "A product manager 1 to 3 years in", "plain titles", tg.map(\.who))
+    check(ChatTargets.targets(role: "Software Engineer", company: "Payly", school: "").map(\.key) == ["early", "recruiter"],
+          "no school: no alum search; not an internship: no intern search")
+    let ss = ChatTargets.searches(for: tg[0], company: "Payly", schoolDirectory: ChatTargets.alumniDirectory(for: "Stanford University"))
+    check(ss.map(\.name) == ["LinkedIn", "Google", "Alumni directory"], "alum: LinkedIn, Google and the alumni directory", ss.map(\.name))
+    check(ss.allSatisfy { $0.url.scheme == "https" } && ss[0].url.host == "www.linkedin.com" && ss[1].url.host == "www.google.com" && ss[2].url.host == "alumni.stanford.edu",
+          "only https, fixed hosts", ss.map(\.url.absoluteString))
+    let liKeywords = URLComponents(url: ss[0].url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "keywords" }?.value
+    check(liKeywords == "Payly Product Manager Stanford University", "the LinkedIn search words", liKeywords ?? "nil")
+    check(ChatTargets.searches(for: tg[1], company: "Payly", schoolDirectory: nil).map(\.name) == ["LinkedIn", "Google"], "others: no directory link")
+    let evil = ChatTargets.searches(for: tg[1], company: "Evil&keywords=x#frag?y=1 https://evil.com", schoolDirectory: nil)
+    check(evil.allSatisfy { $0.url.host == "www.linkedin.com" || $0.url.host == "www.google.com" } && evil.allSatisfy { $0.url.fragment == nil },
+          "a hostile company name can't change the host or add a fragment", evil.map(\.url.absoluteString))
+    let evilKW = URLComponents(url: evil[0].url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+    check(evilKW.count == 1 && !(evilKW[0].value ?? "").contains("="), "and can't add query parameters", evilKW)
+    check(ChatTargets.searches(for: tg[1], company: "", schoolDirectory: nil).isEmpty && ChatTargets.searches(for: tg[1], company: "!!!", schoolDirectory: nil).isEmpty,
+          "no company: no searches")
+    check(ChatTargets.alumniDirectory(for: "UC Berkeley") == nil, "a school without a known directory: no link")
+    check(ChatTargets.cleanWords("\u{202E}Pay\u{200B}ly <script>", max: 6) == "Payly script", "hidden characters and markup are stripped from search words",
+          ChatTargets.cleanWords("\u{202E}Pay\u{200B}ly <script>", max: 6))
+    let ct = emptyStore()
+    ct.applications = [JobApplication(id: "t1", company: "Payly", role: "PM Intern", stage: .saved, applied: nil, lastContact: nil, interview: nil)]
+    ct.contacts = [Contact(name: "Ana", company: "PAYLY"), Contact(name: "Bo", company: "Else")]
+    check(ct.knownPeople(for: "t1").map(\.name) == ["Ana"], "people you already know there (company ignoring case)")
+    let foundID = ct.addPerson("  Cam Lee  ", role: "PM", for: "t1")
+    check(foundID.flatMap { ct.contact($0) }.map { $0.name == "Cam Lee" && $0.company == "Payly" && $0.applicationID == "t1" } == true, "someone you found is added, linked to the job")
+    check(ct.addPerson("X", role: "", for: "gone") == nil, "a removed job: nothing added")
 }
 
 MainActor.assumeIsolated { run() }
