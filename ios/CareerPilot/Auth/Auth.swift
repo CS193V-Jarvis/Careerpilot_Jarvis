@@ -318,6 +318,8 @@ final class AuthModel {
     }
 
     private func forget() {
+        // Any way of being signed out (sign-out, an expired session): this account's reminders go too.
+        Task { await CheckInScheduler.clearAll() }
         Keychain.delete()
         SavedUser.delete()
         DataKey.deleteAll()

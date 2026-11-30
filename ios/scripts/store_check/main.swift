@@ -534,7 +534,7 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     check(DebriefRules.questions(in: String(repeating: "word ", count: 3000) + "?").first.map { $0.count <= 201 } ?? true, "a huge run-on question is cut to 200 characters")
 
     check(DebriefRules.pay(in: "She said it pays $45 an hour and starts in June.") == "$45 an hour", "pay: “$45 an hour”", DebriefRules.pay(in: "She said it pays $45 an hour and starts in June.") ?? "nil")
-    check(DebriefRules.pay(in: "Pay is $8,000/month. Housing too") == "$8,000/month", "pay: “$8,000/month”", DebriefRules.pay(in: "Pay is $8,000/month. Housing too") ?? "nil")
+    check(DebriefRules.pay(in: "Pay is $8,000/month. Housing too") == "$8,000 a month", "pay: “$8,000/month” → “$8,000 a month”", DebriefRules.pay(in: "Pay is $8,000/month. Housing too") ?? "nil")
     check(DebriefRules.pay(in: "it's 50 dollars an hour") == "50 dollars an hour", "pay: “50 dollars an hour”", DebriefRules.pay(in: "it's 50 dollars an hour") ?? "nil")
     check(DebriefRules.pay(in: "We didn't talk about pay. Next round in 2 weeks.") == nil, "no pay said: none (a number alone isn't pay)")
     check(DebriefRules.decideInDays(in: "I need to decide in two weeks") == 14, "“decide in two weeks” → 14 days")
@@ -612,6 +612,119 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     undoJob?()
     check(aa.applications.count == 1, "undo removes the saved job")
     check(AssistantActions.perform(.init(kind: .addTask("Late")), store: fullTop) == nil, "a task tapped after the top 3 filled up does nothing")
+
+    print("\nRegressions: what the hostile reviews and fuzzing found")
+    // Debriefs
+    let turkish = DebriefRules.questions(in: "İlker, İsmail, İrem and İpek interviewed me and they asked me why I want this job")
+    check(turkish == ["Why I want this job?"], "Turkish İ before “they asked me”: no crash, right text", turkish)
+    check(DebriefRules.questions(in: "Ⱥ they asked me how you would design a cache") == ["How you would design a cache?"], "other letters that change length: right text")
+    check(DebriefRules.questions(in: "They asked me how I would scale a Node.js app under load") == ["How I would scale a Node.js app under load?"],
+          "“Node.js” doesn't split a question", DebriefRules.questions(in: "They asked me how I would scale a Node.js app under load"))
+    check(DebriefRules.questions(in: "They asked about my 3.5 GPA and my U.S. work permit status").first?.contains("U.S. work permit") == true,
+          "“3.5” and “U.S.” don't split a question", DebriefRules.questions(in: "They asked about my 3.5 GPA and my U.S. work permit status"))
+    let longA = "They asked me " + String(repeating: "about systems ", count: 30) + "and A"
+    let longB = "They asked me " + String(repeating: "about systems ", count: 30) + "and B"
+    check(DebriefRules.questions(in: longA + ". " + longB).count == 1, "two questions the same for 200 characters are kept once")
+    check(DebriefRules.pay(in: "$22.50 an hour") == "$22.50 an hour", "pay keeps decimals: $22.50", DebriefRules.pay(in: "$22.50 an hour") ?? "nil")
+    check(DebriefRules.pay(in: "There's a $5,000 signing bonus and $40 an hour") == "$40 an hour", "pay skips a signing bonus",
+          DebriefRules.pay(in: "There's a $5,000 signing bonus and $40 an hour") ?? "nil")
+    check(DebriefRules.pay(in: "My friend got $30 an hour there but they offered me $45 an hour") == "$45 an hour", "pay skips a friend's pay",
+          DebriefRules.pay(in: "My friend got $30 an hour there but they offered me $45 an hour") ?? "nil")
+    check(DebriefRules.pay(in: "$45 okay so") == "$45", "“okay” isn't a unit (no “k” matching)", DebriefRules.pay(in: "$45 okay so") ?? "nil")
+    check(DebriefRules.pay(in: "base is $120k") == "$120k", "pay: “$120k”", DebriefRules.pay(in: "base is $120k") ?? "nil")
+    check(DebriefRules.pay(in: "$٤٥ an hour") == nil && DebriefRules.pay(in: "$４５") == nil, "non-ASCII digits are never read as pay")
+    check(DebriefRules.numbers(in: "$4.50") == ["4.5"] && DebriefRules.numbers(in: "3.2") != DebriefRules.numbers(in: "32"), "decimals are their own numbers")
+    check(!DebriefRules.numbersAreFrom("$4.50", in: "450 people apply"), "“$4.50” doesn't match “450”")
+    check(DebriefRules.numbers(in: "45,50") == ["45", "50"] && DebriefRules.numbers(in: "8,000") == ["8000"], "only a 3-digit group after a comma is thousands")
+    check(DebriefRules.numbers(in: "$4\u{200B}5") == ["45"], "a zero-width space can't split a number")
+    check(DebriefRules.decideInDays(in: "It's in office 4 days a week and I need to decide in 2 weeks") == 14, "decide-by skips “4 days a week”")
+    check(DebriefRules.decideInDays(in: "The 90 day trial is long, I have to answer within 2 weeks") == 14, "decide-by moves past an out-of-range number")
+    check(DebriefRules.decideInDays(in: "I'll decide after a weekend") == nil, "“weekend” isn't a week")
+    let ty3 = DebriefRules.thankYou(company: "Orbit", role: "SWE", round: "", interviewer: "  Sam ", point: "Scaling AWS Lambda at Google")
+    check(ty3.contains("Hi Sam,") && ty3.contains("about scaling AWS Lambda at Google.") && ty3.contains("The conversation made"),
+          "thank-you keeps capitals, trims the name, handles an empty round", ty3)
+    check(DebriefRules.fit("", String(repeating: "x", count: 5000))?.count == 2000, "a 5,000-character debrief is shortened to fit, not refused")
+    check(DebriefRules.fit("", String(repeating: "x", count: 5000))?.hasSuffix("(shortened to fit)") == true, "and says it was shortened")
+    check(DebriefRules.fit(String(repeating: "o", count: 1990), "new") == nil, "full notes: refused, old notes never cut")
+    check(DebriefRules.fit("old", "new") == "old\n\nnew", "fits: added after the old notes")
+
+    // Assistant suggestions
+    let rs = emptyStore()
+    rs.applications = [JobApplication(id: "o1", company: "Orbit", role: "PM Intern", stage: .saved, applied: nil, lastContact: nil, interview: nil)]
+    let resumeQ = "Can I get help with my resume?"
+    check(AssistantActions.parse("[[save job: I | Senior Intern]]", studentText: resumeQ, store: rs).actions.isEmpty, "“I” isn't a company")
+    check(AssistantActions.parse("[[save job: My Resume | Intern]]", studentText: resumeQ, store: rs).actions.isEmpty, "“My Resume” isn't a company")
+    check(AssistantActions.parse("[[save job: Orbit | Intern - confirm at 555-0100]]", studentText: "Orbit?", store: rs).actions.isEmpty,
+          "a role with a phone number is dropped")
+    check(AssistantActions.clean("Product Intern verify.example/start") == "Product Intern", "a bare domain is removed", AssistantActions.clean("Product Intern verify.example/start"))
+    check(AssistantActions.clean("Intern tel:5550100 mailto:x") == "Intern", "tel: and mailto: are removed", AssistantActions.clean("Intern tel:5550100 mailto:x"))
+    check(AssistantActions.clean("Read about HTTP caching") == "Read about HTTP caching", "the word HTTP on its own is kept")
+    check(AssistantActions.clean("(Remote) C#") == "(Remote) C#", "names like “C#” and “(Remote)” are kept", AssistantActions.clean("(Remote) C#"))
+    check(AssistantActions.clean("Practice Node.js") == "Practice Node.js", "“Node.js” isn't a link")
+    let onlyMarker = AssistantActions.parse("[[task: Send a follow-up to Orbit]]", studentText: "", store: rs)
+    check(onlyMarker.text.isEmpty && onlyMarker.actions.count == 1, "a reply that's only a marker: no raw text left (the chat shows a line instead)")
+    let spans = AssistantActions.parse("Step one [[task: Email Orbit\n\nStep two: update resume.\nStep three: practice. ]] done", studentText: "", store: rs)
+    check(spans.text.contains("Step two: update resume.") && spans.text.contains("Step three: practice.") && spans.actions.isEmpty,
+          "a marker across lines doesn't swallow the lines in between", spans.text)
+    let crlf = AssistantActions.parse("Try this [[ oops\r\nLine two is important.\r\nLine three too.", studentText: "", store: rs)
+    check(crlf.text.contains("Line two is important.") && crlf.text.contains("Line three too."), "an unclosed marker with \\r\\n keeps the rest", crlf.text)
+    let nested = AssistantActions.parse("Outer [[task: a [[save job: X | Y]] ]] after", studentText: "X", store: rs)
+    check(!nested.text.contains("]]") && !nested.text.contains("[[") && nested.text.contains("after"), "nested markers leave no stray brackets", nested.text)
+    let twice = AssistantActions.parse("[[save job: Nimbus | Analyst]]", studentText: "Nimbus", store: rs).actions
+    _ = AssistantActions.perform(twice[0], store: rs)
+    check(AssistantActions.perform(twice[0], store: rs) == nil && rs.applications.filter { $0.company == "Nimbus" }.count == 1,
+          "tapping the same suggestion from two answers saves the job once")
+    rs.addTask("Prep")
+    check(AssistantActions.perform(.init(kind: .addTask("prep")), store: rs) == nil, "a task already added by hand isn't added again")
+    let undoKeep = AssistantActions.perform(.init(kind: .saveJob(company: "Kite", role: "SWE")), store: rs)
+    let kiteID = rs.applications.first { $0.company == "Kite" }!.id
+    rs.setRounds(kiteID, [InterviewRound(name: "Phone screen")])
+    check(undoKeep?() == false && rs.application(kiteID) != nil, "undo after adding work to the job keeps it (and says so)")
+    let undoNow = AssistantActions.perform(.init(kind: .saveJob(company: "Lark", role: "PM")), store: rs)
+    check(undoNow?() == true && !rs.applications.contains { $0.company == "Lark" }, "undo right away removes it")
+
+    // Check-ins
+    let tz = emptyStore()
+    var tzOn = CheckInSettings(); tzOn.enabled = true; tzOn.weeklyPlan = false
+    var la = Calendar(identifier: .gregorian); la.timeZone = TimeZone(identifier: "America/Los_Angeles")!
+    var ny = Calendar(identifier: .gregorian); ny.timeZone = TimeZone(identifier: "America/New_York")!
+    let nov20NY = ny.date(from: DateComponents(year: 2026, month: 11, day: 20))!   // picked in New York
+    tz.applications = [JobApplication(id: "t1", company: "Orbit", role: "PM", stage: .saved, applied: nil, lastContact: nil, interview: nil, deadline: nov20NY)]
+    let laNow = la.date(from: DateComponents(year: 2026, month: 11, day: 10, hour: 12))!
+    let tzPlan = CheckIns.plan(for: tz, settings: tzOn, now: laNow, calendar: la)
+    let dayOf = tzPlan.first { $0.id.contains("deadline-today") }.map { la.component(.day, from: $0.date) }
+    check(dayOf == 20, "a deadline picked in New York is still Nov 20 in California", dayOf ?? -1)
+
+    let fu = emptyStore()
+    fu.applications = [JobApplication(id: "f1", company: "Lumen", role: "Designer", stage: .applied, applied: day("2026-10-01"), lastContact: day("2026-10-01"), interview: nil)]
+    var fuOn = CheckInSettings(); fuOn.enabled = true; fuOn.weeklyPlan = false
+    let early = day("2026-11-10", "07:30")
+    let fuDate = CheckIns.plan(for: fu, settings: fuOn, now: early).first { $0.id == "checkin-apply-f1" }?.date
+    check(fuDate == day("2026-11-10", "09:00"), "an overdue follow-up opened at 7:30 AM is today at 9, not pushed to tomorrow", fuDate ?? "nil")
+    let afterNine = day("2026-11-10", "15:00")
+    check(CheckIns.plan(for: fu, settings: fuOn, now: afterNine).first { $0.id == "checkin-apply-f1" }?.date == day("2026-11-11", "09:00"),
+          "after 9 AM it's tomorrow at 9")
+
+    let of = emptyStore()
+    of.applications = [JobApplication(id: "k1", company: "Kite", role: "SWE", stage: .offer, applied: nil, lastContact: nil, interview: nil,
+                                      offer: OfferDetails(decideBy: day("2026-11-11")))]
+    var ofOn = CheckInSettings(); ofOn.enabled = true; ofOn.weeklyPlan = false
+    let urgent = CheckIns.plan(for: of, settings: ofOn, now: day("2026-11-10", "12:00")).first { $0.kind == .offer }
+    check(urgent?.title == "Offer decision today" && urgent?.date == day("2026-11-11", "09:00"),
+          "an offer due tomorrow (asked at noon, past both earlier times) still gets a reminder that morning", urgent?.title ?? "none")
+    let urgentEarly = CheckIns.plan(for: of, settings: ofOn, now: day("2026-11-10", "07:00")).first { $0.kind == .offer }
+    check(urgentEarly?.title == "Offer decision tomorrow" && urgentEarly?.date == day("2026-11-10", "09:00"), "asked at 7 AM: today at 9, “tomorrow”",
+          urgentEarly?.title ?? "none")
+
+    let far = emptyStore()
+    far.applications = [JobApplication(id: "z", company: "Zed", role: "X", stage: .saved, applied: nil, lastContact: nil, interview: nil, deadline: .distantFuture)]
+    check(CheckIns.plan(for: far, settings: ofOn, now: day("2026-11-10")).isEmpty, "a deadline at the end of time: no reminder")
+
+    let oldSettings = #"{"enabled":true,"weekday":2}"#
+    let decodedOld = try? JSONDecoder().decode(CheckInSettings.self, from: Data(oldSettings.utf8))
+    check(decodedOld?.enabled == true && decodedOld?.weekday == 2 && decodedOld?.hour == 18, "settings missing keys load with defaults (a whole save can't fail on it)")
+    let oldAsked = #"[{"text":"Why us?"}]"#
+    check((try? JSONDecoder().decode([AskedQuestion].self, from: Data(oldAsked.utf8)))?.first?.text == "Why us?", "an asked question missing keys still loads")
 }
 
 MainActor.assumeIsolated { run() }

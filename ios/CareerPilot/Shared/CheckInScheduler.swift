@@ -25,29 +25,62 @@ enum CheckInScheduler {
         return status == .authorized || status == .provisional || status == .ephemeral
     }
 
-    /// Replaces every waiting check-in with this account's current plan.
+    /// True when iOS hasn't asked yet (so the app should ask, not send the student to Settings).
+    static func notAskedYet() async -> Bool {
+        await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .notDetermined
+    }
+
+    // One change at a time: each reschedule or clear waits for the one before, and a newer request
+    // makes an older one stop between steps. Otherwise two quick changes could interleave (one clearing
+    // while the other is still adding) and leave reminders the student turned off.
+    private static var latest = 0
+    private static var running: Task<Void, Never>?
+
+    private static func enqueue(_ work: @escaping @MainActor (_ isCurrent: @escaping () -> Bool) async -> Void) async {
+        latest += 1
+        let mine = latest
+        let previous = running
+        let task = Task { @MainActor in
+            await previous?.value
+            guard mine == latest else { return }
+            await work { mine == latest }
+        }
+        running = task
+        await task.value
+    }
+
+    /// Replaces every waiting check-in with this account's current plan (worked out when it runs, so it
+    /// always uses the newest settings).
     static func reschedule(for store: CareerStore) async {
-        let plan = CheckIns.plan(for: store, settings: store.checkIns)
-        await clearAll()
-        guard !plan.isEmpty, await allowed() else { return }
-        let center = UNUserNotificationCenter.current()
-        let calendar = Calendar.current
-        for item in plan {
-            let content = UNMutableNotificationContent()
-            content.title = item.title
-            content.body = item.body
-            content.sound = .default
-            content.threadIdentifier = "checkins"
-            let parts: DateComponents = item.repeatsWeekly
-                ? calendar.dateComponents([.weekday, .hour, .minute], from: item.date)
-                : calendar.dateComponents([.year, .month, .day, .hour, .minute], from: item.date)
-            let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: item.repeatsWeekly)
-            try? await center.add(UNNotificationRequest(identifier: item.id, content: content, trigger: trigger))
+        await enqueue { [weak store] isCurrent in
+            await removeAll()
+            guard let store, isCurrent() else { return }
+            let plan = CheckIns.plan(for: store, settings: store.checkIns)
+            guard !plan.isEmpty, await allowed(), isCurrent() else { return }
+            let center = UNUserNotificationCenter.current()
+            let calendar = Calendar.current
+            for item in plan {
+                guard isCurrent() else { return }
+                let content = UNMutableNotificationContent()
+                content.title = item.title
+                content.body = item.body
+                content.sound = .default
+                content.threadIdentifier = "checkins"
+                let parts: DateComponents = item.repeatsWeekly
+                    ? calendar.dateComponents([.weekday, .hour, .minute], from: item.date)
+                    : calendar.dateComponents([.year, .month, .day, .hour, .minute], from: item.date)
+                let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: item.repeatsWeekly)
+                try? await center.add(UNNotificationRequest(identifier: item.id, content: content, trigger: trigger))
+            }
         }
     }
 
-    /// Removes every check-in (waiting and already shown).
+    /// Removes every check-in, after any reschedule that's running (sign-out, session ended).
     static func clearAll() async {
+        await enqueue { _ in await removeAll() }
+    }
+
+    private static func removeAll() async {
         let center = UNUserNotificationCenter.current()
         let waiting = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(CheckIns.idPrefix) }
         center.removePendingNotificationRequests(withIdentifiers: waiting)

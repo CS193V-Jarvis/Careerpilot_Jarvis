@@ -121,12 +121,10 @@ enum NotesAI {
                 >>>
                 """
             if let a = try? await session.respond(to: prompt, generating: GeneratedCallDebrief.self).content {
-                let pay = a.pay.trimmingCharacters(in: .whitespaces)
                 let start = a.start.trimmingCharacters(in: .whitespaces)
-                let modelPay = !pay.isEmpty && !DebriefRules.numbers(in: pay).isEmpty && DebriefRules.numbersAreFrom(pay, in: text) ? String(pay.prefix(60)) : nil
-                // Days come from the plain rules only: "a week" has no number to check the model against.
-                let days = fallback.decideInDays
-                return CallDebriefNotes(pay: fallback.pay ?? modelPay, decideInDays: days,
+                // Pay and days come from the plain rules only. A number from the model can match some
+                // other number the student said ("a 45-minute call" isn't "$45 an hour"), so it's never used.
+                return CallDebriefNotes(pay: fallback.pay, decideInDays: fallback.decideInDays,
                                         start: start.isEmpty || !DebriefRules.numbersAreFrom(start, in: text) ? nil : String(start.prefix(60)),
                                         nextSteps: tidy(a.nextSteps, max: 4).filter { DebriefRules.numbersAreFrom($0, in: text) })
             }

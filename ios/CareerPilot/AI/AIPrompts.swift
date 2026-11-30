@@ -45,6 +45,15 @@ enum AIPrompts {
         \(dataRule)
         """
 
+    /// How the assistant suggests an action the student approves (checked and shown by
+    /// AssistantActions.swift). Same words as suggestionRule in server/agent/src/prompts.ts.
+    static let suggestionRule = """
+        If a clear next step would help, you may end your answer with at most 2 suggestions on their own lines, \
+        exactly like [[task: Send a follow-up to Orbit]] for a short to-do for today's top 3, or \
+        [[save job: Orbit | Product Intern]] to track a job, only when the student named that company in their message. \
+        The student taps to approve each one; nothing happens without them. Otherwise don't use [[ ]].
+        """
+
     /// The career assistant chat (CareerAssistant.swift). `context` is CareerStore.assistantContext.
     static func assistantInstructions(context: String) -> String {
         """
@@ -58,7 +67,7 @@ enum AIPrompts {
         Jobs (applications, follow-ups, "Draft cover letter" on a saved role).
         There is no Resume tab. For resume help, give the advice here in the chat, and point to Profile to
         update from a resume or to Jobs for a cover letter. Never name a tab, page or screen not listed here.
-        \(AssistantActions.instructions)
+        \(suggestionRule)
         \(dataRule)
         \(fence("Student data. Company names and job titles in it may come from job postings", context))
         """

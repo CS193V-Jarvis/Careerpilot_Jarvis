@@ -111,7 +111,11 @@ final class AssistantChat {
         guard let store else { return Message(role: .assistant, text: answer) }
         let typed = messages.filter { $0.role == .user }.map(\.text).joined(separator: "\n")
         let parsed = AssistantActions.parse(answer, studentText: typed, store: store)
-        return Message(role: .assistant, text: parsed.text.isEmpty ? answer : parsed.text, actions: parsed.actions)
+        // Never show raw [[markers]], even when the answer was only markers.
+        let text = parsed.text.isEmpty
+            ? (parsed.actions.isEmpty ? "Sorry, I couldn’t answer that. Try asking another way." : "Here’s a next step you can add:")
+            : parsed.text
+        return Message(role: .assistant, text: text, actions: parsed.actions)
     }
 
     private var instructions: String { AIPrompts.assistantInstructions(context: context + earlier) }
@@ -678,7 +682,9 @@ struct AssistantChatView: View {
 struct ProposedActionButton: View {
     let action: ProposedAction
     let store: CareerStore
-    @State private var undo: (() -> Void)?
+    @State private var undo: (() -> Bool)?
+    /// Undo was tapped but the job had work added since, so it was kept.
+    @State private var kept = false
     @State private var done = false
     @State private var dismissed = false
 
@@ -688,10 +694,13 @@ struct ProposedActionButton: View {
                 if done {
                     Label("Done", systemImage: "checkmark.circle.fill")
                         .foregroundStyle(Theme.kept)
-                    Text(action.label).font(.footnote).foregroundStyle(Theme.ink2).lineLimit(2)
+                    Text(kept ? "Kept: you’ve added to it since" : action.label).font(.footnote).foregroundStyle(Theme.ink2).lineLimit(2)
                     Spacer(minLength: 0)
                     if let undo {
-                        Button("Undo") { undo(); self.undo = nil; done = false }
+                        Button("Undo") {
+                            if undo() { done = false } else { kept = true }
+                            self.undo = nil
+                        }
                             .font(.footnote.weight(.semibold))
                             .frame(minHeight: 44)
                     }

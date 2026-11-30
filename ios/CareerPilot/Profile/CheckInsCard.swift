@@ -8,7 +8,10 @@ struct CheckInsCard: View {
     @Environment(CareerStore.self) private var store
     /// nil until checked; false when notifications are off for the app in Settings.
     @State private var allowed: Bool?
+    /// iOS hasn't asked this phone yet (e.g. check-ins were turned on on another phone).
+    @State private var notAsked = false
     @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         @Bindable var store = store
@@ -26,7 +29,10 @@ struct CheckInsCard: View {
                     .foregroundStyle(Theme.ink2)
                     .fixedSize(horizontal: false, vertical: true)
 
-                if allowed == false && store.checkIns.enabled {
+                if allowed == false && store.checkIns.enabled && notAsked {
+                    Button("Allow notifications on this phone") { Task { await ask() } }
+                        .frame(minHeight: 44)
+                } else if allowed == false && store.checkIns.enabled {
                     Label("Notifications are off for Career Pilot in Settings.", systemImage: "bell.slash")
                         .font(.footnote.weight(.semibold))
                     Button("Open Settings") {
@@ -76,18 +82,28 @@ struct CheckInsCard: View {
             }
         }
         .card()
-        .task { allowed = await CheckInScheduler.allowed() }
+        .task { await refresh() }
+        // Back from Settings: show the current permission.
+        .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await refresh() } } }
         .onChange(of: store.checkIns) { Task { await CheckInScheduler.reschedule(for: store) } }
     }
 
+    /// The switch changes at once (so turning it off while iOS's prompt is up isn't undone later);
+    /// permission is asked afterwards.
     private func turn(_ on: Bool) async {
-        if on {
-            let ok = await CheckInScheduler.requestPermission()
-            allowed = ok
-            store.checkIns.enabled = true
-        } else {
-            store.checkIns.enabled = false
-        }
+        store.checkIns.enabled = on
+        if on { await ask() }
+    }
+
+    private func ask() async {
+        _ = await CheckInScheduler.requestPermission()
+        await refresh()
+        await CheckInScheduler.reschedule(for: store)
+    }
+
+    private func refresh() async {
+        allowed = await CheckInScheduler.allowed()
+        notAsked = await CheckInScheduler.notAskedYet()
     }
 
     private func hourLabel(_ hour: Int) -> String {

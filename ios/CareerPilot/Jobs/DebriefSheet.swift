@@ -60,7 +60,12 @@ struct DebriefSheet: View {
                     TextField(kind == .call ? "Pay, decide-by date, start date, next steps…" : "Questions they asked, what went well…",
                               text: $typed, axis: .vertical)
                         .lineLimit(3...10)
-                        .onChange(of: typed) { _, v in if v.count > DebriefRules.maxText { typed = String(v.prefix(DebriefRules.maxText)) } }
+                        .onChange(of: typed) { _, v in
+                            if v.count > DebriefRules.maxText { typed = String(v.prefix(DebriefRules.maxText)) }
+                            // New words: the notes made before don't cover them, so make them again.
+                            interview = nil
+                            call = nil
+                        }
                 }
                 if isCrisis {
                     Section { AgentNote(text: CrisisSafety.reply) }
@@ -209,41 +214,51 @@ struct DebriefSheet: View {
 
     private func save() {
         recorder.stop()
-        guard !words.isEmpty, let app else { return }
+        let said = words
+        guard !said.isEmpty else { return }
+        guard let app else {
+            problem = "This job was removed, so there’s nowhere to save this. Copy your notes first if you need them."
+            return
+        }
         let date = Demo.today.formatted(.dateTime.month(.abbreviated).day())
         switch kind {
         case .interview(let roundID):
+            guard var rounds = app.rounds, let i = rounds.firstIndex(where: { $0.id == roundID }) else {
+                problem = "This round was removed, so there’s nowhere to save this. Copy your notes first if you need them."
+                return
+            }
             var lines = ["Debrief \(date)"]
+            var asked: [String] = []
             if let interview {
-                let asked = interview.questions.filter { keepQuestions.contains($0) }
+                asked = interview.questions.filter { keepQuestions.contains($0) }
                 if !asked.isEmpty { lines.append("Asked:\n" + asked.map { "• \($0)" }.joined(separator: "\n")) }
                 if !interview.wentWell.isEmpty { lines.append("Went well:\n" + interview.wentWell.map { "• \($0)" }.joined(separator: "\n")) }
                 if !interview.workOn.isEmpty { lines.append("Work on:\n" + interview.workOn.map { "• \($0)" }.joined(separator: "\n")) }
-                store.addAskedQuestions(asked, applicationID: app.id)
-            } else {
-                lines.append(words)
             }
-            guard var rounds = app.rounds, let i = rounds.firstIndex(where: { $0.id == roundID }) else { close(); return }
-            let block = lines.joined(separator: "\n")
-            let combined = rounds[i].notes.isEmpty ? block : rounds[i].notes + "\n\n" + block
-            guard combined.count <= 2000 else {
-                problem = "That’s more than the round’s notes can hold (2,000 characters). Untick some questions, or clear old notes first."
+            // Always keep what you said: the notes above are a summary, not a replacement.
+            lines.append("In my words: \(said)")
+            guard let combined = DebriefRules.fit(rounds[i].notes, lines.joined(separator: "\n")) else {
+                problem = "The round’s notes are full (2,000 characters). Clear some old notes first."
                 return
             }
             rounds[i].notes = combined
             rounds[i].done = true
             store.setRounds(app.id, rounds)
+            // Only after the round's notes are saved.
+            store.addAskedQuestions(asked, applicationID: app.id)
             if interview != nil, addThankYouTask, store.topThree.count < CareerStore.topTaskLimit {
                 store.addTask("Send a thank-you to \(app.company)")
             }
         case .call:
-            let block = "Call \(date): " + (call.map { c in
-                ([c.pay.map { "pay \($0)" }, c.start.map { "start \($0)" }].compactMap { $0 } + c.nextSteps).joined(separator: "; ")
-            }.flatMap { $0.isEmpty ? nil : $0 } ?? words)
-            let existing = app.callNotes ?? ""
-            let combined = existing.isEmpty ? block : existing + "\n\n" + block
-            guard combined.count <= 2000 else {
-                problem = "That’s more than this job’s call notes can hold (2,000 characters). Shorten it, or clear old notes first."
+            var facts: [String] = []
+            if let c = call {
+                if let pay = c.pay { facts.append("pay \(pay)") }
+                if let start = c.start { facts.append("start \(start)") }
+                facts += c.nextSteps
+            }
+            let block = "Call \(date)" + (facts.isEmpty ? "" : ": " + facts.joined(separator: "; ")) + "\nIn my words: \(said)"
+            guard let combined = DebriefRules.fit(app.callNotes ?? "", block) else {
+                problem = "This job’s call notes are full (2,000 characters). Clear them first."
                 return
             }
             store.updateApplication(app.id) { a in

@@ -28,6 +28,25 @@ struct CheckInSettings: Codable, Equatable {
     var followUps = true
     /// Company names on the lock screen.
     var showDetails = false
+
+    init() {}
+
+    /// Missing keys (a copy saved by an older or newer version) use the defaults, so loading never fails.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = CheckInSettings.defaults
+        enabled = (try? c.decodeIfPresent(Bool.self, forKey: .enabled)) ?? d.enabled
+        weeklyPlan = (try? c.decodeIfPresent(Bool.self, forKey: .weeklyPlan)) ?? d.weeklyPlan
+        weekday = (try? c.decodeIfPresent(Int.self, forKey: .weekday)) ?? d.weekday
+        hour = (try? c.decodeIfPresent(Int.self, forKey: .hour)) ?? d.hour
+        deadlines = (try? c.decodeIfPresent(Bool.self, forKey: .deadlines)) ?? d.deadlines
+        interviews = (try? c.decodeIfPresent(Bool.self, forKey: .interviews)) ?? d.interviews
+        offers = (try? c.decodeIfPresent(Bool.self, forKey: .offers)) ?? d.offers
+        followUps = (try? c.decodeIfPresent(Bool.self, forKey: .followUps)) ?? d.followUps
+        showDetails = (try? c.decodeIfPresent(Bool.self, forKey: .showDetails)) ?? d.showDetails
+    }
+
+    private static let defaults = CheckInSettings()
 }
 
 /// One reminder to schedule.
@@ -60,8 +79,19 @@ enum CheckIns {
             else { return nil }
             return calendar.date(bySettingHour: hour, minute: 0, second: 0, of: shifted)
         }
+        /// For a date-only value (a deadline, an offer's decide-by), saved as midnight where it was picked:
+        /// the nearest midnight here, so it's still the same day after a move to another time zone
+        /// (Nov 20 picked in New York is Nov 19, 9 PM in California; that's still Nov 20).
+        func dayOnly(_ date: Date) -> Date {
+            calendar.startOfDay(for: date.addingTimeInterval(12 * 3600))
+        }
+        /// The first of these times that's still ahead.
+        func firstAhead(_ times: [Date?]) -> Date? { times.compactMap { $0 }.first { $0 > now } }
+        // Nothing more than a year ahead: those are typos or placeholder dates, and they'd crowd out
+        // real reminders.
+        let horizon = calendar.date(byAdding: .year, value: 1, to: now) ?? now
         func add(_ id: String, _ kind: CheckIn.Kind, _ date: Date?, _ title: String, _ detailed: String, _ plain: String) {
-            guard let date, date > now else { return }
+            guard let date, date > now, date < horizon else { return }
             list.append(CheckIn(id: idPrefix + id, kind: kind, date: date, title: title,
                                 body: settings.showDetails ? detailed : plain))
         }
@@ -70,18 +100,25 @@ enum CheckIns {
             let company = store.application(item.applicationID)?.company ?? ""
             switch item.kind {
             case .deadline where settings.deadlines:
-                add("deadline-\(item.id)", .deadline, at(item.date, hour: morningHour, daysBefore: 1),
+                let day = dayOnly(item.date)
+                add("deadline-\(item.id)", .deadline, at(day, hour: morningHour, daysBefore: 1),
                     "Deadline tomorrow", "Apply to \(company) by tomorrow.", "An application deadline is tomorrow.")
-                add("deadline-today-\(item.id)", .deadline, at(item.date, hour: morningHour),
+                add("deadline-today-\(item.id)", .deadline, at(day, hour: morningHour),
                     "Deadline today", "Today is the last day to apply to \(company).", "An application is due today.")
             case .round where settings.interviews:
                 add("round-\(item.id)", .interview, at(item.date, hour: eveningHour, daysBefore: 1),
                     "Interview tomorrow", "\(item.title). Pick two stories and practice one question.",
                     "You have an interview tomorrow. Pick two stories and practice one question.")
             case .offerDecision where settings.offers:
-                add("offer-\(item.id)", .offer, at(item.date, hour: morningHour, daysBefore: 2),
-                    "Offer decision in 2 days", "Decide on the \(company) offer by \(item.date.formatted(.dateTime.weekday(.wide))).",
-                    "An offer decision is due in 2 days.")
+                // 2 days before; if that's passed (a decision due tomorrow or today), the first time still ahead.
+                let day = dayOnly(item.date)
+                let when = firstAhead([at(day, hour: morningHour, daysBefore: 2), at(day, hour: morningHour, daysBefore: 1),
+                                       at(day, hour: morningHour)])
+                let left = when.map { Demo.days(from: $0, to: day) } ?? 2
+                let soon = left <= 0 ? "today" : left == 1 ? "tomorrow" : "in \(left) days"
+                add("offer-\(item.id)", .offer, when,
+                    "Offer decision \(soon)", "Decide on the \(company) offer by \(day.formatted(.dateTime.weekday(.wide))).",
+                    "An offer decision is due \(soon).")
             case .followUp where settings.followUps:
                 let person = item.contactID.flatMap { store.contact($0)?.name } ?? company
                 add("contact-\(item.id)", .followUp, at(item.date, hour: morningHour),
@@ -96,8 +133,12 @@ enum CheckIns {
             for app in store.applications where app.stage == .applied && !app.followedUp {
                 guard let last = app.lastContact,
                       let due = calendar.date(byAdding: .day, value: Demo.followUpAfterDays, to: last) else { continue }
+                // Due already: today at 9 if that's still ahead, else tomorrow at 9. (Not always "tomorrow",
+                // or opening the app every morning would push it back forever.)
                 let tomorrow = calendar.date(byAdding: .day, value: 1, to: now) ?? now
-                let when = at(max(due, store.needsFollowUp(app) ? tomorrow : due), hour: morningHour)
+                let when = store.needsFollowUp(app) || due <= now
+                    ? firstAhead([at(now, hour: morningHour), at(tomorrow, hour: morningHour)])
+                    : at(due, hour: morningHour)
                 add("apply-\(app.id)", .followUp, when, "Time to follow up",
                     "No reply from \(app.company) in \(Demo.followUpAfterDays) days. A short note helps.",
                     "An application has had no reply for \(Demo.followUpAfterDays) days.")
