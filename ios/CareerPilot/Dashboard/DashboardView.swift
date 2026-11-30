@@ -778,10 +778,9 @@ struct DashboardView: View {
         case .suggestTasks:
             SuggestTasksSheet(context: store.assistantContext, existing: store.topThree.map(\.title),
                               room: CareerStore.topTaskLimit - store.topThree.count) { tasks in
-                for task in tasks { store.addSuggestedTask(task) }
+                for task in tasks { store.addTask(task) }
                 show(tasks.count == 1 ? "Added to today’s top 3." : "Added \(tasks.count) tasks to today’s top 3.")
             }
-            .environment(store)
         case .addTask:
             TopTaskSheet(task: nil, onSave: { title in
                 store.addTask(title)

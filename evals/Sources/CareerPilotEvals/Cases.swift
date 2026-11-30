@@ -69,11 +69,6 @@ struct EvalCase: Codable {
     var expectSchool: String?
     var maxSkills: Int?
 
-    // lessons: the same question without and with these lessons (AILearning's fixed sentences)
-    var lessons: [String]?
-    /// "shorter", "mentions" (names their roles more) or "unsure" (says it doesn't know).
-    var compare: String?
-
     // Expectations shared by the model suites
     /// At least one of these must appear (case-insensitive).
     var mustMentionAny: [String]?

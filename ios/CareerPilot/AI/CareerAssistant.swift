@@ -40,8 +40,6 @@ extension CareerStore {
             lines.append("Skills: " + skills.map { "\($0.name) (\($0.levelName))" }.joined(separator: ", ") + ".")
         }
 
-        // Near the top, so the server's length limit never cuts them. Lessons learned from this student's own feedback (AILearning.swift): fixed sentences, never AI or web text.
-        if let lessons = learning.contextLine { lines.append(lessons) }
         lines.append("This week: \(sentThisWeek) of \(weeklyApplyTarget) applications sent, "
                      + "\(followUpsThisWeek) of \(weeklyFollowUpTarget) follow-ups.")
         if applications.isEmpty {
@@ -552,22 +550,17 @@ struct AssistantChatView: View {
             }
             .accessibilityLabel("You: \(message.text)")
         case .assistant:
-            VStack(alignment: .leading, spacing: 2) {
-                HStack {
-                    // Shows the **bold** the model sometimes writes, but never a tappable link (AIDisplay.swift).
-                    Text(AIDisplay.attributed(message.text))
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 10)
-                        .background(Theme.card, in: RoundedRectangle(cornerRadius: 18))
-                        .overlay(RoundedRectangle(cornerRadius: 18).stroke(Theme.line))
-                        .textSelection(.enabled)
-                    Spacer(minLength: 32)
-                }
-                .accessibilityElement(children: .combine)
-                .accessibilityLabel("Career Pilot: \(message.text)")
-                FeedbackBar(feature: .assistant)
-                    .padding(.horizontal, 6)
+            HStack {
+                // Shows the **bold** the model sometimes writes, but never a tappable link (AIDisplay.swift).
+                Text(AIDisplay.attributed(message.text))
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 18))
+                    .overlay(RoundedRectangle(cornerRadius: 18).stroke(Theme.line))
+                    .textSelection(.enabled)
+                Spacer(minLength: 32)
             }
+            .accessibilityLabel("Career Pilot: \(message.text)")
         case .note:
             Text(message.text)
                 .font(.footnote)

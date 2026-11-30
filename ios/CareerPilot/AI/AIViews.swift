@@ -182,8 +182,6 @@ struct EventBriefCard: View {
                 Text(CloudAI.isOn ? "Written by Career Pilot’s cloud AI (or Apple Intelligence if it was unreachable). Check the details below before you go." : "Written on your iPhone by Apple Intelligence. Check the details below before you go.")
                     .font(.footnote)
                     .foregroundStyle(Theme.ink2)
-                FeedbackBar(feature: .brief)
-                    .id(brief.summary)
 
             case .failed(let reason):
                 Text("Couldn’t summarize this one. The full description is below.")
