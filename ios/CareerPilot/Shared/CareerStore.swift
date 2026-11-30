@@ -261,6 +261,10 @@ final class CareerStore {
     var prepFocusKey: String?
     /// Interview question sets made with AI, by PrepFocus.key (QuestionSets.swift).
     var questionSets: [String: QuestionSet] = [:]
+    /// The Job Reader's AI reads of job posts, by job id (JobReader.swift).
+    var jobReads: [String: JobRead] = [:]
+    /// Cover letters the Writer drafted, by job id (Writer.swift).
+    var coverLetters: [String: CoverLetterDraft] = [:]
     /// Whether the app keeps learning. They can turn it off in Profile; saving events still works.
     var rememberActivity = true
     /// What the interview coach remembers: scores and weak spots, never what was said (CoachRules.swift).

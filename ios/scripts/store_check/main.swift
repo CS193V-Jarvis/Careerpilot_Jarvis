@@ -942,6 +942,118 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     let pid = ps.save(posting)
     check(pid != nil && ps.application(pid!)?.postingID == "gh-waymo-1", "saving a crawled role keeps its crawler id")
     check(ps.save(posting) == pid && ps.applications.count == 1, "saving it again returns the same job, no copy")
+
+    print("\nThe Job Reader")
+    let paylyPost = """
+        Payly is hiring a Product Manager Intern for Summer 2027. We move fast and care about our customers.
+
+        What you'll do:
+        • Write specs and run A/B testing with engineers
+        • Talk to 20 small business owners each month
+        • Track metrics in SQL dashboards
+
+        Basic Qualifications
+        • Currently pursuing a degree in CS, economics or a related field
+        • Experience with SQL or Python
+        • Strong written and verbal communication skills, see https://evil.example/apply
+
+        Preferred Qualifications
+        - Experience with user research
+        - Interest in fintech
+
+        About Payly
+        We build payments for small businesses.
+        """
+    let rr = JobReader.read(post: paylyPost, role: "Product Manager Intern", studentSkills: ["SQL"])
+    check(rr.responsibilities.count == 3 && rr.responsibilities[0] == "Write specs and run A/B testing with engineers", "what you'd do: the post's own list", rr.responsibilities)
+    check(rr.mustHave.count == 3 && rr.mustHave[1] == "Experience with SQL or Python", "must-haves: from Basic Qualifications", rr.mustHave)
+    check(rr.niceToHave == ["Experience with user research", "Interest in fintech"], "nice to have: from Preferred, with “-” bullets", rr.niceToHave)
+    check(!rr.mustHave.joined().contains("evil") && !rr.mustHave.joined().contains("http"), "a link in the post is removed from what's shown", rr.mustHave)
+    check(!rr.responsibilities.contains { $0.contains("payments for small businesses") }, "“About Payly” isn't a list of duties")
+    check(rr.level == "Internship" && rr.values.contains("Moving fast") && rr.values.contains("Customers first"), "level and values", (rr.level, rr.values))
+    check(rr.keywords.contains("SQL") && rr.keywords.contains { $0.lowercased() == "a/b testing" }, "keywords from the post", rr.keywords)
+    check(rr.lookingFor.hasPrefix("Someone for Product Manager Intern who brings"), "a plain summary", rr.lookingFor)
+    let noSections = JobReader.read(post: "We want someone great at SQL and Python to join us.", role: "Analyst")
+    check(noSections.mustHave.isEmpty && noSections.responsibilities.isEmpty && !noSections.keywords.isEmpty, "no sections: no made-up lists, still keywords")
+    check(JobReader.read(post: "", role: "").keywords.isEmpty && JobReader.read(post: "", role: "").lookingFor.isEmpty, "an empty post: nothing, no crash")
+
+    let aiRead = JobRead(lookingFor: "A PM intern who loves talking to 50 merchants a week. See evil.example", mustHave: [
+        "Experience with SQL or Python", "10 years of Kubernetes", "Visit https://evil.example", "Fluent in Klingon starships"],
+                         niceToHave: [], responsibilities: ["Write specs with engineers", "Write specs with engineers"],
+                         keywords: ["SQL", "Kubernetes", "A/B testing", "sql"], values: ["Ownership", "Hacking"], level: "Senior", source: "Claude")
+    let checkedRead = JobReader.check(aiRead, post: paylyPost, rules: rr)
+    check(checkedRead.mustHave == ["Experience with SQL or Python"], "AI must-haves: made-up numbers, links and words not in the post are dropped", checkedRead.mustHave)
+    check(checkedRead.niceToHave == rr.niceToHave, "a list the AI left empty uses the post's own")
+    check(checkedRead.responsibilities == ["Write specs with engineers"], "repeats dropped")
+    check(!checkedRead.keywords.contains("Kubernetes") && checkedRead.keywords.filter { $0.lowercased() == "sql" }.count == 1, "AI keywords must be in the post; no repeats", checkedRead.keywords)
+    check(checkedRead.lookingFor == rr.lookingFor, "a summary with a made-up number or a link isn't used", checkedRead.lookingFor)
+    check(checkedRead.values.isEmpty || checkedRead.values.allSatisfy { JobReader.valueNames.contains($0) }, "values only from the list")
+    check(checkedRead.level == "Internship", "an unknown level uses the post's", checkedRead.level)
+
+    let jr = emptyStore()
+    jr.skills = [Skill(name: "SQL", level: 2)]
+    jr.bullets = [ResumeBullet(id: "b1", section: "Campus Analytics Club", text: "Built SQL dashboards for 12 club leaders", strong: true),
+                  ResumeBullet(id: "b2", section: "Class project", text: "Ran user research with 8 students", strong: true)]
+    jr.cvSummary = "Economics junior who likes data."
+    jr.applications = [JobApplication(id: "j1", company: "Payly", role: "Product Manager Intern", stage: .saved, applied: nil, lastContact: nil, interview: nil)]
+    check(jr.jobRead(for: "j1") == nil, "no post yet: no read")
+    jr.setJobText("j1", paylyPost)
+    let jread = jr.jobRead(for: "j1")!
+    let sp = jr.split(jread.mustHave)
+    check(sp.have == ["Experience with SQL or Python"], "✓ the must-have that names a skill you have", sp.have)
+    check(jr.split(["SQL", "Python"]).have == ["SQL"], "keywords: ✓ only what your resume shows")
+    jr.jobReads["j1"] = checkedRead
+    jr.setJobText("j1", paylyPost + " More.")
+    check(jr.jobReads["j1"] == nil, "a new post clears the old AI read")
+    check(jr.bestLines(for: "j1").first?.id == "b1", "the Writer starts from the line that fits best (SQL)", jr.bestLines(for: "j1").map(\.id))
+
+    print("\nThe Writer")
+    let letterDraft = """
+        Dear Payly team,
+
+        I'm applying for the Product Manager Intern role because you build payments for small businesses. I built SQL dashboards for 12 club leaders. I also grew revenue by 40% at my startup. I know Kubernetes well. Read more at evil.example/me or email me@x.co.
+
+        Best,
+        [Your name]
+        """
+    let w = Writer.check(letter: letterDraft, studentText: jr.studentText, post: paylyPost, read: jread, name: "Sam")
+    check(!w.text.contains("40%") && w.checks.contains { $0.contains("40%") }, "a sentence with a number you didn't write is removed, and listed", w.checks)
+    check(w.text.contains("12 club leaders"), "your own numbers stay")
+    check(!w.text.contains("evil") && !w.text.contains("me@x.co") && w.checks.contains { $0.contains("link or email") }, "links and emails are removed", w.text)
+    check(w.text.hasSuffix("Sam"), "your name is filled in on the phone", String(w.text.suffix(20)))
+    check(Writer.check(letter: "I use A/B testing daily.", studentText: jr.studentText, post: paylyPost, read: jread, name: "").checks.contains { $0.contains("A/B testing") },
+          "a skill from the post that your resume doesn't show is flagged")
+    check(Writer.check(letter: "I know Kubernetes.", studentText: jr.studentText, post: paylyPost, read: jread, name: "").checks.isEmpty, "a word not in the post isn't flagged as a post skill")
+    check(Writer.check(letter: "Hi [team].", studentText: "", post: "", read: nil, name: "").checks.contains("Fill in the [brackets]."), "brackets are flagged")
+    check(Writer.check(letter: String(repeating: "word ", count: 500), studentText: "", post: "", read: nil, name: "").checks.contains { $0.contains("long") }, "a long letter is flagged")
+    check(Writer.check(letter: "", studentText: "", post: "", read: nil, name: "").text.isEmpty, "an empty letter: no crash")
+    check(Writer.check(letter: "My GPA is 3.5.", studentText: "GPA 35", post: "", read: nil, name: "").text.isEmpty, "3.5 isn't 35")
+
+    check(Writer.checkRewrite(original: "Built SQL dashboards for 12 club leaders", rewrite: "Built SQL dashboards that 12 club leaders used every week", studentText: jr.studentText, read: jread) != nil,
+          "a rewrite that keeps the number and uses the post's words is kept")
+    check(Writer.checkRewrite(original: "Built SQL dashboards for 12 club leaders", rewrite: "Built SQL dashboards for 15 club leaders", studentText: jr.studentText, read: jread) == nil, "a changed number is rejected")
+    check(Writer.checkRewrite(original: "Built SQL dashboards for 12 club leaders", rewrite: "Built SQL dashboards for club leaders", studentText: jr.studentText, read: jread) == nil, "a dropped number is rejected")
+    check(Writer.checkRewrite(original: "Ran user research with 8 students", rewrite: "Ran user research and A/B testing with 8 students", studentText: jr.studentText, read: jread) == nil,
+          "a rewrite can't add a post skill you don't have (A/B testing)")
+    check(Writer.checkRewrite(original: "Ran user research with 8 students", rewrite: "Ran user research with 8 students, see evil.example", studentText: jr.studentText, read: jread) == nil, "links are rejected")
+    check(Writer.checkRewrite(original: "Ran user research with 8 students", rewrite: "ran user research with 8 students!", studentText: jr.studentText, read: jread) == nil, "the same line isn't a rewrite")
+
+    let letter = jr.coverLetter(for: "j1")!
+    check(letter.source == "Template" && letter.text.contains("Payly") && letter.text.contains("Product Manager Intern") && letter.text.contains("12 club leaders"),
+          "the template uses the job and your best line", letter.text)
+    check(letter.text.contains("I bring SQL"), "and the post's keywords you have", letter.text)
+    jr.coverLetters["j1"] = CoverLetterDraft(text: "My saved draft", made: day("2026-11-10"), source: "Claude", checks: [])
+    check(jr.coverLetter(for: "j1")?.text == "My saved draft", "a saved draft comes back")
+    jr.useRewrite("j1", lineID: "b1", text: "Built SQL dashboards that 12 club leaders used weekly")
+    check(jr.tailoredPlainText("j1")?.contains("Built SQL dashboards that 12 club leaders used weekly") == true, "a rewrite goes into this job's tailored resume")
+    check(jr.bullets[0].text == "Built SQL dashboards for 12 club leaders", "the master resume doesn't change")
+    jr.useRewrite("j1", lineID: "nope", text: "x"); jr.useRewrite("gone", lineID: "b1", text: "x")
+    check(jr.tailored["gone"] == nil, "a rewrite for a missing job or line does nothing")
+    jr.removeApplication("j1")
+    check(jr.jobReads["j1"] == nil && jr.coverLetters["j1"] == nil, "removing the job removes its read and letter")
+    let oldDraft = #"{"text":"Hi"}"#
+    check((try? JSONDecoder().decode(CoverLetterDraft.self, from: Data(oldDraft.utf8)))?.source == "Template", "a saved letter missing keys still loads")
+    check((try? JSONDecoder().decode(JobRead.self, from: Data("{}".utf8)))?.source == "Built in", "a saved read missing keys still loads")
 }
 
 MainActor.assumeIsolated { run() }

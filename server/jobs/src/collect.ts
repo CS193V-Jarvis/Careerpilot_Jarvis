@@ -1,5 +1,6 @@
-// Downloads one company's open jobs and keeps the student roles.
-//   Greenhouse: https://boards-api.greenhouse.io/v1/boards/{board}/jobs  (public, no key)
+// Downloads one company's open jobs and keeps the student roles, with each one's description
+// (for resume tailoring, cover letters and interview questions in the app).
+//   Greenhouse: https://boards-api.greenhouse.io/v1/boards/{board}/jobs?content=true  (public, no key)
 //   Lever:      https://api.lever.co/v0/postings/{board}?mode=json      (public, no key)
 //   Simplify:   https://raw.githubusercontent.com/SimplifyJobs/{list}/dev/.github/scripts/listings.json
 //               (a public list on GitHub; every role on it is a student role)
@@ -9,7 +10,7 @@
 import type { Board } from "./boards.ts";
 import { areasFor, degreesFor, isInUS, isStudentRole, kindFor, termsFor, type Degree, type Kind } from "./match.ts";
 import { isRemote, pointsFor, type Point } from "./geo.ts";
-import { cleanText, cleanURL, limits } from "./clean.ts";
+import { cleanDescription, cleanText, cleanURL, limits } from "./clean.ts";
 
 export type Posting = {
   id: string;
@@ -26,7 +27,12 @@ export type Posting = {
   kind: Kind;
   terms: string[];
   degrees: Degree[];
+  /** The job description as plain text (cleanDescription), or "" when the source doesn't give one. */
+  description: string;
 };
+
+/** At most this many Workday descriptions per board per run (each one is a separate request). */
+const workdayDescriptions = 25;
 
 type Raw = {
   id: string; title: string; location: string; url: string; postedAt: Date | null;
@@ -37,6 +43,8 @@ type Raw = {
   /** Terms and degrees the list itself gives (Simplify). */
   terms?: string[];
   degrees?: Degree[];
+  /** HTML or plain text, cleaned in collect(). */
+  description?: string;
 };
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -80,6 +88,7 @@ export async function collect(board: Board): Promise<Posting[]> {
     result.push({
       id: raw.id, title: raw.title, location: raw.location, url: raw.url, postedAt: raw.postedAt,
       company: raw.company ?? board.company, areas, inUS: isInUS(raw.location),
+      description: cleanDescription(raw.description),
       places: pointsFor(raw.location), remote: isRemote(raw.location, raw.title),
       kind: kindFor(raw.title, listKind(board)),
       terms: raw.terms?.length ? raw.terms : termsFor(raw.title),
@@ -92,9 +101,9 @@ export async function collect(board: Board): Promise<Posting[]> {
 async function download(board: Board): Promise<Raw[]> {
   switch (board.host) {
     case "greenhouse": {
-      const body = (await getJSON(`https://boards-api.greenhouse.io/v1/boards/${board.board}/jobs`)) as {
+      const body = (await getJSON(`https://boards-api.greenhouse.io/v1/boards/${board.board}/jobs?content=true`)) as {
         jobs: { id: number; title: string; absolute_url: string; location?: { name?: string };
-          first_published?: string; updated_at?: string }[];
+          first_published?: string; updated_at?: string; content?: string }[];
       };
       return body.jobs.map((job) => ({
         id: `gh-${board.board}-${job.id}`,
@@ -102,17 +111,21 @@ async function download(board: Board): Promise<Raw[]> {
         location: job.location?.name?.trim() ?? "",
         url: job.absolute_url,
         postedAt: date(job.first_published ?? job.updated_at),
+        description: job.content,
       }));
     }
     case "lever": {
       const jobs = (await getJSON(`https://api.lever.co/v0/postings/${board.board}?mode=json`)) as {
-        id: string; text: string; hostedUrl: string; categories?: { location?: string }; createdAt?: number }[];
+        id: string; text: string; hostedUrl: string; categories?: { location?: string }; createdAt?: number;
+        descriptionPlain?: string; lists?: { text?: string; content?: string }[]; additionalPlain?: string }[];
       return jobs.map((job) => ({
         id: `lv-${board.board}-${job.id}`,
         title: job.text.trim(),
         location: job.categories?.location?.trim() ?? "",
         url: job.hostedUrl,
         postedAt: job.createdAt ? new Date(job.createdAt) : null,
+        description: [job.descriptionPlain ?? "",
+          ...(job.lists ?? []).map((l) => `<p>${l.text ?? ""}</p>${l.content ?? ""}`), job.additionalPlain ?? ""].join("\n"),
       }));
     }
     case "simplify":
@@ -190,6 +203,20 @@ async function workday(board: Extract<Board, { host: "workday" }>): Promise<Raw[
       }
       // Results are sorted by how well they match, so stop once a page has no student roles.
       if (page.length < 20 || !page.some((job) => isStudentRole(job.title))) break;
+    }
+  }
+  // Descriptions: one request each, so only for student roles, a few per run, slowly.
+  let fetched = 0;
+  for (const [path, raw] of found) {
+    if (fetched >= workdayDescriptions || !isStudentRole(raw.title)) continue;
+    fetched++;
+    await sleep(1500);
+    try {
+      const body = (await getJSON(`${base}/wday/cxs/${board.board}/${board.site}${path}`)) as {
+        jobPostingInfo?: { jobDescription?: string } };
+      raw.description = body.jobPostingInfo?.jobDescription;
+    } catch {
+      // The role is still listed without one; the app can read its page instead.
     }
   }
   return [...found.values()];

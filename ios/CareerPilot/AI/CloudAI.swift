@@ -116,6 +116,11 @@ enum CloudAI {
         try await call("interview_questions", request, as: QuestionsAnswer.self).questions
     }
 
+    /// The job agents' tasks (JobAgents.swift): read_job, write_cover_letter, rewrite_lines.
+    static func agent<Body: Encodable, Answer: Decodable>(_ task: String, _ body: Body, as: Answer.Type) async throws -> Answer {
+        try await call(task, body, as: Answer.self)
+    }
+
     // MARK: Calling the function
 
     private struct ErrorBody: Decodable { let error: String }

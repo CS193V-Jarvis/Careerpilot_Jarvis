@@ -3,7 +3,7 @@
 // Throws random, huge and strange text at them (hidden characters, homograph hosts, nested markup,
 // broken URLs, made-up numbers) and checks that the rules always hold and nothing gets slow.
 
-import { checkPrep, checkQuestions, checkTailor } from "../src/tasks.ts";
+import { checkJobRead, checkLetter, checkPrep, checkQuestions, checkRewrites, checkTailor } from "../src/tasks.ts";
 import { labelFor } from "../src/sources.ts";
 import { fence, isCrisis, line, noLinks, plain } from "../src/safety.ts";
 
@@ -137,6 +137,29 @@ for (let i = 0; i < rounds; i++) {
   expect(q.questions.length <= 10, "at most 10 questions", q.questions.length);
   expect(q.questions.every((x) => ["role", "industry", "company", "round", "behavioral", "technical"].includes(x.kind)), "only known kinds", q.questions);
   expect(q.questions.every((x) => !/https?:\/\/|www\./i.test(x.text + x.why) && x.text.length <= 220 && x.why.length <= 120), "short, link-free questions", q.questions);
+}
+console.log("• The job agents' checks (read_job, write_cover_letter, rewrite_lines)");
+const numbers = (s: string) => (s.replace(/(\d),(\d{3})(?!\d)/g, "$1$2").match(/\d+(?:\.\d+)?/g) ?? []).map((n) => n.replace(/^0+(?=\d)/, ""));
+for (let i = 0; i < rounds; i++) {
+  const post = randomText(80);
+  const list = () => Array.from({ length: Math.floor(rand() * 12) }, () => (rand() < 0.1 ? 5 : randomText(10)));
+  const r = checkJobRead({ lookingFor: randomText(20), mustHave: list(), niceToHave: list(), responsibilities: list(), keywords: list(),
+    values: [pick(["Ownership", "x", "Mission"])], level: pick(["Internship", "Senior", 3]) }, post);
+  const have = new Set(numbers(post));
+  expect([...r.mustHave, ...r.niceToHave, ...r.responsibilities, r.lookingFor].every((t) => !/https?:\/\/|www\./i.test(t) && numbers(t).every((n) => have.has(n))),
+    "reader items: no links, no numbers that aren't in the post", r);
+  expect(r.mustHave.length <= 8 && r.niceToHave.length <= 6 && r.responsibilities.length <= 6 && r.keywords.length <= 15, "reader limits", r);
+  const facts = randomText(40);
+  const l = checkLetter({ letter: randomText(80) }, facts);
+  const factNums = new Set(numbers(facts));
+  expect(!/https?:\/\/|www\./i.test(l.letter) && numbers(l.letter).every((n) => factNums.has(n)) && l.letter.length <= 3000,
+    "letter: no links, no numbers the student didn't write", l.letter);
+  const lines = Array.from({ length: 1 + Math.floor(rand() * 6) }, (_, n) => ({ number: n + 1, text: randomText(10) }));
+  const w = checkRewrites({ lines: Array.from({ length: Math.floor(rand() * 10) }, () => ({ number: pick([1, 2, 3, 9, "1", null]), text: randomText(12) })) }, lines);
+  expect(w.lines.every((x) => {
+    const o = lines.find((l) => l.number === x.number);
+    return o && [...numbers(x.text)].sort().join() === [...numbers(o.text)].sort().join() && !/https?:\/\/|www\./i.test(x.text);
+  }) && new Set(w.lines.map((x) => x.number)).size === w.lines.length, "rewrites: real lines, once, same numbers, no links", w.lines);
 }
 timed("checkTailor with an 8,000-character post and 50 keywords", 1000, () =>
   checkTailor({ keywords: Array.from({ length: 50 }, () => randomText(3)), summary: huge(400) }, huge(8_000), "x", lines));

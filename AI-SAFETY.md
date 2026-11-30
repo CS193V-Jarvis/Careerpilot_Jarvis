@@ -37,6 +37,9 @@ Each use, one by one:
 | Event brief | Yes, event descriptions | Almost none, just interests | No: links removed |
 | Tailor my resume | Yes, the job post | Yes, the student's resume lines | No: links removed, no tools |
 | Find prep online | Yes, web search results | **No**: only the company, role and round name are sent | Searches only trusted sites, and links come only from real search results |
+| Interview question sets | Yes, the job post | **No**: only the company, role, round, industry and post | No: links removed, checked questions only |
+| Job Reader (what they're looking for) | Yes, the job post | **No**: only the post, company and role | No: links removed; keywords must be in the post, numbers must come from it |
+| Writer (cover letters, resume line rewrites) | Yes, the job post | Yes, the student's resume lines, skills and education (never their name) | No: links and emails removed, no tools; a sentence with a number the student didn't write is dropped, and rewrites keep the original line's numbers |
 | Recording notes and coaching | Yes, what the other person said | Yes, the student's own notes | No: runs only on the phone, no tools, links removed |
 | Web prototype chat | No, only what the user types and demo data | Demo data only | No: shown as plain text, no links |
 

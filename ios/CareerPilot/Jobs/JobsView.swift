@@ -401,6 +401,9 @@ struct StageSheet: View {
                     }
                 }
                 Section {
+                    NavigationLink("What they’re looking for") {
+                        JobReadView(applicationID: application.id)
+                    }
                     NavigationLink("Suggested for this role") {
                         RoleSuggestionsView(applicationID: application.id)
                     }

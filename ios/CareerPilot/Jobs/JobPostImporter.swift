@@ -110,21 +110,4 @@ enum JobPostImporter {
         // The feed didn't work: try the page itself.
         return try await PostingText.fetch(url)
     }
-
-    /// Jobs already tried this launch, so a page that can't be read isn't fetched again and again.
-    @MainActor private static var tried = Set<String>()
-
-    /// Fetches and saves the post for a tracked job that has a link but no post yet. True if it saved one.
-    /// Never replaces a post the student pasted.
-    @MainActor
-    @discardableResult
-    static func importIfNeeded(_ applicationID: String, store: CareerStore) async -> Bool {
-        guard let app = store.application(applicationID), (app.jobText ?? "").isEmpty,
-              let url = app.postingURL, !tried.contains(applicationID) else { return false }
-        tried.insert(applicationID)
-        guard let text = try? await fetch(postingID: app.postingID, url: url),
-              let still = store.application(applicationID), (still.jobText ?? "").isEmpty else { return false }
-        store.setJobText(applicationID, text)
-        return true
-    }
 }

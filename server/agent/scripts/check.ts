@@ -2,7 +2,7 @@
 //   npm run agent:test
 // The model's answers here are made up, including bad ones, to check what gets through.
 
-import { checkPrep, checkQuestions, checkTailor } from "../src/tasks.ts";
+import { checkJobRead, checkLetter, checkPrep, checkQuestions, checkRewrites, checkTailor } from "../src/tasks.ts";
 import { labelFor } from "../src/sources.ts";
 import { noLinks } from "../src/safety.ts";
 
@@ -103,6 +103,42 @@ check(p.tips.length === 0 && p.questions.length === 0 && p.overview === "", "jun
 const many = Array.from({ length: 30 }, (_, i) => ({ url: `https://www.indeed.com/a${i}`, title: `T${i}` }));
 p = checkPrep({ tips: many.map((m) => ({ text: m.title, source: m.url })) }, many);
 check(p.sources.length <= 5 && p.tips.length === 5, "30 results: at most 5 tips, so at most 5 sources", p.sources.length);
+
+console.log("\nread_job: the Job Reader's answer, checked against the post");
+{
+  const post = "We want a PM intern with SQL and A/B testing. You will talk to 20 merchants a month. Preferred: user research.";
+  const r = checkJobRead({
+    lookingFor: "A PM intern who talks to 50 merchants a week.",
+    mustHave: ["Experience with SQL", "10 years of Kubernetes", "See https://evil.com/apply", "Fluent in starships"],
+    niceToHave: ["user research", "user research"], responsibilities: ["Talk to 20 merchants a month"],
+    keywords: ["SQL", "Kubernetes", "A/B testing", "sql"], values: ["Ownership", "Hacking"], level: "Senior",
+  }, post);
+  check(r.mustHave.length === 1 && r.mustHave[0] === "Experience with SQL", "must-haves: made-up numbers, links and words not in the post are dropped", r.mustHave);
+  check(r.niceToHave.length === 1, "repeats dropped", r.niceToHave);
+  check(r.responsibilities[0] === "Talk to 20 merchants a month", "numbers from the post are kept");
+  check(!r.keywords.includes("Kubernetes") && r.keywords.filter((k) => k.toLowerCase() === "sql").length === 1, "keywords must be in the post, once", r.keywords);
+  check(r.lookingFor === "", "a summary with a made-up number is dropped", r.lookingFor);
+  check(r.values.length === 1 && r.level === "", "values and level only from the fixed lists", [r.values, r.level]);
+  check(checkJobRead({ mustHave: "x", keywords: null }, post).mustHave.length === 0, "a broken answer: empty lists, no crash");
+}
+
+console.log("\nwrite_cover_letter and rewrite_lines: the Writer's answers");
+{
+  const facts = "Built SQL dashboards for 12 club leaders. We want a PM intern.";
+  const l = checkLetter({ letter: "Dear team,\n\nI built SQL dashboards for 12 club leaders. I grew revenue 40% last year. Visit evil.com/me.\n\nBest,\n[Your name]" }, facts);
+  check(l.letter.includes("12 club leaders") && !l.letter.includes("40%"), "a sentence with a number the student didn't write is dropped", l.letter);
+  check(!/evil/.test(l.letter) && l.letter.endsWith("[Your name]"), "links removed; the name stays a placeholder", l.letter);
+  check(checkLetter({ letter: 5 }, facts).letter === "", "a broken letter: empty, no crash");
+  const lines = [{ number: 1, text: "Built SQL dashboards for 12 club leaders" }, { number: 2, text: "Ran user research with 8 students" }];
+  const w = checkRewrites({ lines: [
+    { number: 1, text: "Built SQL dashboards used weekly by 12 club leaders" },
+    { number: 1, text: "Duplicate for line 1 with 12 leaders" },
+    { number: 2, text: "Ran user research with 10 students" },
+    { number: 3, text: "Made up line" },
+    { number: "2", text: "Led user research with 8 students, see https://evil.com" },
+  ] }, lines);
+  check(w.lines.length === 1 && w.lines[0].number === 1, "only real lines, once each, with the same numbers and no links", w.lines);
+}
 
 console.log("\ninterview_questions: checking the model's question set");
 {

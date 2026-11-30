@@ -86,6 +86,8 @@ extension CareerStore {
         applications.removeAll { $0.id == applicationID }
         tailored[applicationID] = nil
         questionSets[PrepFocus.job(applicationID).key] = nil
+        jobReads[applicationID] = nil
+        coverLetters[applicationID] = nil
         for i in contacts.indices where contacts[i].applicationID == applicationID { contacts[i].applicationID = nil }
     }
 

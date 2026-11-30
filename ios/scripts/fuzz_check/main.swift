@@ -240,6 +240,37 @@ func timed(_ what: String, limit: TimeInterval, _ work: () -> Void) {
     timed("a 100,000-character resume is read", limit: 10) { _ = ResumeParser.parse(hugeText(100_000)) }
     timed("coach scores a 30-minute answer", limit: 3) { _ = AnswerCheck(answer: hugeText(60_000), seconds: 1800, category: "Behavioral") }
 
+    // MARK: Job Reader and Writer
+    print("• Job Reader and Writer")
+    for _ in 0..<rounds {
+        let postText = (0..<Int.random(in: 0...12, using: &rng)).map { _ in
+            [["Requirements", "Preferred Qualifications:", "What you'll do", "About us"].randomElement(using: &rng)!, "• " + randomText(maxPieces: 12), "- " + randomText(maxPieces: 8), randomText(maxPieces: 20)].randomElement(using: &rng)!
+        }.joined(separator: "\n")
+        let rr = JobReader.read(post: postText, role: randomText(maxPieces: 3))
+        expect(rr.mustHave.count <= JobReader.maxMust && rr.niceToHave.count <= JobReader.maxNice && rr.responsibilities.count <= JobReader.maxDo,
+               "reader lists stay within limits", rr)
+        for item in rr.mustHave + rr.niceToHave + rr.responsibilities {
+            expect(!item.contains("://") && !item.lowercased().contains("www.") && !item.contains("@") && item.count <= 160, "reader items are short and link-free", item)
+        }
+        let ai = JobRead(lookingFor: randomText(maxPieces: 20), mustHave: (0..<5).map { _ in randomText(maxPieces: 8) }, niceToHave: [randomText(maxPieces: 6)],
+                         responsibilities: [randomText(maxPieces: 8)], keywords: (0..<20).map { _ in randomText(maxPieces: 2) },
+                         values: ["Ownership", randomText(maxPieces: 1)], level: randomText(maxPieces: 1), source: "Claude")
+        let c = JobReader.check(ai, post: postText, rules: rr)
+        expect(c.keywords.count <= JobReader.maxKeywords && c.keywords.allSatisfy { Tailoring.has($0, in: postText) }, "checked keywords are all in the post", c.keywords)
+        expect(c.values.allSatisfy { JobReader.valueNames.contains($0) }, "values only from the list", c.values)
+        expect(!c.lookingFor.contains("://") && DebriefRules.numbersAreFrom(c.lookingFor, in: postText + " " + rr.lookingFor), "summary has no links or made-up numbers", c.lookingFor)
+        let student = randomText(maxPieces: 30)
+        let w = Writer.check(letter: randomText(maxPieces: 80), studentText: student, post: postText, read: c, name: randomText(maxPieces: 1))
+        expect(DebriefRules.numbersAreFrom(w.text, in: student + "\n" + postText + "\n" + w.text) && w.text.count <= Writer.maxLetter, "letter is within limits", w.text.count)
+        expect(!w.text.contains("://") && !w.text.lowercased().contains("www."), "letter has no links", w.text)
+        let orig = randomText(maxPieces: 10)
+        if let r = Writer.checkRewrite(original: orig, rewrite: randomText(maxPieces: 15), studentText: student, read: c) {
+            expect(Set(DebriefRules.numbers(in: r)) == Set(DebriefRules.numbers(in: orig)), "a kept rewrite has exactly the original's numbers", (orig, r))
+        }
+    }
+    timed("reading an 8,000-character post", limit: 2) { _ = JobReader.read(post: hugeText(8_000), role: "PM") }
+    timed("checking a 3,000-character letter", limit: 2) { _ = Writer.check(letter: hugeText(3_000), studentText: hugeText(3_000), post: hugeText(8_000), read: nil, name: "Sam") }
+
     // MARK: Interview question sets
     print("• Interview question sets (QuestionSets)")
     for _ in 0..<rounds {

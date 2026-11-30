@@ -2,7 +2,7 @@
 //
 //   POST /ai/<task>   Signed-in users only (a Neon Auth token). <task> is one of
 //                     assistant, top_picks, brief, daily_focus, suggest_tasks, tailor, prep,
-//                     interview_questions.
+//                     interview_questions, read_job, write_cover_letter, rewrite_lines.
 //                     The body is that task's data (see tasks.ts); the answer is JSON.
 //   GET  /            Whether the cloud AI is set up, for checking it's working.
 //
