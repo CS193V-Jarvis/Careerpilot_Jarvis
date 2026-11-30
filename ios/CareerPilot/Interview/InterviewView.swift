@@ -278,7 +278,7 @@ struct InterviewView: View {
             }
         case .story(let storyID):
             if let story = store.story(storyID) {
-                StorySheet(story: story) {
+                StorySheet(storyID: storyID) {
                     store.practiceStory(storyID)
                     toast = "Practiced \(story.practiced + 1)×."
                 }
@@ -377,40 +377,68 @@ struct PracticeSheet: View {
 
 /// One story from the story bank: situation, what you did, and the result.
 struct StorySheet: View {
-    let story: Story
+    let storyID: String
     let onPracticed: () -> Void
+    @Environment(CareerStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @State private var editing = false
+    @State private var confirmingDelete = false
 
     var body: some View {
         NavigationStack {
-            List {
-                Section {
-                    Text(story.tags.joined(separator: " · "))
-                        .foregroundStyle(Theme.ink2)
+            if let story = store.story(storyID) {
+                List {
+                    Section {
+                        Text(story.tags.joined(separator: " · "))
+                            .foregroundStyle(Theme.ink2)
+                    }
+                    Section("Situation") { Text(story.situation.isEmpty ? "Not written yet" : story.situation) }
+                    Section("What you did") { Text(story.action.isEmpty ? "Not written yet" : story.action) }
+                    Section("Result") { Text(story.result.isEmpty ? "Not written yet" : story.result) }
+                    Section {
+                        Button("I said it out loud") {
+                            onPracticed()
+                            dismiss()
+                        }
+                        .fontWeight(.semibold)
+                    }
+                    Section {
+                        Button("Delete this story", role: .destructive) { confirmingDelete = true }
+                    }
                 }
-                Section("Situation") { Text(story.situation) }
-                Section("What you did") { Text(story.action) }
-                Section("Result") { Text(story.result) }
-                Section {
-                    Button("I said it out loud") {
-                        onPracticed()
+                .navigationTitle(story.title)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Edit") { editing = true }
+                    }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { dismiss() }
+                    }
+                }
+                .sheet(isPresented: $editing) {
+                    AddStorySheet(existing: story) { title, situation, action, result in
+                        store.updateStory(storyID, title: title, situation: situation, action: action, result: result)
+                    }
+                }
+                .confirmationDialog("Delete “\(story.title)”?", isPresented: $confirmingDelete, titleVisibility: .visible) {
+                    Button("Delete", role: .destructive) {
+                        store.removeStory(storyID)
                         dismiss()
                     }
-                    .fontWeight(.semibold)
+                } message: {
+                    Text("This can’t be undone.")
                 }
-            }
-            .navigationTitle(story.title)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
-                }
+            } else {
+                ContentUnavailableView("This story was deleted", systemImage: "book.closed")
             }
         }
     }
 }
 
 struct AddStorySheet: View {
+    /// The story to edit, or nil to add a new one.
+    var existing: Story? = nil
     let onSave: (String, String, String, String) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var title = ""
@@ -438,7 +466,14 @@ struct AddStorySheet: View {
                     TextField("What changed", text: $result, axis: .vertical)
                 }
             }
-            .navigationTitle("Add a story")
+            .navigationTitle(existing == nil ? "Add a story" : "Edit story")
+            .onAppear {
+                guard let existing, title.isEmpty else { return }
+                title = existing.title
+                situation = existing.situation
+                action = existing.action
+                result = existing.result
+            }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

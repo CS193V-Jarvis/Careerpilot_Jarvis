@@ -475,6 +475,23 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     check(js.timeline.contains { $0.date == due }, "and it shows on the timeline")
     js.save(JobPosting(id: "p2", company: "Brex", title: "Rotational Program", url: URL(string: "https://example.com/k")!, location: ""))
     check(js.applications.last?.deadline == nil, "a role without a date has no deadline")
+
+    print("23. Editing and deleting a story")
+    let ss = CareerStore()
+    let first = ss.stories[0]
+    ss.updateStory(first.id, title: "Growing StudyLoop to 900 users", situation: "New situation", action: "New action", result: "New result")
+    let edited = ss.story(first.id)!
+    check(edited.title == "Growing StudyLoop to 900 users" && edited.action == "New action", "a story's text can be edited", edited.title)
+    check(edited.practiced == first.practiced && edited.tags == first.tags, "editing keeps its tags and practice count")
+    ss.updateStory(first.id, title: "", situation: "x", action: "x", result: "x")
+    check(ss.story(first.id)?.title == "Growing StudyLoop to 900 users", "an empty title is refused")
+    ss.updateStory(first.id, title: String(repeating: "a", count: 200), situation: "", action: "", result: "")
+    check(ss.story(first.id)?.title.count == 60, "long text is cut to the same limits as adding", ss.story(first.id)?.title.count ?? 0)
+    ss.removeStory(first.id)
+    check(ss.story(first.id) == nil && !ss.stories.contains { $0.id == first.id }, "a story can be deleted")
+    check(CareerStore.questions.contains { $0.storyID == first.id }, "a question that suggested it still exists (it just has no story now)")
+    ss.updateStory("missing", title: "x", situation: "", action: "", result: "")
+    check(ss.stories.count == 2, "editing a story that doesn't exist does nothing")
 }
 
 MainActor.assumeIsolated { run() }
