@@ -275,11 +275,14 @@ struct JobsView: View {
     }
 
     private func save(_ posting: JobPosting) {
+        var saved: String?
         withAnimation {
-            store.save(posting)
+            saved = store.save(posting)
             filter = nil
         }
         toast = "Saved \(posting.company) to your tracker."
+        // Bring in the full job post now, for resume keywords and interview questions.
+        if let saved { Task { await JobPostImporter.importIfNeeded(saved, store: store) } }
     }
 
     // MARK: Sheets

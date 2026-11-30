@@ -23,6 +23,8 @@ struct JobApplication: Identifiable, Codable {
     var followedUp = false
     /// The real posting it came from, when it was saved from "Open roles".
     var postingURL: URL? = nil
+    /// The crawler's id for the posting ("gh-…", "lv-…", "wd-…"), to fetch its post (JobPostImporter.swift).
+    var postingID: String? = nil
     var location: String? = nil
     // Added for the timeline (Jobs/ApplicationTimelineView.swift). Optional so older saves still load.
     /// The last day to apply.

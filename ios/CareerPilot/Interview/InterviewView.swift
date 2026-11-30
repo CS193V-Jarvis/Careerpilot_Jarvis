@@ -92,6 +92,10 @@ struct InterviewView: View {
         .sheet(item: $sheet) { sheet in
             sheetContent(sheet, plan: plan)
         }
+        // Preparing for a crawled job without its post yet: fetch it, so the questions match the post.
+        .task(id: plan.application?.id) {
+            if let id = plan.application?.id { await JobPostImporter.importIfNeeded(id, store: store) }
+        }
         .toast($toast)
     }
 

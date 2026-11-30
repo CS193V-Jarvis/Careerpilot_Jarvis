@@ -900,6 +900,48 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     check(sy.questionSets[PrepFocus.job("x1").key] == nil, "removing a job removes its set")
     let oldSet = #"{"key":"job:z","questions":[{"text":"Why us?"}]}"#
     check((try? JSONDecoder().decode(QuestionSet.self, from: Data(oldSet.utf8)))?.questions.first?.kind == "role", "a set missing keys still loads")
+
+    print("\nJob posts from crawled roles (JobPostImporter)")
+    func src(_ id: String?, _ u: String) -> String {
+        guard let url = URL(string: u), let s = JobPostImporter.source(postingID: id, url: url) else { return "nil" }
+        switch s {
+        case .greenhouse(let x): return "gh " + x.absoluteString
+        case .lever(let x): return "lv " + x.absoluteString
+        case .workday(let x): return "wd " + x.absoluteString
+        case .page(let x): return "page " + x.absoluteString
+        }
+    }
+    check(src("gh-waymo-8257205", "https://careers.withwaymo.com/jobs?gh_jid=8257205") == "gh https://boards-api.greenhouse.io/v1/boards/waymo/jobs/8257205",
+          "Greenhouse on a company's own site: the crawler's id finds the feed")
+    check(src("gh-some-board-42", "https://x.com/j") == "gh https://boards-api.greenhouse.io/v1/boards/some-board/jobs/42", "a board name with dashes")
+    check(src(nil, "https://boards.greenhouse.io/stripe/jobs/123") == "gh https://boards-api.greenhouse.io/v1/boards/stripe/jobs/123", "a Greenhouse link (older saves)")
+    check(src(nil, "https://jobs.lever.co/zoox/8befaec7-bb9f-4cf3-a48c-46b5e3886bf3") == "lv https://api.lever.co/v0/postings/zoox/8befaec7-bb9f-4cf3-a48c-46b5e3886bf3", "a Lever link")
+    check(src(nil, "https://nvidia.wd5.myworkdayjobs.com/en-US/Ext/job/Santa-Clara/Intern_JR1") == "wd https://nvidia.wd5.myworkdayjobs.com/wday/cxs/nvidia/Ext/job/Santa-Clara/Intern_JR1",
+          "a Workday link")
+    check(src(nil, "https://careers.example.com/role/1") == "page https://careers.example.com/role/1", "any other site: the page")
+    check(src(nil, "http://jobs.lever.co/zoox/1") == "nil", "http is never fetched")
+    check(src("gh-../../evil-1", "https://x.com/j").hasPrefix("page"), "a board name with ../ doesn't reach the feed URL", src("gh-../../evil-1", "https://x.com/j"))
+    check(src("gh-board-12a", "https://x.com/j").hasPrefix("page"), "a non-number job id isn't used")
+    check(src("gh-bo%2Fard-1", "https://x.com/j").hasPrefix("page"), "an encoded slash in a board isn't used")
+    check(src(nil, "https://jobs.lever.co.evil.com/zoox/1").hasPrefix("page"), "a lookalike Lever host is just a page")
+    check(src(nil, "https://evil.com/jobs.lever.co/zoox/1").hasPrefix("page"), "Lever in the path isn't Lever")
+    check(src(nil, "https://a.b.evil.myworkdayjobs.com/en-US/S/job/x").hasPrefix("page"), "a Workday host with extra parts is just a page")
+    check(src(nil, "https://nvidia.wd5.myworkdayjobs.com/en-US/Ext/job/a?b=c").hasPrefix("wd"), "a query string isn't passed on", src(nil, "https://nvidia.wd5.myworkdayjobs.com/en-US/Ext/job/a?b=c"))
+    let ghJSON = #"{"content":"&lt;p&gt;We build &lt;strong&gt;payments&lt;/strong&gt; for banks. You will write specs, run A/B tests and work with SQL every day with our team.&lt;/p&gt;&lt;script&gt;alert(1)&lt;/script&gt;"}"#
+    let gh = JobPostImporter.text(from: Data(ghJSON.utf8), source: .greenhouse(URL(string: "https://x.co")!))
+    check(gh?.contains("We build payments for banks") == true && gh?.contains("<") == false && gh?.contains("alert") == false,
+          "Greenhouse: escaped HTML becomes plain text, scripts removed", gh ?? "nil")
+    let lvJSON = #"{"descriptionPlain":"Zoox is building the future of transportation with robotaxis for cities.","lists":[{"text":"What you'll do","content":"<li>Build planning software in C++ and Python</li><li>Test on real vehicles every week</li>"}]}"#
+    let lv = JobPostImporter.text(from: Data(lvJSON.utf8), source: .lever(URL(string: "https://x.co")!))
+    check(lv?.contains("What you'll do") == true && lv?.contains("Build planning software in C++") == true, "Lever: description and lists", lv ?? "nil")
+    check(JobPostImporter.text(from: Data("not json".utf8), source: .lever(URL(string: "https://x.co")!)) == nil, "broken JSON: nothing, no crash")
+    check(JobPostImporter.text(from: Data(#"{"content":"hi"}"#.utf8), source: .greenhouse(URL(string: "https://x.co")!)) == nil, "a post too short to be real: nothing")
+    check(JobPostImporter.text(from: Data(#"{"jobPostingInfo":{"jobDescription":5}}"#.utf8), source: .workday(URL(string: "https://x.co")!)) == nil, "wrong types: nothing")
+    let ps = emptyStore()
+    let posting = JobPosting(id: "gh-waymo-1", company: "Waymo", title: "PM Intern", url: URL(string: "https://careers.withwaymo.com/jobs?gh_jid=1")!, location: "")
+    let pid = ps.save(posting)
+    check(pid != nil && ps.application(pid!)?.postingID == "gh-waymo-1", "saving a crawled role keeps its crawler id")
+    check(ps.save(posting) == pid && ps.applications.count == 1, "saving it again returns the same job, no copy")
 }
 
 MainActor.assumeIsolated { run() }
