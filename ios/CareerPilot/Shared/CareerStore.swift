@@ -195,6 +195,8 @@ final class CareerStore {
     var roleFilters = RoleFilters()
     /// Open roles you swiped away ("Hide"), by id.
     var hiddenRoles: [String] = []
+    /// Stanford events you ticked "I registered" on (Events/RegisteredEvents.swift).
+    var registeredEvents: [RegisteredEvent] = []
     /// The look picked in Appearance, saved with the account so it follows you to another phone.
     /// nil until you change it (the phone's current look is used).
     var appearance: SavedAppearance?
