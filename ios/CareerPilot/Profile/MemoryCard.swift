@@ -6,6 +6,7 @@ import SwiftUI
 struct MemoryCard: View {
     @Environment(CareerStore.self) private var store
     @State private var confirmingForget = false
+    @State private var confirmingForgetCoaching = false
 
     var body: some View {
         @Bindable var store = store
@@ -46,8 +47,48 @@ struct MemoryCard: View {
                         Text("Discover goes back to ranking by your interests and profile. This can’t be undone.")
                     }
             }
+
+            Divider().padding(.vertical, 4)
+            coachingSection
         }
         .card()
+    }
+
+    /// The interview coach's memory (CoachRules.swift): scores and weak spots, never what was said.
+    @ViewBuilder
+    private var coachingSection: some View {
+        @Bindable var store = store
+        Toggle("Remember my interview practice", isOn: $store.coaching.isOn)
+        Text("The coach keeps only your scores and the things to work on, never what you said, to focus your next session. Never sent to the cloud AI.")
+            .font(.footnote)
+            .foregroundStyle(Theme.ink2)
+            .fixedSize(horizontal: false, vertical: true)
+        let coaching = store.coaching
+        if coaching.isEmpty {
+            Text("No coaching sessions yet.")
+                .foregroundStyle(Theme.ink2)
+        } else {
+            Text("\(coaching.sessions) coaching session\(coaching.sessions == 1 ? "" : "s")\(coaching.trend.map { " · \($0)" } ?? "")")
+                .font(.subheadline)
+            if !coaching.focus.isEmpty {
+                Text("Working on")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Theme.ink2)
+                ChipList(items: coaching.focus.prefix(4).map(\.name), tint: .agent)
+            }
+            Button("Forget my interview practice", role: .destructive) { confirmingForgetCoaching = true }
+                .frame(minHeight: 44)
+                .confirmationDialog("Forget your interview practice?", isPresented: $confirmingForgetCoaching,
+                                    titleVisibility: .visible) {
+                    Button("Forget", role: .destructive) {
+                        let on = store.coaching.isOn
+                        store.coaching = CoachMemory()
+                        store.coaching.isOn = on
+                    }
+                } message: {
+                    Text("Your coach starts fresh. Your ratings on each question stay. This can’t be undone.")
+                }
+        }
     }
 
     private func summary(_ m: CareerMemory) -> String {
