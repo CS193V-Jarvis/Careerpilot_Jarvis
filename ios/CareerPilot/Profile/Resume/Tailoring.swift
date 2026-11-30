@@ -13,6 +13,9 @@ struct TailoredResume: Codable, Equatable {
     var summary: String
     var keywords: [String]
     var updated: Date
+    /// Lines reworded for this job only (line id → text). The master resume keeps its wording.
+    /// Optional, so versions saved before this existed still load.
+    var edits: [String: String]? = nil
 }
 
 enum Tailoring {

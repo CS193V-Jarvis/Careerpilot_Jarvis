@@ -765,8 +765,10 @@ struct DashboardView: View {
             }
         case .coverLetter(let applicationID):
             if let app = store.application(applicationID) {
-                DraftSheet(title: "Cover letter: \(app.company)", initialText: store.coverLetterDraft(for: app),
-                           confirmTitle: "Copy, then mark as applied") {
+                DraftSheet(title: "Cover letter: \(app.company)", initialText: store.coverLetterText(for: app),
+                           templateText: store.coverLetterDraft(for: app),
+                           confirmTitle: "Copy, then mark as applied",
+                           onSave: { store.saveCoverLetter(applicationID, $0) }) {
                     store.markApplied(applicationID)
                     show("Copied. \(app.company) moved to Applied.")
                 }

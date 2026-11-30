@@ -298,8 +298,10 @@ struct JobsView: View {
             }
         case .coverLetter(let applicationID):
             if let app = store.application(applicationID) {
-                DraftSheet(title: "Cover letter: \(app.company)", initialText: store.coverLetterDraft(for: app),
-                           confirmTitle: "Copy, then mark as applied") {
+                DraftSheet(title: "Cover letter: \(app.company)", initialText: store.coverLetterText(for: app),
+                           templateText: store.coverLetterDraft(for: app),
+                           confirmTitle: "Copy, then mark as applied",
+                           onSave: { store.saveCoverLetter(applicationID, $0) }) {
                     toast = "Copied. " + store.setStage(applicationID, to: .applied)
                 }
             }

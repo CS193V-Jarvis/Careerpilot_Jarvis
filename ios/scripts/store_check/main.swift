@@ -492,6 +492,36 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     check(CareerStore.questions.contains { $0.storyID == first.id }, "a question that suggested it still exists (it just has no story now)")
     ss.updateStory("missing", title: "x", situation: "", action: "", result: "")
     check(ss.stories.count == 2, "editing a story that doesn't exist does nothing")
+
+    print("24. Cover letters and tailored versions keep your edits")
+    let cl = emptyStore()
+    cl.addApplication(company: "Lumen", role: "PM Intern")
+    let cid = cl.applications[0].id
+    let template = cl.coverLetterDraft(for: cl.applications[0])
+    check(cl.coverLetterText(for: cl.applications[0]) == template, "a new cover letter starts from the template")
+    cl.saveCoverLetter(cid, template)
+    check(cl.applications[0].coverLetter == nil, "an unchanged template isn't stored")
+    cl.saveCoverLetter(cid, template + "\nP.S. I loved your launch.")
+    check(cl.coverLetterText(for: cl.applications[0]).hasSuffix("I loved your launch."), "your edits are kept and shown next time")
+    _ = cl.setStage(cid, to: .applied)
+    check(cl.applications[0].coverLetter != nil, "they stay after you apply")
+    cl.saveCoverLetter(cid, "   ")
+    check(cl.applications[0].coverLetter == nil, "clearing it goes back to the template")
+    cl.saveCoverLetter(cid, String(repeating: "x", count: 9000))
+    check(cl.applications[0].coverLetter?.count == 6000, "very long letters are cut to 6,000 characters")
+
+    let tr = CareerStore()
+    let line = tr.bullets[0]
+    let tAppID = tr.applications[0].id
+    tr.saveTailored(tAppID, TailoredResume(lineIDs: [line.id, tr.bullets[1].id], summary: "S", keywords: [], updated: day("2026-11-10"),
+                                          edits: [line.id: "Led StudyLoop's growth to 600 users with user interviews",
+                                                  tr.bullets[1].id: tr.bullets[1].text, "not-chosen": "x"]))
+    let tv = tr.tailored[tAppID]!
+    check(tv.edits?.count == 1 && tv.edits?[line.id] != nil, "only real rewordings of chosen lines are kept", tv.edits as Any)
+    check(tr.tailoredPlainText(tAppID)?.contains("with user interviews") == true, "the version's text uses the reworded line")
+    check(tr.bullets[0].text == line.text, "the master resume keeps its own wording")
+    let oldVersion = try? JSONDecoder().decode(TailoredResume.self, from: Data(#"{"lineIDs":["b1"],"summary":"S","keywords":[],"updated":0}"#.utf8))
+    check(oldVersion != nil && oldVersion?.edits == nil, "versions saved before rewording existed still load")
 }
 
 MainActor.assumeIsolated { run() }

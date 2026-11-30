@@ -280,22 +280,18 @@ struct ResumeView: View {
                         Text(app.role)
                             .font(.footnote)
                             .foregroundStyle(Theme.ink2)
-                        Text(app.stage == .saved ? "Not written yet" : "Sent with the application")
+                        Text(app.stage == .saved ? (app.coverLetter == nil ? "Not written yet" : "Draft saved")
+                                                 : (app.coverLetter == nil ? "Applied" : "Applied · your letter is saved"))
                             .font(.footnote)
                             .foregroundStyle(Theme.ink2)
                     }
                     Spacer()
-                    if app.stage == .saved {
-                        Button("Draft it") { sheet = .coverLetter(applicationID: app.id) }
-                            .buttonStyle(ChipStyle())
-                    } else {
-                        Text("Sent")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(Theme.kept)
-                    }
+                    // Always editable: your edits are kept, also after you've applied.
+                    Button(app.coverLetter == nil ? "Draft it" : "Edit") { sheet = .coverLetter(applicationID: app.id) }
+                        .buttonStyle(ChipStyle())
                 }
             }
-            Text("I write the first draft from your profile and resume. You edit and send it.")
+            Text("I write the first draft from your profile and resume. You edit it (your edits are saved) and send it.")
                 .font(.footnote)
                 .foregroundStyle(Theme.ink2)
         }
@@ -317,10 +313,16 @@ struct ResumeView: View {
         case .coverLetter(let applicationID):
             if let app = store.application(applicationID) {
                 DraftSheet(title: "Cover letter: \(app.company)",
-                           initialText: store.coverLetterDraft(for: app),
-                           confirmTitle: "Copy, then mark as applied") {
-                    store.markApplied(applicationID)
-                    toast = "\(app.company) moved to Applied."
+                           initialText: store.coverLetterText(for: app),
+                           templateText: store.coverLetterDraft(for: app),
+                           confirmTitle: app.stage == .saved ? "Copy, then mark as applied" : "Copy",
+                           onSave: { store.saveCoverLetter(applicationID, $0) }) {
+                    if app.stage == .saved {
+                        store.markApplied(applicationID)
+                        toast = "\(app.company) moved to Applied."
+                    } else {
+                        toast = "Copied."
+                    }
                 }
             }
         case .editLine(let bulletID):

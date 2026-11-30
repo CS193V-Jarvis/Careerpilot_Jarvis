@@ -48,8 +48,27 @@ extension CareerStore {
         var v = version
         v.lineIDs = v.lineIDs.filter { known.contains($0) }
         v.summary = String(v.summary.prefix(400))
+        // Only rewordings of chosen lines that really differ from the master line.
+        let master = Dictionary(uniqueKeysWithValues: bullets.map { ($0.id, $0.text) })
+        let edits = (v.edits ?? [:]).compactMapValues { text -> String? in
+            let t = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(200))
+            return t.isEmpty ? nil : t
+        }.filter { v.lineIDs.contains($0.key) && master[$0.key] != $0.value }
+        v.edits = edits.isEmpty ? nil : edits
         v.updated = Demo.today
         tailored[applicationID] = v
+    }
+
+    /// The cover letter to show: the one the student edited, or a fresh template.
+    func coverLetterText(for app: JobApplication) -> String {
+        app.coverLetter ?? coverLetterDraft(for: app)
+    }
+
+    /// Keeps the student's edits to a cover letter. An unchanged template isn't stored.
+    func saveCoverLetter(_ applicationID: String, _ text: String) {
+        guard let i = applications.firstIndex(where: { $0.id == applicationID }) else { return }
+        let trimmed = String(text.prefix(6000))
+        applications[i].coverLetter = trimmed == coverLetterDraft(for: applications[i]) || trimmed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : trimmed
     }
 
     /// A job's tailored resume as plain text. Lines removed from the master resume are skipped.
@@ -65,7 +84,7 @@ extension CareerStore {
         for line in chosen where !sections.contains(line.section) { sections.append(line.section) }
         for section in sections {
             parts.append("\n" + section.uppercased())
-            parts += chosen.filter { $0.section == section }.map { "• " + $0.text }
+            parts += chosen.filter { $0.section == section }.map { "• " + (v.edits?[$0.id] ?? $0.text) }
         }
         return parts.joined(separator: "\n")
     }

@@ -114,7 +114,11 @@ struct DraftSheet: View {
     let title: String
     var to: String?
     let initialText: String
+    /// The untouched template, for "Start over" (cover letters).
+    var templateText: String? = nil
     let confirmTitle: String
+    /// When set, every edit is kept (cover letters), so closing never loses them.
+    var onSave: ((String) -> Void)? = nil
     let onConfirm: () -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -133,7 +137,7 @@ struct DraftSheet: View {
                     TextEditor(text: $text)
                         .frame(minHeight: 260)
                 } header: {
-                    Text("Template")
+                    Text(onSave == nil ? "Template" : "Your draft")
                 } footer: {
                     // PLACEHOLDER (labeled): drafts are templates, and the app doesn't send email.
                     Label("A template to edit. Career Pilot doesn’t send email: copy it into your email app and send it from there.",
@@ -161,12 +165,19 @@ struct DraftSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Not now") { dismiss() }
+                    Button(onSave == nil ? "Not now" : "Close") { dismiss() }
+                }
+                if onSave != nil {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button("Start over") { text = templateText ?? initialText }
+                            .disabled(templateText == nil || text == templateText)
+                    }
                 }
             }
             .onAppear {
                 if text.isEmpty { text = initialText }
             }
+            .onChange(of: text) { _, new in onSave?(new) }
         }
     }
 }

@@ -32,6 +32,8 @@ struct JobApplication: Identifiable, Codable {
     var offer: OfferDetails? = nil
     /// The job post's text, pasted or fetched from `postingURL`, for tailoring the resume.
     var jobText: String? = nil
+    /// The cover letter as the student last edited it (nil: not started, the template is offered).
+    var coverLetter: String? = nil
 }
 
 /// Someone met for networking, like a coffee chat. Only what the student needs to follow up: no
