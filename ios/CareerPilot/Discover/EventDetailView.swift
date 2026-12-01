@@ -13,7 +13,11 @@ struct EventDetailView: View {
     @State private var brief: BriefState = .loading
     @State private var showingFullDescription = false
 
+    @Environment(\.dismiss) private var dismiss
+
     private var event: CampusEvent { match.event }
+    private var tagNames: [String] { match.matches.map(\.name) }
+    private var savedEvent: SavedEvent { SavedEvent(id: event.id, title: event.title, start: event.start, url: event.url) }
 
     var body: some View {
         ScrollView {
@@ -41,13 +45,35 @@ struct EventDetailView: View {
         .foregroundStyle(Theme.ink)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if let url = event.url {
-                ToolbarItem(placement: .topBarTrailing) {
-                    ShareLink(item: url)
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    store.toggleSaved(savedEvent, tags: tagNames, kind: event.kind)
+                } label: {
+                    Label(store.isSaved(event.id) ? "Saved" : "Save",
+                          systemImage: store.isSaved(event.id) ? "bookmark.fill" : "bookmark")
+                }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    if let url = event.url?.safeWebLink {
+                        ShareLink(item: url)
+                    }
+                    Button {
+                        store.hideEvent(event.id, tags: tagNames, kind: event.kind)
+                        dismiss()
+                    } label: {
+                        Label("Not for me", systemImage: "hand.thumbsdown")
+                    }
+                } label: {
+                    Label("More", systemImage: "ellipsis.circle")
                 }
             }
         }
-        .task(id: event.id) { await loadBrief() }
+        .task(id: event.id) {
+            // Memory: opening an event counts its tags once (Profile → What Career Pilot remembers).
+            store.rememberOpened(tags: tagNames, kind: event.kind, eventID: event.id)
+            await loadBrief()
+        }
     }
 
     // MARK: Register
@@ -56,7 +82,8 @@ struct EventDetailView: View {
     /// on the first screen.
     private var actions: some View {
         VStack(spacing: 8) {
-            if let url = event.url {
+            // https only (Shared/SafeLinks.swift), like every other link the app opens.
+            if let url = event.url?.safeWebLink {
                 Link(destination: url) {
                     Label("Register on Stanford Events", systemImage: "arrow.up.right.square")
                         .font(.headline)

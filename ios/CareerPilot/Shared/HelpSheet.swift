@@ -26,6 +26,7 @@ struct HelpSheet: View {
         Topic(title: "Discover", symbol: "sparkle.magnifyingglass", points: [
             "Stanford events that match your interests, best matches first.",
             "Tap an event for details, a short summary and a link to sign up.",
+            "People, at the top: the people you meet for coffee chats. Tap Add a person, then Set up a coffee chat to pick its date and time. Write questions in Before the chat, tap We had the chat when it's done, then write what you learned in After the chat.",
         ]),
         Topic(title: "Profile", symbol: "person.crop.circle", points: [
             "The bar at the top shows how complete your profile is and what to add next.",

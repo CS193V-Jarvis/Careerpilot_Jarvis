@@ -80,8 +80,6 @@ struct AddBlockSheet: View {
                     TextField("e.g. Open the job post and read it once", text: $firstStep, axis: .vertical)
                 } header: {
                     Text("First step")
-                } footer: {
-                    Text("Something small enough to start right away.")
                 }
             }
             .navigationTitle("Plan a time block")
@@ -153,15 +151,11 @@ struct AddResumeLineSheet: View {
                     }
                 } header: {
                     Text("Section")
-                } footer: {
-                    Text("A job, project, or Skills.")
                 }
                 Section {
                     TextField("e.g. Trained 3 new hires for the morning rush", text: $text, axis: .vertical)
                 } header: {
                     Text("The line")
-                } footer: {
-                    Text("A strong line says what you did and what changed, with a number if you have one.")
                 }
             }
             .navigationTitle("Add a resume line")
@@ -183,5 +177,52 @@ struct AddResumeLineSheet: View {
 
     private func clean(_ text: String) -> String {
         text.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+}
+
+/// Edit a piece of text you wrote, like a resume line or the resume summary.
+struct EditTextSheet: View {
+    let title: String
+    let initialText: String
+    var footer = ""
+    var maxLength = 160
+    let onSave: (String) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var text = ""
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField(title, text: $text, axis: .vertical)
+                        .lineLimit(3...10)
+                } footer: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        if !footer.isEmpty { Text(footer) }
+                        Text("\(cleaned.count) of \(maxLength) characters")
+                    }
+                }
+            }
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") {
+                        onSave(cleaned)
+                        dismiss()
+                    }
+                }
+            }
+            .onAppear { if text.isEmpty { text = initialText } }
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    private var cleaned: String {
+        String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(maxLength))
     }
 }

@@ -14,7 +14,7 @@ import Foundation
 struct ProfileBasics {
     var headline = ""
     var education = Education()
-    var startDate = ""
+    var startTerms: [String] = []
     var roles: [String] = []
     var industries: [String] = []
     var locations: [String] = []
@@ -22,6 +22,8 @@ struct ProfileBasics {
     var skills: [String] = []
     var strengths: [String] = []
     var storyTitles: [String] = []
+    /// The lines already on the master CV, so an import doesn't add them twice.
+    var resumeLines: [String] = []
 }
 
 /// What Apple Intelligence suggested, in plain types (ResumeAI.swift fills it in).
@@ -50,12 +52,24 @@ struct StoryDraft: Identifiable, Equatable {
     var included = true
 }
 
+/// A line from the resume's experience or projects, offered for the master CV.
+struct LineDraft: Identifiable, Equatable {
+    var id = UUID()
+    /// The job it was under, like "Research Assistant, Learning Lab".
+    var section: String
+    var text: String
+    var included = true
+}
+
 struct ResumeFindings: Equatable {
     struct Item: Identifiable, Equatable {
         var id = UUID()
         var text: String
         /// Worked out rather than written in the resume: shown with ✨ so the student checks it.
         var suggested: Bool
+        /// On: added to the profile. Tapping a chip turns it off or back on, and it stays on the
+        /// screen either way, so changing your mind is one more tap (#191).
+        var picked = true
     }
 
     var headline = ""
@@ -63,7 +77,8 @@ struct ResumeFindings: Equatable {
     var useHeadline = true
     var education = Education()
     var useEducation = true
-    var startTerm = ""
+    /// Start terms picked on the review, added to the ones already on the profile (#114).
+    var startTerms: [String] = []
     var useStartTerm = true
     var roles: [Item] = []
     var industries: [Item] = []
@@ -73,20 +88,25 @@ struct ResumeFindings: Equatable {
     /// InterestCatalog ids.
     var areas: [Item] = []
     var stories: [StoryDraft] = []
+    /// Experience and project lines for the master CV (the Resume page).
+    var lines: [LineDraft] = []
     /// Whether Apple Intelligence helped (for the "✨ Suggested" note).
     var usedAI = false
 
     /// How many things would be added or changed.
     var count: Int {
-        [useHeadline && !headline.isEmpty, useEducation && !education.isEmpty, useStartTerm && !startTerm.isEmpty]
-            .filter { $0 }.count
-            + roles.count + industries.count + locations.count + skills.count + strengths.count + areas.count
-            + stories.filter(\.included).count
+        // In parts, with types, so the compiler doesn't time out working out one long expression.
+        let flags: [Bool] = [useHeadline && !headline.isEmpty, useEducation && !education.isEmpty, useStartTerm && !startTerms.isEmpty]
+        // Only the chips that are on (#191).
+        let picked: Int = [roles, industries, locations, skills, strengths, areas].map { $0.filter(\.picked).count }.reduce(0, +)
+        let included: Int = stories.filter(\.included).count + lines.filter(\.included).count
+        return flags.filter { $0 }.count + picked + included
     }
 
     var isEmpty: Bool {
-        headline.isEmpty && education.isEmpty && startTerm.isEmpty && roles.isEmpty && industries.isEmpty
+        headline.isEmpty && education.isEmpty && startTerms.isEmpty && roles.isEmpty && industries.isEmpty
             && locations.isEmpty && skills.isEmpty && strengths.isEmpty && areas.isEmpty && stories.isEmpty
+            && lines.isEmpty
     }
 
     // MARK: - Building
@@ -111,9 +131,10 @@ struct ResumeFindings: Equatable {
         f.headline = sameText(headline, existing.headline) ? "" : headline
         f.useHeadline = existing.headline.isEmpty
 
+        // The AI's guess, if it isn't one of their terms already. Picked terms are added, never replaced.
         let start = ai?.startTerm ?? ""
-        f.startTerm = sameText(start, existing.startDate) ? "" : start
-        f.useStartTerm = existing.startDate.isEmpty
+        f.startTerms = start.isEmpty || existing.startTerms.contains(where: { sameText($0, start) }) ? [] : [start]
+        f.useStartTerm = true
 
         // Interest areas: from the resume's words, then the AI's picks.
         f.areas = items(found: [], suggested: parsed.areaIDs + (ai?.areaIDs ?? []), existing: existing.interests, limit: 6)
@@ -143,7 +164,31 @@ struct ResumeFindings: Equatable {
             }
         }
         f.stories = stories.filter { !$0.title.isEmpty && !known.contains($0.title.lowercased()) }.prefix(3).map { $0 }
+
+        // Master CV lines: the resume's own words, grouped by the job they were under. Never the AI's.
+        f.lines = lines(from: parsed.bullets, existing: existing.resumeLines)
         return f
+    }
+
+    /// The resume's bullets as master CV lines, skipping ones the CV already has.
+    static func lines(from bullets: [Bullet], existing: [String], limit: Int = 30) -> [LineDraft] {
+        var seen = existing
+        var out: [LineDraft] = []
+        for b in bullets {
+            let text = ResumeParser.shortened(b.text.trimmingCharacters(in: .whitespacesAndNewlines), to: ResumeParser.maxLine)
+            // At least 3 words (skips fragments like dates or headings), and not a repeat. Lines that
+            // differ only in capitals, spaces or end punctuation count as the same line.
+            let words = text.split(whereSeparator: \.isWhitespace).count
+            guard words >= 3, !seen.contains(where: { sameLine($0, text) }) else { continue }
+            seen.append(text)
+            // Each job's or project's own header, so every experience gets its own section, even two
+            // with the same title (#194). Then the recognized title and organization, if there's no header.
+            let named = [b.title, b.organization].filter { !$0.isEmpty }.joined(separator: ", ")
+            let section = !b.header.isEmpty ? b.header : !named.isEmpty ? named : "Projects and activities"
+            out.append(LineDraft(section: ResumeParser.shortened(section, to: ResumeParser.maxHeader), text: text))
+            if out.count == limit { break }
+        }
+        return out
     }
 
     /// "Computer Science student · class of 2027", "High school student · class of 2028", or the
@@ -177,6 +222,11 @@ struct ResumeFindings: Equatable {
             if out.count == limit { break }
         }
         return out
+    }
+
+    static func sameLine(_ a: String, _ b: String) -> Bool {
+        let key = { (s: String) in s.lowercased().filter { $0.isLetter || $0.isNumber } }
+        return key(a) == key(b)
     }
 
     static func sameText(_ a: String, _ b: String) -> Bool {

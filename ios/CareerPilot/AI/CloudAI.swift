@@ -48,12 +48,33 @@ enum CloudAI {
         let picks: [Pick]
     }
     struct TasksAnswer: Decodable { let tasks: [String] }
+    struct ResumeLine: Codable { let section: String; let text: String }
+    struct TailorAnswer: Decodable {
+        struct Line: Decodable { let number: Int; let reason: String }
+        let keywords: [String]
+        let lines: [Line]
+        let summary: String
+    }
 
     private struct Assistant: Encodable { let context: String; let messages: [ChatMessage] }
     private struct TopPicks: Encodable { let interests: [String]; let events: [EventLine] }
     private struct Brief: Encodable { let interests: [String]; let event: BriefEvent }
     private struct Focus: Encodable { let context: String; let candidates: [String] }
     private struct Tasks: Encodable { let context: String; let existing: [String] }
+    struct PrepAnswer: Decodable {
+        struct Item: Decodable, Hashable { let text: String; let source: Int }
+        struct Source: Decodable, Hashable { let title: String; let url: URL; let label: String }
+        let overview: String
+        let tips: [Item]
+        let questions: [Item]
+        let sources: [Source]
+    }
+    private struct Prep: Encodable { let company: String; let role: String; let round: String }
+    struct QuestionsRequest: Encodable {
+        let company: String; let role: String; let round: String; let format: String; let industry: String; let job: String
+    }
+    struct QuestionsAnswer: Decodable { let questions: [GeneratedQuestion] }
+    private struct Tailor: Encodable { let job: String; let summary: String; let lines: [ResumeLine] }
 
     /// The student's data without their name: coaching doesn't need it, so it never leaves the
     /// phone. (The server removes it again, in case an older app version sends it.)
@@ -75,6 +96,92 @@ enum CloudAI {
     }
     static func suggestTasks(context: String, existing: [String]) async throws -> [String] {
         try await call("suggest_tasks", Tasks(context: minimized(context), existing: existing), as: TasksAnswer.self).tasks
+    }
+
+    /// Which master resume lines fit a job post, and a summary for it. Lines are numbered from 1 in
+    /// the order sent. The server checks keywords are in the post and the summary adds no new numbers.
+    static func tailor(job: String, summary: String, lines: [ResumeLine]) async throws -> TailorAnswer {
+        try await call("tailor", Tailor(job: job, summary: summary, lines: Array(lines.prefix(40))), as: TailorAnswer.self)
+    }
+
+    /// Interview prep found with web search on the server's list of trusted sites. Sends only the
+    /// company, role and round name. Every link is checked on the server; sources are numbered from 1
+    /// and 0 means general advice.
+    static func prep(company: String, role: String, round: String) async throws -> PrepAnswer {
+        try await call("prep", Prep(company: company, role: role, round: round), as: PrepAnswer.self)
+    }
+
+    // MARK: Interview agent
+
+    struct InterviewLine: Codable { let role: String; let content: String }
+    struct StoryData: Encodable { let title: String; let situation: String; let action: String; let result: String }
+    /// What the prep search found about how the company interviews, passed along (the server fences it).
+    struct CompanyPrep: Encodable { let overview: String; let tips: [String]; let questions: [String] }
+    private struct Interview: Encodable {
+        let persona: String; let role: String; let company: String; let job: String; let messages: [InterviewLine]
+        let prep: CompanyPrep?
+    }
+    private struct InterviewDraft: Encodable {
+        let persona: String; let question: String; let role: String; let company: String
+        let stories: [StoryData]; let lines: [String]; let attempt: String; let prep: CompanyPrep?
+    }
+    struct DraftAnswerBody: Decodable { let answer: String; let story: String; let tips: [String] }
+
+    /// The mock interviewer's next turn. Sends only the role, company, job post and this conversation.
+    static func interview(persona: String, role: String, company: String, job: String, messages: [InterviewLine],
+                          prep: CompanyPrep? = nil) async throws -> String {
+        try await call("interview", Interview(persona: persona, role: role, company: company, job: String(job.prefix(3000)),
+                                              messages: Array(messages.suffix(16)), prep: prep), as: ChatAnswer.self).text
+    }
+
+    /// A drafted answer, from the student's own stories and resume lines (sent only when they ask).
+    static func interviewDraft(persona: String, question: String, role: String, company: String,
+                               stories: [StoryData], lines: [String], attempt: String,
+                               prep: CompanyPrep? = nil) async throws -> DraftAnswerBody {
+        try await call("interview_draft", InterviewDraft(persona: persona, question: question, role: role, company: company,
+                                                         stories: Array(stories.prefix(12)), lines: Array(lines.prefix(40)),
+                                                         attempt: String(attempt.prefix(2000)), prep: prep), as: DraftAnswerBody.self)
+    }
+
+
+    // MARK: Interview coach
+
+    struct CoachTurnData: Codable { let asked: String; let answer: String }
+    /// Everything the coach gets for one question. Sent only during a coaching session the student started.
+    struct CoachRequest: Encodable {
+        let question: String; let category: String; let tip: String
+        let company: String; let role: String; let job: String; let prep: CompanyPrep?
+        let focus: [String]; let stories: [StoryData]; let lines: [String]
+        let turns: [CoachTurnData]
+        var followUpsLeft = 0
+    }
+    struct CoachTurnAnswer: Decodable {
+        let reaction: String; let followUp: String; let structure: Int; let specifics: Int; let weakSpots: [String]
+        var crisis: Bool? = nil
+    }
+    struct CoachReviewAnswer: Decodable {
+        let strengths: [String]; let topFix: String; let stronger: String; let structure: Int; let specifics: Int
+        var crisis: Bool? = nil
+    }
+
+    /// The coach's reaction to the latest answer and its follow-up, from Claude with the job and company in view.
+    static func coachTurn(_ request: CoachRequest) async throws -> CoachTurnAnswer {
+        try await call("coach_turn", request, as: CoachTurnAnswer.self)
+    }
+
+    /// After the question: strengths, the one fix, and a stronger answer built from the student's own facts.
+    static func coachReview(_ request: CoachRequest) async throws -> CoachReviewAnswer {
+        try await call("coach_review", request, as: CoachReviewAnswer.self)
+    }
+
+    /// Interview questions for a role, industry and round (QuestionAI.swift). Nothing about the student.
+    static func interviewQuestions(_ request: QuestionsRequest) async throws -> [GeneratedQuestion] {
+        try await call("interview_questions", request, as: QuestionsAnswer.self).questions
+    }
+
+    /// The job agents' tasks (JobAgents.swift): read_job, write_cover_letter, rewrite_lines.
+    static func agent<Body: Encodable, Answer: Decodable>(_ task: String, _ body: Body, as: Answer.Type) async throws -> Answer {
+        try await call(task, body, as: Answer.self)
     }
 
     // MARK: Calling the function

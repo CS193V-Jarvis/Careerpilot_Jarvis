@@ -12,3 +12,6 @@ DerivedData/
 *.xcuserstate
 .neon
 .claude/settings.local.json
+
+# Screenshots from npm run devices:check
+ios/scripts/device_screenshots/

@@ -11,8 +11,10 @@ import Foundation
 //   whichever is newer. A phone that was offline sends its changes when it's back online.
 // - Only you can read or change your copy: the server knows who you are from your sign-in token.
 // - It's encrypted on the phone with your own key before it's sent (DataEncryption.swift), so the
-//   server only stores scrambled bytes. A copy saved before encryption is read once, then
-//   replaced by an encrypted one.
+//   server only stores scrambled bytes.
+// - The phone doesn't trust the server's copy blindly (CloudCopy.swift): the save time is sealed
+//   inside the encrypted copy, so an old copy can't come back as new, and an unencrypted copy is
+//   never used.
 //
 // Not saved to the account:
 // - The shared demo account. Teammates all use it, so each phone keeps its own demo.
@@ -29,8 +31,8 @@ enum CloudStatus: Equatable {
     case paused
     /// The demo account: saved on this phone only.
     case phoneOnly
-    /// No key on this phone to encrypt with (signed in before encryption was added, or with
-    /// Google). Saved on the phone until they unlock it (UnlockDataView.swift).
+    /// No key on this phone to encrypt with (signed in before encryption was added). Saved on the
+    /// phone; the app signs out so signing in again makes the key (#242).
     case locked
 }
 
@@ -48,8 +50,8 @@ enum CloudSave {
     /// The userdata function for this tier (AppEnvironment).
     static let url = AppEnvironment.current.userDataURL
 
-    /// The account's copy, when it was saved, and whether it was saved before encryption (so it
-    /// should be saved again, encrypted). Nil if nothing is saved yet.
+    /// The account's copy, when it was saved, and whether it should be saved again in the current
+    /// format. Nil if there's nothing saved yet, or nothing this phone trusts (CloudCopy.swift).
     static func load(userID: String) async throws -> (CareerStore.Snapshot, Date, Bool)? {
         guard let key = DataKey.read(for: userID) else { throw DataKey.Missing() }
         var request = URLRequest(url: url)
@@ -59,20 +61,26 @@ enum CloudSave {
         let (data, response) = try await URLSession.shared.data(for: request)
         try checkStatus(response)
         let body = try JSONDecoder().decode(Download.self, from: data)
-        guard let stored = body.data, let text = body.savedAt, let savedAt = date(text) else { return nil }
-        switch stored {
-        case .sealed(let sealed):
-            let plain = try sealed.open(key: key, userID: userID)
-            return (try JSONDecoder().decode(CareerStore.Snapshot.self, from: plain), savedAt, false)
-        case .readable(let old):
-            return (old, savedAt, true) // saved before encryption
+        guard let stored = body.data, let text = body.savedAt, let serverSavedAt = date(text) else { return nil }
+        guard case .sealed(let sealed) = stored else { return nil } // never use an unencrypted copy
+        let plain = try sealed.open(key: key, userID: userID)
+        let copy = try JSONDecoder().decode(Dated<CareerStore.Snapshot>.self, from: plain)
+        let verdict = CloudCopy.verdict(encrypted: true, sealedAt: copy.sealedAt, serverSavedAt: serverSavedAt,
+                                        seenSealedTimes: CloudCopy.seenSealedTimes(for: userID))
+        switch verdict {
+        case .use(let savedAt, let resave):
+            if !resave { CloudCopy.rememberSealedTimes(for: userID) }
+            return (copy.value, savedAt, resave)
+        case .ignore:
+            return nil
         }
     }
 
     /// Sends a copy to the account. The server ignores it if it already has a newer one.
     static func save(_ snapshot: CareerStore.Snapshot, savedAt: Date, userID: String) async throws {
         guard let key = DataKey.read(for: userID) else { throw DataKey.Missing() }
-        let sealed = try SealedData.seal(try JSONEncoder().encode(snapshot), key: key, userID: userID)
+        // The save time goes inside the encrypted copy too, where the server can't change it.
+        let sealed = try SealedData.seal(try JSONEncoder().encode(Dated(snapshot, sealedAt: savedAt)), key: key, userID: userID)
         var request = URLRequest(url: url)
         request.httpMethod = "PUT"
         let token = try await AuthToken.current()
@@ -82,18 +90,7 @@ enum CloudSave {
         request.httpBody = try JSONEncoder().encode(Upload(data: sealed, savedAt: format(savedAt)))
         let (_, response) = try await URLSession.shared.data(for: request)
         try checkStatus(response)
-    }
-
-    /// The account's encrypted copy, if it has one (to check a data passcode against).
-    static func sealedCopy() async throws -> SealedData? {
-        var request = URLRequest(url: url)
-        let token = try await AuthToken.current()
-        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        request.timeoutInterval = 20
-        let (data, response) = try await URLSession.shared.data(for: request)
-        try checkStatus(response)
-        if case .sealed(let sealed)? = try JSONDecoder().decode(Download.self, from: data).data { return sealed }
-        return nil
+        CloudCopy.rememberSealedTimes(for: userID)
     }
 
     private struct Upload: Encodable {
@@ -106,18 +103,13 @@ enum CloudSave {
         let savedAt: String?
     }
 
-    /// An encrypted copy, or a readable one saved before encryption was added.
+    /// An encrypted copy, or anything else (which the phone never uses).
     private enum Stored: Decodable {
         case sealed(SealedData)
-        case readable(CareerStore.Snapshot)
+        case unencrypted
 
         init(from decoder: Decoder) throws {
-            // Every Snapshot field is optional, so check for the encrypted shape first.
-            if let sealed = try? SealedData(from: decoder) {
-                self = .sealed(sealed)
-            } else {
-                self = .readable(try CareerStore.Snapshot(from: decoder))
-            }
+            self = (try? SealedData(from: decoder)).map(Stored.sealed) ?? .unencrypted
         }
     }
 
@@ -185,10 +177,12 @@ extension CareerStore {
                 ignoreNextChange = true // this isn't a new change to send back
                 apply(found.0)
                 jobsNear = near
-                savedAt = found.1
+                // A copy in the older format is saved again now, with its time sealed in. (It needs a
+                // newer time, or the server would keep the old one.)
+                savedAt = found.2 ? .now : found.1
                 save(markChanged: false)
                 if found.2 {
-                    await uploadNow() // it was saved before encryption: replace it with an encrypted copy
+                    await uploadNow()
                 } else {
                     cloudStatus = .saved(.now)
                 }

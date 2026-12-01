@@ -4,7 +4,8 @@ import Foundation
 // Simple matching on the phone (no AI, nothing sent anywhere):
 // - Roles you want: every key word of one of your roles is in the job title ("Product Manager Intern"
 //   fits "Product Manager Intern, Summer 2027"); some key words count a little.
-// - When you want to start: the role's term is your start ("Summer 2027"); "After graduation" fits new grad roles.
+// - When you want to start: the role's term is one of yours ("Spring 2027", "Summer 2027"); "After graduation"
+//   fits new grad roles. Any of your terms counts the same (#114).
 // - Locations: the role is in one of your places ("San Francisco Bay Area" covers Palo Alto, San Jose, …),
 //   remote when you picked Remote, or in the US when you picked "Anywhere in the US".
 // - Skills: a skill of yours is in the job title ("Python", "Figma").
@@ -14,7 +15,7 @@ struct ProfileMatcher {
     let roles: [String]
     let skills: [String]
     let locations: [String]
-    let start: String
+    let start: [String]
 
     /// Words that don't say what a role is ("Intern", "Summer", "2027").
     private static let filler: Set<String> = [
@@ -62,12 +63,12 @@ struct ProfileMatcher {
             reasons.append(best.0 >= 5 ? best.1 : "Like \(best.1)")
         }
 
-        // When you want to start.
+        // When you want to start: any of your terms.
         if !start.isEmpty {
-            if posting.terms.contains(where: { $0.caseInsensitiveCompare(start) == .orderedSame }) {
+            if let term = start.first(where: { mine in posting.terms.contains { $0.caseInsensitiveCompare(mine) == .orderedSame } }) {
                 score += 3
-                reasons.append(start)
-            } else if start == "After graduation" && posting.kind == .newgrad {
+                reasons.append(term)
+            } else if start.contains("After graduation") && posting.kind == .newgrad {
                 score += 2
                 reasons.append("New grad")
             }
@@ -112,6 +113,6 @@ struct ProfileMatcher {
 extension CareerStore {
     /// Matches open roles against this profile (roles, skills, locations, start).
     var profileMatcher: ProfileMatcher {
-        ProfileMatcher(roles: roles, skills: skills.map(\.name), locations: locations, start: startDate)
+        ProfileMatcher(roles: roles, skills: skills.map(\.name), locations: locations, start: startTerms)
     }
 }

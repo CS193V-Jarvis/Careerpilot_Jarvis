@@ -29,23 +29,12 @@ export class ModelError extends Error {
   }
 }
 
-/** One answer. System messages become the system prompt; the rest is the conversation. */
-export async function complete(messages: Message[]): Promise<string> {
+/** Sends one request, turning API errors into messages that are safe to show the app. */
+async function send(params: Anthropic.MessageCreateParamsNonStreaming): Promise<Anthropic.Message> {
   if (!client) throw new ModelError("Cloud AI isn't set up: ANTHROPIC_API_KEY is missing.", 503);
-  const system = messages.filter((m) => m.role === "system").map((m) => m.content).join("\n\n");
-  const conversation = messages
-    .filter((m): m is Message & { role: "user" | "assistant" } => m.role !== "system")
-    .map((m) => ({ role: m.role, content: m.content }));
-
   let response: Anthropic.Message;
   try {
-    response = await client.messages.create({
-      model,
-      max_tokens: 4096,
-      system,
-      messages: conversation,
-      output_config: { effort },
-    });
+    response = await client.messages.create(params);
   } catch (error) {
     if (error instanceof Anthropic.RateLimitError) throw new ModelError("The AI is busy. Try again in a moment.", 429);
     if (error instanceof Anthropic.AuthenticationError) {
@@ -59,14 +48,59 @@ export async function complete(messages: Message[]): Promise<string> {
     }
     throw new ModelError(`Couldn't reach the AI service: ${(error as Error).message}`);
   }
-
   if (response.stop_reason === "refusal") throw new ModelError("The AI declined to answer this one.", 422);
-  const text = response.content
-    .flatMap((block) => (block.type === "text" ? [block.text] : []))
-    .join("")
-    .trim();
+  return response;
+}
+
+function textOf(blocks: Anthropic.ContentBlock[]): string {
+  return blocks.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("").trim();
+}
+
+/** One answer. System messages become the system prompt; the rest is the conversation. */
+export async function complete(messages: Message[]): Promise<string> {
+  const system = messages.filter((m) => m.role === "system").map((m) => m.content).join("\n\n");
+  const conversation = messages
+    .filter((m): m is Message & { role: "user" | "assistant" } => m.role !== "system")
+    .map((m) => ({ role: m.role, content: m.content }));
+  const response = await send({ model, max_tokens: 4096, system, messages: conversation, output_config: { effort } });
+  const text = textOf(response.content);
   if (!text) throw new ModelError("The AI sent an empty answer.");
   return text;
+}
+
+export type SearchResult = { url: string; title: string };
+
+/**
+ * An answer that may use Claude's web search, limited to `allowedDomains` (enforced by Anthropic's
+ * servers) and `maxUses` searches. Returns the final text and every search result's URL and title,
+ * so the caller can check sources itself.
+ */
+export async function completeWithSearch(system: string, prompt: string, allowedDomains: string[], maxUses: number):
+  Promise<{ text: string; results: SearchResult[] }> {
+  const tools: Anthropic.ToolUnion[] = [{ type: "web_search_20260209", name: "web_search", max_uses: maxUses, allowed_domains: allowedDomains }];
+  const messages: Anthropic.MessageParam[] = [{ role: "user", content: prompt }];
+  let response = await send({ model, max_tokens: 4096, system, messages, tools, output_config: { effort } });
+  const content = [...response.content];
+  // A long search can pause; continue it once by sending the turn back as it is.
+  if (response.stop_reason === "pause_turn") {
+    messages.push({ role: "assistant", content: response.content as unknown as Anthropic.ContentBlockParam[] });
+    response = await send({ model, max_tokens: 4096, system, messages, tools, output_config: { effort } });
+    content.push(...response.content);
+  }
+  const results: SearchResult[] = [];
+  let lastResult = -1;
+  content.forEach((block, i) => {
+    if (block.type === "web_search_tool_result") {
+      lastResult = i;
+      if (Array.isArray(block.content)) {
+        for (const r of block.content) if (r.type === "web_search_result") results.push({ url: r.url, title: r.title });
+      }
+    }
+  });
+  // The answer is the text after the last search (earlier text is Claude thinking aloud).
+  const text = textOf(content.slice(lastResult + 1));
+  if (!text) throw new ModelError("The AI sent an empty answer.");
+  return { text, results };
 }
 
 /** The first {...} in a reply, parsed. Models sometimes wrap JSON in ``` fences or a sentence. */

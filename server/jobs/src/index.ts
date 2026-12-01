@@ -3,6 +3,7 @@
 //
 //   POST /refresh  Called by the schedule in neon.ts. Refreshes the stalest boards.
 //   GET  /roles?areas=software,data   Signed-in users only (a Neon Auth token).
+//   GET  /description?id=gh-…   Signed-in users only. One role's job description (plain text).
 //   GET  /         How many roles and boards there are, for checking it's working.
 //
 // Rate limits (server/shared/rateLimit.ts): /roles allows each account 60 requests an hour and
@@ -16,8 +17,8 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 import { Pool } from "pg";
 import { gzipSync } from "node:zlib";
 import { titleWords } from "./match.ts";
-import { cleanText, cleanURL, limits } from "./clean.ts";
-import { ensureTables, refreshBoards, rolesFor } from "./db.ts";
+import { cleanDescription, cleanText, cleanURL, limits } from "./clean.ts";
+import { descriptionFor, ensureTables, refreshBoards, rolesFor } from "./db.ts";
 import { checkLimits, tooManyRequests } from "../../shared/rateLimit.ts";
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
@@ -26,6 +27,9 @@ attachDatabasePool(pool);
 const jwks = createRemoteJWKSet(new URL(process.env.NEON_AUTH_JWKS_URL!));
 const issuer = new URL(process.env.NEON_AUTH_BASE_URL!).origin;
 const knownAreas = new Set(Object.keys(titleWords));
+
+/** The last health check answer and when it was worked out (GET /). */
+let health: { at: number; body: unknown } | null = null;
 
 /** The signed-in account's id, or null. */
 async function userID(request: Request): Promise<string | null> {
@@ -76,7 +80,7 @@ export default {
           id: r.id, company: cleanText(r.company, limits.company), title: cleanText(r.title, limits.title),
           location: cleanText(r.location, limits.location), url: cleanURL(r.url),
           posted: r.posted_at, areas: r.areas, inUS: r.in_us, places: r.places, remote: r.remote,
-          kind: r.kind, terms: r.terms, degrees: r.degrees,
+          kind: r.kind, terms: r.terms, degrees: r.degrees, applyBy: r.apply_by,
         })),
       });
       const headers: Record<string, string> = { "Content-Type": "application/json" };
@@ -85,14 +89,34 @@ export default {
       return new Response(gzipSync(body), { headers });
     }
 
-    if (request.method === "GET" && url.pathname === "/") {
-      const limit = await checkLimits(pool, [{ name: "health", key: "*", max: 600, window: "hour" }]);
+    if (request.method === "GET" && url.pathname === "/description") {
+      const user = await userID(request);
+      if (!user) return Response.json({ error: "Sign in first." }, { status: 401 });
+      const limit = await checkLimits(pool, [
+        { name: "description", key: user, max: 120, window: "hour" },
+        { name: "description", key: user, max: 600, window: "day" },
+      ]);
       if (!limit.ok) return tooManyRequests(limit);
+      const id = url.searchParams.get("id") ?? "";
+      if (!/^[a-z]{2}-[A-Za-z0-9_.:-]{1,200}$/.test(id)) return Response.json({ error: "Unknown role." }, { status: 400 });
       await ensureTables(pool);
-      const { rows } = await pool.query<{ roles: number; boards: number; ok: number; updated: Date | null }>(
-        `select (select count(*)::int from job_postings) as roles, count(*)::int as boards,
-                count(*) filter (where ok)::int as ok, max(refreshed_at) as updated from job_boards`);
-      return Response.json(rows[0]);
+      const row = await descriptionFor(pool, id);
+      if (!row) return Response.json({ error: "Unknown role." }, { status: 404 });
+      // Cleaned again on the way out, for rows saved before cleanDescription existed.
+      return Response.json({ id, description: cleanDescription(row.description) });
+    }
+
+    if (request.method === "GET" && url.pathname === "/") {
+      // No sign-in here, so no shared limit either: one would let anyone use it up for everyone
+      // (#220). Instead the answer is kept for a minute, so a flood costs one query a minute.
+      if (!health || Date.now() - health.at > 60_000) {
+        await ensureTables(pool);
+        const { rows } = await pool.query<{ roles: number; boards: number; ok: number; updated: Date | null }>(
+          `select (select count(*)::int from job_postings) as roles, count(*)::int as boards,
+                  count(*) filter (where ok)::int as ok, max(refreshed_at) as updated from job_boards`);
+        health = { at: Date.now(), body: rows[0] };
+      }
+      return Response.json(health.body);
     }
 
     return new Response("Not found", { status: 404 });

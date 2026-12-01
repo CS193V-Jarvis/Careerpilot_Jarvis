@@ -34,6 +34,9 @@ enum SignInProvider: String, CaseIterable, Identifiable {
         case .microsoft: "square.grid.2x2.fill"
         }
     }
+    /// The provider's own logo in Assets, where its brand rules ask for it (Google's "G", #141).
+    /// nil uses `symbol`.
+    var logo: String? { self == .google ? "GoogleG" : nil }
 }
 
 enum AppEnvironment: String {
@@ -87,10 +90,11 @@ enum AppEnvironment: String {
     }
 
     /// The "Continue with …" buttons on the sign-in screen. Only providers set up in that tier's
-    /// Neon Auth are listed (`neon neon-auth oauth-provider list`). Google works with Neon's shared
-    /// keys; Apple, GitHub and Microsoft need the team's own developer keys first (see the issues
-    /// for each), then add them here.
-    var signInProviders: [SignInProvider] { [.google] }
+    /// Neon Auth can be listed (`neon neon-auth oauth-provider list`). None are shown for now (#236):
+    /// Google only had Neon's shared development keys. Accounts need a password for now (#240), so
+    /// their data key can be made at sign-in. To bring one back, add it here once the team has
+    /// its own developer keys (Apple, GitHub and Microsoft need them too); the code for it is kept.
+    var signInProviders: [SignInProvider] { [] }
 
     /// Keeps each tier's saved sign-in apart on the phone, so switching tiers never sends one
     /// tier's session to the other. Production keeps the original names, so nobody is signed out.

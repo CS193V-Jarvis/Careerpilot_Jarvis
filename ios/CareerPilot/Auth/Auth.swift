@@ -24,6 +24,10 @@ enum AuthConfig {
     /// `neon neon-auth domain add https://...`.
     static let origin = "http://localhost"
 
+    /// Where Neon Auth goes after connecting Google in Profile. It only allows localhost here; the app
+    /// doesn't load it, it watches the account's sign-in methods instead (AuthModel.connect).
+    static let linkedReturnURL = "http://localhost/linked"
+
     /// The shared demo account: test@example.com, password test1234. It's the only account that
     /// starts with Olivia's demo job search (a made-up student); every other account starts empty.
     static let demoEmail = "test@example.com"
@@ -63,6 +67,9 @@ final class AuthModel {
     }
 
     private(set) var state: State = .checking
+
+    /// Shown on the sign-in screen after the app signed you out to make your data key (#242).
+    var signedOutNote: String?
 
     var user: AuthUser? {
         if case .signedIn(let user) = state { return user }
@@ -129,29 +136,6 @@ final class AuthModel {
         try finishSignIn(from: body, cookie: cookie, localName: name.trimmingCharacters(in: .whitespaces))
     }
 
-    /// Sends a 6-digit sign-in code to this email (Neon Auth's email one-time codes). Works for new
-    /// and existing accounts. Accounts made this way have no password, so their data uses a data
-    /// passcode, like Google accounts (UnlockDataView.swift).
-    func sendEmailCode(to email: String) async throws {
-        _ = try await AuthAPI.send("email-otp/send-verification-otp", json: [
-            "email": email.trimmingCharacters(in: .whitespaces).lowercased(),
-            "type": "sign-in",
-        ])
-    }
-
-    /// Signs in with the code from the email.
-    func signIn(email: String, code: String) async throws {
-        let (body, cookie) = try await AuthAPI.send("sign-in/email-otp", json: [
-            "email": email.trimmingCharacters(in: .whitespaces).lowercased(),
-            "otp": code.filter(\.isNumber),
-        ])
-        guard let user = body?.user, let cookie else {
-            throw AuthError(message: "That code didn't work. Check it, or send a new one.")
-        }
-        await keepNameOffServer(user, cookie: cookie)
-        finishSignIn(user, cookie: cookie, localName: nil)
-    }
-
     /// Makes the key that encrypts this account's saved data (DataEncryption.swift). Signing in
     /// is the only time the app has the password, so it's made now, before the data loads.
     private func makeDataKey(password: String, for user: AuthUser?) async {
@@ -162,8 +146,8 @@ final class AuthModel {
     /// "Continue with Google" (or Apple, GitHub, Microsoft), the way most apps do it: the provider's
     /// sign-in opens in Apple's sign-in window, then Neon Auth sends you to the authreturn function
     /// (server/authreturn), which sends you back here with a one-time verifier that's traded for a
-    /// session. These accounts have no password, so their data is unlocked with a data passcode
-    /// instead (UnlockDataView.swift).
+    /// session. Not shown in the app for now (#236): these accounts have no password to make the data
+    /// key from, so they'd need a way to set a separate secret first.
     func signIn(with provider: SignInProvider, using web: WebAuthenticationSession) async throws {
         let (start, startResponse) = try await AuthAPI.request("sign-in/social", json: [
             "provider": provider.rawValue,
@@ -222,17 +206,83 @@ final class AuthModel {
         return (try? JSONDecoder().decode([Linked].self, from: answer.0))?.compactMap { $0.providerId ?? $0.provider }
     }
 
-    /// For an account with a password but no key on this phone (signed in before encryption, or
-    /// with Google): checks the password with Neon Auth, then makes the key from it.
-    func unlockWithPassword(_ password: String) async throws {
-        guard let user else { throw AuthError(message: "Sign in again to continue.") }
-        let (body, cookie) = try await AuthAPI.send("sign-in/email", json: ["email": user.email, "password": password])
-        guard body?.user?.id == user.id else { throw AuthError(message: "That password didn't work.") }
-        if let cookie { Keychain.save(cookie) }
-        guard let key = await DataKey.deriveInBackground(password: password, userID: user.id) else {
-            throw AuthError(message: "Couldn't unlock your data. Try again.")
+    /// Connects another way to sign in (like Google) to the account that's signed in now, from
+    /// Profile (#150). Safer than joining accounts just because the emails match: you're already
+    /// signed in, so only you can connect it. Neon Auth only connects a provider account with the
+    /// same, verified email.
+    ///
+    /// How it finishes: Neon Auth only returns to localhost after connecting (it refuses the
+    /// authreturn address here, unlike sign-in), and an app can't catch a localhost page. So while
+    /// the window is open, the app checks the account's sign-in methods every 2 seconds and closes
+    /// the window once the provider shows up. That list on the server is the only thing that counts.
+    func connect(_ provider: SignInProvider, using web: WebAuthenticationSession) async throws {
+        guard let user, user.email.lowercased() != AuthConfig.demoEmail, let cookie = Keychain.read() else {
+            throw AuthError(message: "Sign in to your own account to connect \(provider.name).")
         }
-        DataKey.save(key, for: user.id)
+        let (start, _) = try await AuthAPI.request("link-social", json: [
+            "provider": provider.rawValue,
+            "callbackURL": AuthConfig.linkedReturnURL,
+            "disableRedirect": true,
+        ], cookie: cookie)
+        guard let link = (try? JSONDecoder().decode(AuthAPI.Body.self, from: start))?.url,
+              let providerURL = URL(string: link) else {
+            throw AuthError(message: "Connecting \(provider.name) didn't start. Try again.")
+        }
+        let window = WindowState()
+        let windowTask = Task { @MainActor in
+            do {
+                _ = try await web.authenticate(using: providerURL, callbackURLScheme: "careerpilot")
+            } catch let error as ASWebAuthenticationSessionError where error.code == .canceledLogin {
+                window.cancelledByPerson = true
+            } catch {}
+            window.closed = true
+        }
+        let deadline = Date.now.addingTimeInterval(5 * 60)
+        var connected = false
+        while !window.closed && Date.now < deadline {
+            try? await Task.sleep(for: .seconds(2))
+            if let methods = await signInMethods(), methods.contains(provider.rawValue) {
+                connected = true
+                windowTask.cancel() // closes the window
+                break
+            }
+        }
+        if !connected { windowTask.cancel() }
+        if !connected, let methods = await signInMethods(), methods.contains(provider.rawValue) { connected = true }
+        guard connected else {
+            if window.cancelledByPerson { throw CancellationError() }
+            throw AuthError(message: "\(provider.name) wasn't connected. Use the \(provider.name) account with the same email as this one (\(user.email)).")
+        }
+    }
+
+    /// Whether the connect window has closed, and whether the person closed it.
+    @MainActor private final class WindowState {
+        var closed = false
+        var cancelledByPerson = false
+    }
+
+    /// Removes a way to sign in, like Google. Your password can't be removed: it's what unlocks your
+    /// encrypted data on a new phone. Neither can your last way to sign in.
+    func disconnect(_ providerID: String) async throws {
+        guard providerID != "credential" else {
+            throw AuthError(message: "Your password can't be removed: it unlocks your saved data.")
+        }
+        guard let cookie = Keychain.read() else { throw AuthError(message: "Sign in again to continue.") }
+        guard let methods = await signInMethods() else {
+            throw AuthError(message: "Couldn't check your sign-in methods. Try again.")
+        }
+        guard methods.count > 1 else {
+            throw AuthError(message: "This is your only way to sign in, so it can't be removed.")
+        }
+        _ = try await AuthAPI.send("unlink-account", json: ["providerId": providerID], cookie: cookie)
+    }
+
+    /// This phone has no data key for the signed-in account (it signed in before encryption was
+    /// added). The key is made from the password at sign-in, so sign out and ask for it again,
+    /// instead of a separate unlock screen (#242).
+    func signOutToMakeDataKey() async {
+        await signOut()
+        signedOutNote = "Sign in again to keep saving your data to your account."
     }
 
     func signOut() async {
@@ -241,6 +291,8 @@ final class AuthModel {
             // still forgets the session, so the person is signed out here either way.
             _ = try? await AuthAPI.send("sign-out", json: [:], cookie: cookie)
         }
+        // The next person on this phone shouldn't get this account's reminders.
+        await CheckInScheduler.clearAll()
         forget()
     }
 
@@ -257,6 +309,7 @@ final class AuthModel {
     /// knows for this account (or the server's, for accounts from before).
     private func finishSignIn(_ user: AuthUser, cookie: String?, localName: String?) {
         if let cookie { Keychain.save(cookie) }
+        signedOutNote = nil
         var local = user
         if let localName, !localName.isEmpty {
             local.name = localName
@@ -270,6 +323,8 @@ final class AuthModel {
     }
 
     private func forget() {
+        // Any way of being signed out (sign-out, an expired session): this account's reminders go too.
+        Task { await CheckInScheduler.clearAll() }
         Keychain.delete()
         SavedUser.delete()
         DataKey.deleteAll()

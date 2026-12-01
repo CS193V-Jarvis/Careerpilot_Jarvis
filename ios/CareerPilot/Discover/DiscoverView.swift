@@ -4,23 +4,27 @@ import SwiftUI
 //
 // Top to bottom:
 //   1. Top picks (Apple Intelligence): 3 events chosen for you, with a reason each.
-//   2. Small All / Free / Online / Registered chips (the last three can be on together). Event type
-//      and interest are in the menu at the top right.
+//   2. Registered and Saved chips, each on or off (issues #201, #202: no All, Free or Online chips).
+//      Event type and interest are in the menu at the top right.
 //   3. A small calendar of the next 3 weeks, with dots on days that have events (EventCalendar).
 //   4. Just the picked day's events, as simple cards: the first 5, then "Show more". Tap one for its page.
 // Showing one day at a time keeps the page short; it used to list every event for 3 weeks (issue #162).
+// Each day's events are ranked for you (best first, with a reason) by your interests, profile and what
+// you open and save (PersonalRanking.swift, CareerMemory.swift). Events marked "Not for me" never show,
+// and the Saved chip shows only the ones you bookmarked.
 //
 // Events come from Stanford's public events calendar (see CampusEvent.swift).
 // Matching uses your picks; the AI only helps choose and explain, so the feed works without it.
 
-/// Discover's filters. All / Free / Online / Registered are small chips above the calendar: Free,
-/// Online and Registered can be on together (say, free online events), and All turns them all off. Event type and interest are the advanced
-/// ones, in the menu at the top right.
+/// Discover's filters. Registered and Saved are small chips above the calendar, each on or off (both
+/// can be on). Event type and interest are the advanced ones, in the menu at the top right. There are
+/// no All, Free or Online chips (issues #201, #202); event cards and pages still say when an event is
+/// free or online.
 struct FeedFilters: Equatable {
-    var freeOnly = false
-    var onlineOnly = false
     /// Only events you ticked "I registered" on (issue #163).
     var registeredOnly = false
+    /// Only bookmarked events. The view checks this one, since it depends on the student (`filtered`).
+    var savedOnly = false
     /// An event type, like "Workshop" (CampusEvent.kind). nil is any type.
     var kind: String?
     /// One of your interests, like "Product Management" (a MatchTag name). nil is any.
@@ -29,8 +33,6 @@ struct FeedFilters: Equatable {
     /// `registered` is the ids of the events you registered for (CareerStore.registeredEvents).
     func includes(_ match: MatchedEvent, registered: Set<Int>) -> Bool {
         let event = match.event
-        if freeOnly && !event.isFree { return false }
-        if onlineOnly && event.format == .inPerson { return false }
         if registeredOnly && !registered.contains(event.id) { return false }
         if let kind, event.kind != kind { return false }
         if let interest, !match.matches.contains(where: { $0.name == interest }) { return false }
@@ -62,10 +64,13 @@ struct DiscoverView: View {
     /// nil when Apple Intelligence isn't available, so the card doesn't show at all.
     @State private var topPicks: TopPicksState?
     @State private var editingInterests = false
+    /// The Events | People switch (DiscoverHub.swift), first in the page, under the Discover title.
+    var switcher: AnyView? = nil
 
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 20) {
+                if let switcher { switcher }
                 if store.interests.isEmpty {
                     noInterests
                 } else {
@@ -146,22 +151,15 @@ struct DiscoverView: View {
         }
     }
 
-    /// All / Free / Online as small chips. Free and Online each turn on and off, and can be on together;
-    /// All is on when neither is, and tapping it turns them both off. The number is how many events
+    /// Registered and Saved as small chips. Each turns on and off, and both can be on. The number is how many events
     /// that chip would show.
     /// Under them, a line naming any advanced filter that's on, so a filter is never hidden.
     private var filterChips: some View {
         VStack(alignment: .leading, spacing: 6) {
             // Wraps onto a second line on a narrow phone or at large text sizes.
             FlowLayout(spacing: 6) {
-                quickChip("All", selected: !filter.freeOnly && !filter.onlineOnly && !filter.registeredOnly) { filters in
-                    filters.freeOnly = false
-                    filters.onlineOnly = false
-                    filters.registeredOnly = false
-                }
-                quickChip("Free", selected: filter.freeOnly) { $0.freeOnly.toggle() }
-                quickChip("Online", selected: filter.onlineOnly) { $0.onlineOnly.toggle() }
                 quickChip("Registered", selected: filter.registeredOnly) { $0.registeredOnly.toggle() }
+                quickChip("Saved", selected: filter.savedOnly) { $0.savedOnly.toggle() }
             }
             if filter.advancedCount > 0 {
                 HStack(spacing: 6) {
@@ -187,7 +185,7 @@ struct DiscoverView: View {
                            change: @escaping (inout FeedFilters) -> Void) -> some View {
         var after = filter
         if !selected { change(&after) }
-        let count = matched.filter { after.includes($0, registered: registeredIDs) }.count
+        let count = filtered(after).count
         return Button {
             withAnimation { change(&filter) }
         } label: {
@@ -241,17 +239,32 @@ struct DiscoverView: View {
     /// The events you ticked "I registered" on.
     private var registeredIDs: Set<Int> { Set(store.registeredEvents.map(\.id)) }
 
+    private var ranking: PersonalRanking { PersonalRanking(store: store) }
+
+    /// The events these filters show, best for you first. Events marked "Not for me" never show.
+    private func filtered(_ filters: FeedFilters) -> [MatchedEvent] {
+        ranking.ranked(matched) // drops hidden ones
+            .filter { filters.includes($0, registered: registeredIDs) && (!filters.savedOnly || store.isSaved($0.id)) }
+    }
+
     @ViewBuilder
     private var feed: some View {
-        let shown = matched.filter { filter.includes($0, registered: registeredIDs) }
+        let shown = filtered(filter)
         if shown.isEmpty && filter.registeredOnly && !matched.contains(where: { registeredIDs.contains($0.id) }) {
             // The Registered filter with nothing registered yet: say how to register, not "no matches".
             message(title: "You haven’t registered for any events yet",
                     detail: "Open an event, register on its Stanford Events page, then tick I registered. It’ll show here.",
                     button: "Show all events") { withAnimation { filter.registeredOnly = false } }
+        } else if shown.isEmpty && filter.savedOnly {
+            if savedElsewhere(shown).isEmpty {
+                message(title: "No saved events yet",
+                        detail: "Tap the bookmark on an event’s page to save it here.",
+                        button: "Show all") { withAnimation { filter.savedOnly = false } }
+            }
+            savedNoLongerListed(shown)
         } else if shown.isEmpty {
             message(title: "No events match these filters",
-                    detail: "Try All, or clear the filters in the menu at the top right.",
+                    detail: "Turn off Registered or Saved, or clear the filters in the menu at the top right.",
                     button: "Clear filters") { withAnimation { filter = FeedFilters() } }
         } else {
             let calendar = Calendar.current
@@ -279,12 +292,21 @@ struct DiscoverView: View {
                     .buttonStyle(.bordered)
                 }
             } else {
+                // A day's events stay in ranked order, so the best for you come first.
                 let visible = showingAllOfDay ? dayEvents : Array(dayEvents.prefix(dayPreviewCount))
+                let ranking = ranking
                 ForEach(visible) { match in
-                    NavigationLink(value: match.id) {
-                        EventCard(match: match)
+                    VStack(alignment: .leading, spacing: 6) {
+                        if let why = ranking.reason(match) {
+                            Label(why, systemImage: "sparkles")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(Theme.agent)
+                        }
+                        NavigationLink(value: match.id) {
+                            EventCard(match: match)
+                        }
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
                 }
                 if dayEvents.count > dayPreviewCount {
                     Button {
@@ -296,6 +318,47 @@ struct DiscoverView: View {
                     }
                     .buttonStyle(.bordered)
                 }
+            }
+            if filter.savedOnly { savedNoLongerListed(shown) }
+        }
+    }
+
+    /// Saved events that aren't in the feed any more (past, or changed on Stanford's calendar).
+    private func savedElsewhere(_ inFeed: [MatchedEvent]) -> [SavedEvent] {
+        let listed = Set(inFeed.map(\.id))
+        return store.memory.saved.filter { !listed.contains($0.id) }.sorted { $0.start > $1.start }
+    }
+
+    /// With Saved on: the saved events that have left the feed, so they're never lost.
+    @ViewBuilder
+    private func savedNoLongerListed(_ inFeed: [MatchedEvent]) -> some View {
+        let others = savedElsewhere(inFeed)
+        if !others.isEmpty {
+            Text("No longer in your feed")
+                .font(.title3.bold())
+                .padding(.top, 4)
+            ForEach(others) { saved in
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(saved.title).fontWeight(.medium)
+                        Text(saved.start.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
+                            .font(.footnote)
+                            .foregroundStyle(Theme.ink2)
+                    }
+                    Spacer()
+                    if let url = saved.url?.safeWebLink {
+                        Link(destination: url) { Image(systemName: "arrow.up.right.square") }
+                            .accessibilityLabel("Open \(saved.title) on Stanford Events")
+                    }
+                    Button {
+                        store.toggleSaved(saved, tags: [], kind: nil)
+                    } label: {
+                        Image(systemName: "bookmark.slash")
+                    }
+                    .accessibilityLabel("Remove \(saved.title) from saved")
+                }
+                .frame(minHeight: 44)
+                .card()
             }
         }
     }
@@ -312,7 +375,7 @@ struct DiscoverView: View {
 
     /// Keeps the picked day if it has events; otherwise the first day from today that does.
     private func pickDayWithEvents() {
-        let shown = matched.filter { filter.includes($0, registered: registeredIDs) && $0.event.start >= today }
+        let shown = filtered(filter).filter { $0.event.start >= today }
         let days = Set(shown.map { Calendar.current.startOfDay(for: $0.event.start) })
         if days.contains(selectedDay) { return }
         if let first = days.min() { selectedDay = first }
@@ -413,9 +476,9 @@ struct DiscoverView: View {
         topPicks = .loading
         // Best matches in the next two weeks are the candidates.
         let twoWeeks = Calendar.current.date(byAdding: .day, value: 14, to: .now) ?? .now
-        let candidates = matched
+        // Ranked for this student (interests, profile, memory), without events marked "Not for me".
+        let candidates = ranking.ranked(matched)
             .filter { $0.event.start < twoWeeks }
-            .sorted { $0.score == $1.score ? $0.event.start < $1.event.start : $0.score > $1.score }
         do {
             let result = try await CareerAI.topPicks(from: candidates, interests: store.interestSectors.map(\.name))
             withAnimation { topPicks = result.picks.isEmpty ? .failed : .ready(result) }

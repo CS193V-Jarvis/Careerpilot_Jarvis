@@ -72,4 +72,4 @@ Across the 3 runs, the assistant's pass rate varied by ±8% and Today's focus by
 
 One failure we can't fix in our own code: Apple's safety filter blocks the brief for a harmless event ("HAI Seminar: The AI 100") every time. The student then sees "Couldn't summarize this one" and the full event description instead.
 
-We haven't tested Hermes yet, because it isn't set up with our server. When it is, we will run the same cases against it (`--backend agent` in [`evals/`](evals/README.md)), once for each model it uses: Nous Portal, OpenAI and Anthropic (Claude). Different models can give different results, so each one needs its own numbers.
+The cloud AI is Claude, called by our own server. We ran the same cases against it with `--backend agent` (see [`evals/`](evals/README.md) and the `5-claude-sonnet` and `6-claude-sonnet-shorter` results).

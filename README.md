@@ -102,7 +102,7 @@ The next milestones are in the spec under *Milestones*. Claude now answers the a
 3. `cp .env.example .env.development`, set `JARVIS_TIER=development`, then deploy: `npm run dev:deploy`. This turns on Neon Auth, deploys `jobs`, `userdata`, `agent` and `authreturn`, and fills in the rest of `.env.development`.
 4. Fill the job tables once (later the schedule does it): `npm run jobs:refresh -- 25 fast`.
 5. Point the app at it: put your function and Neon Auth addresses in `ios/CareerPilot/Shared/AppEnvironment.swift`. They aren't secrets; `neon functions list` prints them.
-6. For "Continue with Google", trust the return function: `neon neon-auth domain add https://<branch-id>-authreturn.compute.<region>.neon.tech`.
+6. For "Continue with Google" (not shown in the app for now, #236), trust the return function: `neon neon-auth domain add https://<branch-id>-authreturn.compute.<region>.neon.tech`.
 7. Optional: Claude cloud AI. See [`server/agent/README.md`](server/agent/README.md).
 
 ## Running the tests

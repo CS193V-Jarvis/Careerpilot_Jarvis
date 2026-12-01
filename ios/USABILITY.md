@@ -6,6 +6,7 @@ The iPhone app is checked against Jakob Nielsen's [10 usability heuristics](http
 *Keep people informed about what's going on, with feedback in reasonable time.*
 - Loading states everywhere data is fetched: placeholder rows on Jobs, Discover and Home's suggestions; "Getting your data…" on a new phone; a spinner on Sign in.
 - Profile says whether your data is saved to your account ("Saved to your account", "Saving…", "Saved on this phone…").
+- **Changed:** Home's Applications, Interviews and Goals row shows from the start, with Get started under it on a new account, instead of Get started taking its place (#213).
 - Counts: "3 of 5 picked" on the interests screen, "2 of 5 done" on Home's To do list, "Profile 60% complete", how many roles each Jobs filter has.
 - **Added:** Jobs says how fresh the list is: "Updated 2 hours ago · Pull down to refresh".
 - **Added:** setup ends on **You're all set**, which says what your picks found ("14 open roles", "6 upcoming events") before the app opens, instead of dropping you on Home.
@@ -20,9 +21,12 @@ The iPhone app is checked against Jakob Nielsen's [10 usability heuristics](http
 ## 3. User control and freedom
 *Give a clear way out: undo, cancel, back.*
 - Undo bar on Home after removing a task, "Can't today" and Clear completed.
+- **Changed:** a time block marked Done stays on Today, crossed out like a finished task, until Clear completed (with Undo). Tap its circle to uncheck it (#198).
 - Every editor has Cancel; nothing changes until Save.
 - Hidden roles on Jobs can be shown again; checked items can be unchecked.
+- **Changed:** on the resume review, tapping a chip (roles, skills, interests…) turns it off instead of deleting it, so a second tap puts it back. Only chips with a ✓ are added (#191).
 - Start over and Sign out ask first.
+- **Removed:** the "Connect Google" button at the bottom of Profile (#196). Ways to sign in still lists how you sign in, with Disconnect; signing in with Google is on the sign-in screen.
 - **Added:** removing an application on Jobs asks first, and suggests moving it to Closed instead.
 
 ## 4. Consistency and standards
@@ -37,10 +41,12 @@ The iPhone app is checked against Jakob Nielsen's [10 usability heuristics](http
 - Sign-up shows the password rule before you type.
 - Picking from suggestions instead of typing avoids typos (Profile, interests, filters).
 - **Added:** Plan a time block won't let you pick a time that has already passed today.
+- **Fixed:** importing a resume no longer reads a job's header as one of its bullets, including two-line headers (organization and place, then role and dates). Bullets a PDF wrapped onto the next line are joined back, and long lines are kept whole. Each experience gets its own section, even two jobs with the same title, on the import review and the Resume page, where its heading (Edit) and each line (tap it) are edited separately (#194).
 - **Fixed:** moving an application to Interview used to make up a date (a week later, 10 AM), so a real interview could show as "Sunday". Now it asks when the interview is (or **Not scheduled yet**), the date can be changed from the job card, the Interview tab and the prep brief, and an interview with no date says **Date not set** instead of counting down to a guess. Dates the app made up before were cleared once.
 
 ## 6. Recognition rather than recall
 *Show options instead of making people remember them.*
+- **Changed:** Profile's **Where your AI runs** lists what each AI feature sends, feature by feature, and **What's sent** shows it again any time. **What Career Pilot remembers** has two parts, Discover and Interview practice, each saying what's kept and where (#195).
 - Tap-to-pick chips with suggestions on Profile; tiles on the interests screen; filter menus with counts on Jobs.
 - Labels on every tab and most icons; hints like "Swipe right to save, left to hide".
 - A tip on Home explains what + adds.
@@ -49,15 +55,19 @@ The iPhone app is checked against Jakob Nielsen's [10 usability heuristics](http
 ## 7. Flexibility and efficiency of use
 *Shortcuts for experienced people, without getting in the way of new ones.*
 - Swipe to save or hide roles, press-and-hold menus, search on Jobs and the interests screen, Jump to on the interests screen.
-- "Your start: Summer 2027" one tap in the Term filter; Best match uses your profile automatically.
+- "Yours: Spring 2027" and "Yours: Summer 2027", one tap each in the Term filter (you can pick several start terms, #114); Best match uses your profile automatically.
 - Filters, hidden roles and the look you pick are remembered.
 
 ## 8. Aesthetic and minimalist design
 *Only what's needed.*
+- **Removed:** about 45 lines of small grey text that only explained what a section or button does (#215). Kept: AI and sample-data labels, what's sent to the AI, warnings, empty-state directions and gesture hints.
 - Home is one greeting, three numbers, one Today card and one event; the Today card has a single To do list.
+- **Changed:** coffee chats moved from Jobs to Discover, which now has Events and People (a switch under the title). A person's page no longer has "About this role", "Record a chat and make notes" or "We had a chat today"; **Set up a coffee chat** picks the chat's date and time, like an interview's date on Jobs, and **We had the chat** marks it done (with Undo). Notes are split into **Before the chat** (questions, what you know about them) and **After the chat** (what you learned).
 - Short rows instead of big cards on Jobs; tips can be dismissed with Got it.
+- **Removed:** the Timeline screen on Jobs (every date, week by week). The dates still drive check-in reminders and the "Next:" line on Profile.
 - **Changed:** a new account's Home shows **Get started** (four first steps, "1 of 4 done") in place of the numbers row, and the + tip waits until it's done or hidden.
 - **Removed:** the filler "Career Pilot uses your profile…" box at the end of Profile.
+- **Removed:** the All, Free and Online chips on Discover (#201, #202). Their numbers counted 3 weeks of events while the page shows one day, which confused testers. Registered and Saved stay; event cards and pages still say when an event is free or online.
 
 ## 9. Help people recognize, diagnose and recover from errors
 *Plain-language errors that say what to do next.*

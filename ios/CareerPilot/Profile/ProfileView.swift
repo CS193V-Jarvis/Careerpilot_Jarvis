@@ -17,7 +17,6 @@ struct ProfileView: View {
     @State private var toast: String?
     @Environment(AuthModel.self) private var auth
     @State private var confirmingSignOut = false
-    @State private var unlocking = false
     @State private var aboutDemo = false
     @State private var importingResume = false
 
@@ -26,8 +25,13 @@ struct ProfileView: View {
             VStack(alignment: .leading, spacing: 16) {
                 headerCard
 
+                SectionTitle("My progress")
+                ProfileDashboardCard()
+
                 ProfileStrengthCard(steps: store.profileSteps) { editor = $0 }
 
+                SectionTitle("Resume")
+                ResumeLinkRow()
                 resumeImportCard
 
                 sectionHeader("Career goals", editor: .basics)
@@ -53,6 +57,12 @@ struct ProfileView: View {
 
                 SectionTitle("Where your AI runs")
                 AIPrivacyCard()
+
+                SectionTitle("What Career Pilot remembers")
+                MemoryCard()
+
+                SectionTitle("Check-ins")
+                CheckInsCard()
 
                 SectionTitle("Appearance")
                 AppearanceCard()
@@ -200,9 +210,6 @@ struct ProfileView: View {
             } else {
                 ChipList(items: store.interestSectors.map(\.name), tint: .agent)
             }
-            Text("Your Jobs and Discover tabs are built from these.")
-                .font(.footnote)
-                .foregroundStyle(Theme.ink2)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .card()
@@ -218,7 +225,7 @@ struct ProfileView: View {
         case .saved: ("Saved to your account, so it’s on any phone you sign in on.", "checkmark.icloud", Theme.kept)
         case .offline: ("Saved on this phone. It’ll save to your account when you’re back online.", "icloud.slash", Theme.ink2)
         case .paused: ("Saved on this phone. Lots of saves in a short time, so your account will catch up in a little while.", "clock", Theme.ink2)
-        case .locked: ("Saved on this phone. Unlock your encrypted account copy to keep saving to your account.", "lock", Theme.ink2)
+        case .locked: ("Saved on this phone. Sign in again to keep saving to your account.", "lock", Theme.ink2)
         case .phoneOnly: ("The demo account is saved on this phone only.", "iphone", Theme.ink2)
         }
         return Label(text, systemImage: symbol)
@@ -237,14 +244,7 @@ struct ProfileView: View {
                     Text(user.email)
                 }
                 cloudLine
-                if store.cloudStatus == .locked {
-                    Button("Unlock") { unlocking = true }
-                        .buttonStyle(.bordered)
-                        .sheet(isPresented: $unlocking) {
-                            UnlockDataView { unlocking = false }
-                                .environment(store)
-                        }
-                }
+                SignInMethodsView()
                 if AppEnvironment.current == .development {
                     Label("Development server: test accounts only, not the real app.", systemImage: "hammer")
                         .font(.footnote)
@@ -356,13 +356,42 @@ struct ProfileView: View {
 
     private var lookingForCard: some View {
         VStack(alignment: .leading, spacing: 14) {
-            lookingForRow("Roles", systemImage: "briefcase", items: store.roles, tint: .agent)
+            rolesRow
             lookingForRow("Industries", systemImage: "building.2", items: store.industries)
             lookingForRow("Locations", systemImage: "mappin.and.ellipse", items: store.locations)
-            lookingForRow("Start", systemImage: "calendar", items: store.startDate.isEmpty ? [] : [store.startDate])
+            lookingForRow("Start", systemImage: "calendar", items: store.startTerms)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .card()
+    }
+
+    /// Each role opens its guide (RoleGuideViews.swift).
+    private var rolesRow: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label("Roles", systemImage: "briefcase")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Theme.ink2)
+            if store.roles.isEmpty {
+                Button("Add roles") { editor = .lookingFor }
+                    .font(.subheadline)
+            } else {
+                FlowLayout {
+                    ForEach(store.roles, id: \.self) { role in
+                        NavigationLink {
+                            RoleGuideView(role: role)
+                        } label: {
+                            Label(role, systemImage: "book")
+                                .font(.subheadline)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 6)
+                                .background(Theme.agentSoft, in: Capsule())
+                                .foregroundStyle(Theme.agent)
+                        }
+                        .accessibilityHint("Opens a guide to this kind of role")
+                    }
+                }
+            }
+        }
     }
 
     private func lookingForRow(_ title: String, systemImage: String, items: [String], tint: ChipTint = .plain) -> some View {

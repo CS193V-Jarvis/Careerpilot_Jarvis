@@ -1,10 +1,19 @@
 import SwiftUI
 
 /// The tabs along the bottom. Five, so iPhone shows them all (a sixth would add a "More" tab).
-/// The Resume tab is hidden for now; its page is still in Resume/ResumeView.swift. To bring it
-/// back, add `resume` here and its NavigationStack below.
+/// The Resume page (Resume/ResumeView.swift) opens from the Profile tab, not its own tab.
 enum AppTab: Hashable {
     case dashboard, discover, profile, interview, jobs
+}
+
+/// Switches tabs from inside a page, like Jobs → "Prepare for the interview" → Interview.
+struct OpenTabAction {
+    var open: (AppTab) -> Void = { _ in }
+    func callAsFunction(_ tab: AppTab) { open(tab) }
+}
+
+extension EnvironmentValues {
+    @Entry var openTab = OpenTabAction()
 }
 
 // The app's main screen: a tab bar with one page per tab.
@@ -37,7 +46,7 @@ struct ContentView: View {
             .tag(AppTab.dashboard)
 
             NavigationStack {
-                DiscoverView()
+                DiscoverHub()
             }
             .safeAreaInset(edge: .bottom) { tourCard(on: .discover) }
             .tabItem { Label("Discover", systemImage: "sparkle.magnifyingglass") }
@@ -64,6 +73,7 @@ struct ContentView: View {
             .tabItem { Label("Jobs", systemImage: "briefcase") }
             .tag(AppTab.jobs)
         }
+        .environment(\.openTab, OpenTabAction { tab = $0 })
         .onChange(of: tab) { _, newTab in
             // Tapping another tab during the tour moves the tour there, so its card always fits the page.
             if tourIndex != nil, let index = AppTour.steps.firstIndex(where: { $0.tab == newTab }) {

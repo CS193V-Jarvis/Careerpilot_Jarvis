@@ -174,9 +174,6 @@ struct BasicsSheet: View {
                             .buttonStyle(SelectableChipStyle(selected: goal == idea))
                     }
                 }
-                Text("Tap one to use it, or write your own.")
-                    .font(.footnote)
-                    .foregroundStyle(Theme.ink2)
             }
             .padding(16)
             .background(Theme.card, in: RoundedRectangle(cornerRadius: 16))
@@ -214,7 +211,7 @@ struct LookingForSheet: View {
     @State private var roles: [String] = []
     @State private var industries: [String] = []
     @State private var locations: [String] = []
-    @State private var start = ""
+    @State private var starts: [String] = []
     @State private var loaded = false
 
     var body: some View {
@@ -227,13 +224,16 @@ struct LookingForSheet: View {
             ChipPicker(title: "Locations", selected: $locations, suggestions: locationIdeas,
                        placeholder: "Add a city")
             VStack(alignment: .leading, spacing: 10) {
-                Text("When do you want to start?")
+                Text("When could you start? Pick any that work.")
                     .font(.headline)
                 FlowLayout(spacing: 8) {
                     ForEach(ProfileSuggestions.terms, id: \.self) { term in
-                        Button(term) { start = start == term ? "" : term }
-                            .buttonStyle(SelectableChipStyle(selected: start == term))
-                            .accessibilityAddTraits(start == term ? .isSelected : [])
+                        let picked = starts.contains(term)
+                        Button(term) {
+                            if let i = starts.firstIndex(of: term) { starts.remove(at: i) } else { starts.append(term) }
+                        }
+                        .buttonStyle(SelectableChipStyle(selected: picked))
+                        .accessibilityAddTraits(picked ? .isSelected : [])
                     }
                 }
             }
@@ -247,7 +247,7 @@ struct LookingForSheet: View {
             roles = store.roles
             industries = store.industries
             locations = store.locations
-            start = store.startDate
+            starts = store.startTerms
         }
     }
 
@@ -261,7 +261,8 @@ struct LookingForSheet: View {
         store.roles = roles
         store.industries = industries
         store.locations = locations
-        store.startDate = start
+        // In the order of the list (Summer 2026 … After graduation), not the order tapped.
+        store.startTerms = ProfileSuggestions.terms.filter(starts.contains) + starts.filter { !ProfileSuggestions.terms.contains($0) }
         onSaved()
     }
 }
@@ -380,9 +381,6 @@ struct SkillsSheet: View {
                     Button("Add", action: addCustom)
                         .disabled(custom.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
-                Text("Be honest about levels: Career Pilot uses them to match roles, not to impress anyone.")
-                    .font(.footnote)
-                    .foregroundStyle(Theme.ink2)
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -439,9 +437,6 @@ struct EducationSheet: View {
                         .buttonStyle(SelectableChipStyle(selected: education.level == level))
                     }
                 }
-                Text("Pick whatever fits, or leave it blank. Not everyone is in school or has a major.")
-                    .font(.footnote)
-                    .foregroundStyle(Theme.ink2)
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)

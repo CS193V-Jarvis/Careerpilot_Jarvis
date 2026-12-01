@@ -39,10 +39,6 @@ struct OpenRolesSection: View {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
                     SectionTitle("Open roles for you")
-                    Text("Student roles only: internships, co-ops and new grad jobs, live from company careers pages")
-                        .fixedSize(horizontal: false, vertical: true)
-                        .font(.footnote)
-                        .foregroundStyle(Theme.ink2)
                     // How fresh the list is, and how to refresh it.
                     if case .ready = state, let updated = JobsAPI.lastUpdated {
                         Text("Updated \(updated.formatted(.relative(presentation: .named))) · Pull down to refresh")
@@ -190,8 +186,6 @@ struct OpenRolesList: View {
                 }
             } header: {
                 header(count: list.count)
-            } footer: {
-                Text("Only student roles: internships, co-ops, new grad and entry-level jobs, apprenticeships and fellowships. From company careers pages and the Simplify and Pitt CSC lists on GitHub. Postings can close at any time; you always apply on the company’s site.")
             }
         }
         .listStyle(.plain)
@@ -369,11 +363,11 @@ struct FilterBar: View {
                 Menu {
                     Picker("Term", selection: $store.roleFilters.term) {
                         Text("Any term").tag(String?.none)
-                        // Your start term from Profile, first, for one tap.
-                        if let start = profileStart {
-                            Text("Your start: \(start) \(count(.term, { $0.terms.contains(start) }))").tag(Optional(start))
+                        // Your start terms from Profile, first, for one tap (#114).
+                        ForEach(profileStarts, id: \.self) { start in
+                            Text("Yours: \(start) \(count(.term, { $0.terms.contains(start) }))").tag(Optional(start))
                         }
-                        ForEach(terms.filter { $0 != profileStart }, id: \.self) { term in
+                        ForEach(terms.filter { !profileStarts.contains($0) }, id: \.self) { term in
                             Text("\(term) \(count(.term, { $0.terms.contains(term) }))").tag(Optional(term))
                         }
                     }
@@ -444,10 +438,9 @@ struct FilterBar: View {
         }
     }
 
-    /// Your start term from Profile, when it's a term roles list (like "Summer 2027").
-    private var profileStart: String? {
-        let start = store.startDate
-        return terms.contains(start) ? start : nil
+    /// Your start terms from Profile that roles list (like "Spring 2027", "Summer 2027").
+    private var profileStarts: [String] {
+        store.startTerms.filter(terms.contains)
     }
 
     /// Terms in the data, in date order, most common first within a year.
@@ -553,6 +546,7 @@ struct PostingRow: View {
     private var meta: String {
         var parts = [posting.kind.single]
         if let term = posting.terms.first { parts.append(term) }
+        if let applyBy = posting.applyByText { parts.append(applyBy) }
         if let distance = posting.distanceText(from: place) { parts.append(distance) }
         if let posted = posting.posted, let text = JobPosting.ago(posted) { parts.append(text) }
         return parts.joined(separator: " · ")
@@ -649,6 +643,7 @@ struct PostingDetailSheet: View {
 
     @Environment(CareerStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @State private var tailoringID: String?
 
     var body: some View {
         NavigationStack {
@@ -673,8 +668,6 @@ struct PostingDetailSheet: View {
                         }
                     } header: {
                         Text("Why it fits your profile")
-                    } footer: {
-                        Text("From the roles, start date, locations and skills on your Career Profile.")
                     }
                 }
                 Section {
@@ -692,10 +685,15 @@ struct PostingDetailSheet: View {
                     if let posted = posting.posted {
                         LabeledContent("Posted", value: posted.formatted(date: .abbreviated, time: .omitted))
                     }
+                    if let applyBy = posting.applyBy {
+                        LabeledContent("Apply by", value: applyBy.formatted(date: .abbreviated, time: .omitted))
+                    }
                 }
                 Section {
-                    Link(destination: posting.url) {
-                        Label("Apply on \(posting.company)’s site", systemImage: "arrow.up.right.square")
+                    if let url = posting.url.safeWebLink {
+                        Link(destination: url) {
+                            Label("Apply on \(posting.company)’s site", systemImage: "arrow.up.right.square")
+                        }
                     }
                     if store.hasSaved(posting) {
                         Label("Saved to your tracker", systemImage: "bookmark.fill")
@@ -706,6 +704,13 @@ struct PostingDetailSheet: View {
                         } label: {
                             Label("Save to tracker", systemImage: "bookmark")
                         }
+                    }
+                    // Tailoring works on a role in your tracker, so it's saved first if needed.
+                    Button {
+                        if !store.hasSaved(posting) { onSaved(posting) }
+                        tailoringID = store.application(for: posting)?.id
+                    } label: {
+                        Label("Tailor my resume for this role", systemImage: "doc.text.magnifyingglass")
                     }
                     if store.hiddenRoles.contains(posting.id) {
                         Button {
@@ -727,6 +732,9 @@ struct PostingDetailSheet: View {
             }
             .navigationTitle("Role")
             .navigationBarTitleDisplayMode(.inline)
+            .sheet(item: Binding(get: { tailoringID.map(TailorTarget.init) }, set: { tailoringID = $0?.id })) { target in
+                TailorSheet(applicationID: target.id)
+            }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
@@ -740,3 +748,6 @@ struct PostingDetailSheet: View {
         RoleFilters.Degree(rawValue: id)?.name ?? id
     }
 }
+
+/// A tracker entry to tailor the resume for, as a sheet item.
+struct TailorTarget: Identifiable { let id: String }

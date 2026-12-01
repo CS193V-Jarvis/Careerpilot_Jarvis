@@ -41,10 +41,18 @@ extension CareerStore {
             }
             return line
         case .offer:
+            guard let offer = app.offer else { return "Offer in hand" }
+            if offer.decision != .deciding { return "Offer · \(offer.decision.name.lowercased())" }
+            if let by = offer.decideBy { return "Offer · decide by \(by.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))" }
             return "Offer in hand"
         case .closed:
             return "Closed. It still counts."
         case .saved:
+            if let by = app.deadline {
+                let days = Demo.days(from: Demo.today, to: by)
+                if days < 0 { return "Saved · the deadline has passed" }
+                return "Saved · apply \(days == 0 ? "today" : days == 1 ? "by tomorrow" : "within \(days) days")"
+            }
             return "Saved · not applied yet"
         }
     }
@@ -84,6 +92,12 @@ extension CareerStore {
 
     func removeApplication(_ applicationID: String) {
         applications.removeAll { $0.id == applicationID }
+        tailored[applicationID] = nil
+        questionSets[PrepFocus.job(applicationID).key] = nil
+        jobReads[applicationID] = nil
+        coverLetters[applicationID] = nil
+        companyResearch[applicationID] = nil
+        for i in contacts.indices where contacts[i].applicationID == applicationID { contacts[i].applicationID = nil }
     }
 
     func addApplication(company: String, role: String) {
@@ -93,13 +107,19 @@ extension CareerStore {
     }
 
     /// Saves a real posting to the tracker, with its link so you can apply from there.
-    func save(_ posting: JobPosting) {
-        guard !hasSaved(posting) else { return }
+    /// Returns the tracked job's id (also when it was saved before).
+    @discardableResult
+    func save(_ posting: JobPosting) -> String? {
+        if let existing = applications.first(where: { $0.postingURL == posting.url }) { return existing.id }
         var app = JobApplication(id: "a-\(UUID().uuidString)", company: posting.company,
                                  role: String(posting.title.prefix(80)), stage: .saved)
         app.postingURL = posting.url
         app.location = posting.location.isEmpty ? nil : posting.location
+        // The company's apply-by date becomes the application's deadline, so check-ins can remind you.
+        app.deadline = posting.applyBy
+        app.postingID = posting.id
         applications.append(app)
+        return app.id
     }
 
     func hide(_ posting: JobPosting) {
@@ -140,5 +160,12 @@ extension CareerStore {
         applications[i].stage = .saved
         applications[i].applied = nil
         applications[i].lastContact = nil
+    }
+}
+
+extension JobApplication {
+    /// "Mon, Dec 7, 10:00 AM", or nil when the date isn't set.
+    var interviewText: String? {
+        interview?.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute())
     }
 }

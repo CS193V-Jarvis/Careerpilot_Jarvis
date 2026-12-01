@@ -9,15 +9,15 @@ import Security
 // server (and anyone who can read the database, including the team and Neon) only ever stores
 // scrambled bytes. Every account has a different key.
 //
-// - Google accounts have no password, so they choose a data passcode instead, used the same way
-//   (UnlockDataView.swift). Asked for once per phone, like an encrypted chat app's backup PIN.
-// - The key: PBKDF2-HMAC-SHA256 of your password (or data passcode), 600,000 rounds (slow on purpose, so guessing
+// - Every account has a password (sign-in is password only, #240), and the key is made from it.
+// - The key: PBKDF2-HMAC-SHA256 of your password, 600,000 rounds (slow on purpose, so guessing
 //   passwords is slow too), salted with your account id. Made when you sign in or sign up, the
 //   only times the app has your password. The same password on another phone makes the same key,
 //   so your data opens there too. The password itself is never stored or sent anywhere new.
 // - Where the key is kept: the iPhone Keychain, on this device only, deleted when you sign out.
 // - The encryption: AES-256-GCM, which also detects tampering. Your account id is bound in as
-//   "additional data", so one account's saved copy can't be passed off as another's.
+//   "additional data", so one account's saved copy can't be passed off as another's. The save time
+//   is sealed inside the copy too (CloudCopy.swift), so an old copy can't be passed off as new.
 //
 // The trade-off: without the password there's no key. If password reset is added later (#62), a
 // reset password can't open data saved with the old one; the app keeps the copy on the phone and

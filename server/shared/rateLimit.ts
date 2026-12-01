@@ -9,6 +9,10 @@
 // - Per account: one account (or a script using its token) can't make thousands of requests.
 // - For everyone together ("*"): a daily ceiling on the whole function, so a flood of new
 //   accounts can't run up the database bill either. This is the cost cap.
+//
+// The per-account limits are counted first, and the shared ones only for requests that pass them
+// (#220). Otherwise one account that keeps going after its own limit would still be adding to the
+// shared count, and one or two accounts could use it up and turn the function off for everyone.
 
 import type { Pool } from "pg";
 
@@ -47,12 +51,27 @@ function ensureTable(pool: Pool) {
 
 let lastCleanup = 0;
 
-/** Counts one request against every limit, and says whether it's allowed. */
+/**
+ * Counts one request and says whether it's allowed. The account's own limits are counted first;
+ * the shared ("*") limits are counted only if those all pass.
+ */
 export async function checkLimits(pool: Pool, limits: Limit[]): Promise<LimitResult> {
   await ensureTable(pool);
   const now = Date.now();
+  const own = limits.filter((l) => l.key !== "*"), shared = limits.filter((l) => l.key === "*");
+  const refused = await count(pool, own, now) ?? await count(pool, shared, now);
 
-  // One statement for all the limits: add 1 to each window's count and return the new counts.
+  // Old windows aren't needed. Clear them out about once an hour.
+  if (now - lastCleanup > 3600_000) {
+    lastCleanup = now;
+    pool.query("delete from rate_limits where window_start < now() - interval '2 days'").catch(() => {});
+  }
+  return refused ?? { ok: true, retryAfter: 0 };
+}
+
+/** Adds 1 to each limit's count in one statement; the first limit that's now over, or null. */
+async function count(pool: Pool, limits: Limit[], now: number): Promise<LimitResult | null> {
+  if (limits.length === 0) return null;
   const values: unknown[] = [];
   const rows = limits.map((limit, i) => {
     const size = seconds[limit.window] * 1000;
@@ -65,12 +84,6 @@ export async function checkLimits(pool: Pool, limits: Limit[]): Promise<LimitRes
      returning key, name, count`,
     values);
 
-  // Old windows aren't needed. Clear them out about once an hour.
-  if (now - lastCleanup > 3600_000) {
-    lastCleanup = now;
-    pool.query("delete from rate_limits where window_start < now() - interval '2 days'").catch(() => {});
-  }
-
   for (const limit of limits) {
     const name = `${limit.name}:${limit.window}`;
     const row = counts.find((c) => c.key === limit.key && c.name === name);
@@ -81,7 +94,7 @@ export async function checkLimits(pool: Pool, limits: Limit[]): Promise<LimitRes
       return { ok: false, retryAfter, hit: name };
     }
   }
-  return { ok: true, retryAfter: 0 };
+  return null;
 }
 
 /** The 429 answer for a refused request. */
