@@ -40,6 +40,12 @@ struct ContactsView: View {
                                     .foregroundStyle(Theme.awake)
                             }
                         }
+                        // Swipe left to delete, like the people list. The chat's page has Delete too.
+                        .swipeActions {
+                            Button("Delete", role: .destructive) {
+                                withAnimation { store.removeChat(item.contact.id, item.chat.id) }
+                            }
+                        }
                     }
                 }
             }
@@ -139,6 +145,9 @@ struct ContactForm: View {
                             }
                         }
                     }
+                    .onDelete { offsets in
+                        for i in offsets { store.removeChat(contactID, chats[i].id) }
+                    }
                     Button {
                         openChat = store.planChat(contactID, on: CoffeeChatForm.startingPoint)
                     } label: {
@@ -148,8 +157,13 @@ struct ContactForm: View {
                 } header: {
                     Text("Coffee chats")
                 } footer: {
-                    if let earlier = earlierChats(c) {
-                        Text(earlier)
+                    VStack(alignment: .leading, spacing: 4) {
+                        if !store.meetings(of: contactID).isEmpty {
+                            Text("Swipe left on a chat to delete it.")
+                        }
+                        if let earlier = earlierChats(c) {
+                            Text(earlier)
+                        }
                     }
                 }
                 Section {
