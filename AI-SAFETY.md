@@ -83,10 +83,9 @@ Crisis messages never reach any AI: the app replies with crisis help (988) itsel
 - It runs only on the phone. Its follow-up questions come from Apple Intelligence or, without it, from a fixed list in the app, so no text from outside reaches it: the only input is the student's own answer.
 - It remembers only scores and a fixed list of weak spots (like "ending with a clear result"), never what was said. The student can turn this off or clear it in Profile.
 
-**Recording coffee chats and practice answers (built)**
-- Speech is turned into text on the phone (Apple's on-device speech recognition). The audio is never saved, and nothing is sent to Apple or to our server.
-- Before recording a coffee chat, the student has to confirm the other person agreed. The app says not to record job interviews or recruiter calls.
-- The full transcript isn't kept, because it's the other person's words. Apple Intelligence turns it into key points and to-dos, and the student checks them before they're saved to that person's notes.
+**No recording (removed)**
+- The app no longer uses the microphone or speech recognition. Practice answers, interview debriefs and recruiter call notes are typed, so nothing anyone says is ever captured.
+- The coach and the mock interviewer can still read their questions aloud with the iPhone's built-in voice (speaker only).
 - Crisis messages in a recording get the same fixed 988 reply and never reach the AI.
 
 **Planted instructions in answers (built)**

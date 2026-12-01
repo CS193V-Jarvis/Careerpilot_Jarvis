@@ -30,7 +30,7 @@ struct AIPrivacyCard: View {
     static let notSent = [
         "Your name (it’s removed on your phone first), email or password",
         "Your city, or where you are",
-        "The names of people you meet for coffee chats, and any recordings",
+        "The names of people you meet for coffee chats",
         "Your coaching scores, and what Career Pilot remembers from Discover",
         "Your saved cover letters, and your resume and stories unless a feature above uses them",
     ]

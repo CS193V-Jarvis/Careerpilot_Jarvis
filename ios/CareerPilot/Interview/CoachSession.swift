@@ -3,8 +3,8 @@ import Foundation
 import Observation
 
 // One coaching session on one interview question, like a mock interview with a coach:
-// 1. The coach says the question out loud (the iPhone's own voice), then listens.
-// 2. You answer out loud; tap "Done" when you finish. Speech becomes text on the phone, never audio.
+// 1. The coach asks the question (and reads it aloud with the iPhone's own voice, unless muted).
+// 2. You type your answer and send it. Nothing is recorded: there's no microphone.
 // 3. The coach reacts in a sentence or two and asks a follow-up, like a real interviewer
 //    (at most 2 follow-ups, so 3 answers in all).
 // 4. At the end: scores for structure, specifics and delivery, what to focus on next time, and a
@@ -17,12 +17,13 @@ import Observation
 @MainActor
 @Observable
 final class CoachSession {
-    enum Phase: Equatable { case ready, speaking, listening, thinking, finished, crisis }
+    enum Phase: Equatable { case ready, speaking, answering, thinking, finished, crisis }
 
     struct Turn: Identifiable, Equatable {
         let id = UUID()
         let asked: String
         var answer = ""
+        /// About how long the answer would take to say (it's typed), for the length advice.
         var seconds: TimeInterval = 0
         /// What the coach said about this answer.
         var reaction: String?
@@ -67,7 +68,8 @@ final class CoachSession {
     private(set) var turns: [Turn] = []
     private(set) var summary: Summary?
     private(set) var notice: String?
-    let recorder = LiveTranscriber()
+    /// The answer being typed.
+    var draft = ""
     let voice = CoachVoice()
     var speakAloud: Bool {
         didSet { if !speakAloud { voice.stop() } }
@@ -102,7 +104,7 @@ final class CoachSession {
             }
         }
         await say(opening)
-        await listen()
+        startAnswering()
     }
 
     /// What the cloud coach gets: this question, the job, the research and the answers so far.
@@ -117,12 +119,10 @@ final class CoachSession {
 
     /// The student finished answering.
     func doneAnswering() async {
-        guard phase == .listening, var turn = turns.last else { return }
-        recorder.stop()
-        let answer = recorder.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard phase == .answering, var turn = turns.last else { return }
+        let answer = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard answer.split(separator: " ").count >= 3 else {
-            notice = "I didn’t catch that. Try again when you’re ready."
-            await listen()
+            notice = "Write a little more: answer as you would in the real interview."
             return
         }
         if CrisisSafety.isCrisis(answer) {
@@ -130,7 +130,7 @@ final class CoachSession {
             return
         }
         turn.answer = answer
-        turn.seconds = recorder.elapsed()
+        turn.seconds = Self.spokenSeconds(answer)
         turns[turns.count - 1] = turn
         phase = .thinking
         notice = nil
@@ -179,7 +179,7 @@ final class CoachSession {
         if let followUp {
             turns.append(Turn(asked: followUp))
             await say("\(reaction) \(followUp)")
-            await listen()
+            startAnswering()
         } else {
             finish()
             await review()
@@ -192,7 +192,7 @@ final class CoachSession {
         }
     }
 
-    /// Skips the coach's voice and goes straight to listening (or the results).
+    /// Skips the coach's voice and goes straight to answering (or the results).
     func skipSpeaking() {
         voice.stop()
     }
@@ -200,8 +200,13 @@ final class CoachSession {
     func cancel() {
         researchTask?.cancel()
         voice.stop()
-        recorder.reset()
-        LiveTranscriber.deactivateAudio()
+        CoachVoice.deactivateAudio()
+    }
+
+    /// About how long a typed answer would take to say, at 140 words a minute, so the length
+    /// advice ("try to land it in about 2 minutes") still fits a real interview.
+    static func spokenSeconds(_ answer: String) -> TimeInterval {
+        Double(answer.split { $0.isWhitespace }.count) / 140 * 60
     }
 
     /// The answer, or nil if it fails or takes longer than `seconds` (then the rules coach answers).
@@ -223,14 +228,10 @@ final class CoachSession {
         await voice.speak(text)
     }
 
-    private func listen() async {
-        recorder.reset()
-        phase = .listening
-        await recorder.start()
-        if let problem = recorder.problem {
-            notice = problem
-            phase = .ready
-        }
+    /// The student's turn: an empty box to type the answer in.
+    private func startAnswering() {
+        draft = ""
+        phase = .answering
     }
 
     /// Scores for the whole question: structure and specifics from Apple Intelligence when it ran,
@@ -292,7 +293,7 @@ final class CoachVoice: NSObject, AVSpeechSynthesizerDelegate {
 
     func speak(_ text: String) async {
         stop()
-        try? LiveTranscriber.activateAudio()
+        await Self.activateAudio()
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = AVSpeechSynthesisVoice(language: AVSpeechSynthesisVoice.currentLanguageCode())
         utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 1.02
@@ -313,6 +314,28 @@ final class CoachVoice: NSObject, AVSpeechSynthesizerDelegate {
     func stop() {
         if synthesizer.isSpeaking { synthesizer.stopSpeaking(at: .immediate) }
         resume()
+    }
+
+    /// Turning the audio on or off can take a moment, so it runs off the main thread (otherwise
+    /// the screen can freeze briefly). One queue, so "off" and "on" happen in the order asked.
+    private static let audioQueue = DispatchQueue(label: "CareerPilot.coach-voice")
+
+    /// Playback only: the app never uses the microphone.
+    static func activateAudio() async {
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            audioQueue.async {
+                let session = AVAudioSession.sharedInstance()
+                try? session.setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
+                try? session.setActive(true)
+                done.resume()
+            }
+        }
+    }
+
+    static func deactivateAudio() {
+        audioQueue.async {
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        }
     }
 
     private func resume() {
