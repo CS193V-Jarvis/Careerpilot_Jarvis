@@ -108,14 +108,6 @@ extension CareerStore {
         .sorted { $0.chat.date < $1.chat.date }
     }
 
-    /// "We had a chat today": records it, and clears the follow-up it was for.
-    func logChat(_ id: String) {
-        updateContact(id) { c in
-            if !c.chats.contains(where: { Demo.calendar.isDate($0, inSameDayAs: Demo.today) }) { c.chats.append(Demo.today) }
-            c.followUp = nil
-        }
-    }
-
     /// A short note asking for a coffee chat, to edit and send from their own email or LinkedIn.
     func coffeeChatDraft(for contact: Contact) -> String {
         let first = contact.name.split(separator: " ").first.map(String.init) ?? contact.name

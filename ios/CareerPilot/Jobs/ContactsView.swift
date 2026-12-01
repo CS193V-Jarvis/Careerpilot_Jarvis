@@ -104,7 +104,7 @@ struct ContactForm: View {
     let contactID: String
     @Environment(CareerStore.self) private var store
     @State private var drafting = false
-    /// A chat just planned or logged, opened right away.
+    /// A chat just planned, opened right away.
     @State private var openChat: String?
 
     var body: some View {
@@ -143,15 +143,6 @@ struct ContactForm: View {
                         openChat = store.planChat(contactID, on: CoffeeChatForm.startingPoint)
                     } label: {
                         Label("Plan a coffee chat", systemImage: "calendar.badge.plus")
-                    }
-                    Button {
-                        // Had one without planning it: a chat today, already done, to write what you learned.
-                        if let id = store.planChat(contactID, on: .now) {
-                            store.finishChat(contactID, id)
-                            openChat = id
-                        }
-                    } label: {
-                        Label("We had a chat today", systemImage: "checkmark.circle")
                     }
                     Button("Draft a coffee chat request") { drafting = true }
                 } header: {
@@ -197,7 +188,7 @@ struct ContactForm: View {
         }
     }
 
-    /// Chats logged before chats had their own page ("We had a chat today" on older versions).
+    /// Chats logged before chats had their own page (older versions had "We had a chat today").
     private func earlierChats(_ c: Contact) -> String? {
         let planned = (c.meetings ?? []).map(\.date)
         let older = c.chats.filter { day in !planned.contains { Demo.calendar.isDate($0, inSameDayAs: day) } }.sorted()

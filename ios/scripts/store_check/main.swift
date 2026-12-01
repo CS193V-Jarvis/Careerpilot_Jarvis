@@ -313,10 +313,11 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     check(c.sortedContacts.map(\.id) == [maya, bo, al], "follow-ups first (soonest first), then by name", c.sortedContacts.map(\.name))
     check(c.timeline.filter { $0.kind == .followUp }.count == 2, "each follow-up is on the timeline")
     check(c.timeline.first { $0.kind == .followUp }?.contactID == maya, "and opens the right person")
-    c.logChat(maya)
-    c.logChat(maya) // twice on the same day
-    check(c.contact(maya)?.chats.count == 1 && c.contact(maya)?.followUp == nil, "logging a chat clears the follow-up, once a day")
-    check(!c.timeline.contains { $0.contactID == maya }, "so it leaves the timeline")
+    let mayaChat = c.planChat(maya, on: Demo.today)!
+    c.finishChat(maya, mayaChat)
+    c.finishChat(maya, mayaChat) // Done twice
+    check(c.contact(maya)?.chats.count == 1 && c.contact(maya)?.followUp == nil, "a chat clears the follow-up, and counts once a day")
+    check(!c.timeline.contains { $0.contactID == maya && $0.kind == .followUp }, "so the follow-up leaves the timeline")
 
     print("16b. Planned coffee chats: a date, notes before, Done, notes after")
     let pc = emptyStore()
@@ -363,7 +364,7 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     c.updateContact(al) { $0.notes = String(repeating: "n", count: 9000) }
     check(c.contact(al)?.notes.count == 2000, "notes are cut to 2,000 characters")
     c.updateContact("nobody") { $0.name = "x" }
-    c.logChat("nobody")
+    c.finishChat("nobody", "no-chat")
     c.removeContact("nobody")
     check(c.contacts.count == 3, "changing someone who doesn't exist does nothing")
     let blank = c.coffeeChatDraft(for: Contact(name: "", company: ""))
