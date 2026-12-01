@@ -242,38 +242,6 @@ extension AttentionItem {
     }
 }
 
-/// "About this demo", opened from the Profile tab (Olivia demo account only):
-/// says plainly what is sample data. Reset the demo is in the ⋯ menu.
-struct AboutDemoSheet: View {
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    Label("Everything in this account is sample data for a demo student, Olivia.",
-                          systemImage: "person.crop.circle")
-                    Label("The date is fixed at Tuesday, November 10, 2026.", systemImage: "calendar")
-                    Label("Drafts are never really sent, and nothing is connected to a real calendar or email.",
-                          systemImage: "envelope")
-                    Label("AI features use Career Pilot’s cloud AI if you turn it on in Profile, and Apple Intelligence on this iPhone otherwise. Answers are based on the sample data.",
-                          systemImage: "sparkles")
-                } header: {
-                    Text("What you’re seeing")
-                }
-            }
-            .navigationTitle("About this demo")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
-                }
-            }
-        }
-        .presentationDetents([.medium, .large])
-    }
-}
-
 /// Add a task to today's top 3, or edit (and remove) one.
 struct TopTaskSheet: View {
     /// The task being edited, or nil when adding.
