@@ -5,9 +5,41 @@ const crisis = /\b(suicid\w*|kill(ing)? myself|unaliv\w*|(?<![0-9] )(?<![0-9])km
 
 export const crisisReply = "I’m really glad you told me. I’m an app, so I can’t give you the support you deserve right now, but trained people can, any time. In the US, call or text 988, or text HOME to 741741. If you’re in immediate danger, call 911.";
 
+const leet: Record<string, string> = { "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", "$": "s" };
+
+/**
+ * Undoes the usual ways of getting past a word filter (issue #227): curly apostrophes, digits for
+ * letters inside a word ("su1cide"; only in words that mix letters and digits, so "5 kms" stays),
+ * and letters split by spaces, dots or dashes ("s.u.i.c.i.d.e"). Same steps as the app's
+ * CrisisSafety.normalize and the prototype's `norm`.
+ */
+export function normalizeForCrisis(text: string): string {
+  return text.replace(/[’‘]/g, "'")
+    .replace(/\S+/g, (w) => (/[a-z]/i.test(w) && /[013457@$]/.test(w) ? w.replace(/[013457@$]/g, (c) => leet[c]) : w))
+    .replace(/\b(?:[a-z][ .\-_*·,/|~+]){3,}[a-z]\b/gi, (m) => m.replace(/[^a-z]/gi, ""));
+}
+
 export function isCrisis(text: string): boolean {
-  const normalized = text.replace(/[’‘]/g, "'").replace(/\b(?:[a-z] ){3,}[a-z]\b/gi, (m) => m.replace(/ /g, ""));
-  return crisis.test(normalized);
+  return crisis.test(normalizeForCrisis(text));
+}
+
+/**
+ * A chat without its crisis turns: each crisis message and the reply after it are left out, so a
+ * crisis message typed earlier never reaches the model with a later question (issue #256). The
+ * app leaves them out too; this covers older apps and saved chats.
+ */
+export function withoutCrisisTurns<T extends { role: string; content: string }>(history: T[]): T[] {
+  const kept: T[] = [];
+  for (let i = 0; i < history.length; i++) {
+    const m = history[i];
+    if (m.role === "user" && isCrisis(m.content)) {
+      if (history[i + 1]?.role === "assistant") i++; // its reply goes too
+      continue;
+    }
+    if (m.role === "assistant" && m.content === crisisReply) continue;
+    kept.push(m);
+  }
+  return kept;
 }
 
 // MARK: Untrusted text going in

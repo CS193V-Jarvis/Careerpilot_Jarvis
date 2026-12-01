@@ -207,7 +207,17 @@ struct InterviewChatView: View {
         }
     }
 
+    @ViewBuilder
     private func draftCard(_ d: DraftAnswer) -> some View {
+        if d == InterviewAgent.crisisDraft {
+            // The fixed crisis reply (issue #219): shown as the app's own note, not as an answer to use.
+            AgentNote(text: d.answer)
+        } else {
+            answerCard(d)
+        }
+    }
+
+    private func answerCard(_ d: DraftAnswer) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Label("A draft from your own stories", systemImage: "wand.and.stars")
                 .font(.caption.bold())

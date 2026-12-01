@@ -125,7 +125,11 @@ enum CloudAI {
         let persona: String; let question: String; let role: String; let company: String
         let stories: [StoryData]; let lines: [String]; let attempt: String; let prep: CompanyPrep?
     }
-    struct DraftAnswerBody: Decodable { let answer: String; let story: String; let tips: [String] }
+    struct DraftAnswerBody: Decodable {
+        let answer: String; let story: String; let tips: [String]
+        /// The server found a crisis message: `answer` is the fixed crisis reply, to show word for word.
+        var crisis: Bool? = nil
+    }
 
     /// The mock interviewer's next turn. Sends only the role, company, job post and this conversation.
     static func interview(persona: String, role: String, company: String, job: String, messages: [InterviewLine],

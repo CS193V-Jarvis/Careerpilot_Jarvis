@@ -1607,7 +1607,9 @@ const RESTORE = ['A 15-minute walk outside','A nap or an early night','An hour w
 // Safety (spec: any crisis signal gets a fixed response with crisis resources and pauses nudges in this area)
 const CRISIS_RE = /\b(suicid\w*|kill(ing)? myself|unaliv\w*|(?<![0-9] )(?<![0-9])kms|end(ing)? my life|end(ing)? it all|want(ed)? to die|wish i (was|were) dead|better off dead|no reason to live|self[- ]?harm\w*|hurt(ing)? myself|cut(ting)? myself|can'?t go on|don'?t want to (live|exist|be here(?! (at|in|for|on|with|after)\b))|(hope|wish) i (just )?(don'?t|never|won'?t) wake up(?! (late|early|on time|in time|too|before|at|for)\b)|disappear forever|overdos\w*|(take|taking|took|swallow(ing)?) all (of )?my pills)\b/i;
 const SUPPORT_RE = /\b(alcohol\w*|drunk|hungover|binge[- ]?drink\w*|blackout drunk|gambl\w*|betting|casino|sports ?bet\w*|drugs?|cocaine|opioids?|pills to (cope|sleep)|relapse\w*)\b/i;
-const norm = t => String(t||'').replace(/[’‘]/g,"'").replace(/\b(?:[a-z] ){3,}[a-z]\b/gi, m => m.replace(/ /g,''));
+// Same steps as CrisisSafety.normalize in the app and normalizeForCrisis on the server: curly apostrophes, digits for letters inside a word ("su1cide"), letters split by spaces, dots or dashes ("s.u.i.c.i.d.e").
+const LEET = {'0':'o','1':'i','3':'e','4':'a','5':'s','7':'t','@':'a','$':'s'};
+const norm = t => String(t||'').replace(/[’‘]/g,"'").replace(/\S+/g, w => /[a-z]/i.test(w) && /[013457@$]/.test(w) ? w.replace(/[013457@$]/g, c => LEET[c]) : w).replace(/\b(?:[a-z][ .\-_*·,/|~+]){3,}[a-z]\b/gi, m => m.replace(/[^a-z]/gi,''));
 const isCrisis = t => CRISIS_RE.test(norm(t));
 const needsSupport = t => SUPPORT_RE.test(norm(t));
 const ext = (href, label) => `<a href="${href}" target="_blank" rel="noopener">${label}</a>`;
@@ -3124,15 +3126,16 @@ Rules:
 Today is Tuesday. Current app state (JSON): `;
 async function send(text){
   text=text.trim(); if(!text) return;
-  S.chat.push({r:'me', t:text}); save(); renderChat();
   // Safety first, before any model call: fixed responses (spec: Safety and trust)
   const crisis=isCrisis(text), unsafe=!crisis && isUnsafe(text), safe = crisis ? CRISIS_REPLY : unsafe ? UNSAFE_REPLY : needsSupport(text) ? SUPPORT_REPLY : null;
-  if(safe){ S.chat.push({r:'bot', t:safe}); save(); renderChat(); speak(safe); if(crisis) crisisSheet(); else if(unsafe) unsafeSheet(); return; }
+  // A crisis message and its reply are marked, so they're never sent with a later question (issue #256).
+  S.chat.push(crisis ? {r:'me', t:text, crisis:true} : {r:'me', t:text}); save(); renderChat();
+  if(safe){ S.chat.push(crisis ? {r:'bot', t:safe, crisis:true} : {r:'bot', t:safe}); save(); renderChat(); speak(safe); if(crisis) crisisSheet(); else if(unsafe) unsafeSheet(); return; }
   setWorking(true);
   try{
     let reply;
     if(sampleFn){
-      const hist = S.chat.filter(m=>m.r==='me'||m.r==='bot').slice(-12).map(m=>({role:m.r==='me'?'user':'assistant', content:m.t}));
+      const hist = S.chat.filter(m=>(m.r==='me'||m.r==='bot') && !m.crisis && !isCrisis(m.t) && m.t!==CRISIS_REPLY).slice(-12).map(m=>({role:m.r==='me'?'user':'assistant', content:m.t}));
       while(hist.length && hist[0].role!=='user') hist.shift();
       for(let i=hist.length-1;i>0;i--){ if(hist[i].role===hist[i-1].role){ hist[i-1].content += '\n' + hist[i].content; hist.splice(i,1); } }
       hist[0] = {role:'user', content: SYSTEM + stateSummary() + '\n\nOlivia: ' + hist[0].content};

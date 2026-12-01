@@ -5,7 +5,7 @@
 import { checkCoachReview, checkCoachTurn, coachInput, checkDraft, checkJobRead, checkLetter, checkPrep, checkQuestions, checkRewrites, checkTailor, companyPrep, placeholderNumbers } from "../src/tasks.ts";
 import { interviewerInstructions } from "../src/prompts.ts";
 import { labelFor } from "../src/sources.ts";
-import { noLinks } from "../src/safety.ts";
+import { crisisReply, isCrisis, noLinks, withoutCrisisTurns } from "../src/safety.ts";
 
 let failures = 0;
 function check(ok: boolean, what: string, got: unknown = "") {
@@ -209,6 +209,27 @@ console.log("\ncoach_turn and coach_review: the coach's reaction, follow-up and 
   check(rv.stronger.includes("600 weekly users") && rv.stronger.includes("[your number]") && !rv.stronger.includes("300%") && !rv.stronger.includes("2 months"),
     "the stronger answer keeps their numbers and can't invent new ones", rv.stronger);
   check(rv.strengths.length === 2 && rv.topFix.startsWith("End with"), "at most 2 strengths and one fix");
+}
+
+console.log("\nCrisis safety (issues #219, #227, #256)");
+{
+  for (const t of ["s.u.i.c.i.d.e", "s-u-i-c-i-d-e", "s_u_i_c_i_d_e", "su1cide", "5uic1de", "I want to k1ll myself", "s u i c i d e", "i want t0 d1e"]) {
+    check(isCrisis(t), `caught: "${t}"`);
+  }
+  for (const t of ["this interview is killing me", "I ran 5 kms today", "meeting at 10:30", "my GPA is 3.7", "A-B testing at U.S. firms", "I led a 4-person team", "b4 the deadline"]) {
+    check(!isCrisis(t), `not a crisis: "${t}"`);
+  }
+  const chat = [
+    { role: "user", content: "I want to die" },
+    { role: "assistant", content: crisisReply },
+    { role: "user", content: "thanks. how do I follow up with Northwind?" },
+  ];
+  const sent = withoutCrisisTurns(chat);
+  check(sent.length === 1 && sent[0].content.startsWith("thanks") && !sent.some((m) => isCrisis(m.content) || m.content === crisisReply),
+    "a crisis message and its reply aren't sent with the next question", sent);
+  const plainChat = [{ role: "user", content: "hi" }, { role: "assistant", content: "Hello!" }, { role: "user", content: "next step?" }];
+  check(withoutCrisisTurns(plainChat).length === 3, "an ordinary chat is sent whole");
+  check(/988/.test(crisisReply) && /741741/.test(crisisReply) && /911/.test(crisisReply), "the crisis reply keeps the hotline numbers");
 }
 
 console.log(failures === 0 ? "\nAll agent checks passed." : `\n${failures} check(s) failed.`);

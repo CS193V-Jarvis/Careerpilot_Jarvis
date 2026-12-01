@@ -149,8 +149,10 @@ final class CoachSession {
                 if cloud.crisis == true { phase = .crisis; return }
                 coached = true
                 source = .claude
-                if !cloud.reaction.isEmpty { reaction = cloud.reaction }
-                followUp = followUpsLeft > 0 && !cloud.followUp.isEmpty ? cloud.followUp : nil
+                // Cleaned on the phone too, like every AI answer (AIDisplay.swift, issue #227).
+                let cloudReaction = AIDisplay.clean(cloud.reaction), cloudFollowUp = AIDisplay.clean(cloud.followUp)
+                if !cloudReaction.isEmpty { reaction = cloudReaction }
+                followUp = followUpsLeft > 0 && !cloudFollowUp.isEmpty ? cloudFollowUp : nil
                 aiScores.append((cloud.structure, cloud.specifics))
                 aiSpots.formUnion(cloud.weakSpots.compactMap(WeakSpot.init(rawValue:)))
             }
@@ -263,7 +265,9 @@ final class CoachSession {
         guard CloudAI.isOn, source == .claude else { return }
         let request = cloudRequest(followUpsLeft: 0)
         guard let r = await Self.withTimeLimit(30, { try await CloudAI.coachReview(request) }), r.crisis != true else { return }
-        let review = Review(strengths: r.strengths, topFix: r.topFix, stronger: r.stronger)
+        // Cleaned on the phone too, like every AI answer (AIDisplay.swift, issue #227). `stronger` has a Copy button.
+        let review = Review(strengths: r.strengths.map(AIDisplay.clean).filter { !$0.isEmpty },
+                            topFix: AIDisplay.clean(r.topFix), stronger: AIDisplay.clean(r.stronger))
         guard !review.topFix.isEmpty || !review.stronger.isEmpty else { return }
         summary?.review = review
     }
