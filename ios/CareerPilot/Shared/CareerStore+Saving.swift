@@ -224,6 +224,14 @@ extension CareerStore {
         if let data = try? JSONEncoder().encode(snapshot()) {
             // iOS file protection: encrypted on the phone and unreadable until it's first unlocked.
             try? data.write(to: saveFile, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            // Left out of iCloud and computer backups (#223): those can be read by Apple or anyone with
+            // the computer, and this file isn't encrypted with your key. The encrypted account copy
+            // brings it back on a new phone. Set after every write, because an atomic write makes a
+            // new file.
+            var url = saveFile
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = true
+            try? url.setResourceValues(values)
         }
         if markChanged { scheduleUpload() }
     }
