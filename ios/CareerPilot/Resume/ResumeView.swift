@@ -11,6 +11,7 @@ enum ResumeSheet: Identifiable {
     case coverLetter(applicationID: String)
     case addLine
     case editLine(bulletID: String)
+    case editSection(String)
     case editSummary
     case editContact
     case importResume
@@ -23,6 +24,7 @@ enum ResumeSheet: Identifiable {
         case .coverLetter(let id): return "cover-\(id)"
         case .addLine: return "add-line"
         case .editLine(let id): return "edit-\(id)"
+        case .editSection(let name): return "section-\(name)"
         case .editSummary: return "edit-summary"
         case .editContact: return "edit-contact"
         case .importResume: return "import"
@@ -45,8 +47,16 @@ struct ResumeView: View {
                 contactCard
                 SectionTitle("Summary")
                 cvSummaryCard
+                // Each experience is its own section, with its heading and its lines edited separately (#194).
                 ForEach(store.resumeSections, id: \.self) { section in
-                    SectionTitle(section)
+                    HStack(alignment: .firstTextBaseline) {
+                        SectionTitle(section)
+                        Spacer(minLength: 8)
+                        Button("Edit") { sheet = .editSection(section) }
+                            .font(.subheadline.weight(.semibold))
+                            .frame(minHeight: 44)
+                            .accessibilityLabel("Edit the heading \(section)")
+                    }
                     sectionCard(section)
                 }
                 HStack {
@@ -56,7 +66,7 @@ struct ResumeView: View {
                         .buttonStyle(ChipStyle())
                 }
                 if !store.bullets.isEmpty {
-                    Text("Press and hold a line to edit or remove it.")
+                    Text("Tap Edit to change an experience’s heading, or tap a line to edit it. Press and hold a line to remove it.")
                         .font(.footnote)
                         .foregroundStyle(Theme.ink2)
                 }
@@ -175,7 +185,16 @@ struct ResumeView: View {
                         .fill(bullet.strong ? Theme.kept : Theme.awake)
                         .frame(width: 4)
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(bullet.text)
+                        // Tap a line to edit it, like a task on Home.
+                        Button { sheet = .editLine(bulletID: bullet.id) } label: {
+                            Text(bullet.text)
+                                .foregroundStyle(Theme.ink)
+                                .multilineTextAlignment(.leading)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Edits this line")
                         if !bullet.strong {
                             Text(bullet.suggestion != nil
                                  ? "Says what you were responsible for, not what changed"
@@ -330,6 +349,14 @@ struct ResumeView: View {
                     store.editBullet(bulletID, to: text)
                     toast = "Saved as version \(store.resumeVersion)."
                 }
+            }
+        case .editSection(let section):
+            EditTextSheet(title: "Heading", initialText: section,
+                          footer: "The role and where, like “Product Lead, StudyLoop”. The lines under it stay the same.",
+                          maxLength: 80) { text in
+                guard !text.isEmpty else { return }
+                store.renameResumeSection(section, to: text)
+                toast = "Heading saved. Saved as version \(store.resumeVersion)."
             }
         case .editSummary:
             EditTextSheet(title: "Summary", initialText: store.cvSummary,

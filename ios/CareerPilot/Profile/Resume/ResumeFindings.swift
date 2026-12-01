@@ -91,10 +91,11 @@ struct ResumeFindings: Equatable {
 
     /// How many things would be added or changed.
     var count: Int {
-        [useHeadline && !headline.isEmpty, useEducation && !education.isEmpty, useStartTerm && !startTerm.isEmpty]
-            .filter { $0 }.count
-            + roles.count + industries.count + locations.count + skills.count + strengths.count + areas.count
-            + stories.filter(\.included).count + lines.filter(\.included).count
+        // In parts, with types, so the compiler doesn't time out working out one long expression.
+        let flags: [Bool] = [useHeadline && !headline.isEmpty, useEducation && !education.isEmpty, useStartTerm && !startTerm.isEmpty]
+        let picked: Int = roles.count + industries.count + locations.count + skills.count + strengths.count + areas.count
+        let included: Int = stories.filter(\.included).count + lines.filter(\.included).count
+        return flags.filter { $0 }.count + picked + included
     }
 
     var isEmpty: Bool {
@@ -174,8 +175,11 @@ struct ResumeFindings: Equatable {
             let words = text.split(whereSeparator: \.isWhitespace).count
             guard words >= 3, !seen.contains(where: { sameLine($0, text) }) else { continue }
             seen.append(text)
-            let section = [b.title, b.organization].filter { !$0.isEmpty }.joined(separator: ", ")
-            out.append(LineDraft(section: String((section.isEmpty ? "Projects and activities" : section).prefix(60)), text: text))
+            // The job's title and organization when they were recognized, otherwise the header line as
+            // written, so each experience or project gets its own section (#194).
+            let named = [b.title, b.organization].filter { !$0.isEmpty }.joined(separator: ", ")
+            let section = !named.isEmpty ? named : !b.header.isEmpty ? b.header : "Projects and activities"
+            out.append(LineDraft(section: ResumeParser.shortened(section, to: ResumeParser.maxHeader), text: text))
             if out.count == limit { break }
         }
         return out

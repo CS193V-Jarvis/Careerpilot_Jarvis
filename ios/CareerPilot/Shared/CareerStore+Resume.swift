@@ -249,7 +249,7 @@ extension CareerStore {
     /// says what changed, with a number if you have one.
     func addBullet(section: String, text: String) {
         let line = String(text.prefix(160))
-        bullets.append(ResumeBullet(id: "b-\(UUID().uuidString)", section: String(section.prefix(60)),
+        bullets.append(ResumeBullet(id: "b-\(UUID().uuidString)", section: String(section.prefix(80)),
                                     text: line, strong: line.contains(where: \.isNumber)))
         resumeVersion += 1
         resumeUpdated = Demo.today
@@ -278,6 +278,18 @@ extension CareerStore {
     /// The master resume as plain text, to paste into a document or a job site.
     var resumePlainText: String {
         masterResumeDoc.plainText
+    }
+
+    /// Renames one experience's heading on the master resume (#194). Every line under it moves with it;
+    /// renaming it to a heading that's already there joins the two.
+    func renameResumeSection(_ old: String, to new: String) {
+        let name = String(new.trimmingCharacters(in: .whitespacesAndNewlines).prefix(80))
+        guard !name.isEmpty, name != old, bullets.contains(where: { $0.section == old }) else { return }
+        for i in bullets.indices where bullets[i].section == old {
+            bullets[i].section = name
+        }
+        resumeVersion += 1
+        resumeUpdated = Demo.today
     }
 
     func removeBullet(_ bulletID: String) {

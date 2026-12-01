@@ -185,6 +185,49 @@ I'm a junior studying Mechanical Engineering at Georgia Tech. Last summer I was 
 ("8. Nothing useful", "hello", { r in
     check(r.education.isEmpty && r.skills.isEmpty && r.titles.isEmpty, "finds nothing, without crashing", r)
 }),
+// Issue #194: a job's header line was read as one of its bullets when it had no known title word,
+// or was long enough to look like a sentence. Each header here sits right above its bullets.
+("9. Headers without a known title, or long ones (#194)", """
+EXPERIENCE
+StudyLoop, co-founder and product lead for a campus study app
+• Grew weekly users from 40 to 600 in one term by running user interviews
+• Wrote the product spec and led a team of four engineers
+The Stanford Daily · Data Desk
+Sep 2024 – Present
+• Built an elections dashboard read by 20,000 people on election night
+Palo Alto Food Bank, organizing weekend shifts for the youth program
+• Scheduled 50 volunteers each weekend with a shared Google Sheet
+PROJECTS
+Campus Eats — a SwiftUI app for dining hall menus
+• Shipped to 300 students in the first two weeks of the quarter
+""", { r in
+    let texts = r.bullets.map(\.text)
+    check(!texts.contains { $0.contains("co-founder and product lead") }, "a long header isn't a bullet", texts)
+    check(!texts.contains { $0.contains("organizing weekend shifts") }, "a header with no title word isn't a bullet", texts)
+    check(!texts.contains { $0.contains("Data Desk") || $0.contains("Present") }, "nor its date line", texts)
+    check(r.bullets.count == 5, "exactly the 5 real bullets", texts)
+    check(r.bullets.first { $0.text.contains("600") }?.header == "StudyLoop, co-founder and product lead for a campus study app",
+          "bullets keep the header they were under", r.bullets.map(\.header))
+    check(r.bullets.first { $0.text.contains("elections dashboard") }?.header == "The Stanford Daily · Data Desk",
+          "the next job's bullet is under the next header, not the one before", r.bullets.map(\.header))
+    check(r.bullets.first { $0.text.contains("50 volunteers") }?.header == "Palo Alto Food Bank, organizing weekend shifts for the youth program",
+          "a header with no title word still starts its own section", r.bullets.map(\.header))
+    check(r.bullets.first { $0.text.contains("300 students") }?.header == "Campus Eats — a SwiftUI app for dining hall menus",
+          "a project's bullets are under the project", r.bullets.map(\.header))
+}),
+("10. A bullet split over two lines (as PDFs often do)", """
+EXPERIENCE
+Teaching Assistant, Stanford Computer Science Department    Jan 2025 – Present
+• Led weekly sections for 30 students in Python and graded
+problem sets for the intro course
+• Held office hours twice a week for students who were stuck
+""", { r in
+    let texts = r.bullets.map(\.text)
+    check(texts.contains("Led weekly sections for 30 students in Python and graded problem sets for the intro course"),
+          "the two halves are joined", texts)
+    check(r.bullets.count == 2, "two bullets, not three", texts)
+    check(r.bullets.allSatisfy { $0.title == "Teaching Assistant" }, "both under the job", r.bullets.map(\.title))
+}),
 ]
 
 for sample in samples {

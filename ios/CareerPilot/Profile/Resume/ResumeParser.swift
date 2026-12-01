@@ -12,6 +12,8 @@ import Foundation
 // - Skills: the Skills section's lists ("Languages: Python, Java"), plus well-known tools named
 //   anywhere (Excel, Figma, SQL…).
 // - Job titles: short lines in Experience with a title word (Intern, Analyst, Engineer, Tutor…).
+// - Each job's or project's header: the plain line right above its bullets (dates on their own line
+//   are skipped), whatever words it uses, so a header is never mistaken for a bullet (#194).
 // - Places: "City, ST" (or a full state name), and "Remote".
 // - Interest areas: the same keywords the jobs server uses (AreaKeywords.swift), plus the major.
 //
@@ -23,6 +25,9 @@ struct Bullet: Equatable {
     /// The job it was written under ("" for projects and activities).
     var title = ""
     var organization = ""
+    /// The header line it was under, as written (without dates), like "StudyLoop, product lead".
+    /// Set even when no job title was recognized in it, so every experience keeps its own section (#194).
+    var header = ""
 }
 
 struct ParsedResume: Equatable {
@@ -352,26 +357,91 @@ enum ResumeParser {
         return "•●▪◦‣∙·*-–—►➢✓".contains(c)
     }
 
-    /// Bullets (and long sentences that aren't a job's header line), each with the job above it.
+    /// A job's or project's header: a plain (non-bullet) line with a bullet right below it, or below
+    /// a line that's only dates or a place ("Sep 2024 – Present", "Palo Alto, CA"). Short enough to be
+    /// a heading, and not a sentence or a lead-in like "Responsibilities:" (#194).
+    static func isHeader(at i: Int, in lines: [String]) -> Bool {
+        let line = lines[i]
+        guard !isBullet(line), !isDateOrPlaceOnly(line), line.split(separator: " ").count <= 16,
+              !line.hasSuffix("."), !line.hasSuffix(":") else { return false }
+        var next = i + 1
+        while next < lines.count, isDateOrPlaceOnly(lines[next]) { next += 1 }
+        return next < lines.count && isBullet(lines[next])
+    }
+
+    /// A line that's only dates and places, like "Jun 2025 – Aug 2025" or "Palo Alto, CA · Remote".
+    static func isDateOrPlaceOnly(_ line: String) -> Bool {
+        let parts = splitHeader(line.replacingOccurrences(of: " · ", with: " | "))
+        return !parts.isEmpty && parts.allSatisfy { isDateOrPlace($0) || $0.lowercased() == "present" }
+    }
+
+    /// A header line as shown on the resume page: without its dates, places or trailing separators.
+    static func cleanHeader(_ line: String) -> String {
+        let parts = splitHeader(line.replacingOccurrences(of: " · ", with: " | "))
+        // "Teaching Assistant, Stanford CS    Jan 2025 – Present": drop the date part, keep the rest as written.
+        var text = line
+        for part in parts where isDateOrPlace(part) && firstMatch(#"(19|20)\d\d|[Pp]resent"#, in: part) != nil {
+            text = text.replacingOccurrences(of: part, with: "")
+        }
+        text = text.replacingOccurrences(of: #"\s{2,}"#, with: " ", options: .regularExpression)
+        let trim = CharacterSet.whitespaces.union(CharacterSet(charactersIn: "|·—–-,"))
+        return shortened(text.trimmingCharacters(in: trim), to: maxHeader)
+    }
+
+    /// Longest header kept (ResumeBullet.section uses the same limit).
+    static let maxHeader = 80
+
+    /// Cut at a word, so a long header doesn't end mid-word ("…campus study ap").
+    static func shortened(_ text: String, to limit: Int) -> String {
+        guard text.count > limit else { return text }
+        let cut = String(text.prefix(limit))
+        guard let space = cut.lastIndex(of: " ") else { return cut }
+        return String(cut[..<space]).trimmingCharacters(in: .whitespaces.union(.punctuationCharacters))
+    }
+
+    /// Bullets (and long sentences that aren't a header line), each with the job or project above it.
+    /// A bullet that a PDF split over two lines is joined back together.
     static func parseBullets(_ lines: [String], titles: [String], organizations: [String]) -> [Bullet] {
         var out: [Bullet] = []
         var job = -1
-        for raw in lines {
+        var header = ""
+        var lastWasBullet = false
+        for (index, raw) in lines.enumerated() {
             let line = raw.replacingOccurrences(of: #"\([^)]*\)"#, with: "", options: .regularExpression)
-            if !isBullet(raw), let i = splitHeader(line).compactMap({ part -> Int? in
+            let titleIndex = isBullet(raw) ? nil : splitHeader(line).compactMap({ part -> Int? in
                 guard hasTitleWord(part) else { return nil }
                 let t = cleanTitle(part)
                 return titles.firstIndex { $0.caseInsensitiveCompare(t) == .orderedSame }
-            }).first {
-                job = i // a job's header line: the bullets below belong to it
+            }).first
+            // The rest of a bullet the PDF wrapped onto the next line: starts lowercase, under a bullet.
+            // Checked before headers, since it also sits right above the next bullet.
+            if !isBullet(raw), titleIndex == nil, lastWasBullet, let first = raw.first, first.isLowercase,
+               var last = out.popLast() {
+                last.text = String((last.text + " " + raw).prefix(240))
+                out.append(last)
                 continue
             }
+            if let titleIndex {
+                job = titleIndex // a job's header line: the bullets below belong to it
+                header = cleanHeader(raw)
+                lastWasBullet = false
+                continue
+            }
+            if isHeader(at: index, in: lines) {
+                job = -1 // a header with no title we know (a project, a club, a long or unusual title)
+                header = cleanHeader(raw)
+                lastWasBullet = false
+                continue
+            }
+            if isDateOrPlaceOnly(raw) { lastWasBullet = false; continue }
             let text = raw.trimmingCharacters(in: CharacterSet(charactersIn: "•●▪◦‣∙·*-–—►➢✓ "))
             let sentence = !isBullet(raw) && raw.split(separator: " ").count >= 8 && !raw.contains("|")
                 && firstMatch(#"(19|20)\d\d"#, in: raw) == nil
-            guard isBullet(raw) || sentence, text.split(separator: " ").count >= 6 else { continue }
+            guard isBullet(raw) || sentence, text.split(separator: " ").count >= 6 else { lastWasBullet = false; continue }
             out.append(Bullet(text: String(text.prefix(240)),
-                              title: titles[safe: job] ?? "", organization: organizations[safe: job] ?? ""))
+                              title: titles[safe: job] ?? "", organization: organizations[safe: job] ?? "",
+                              header: header))
+            lastWasBullet = isBullet(raw)
         }
         return out
     }

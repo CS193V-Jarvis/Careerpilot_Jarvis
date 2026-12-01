@@ -1360,6 +1360,26 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     ct.contacts.append(Contact(name: "Eli", company: "Kite", role: "Software Engineer"))
     check(ct.peopleInSameRole(for: "t1").map(\.name) == ["Dee"], "people you know in this kind of role elsewhere (a PM, not the engineer)", ct.peopleInSameRole(for: "t1").map(\.name))
     check(!ct.peopleInSameRole(for: "t1").contains { $0.name == "Cam Lee" }, "people at this company aren't listed twice")
+
+    print("\nResume page: each experience's heading is edited on its own (#194)")
+    let headingStore = emptyStore()
+    headingStore.bullets = [ResumeBullet(id: "x1", section: "StudyLoop, co-founder", text: "Grew users from 40 to 600", strong: true),
+                  ResumeBullet(id: "x2", section: "StudyLoop, co-founder", text: "Wrote the product spec", strong: false),
+                  ResumeBullet(id: "x3", section: "Food Bank", text: "Scheduled 50 volunteers", strong: true)]
+    let versionBefore = headingStore.resumeVersion
+    headingStore.renameResumeSection("StudyLoop, co-founder", to: "  Product Lead, StudyLoop  ")
+    check(headingStore.resumeSections == ["Product Lead, StudyLoop", "Food Bank"], "renaming a heading keeps its place", headingStore.resumeSections)
+    check(headingStore.bullets.filter { $0.section == "Product Lead, StudyLoop" }.map(\.id) == ["x1", "x2"], "and every line under it moves with it")
+    check(headingStore.bullets.map(\.text) == ["Grew users from 40 to 600", "Wrote the product spec", "Scheduled 50 volunteers"], "the lines' words don't change")
+    check(headingStore.resumeVersion == versionBefore + 1, "it counts as a new resume version", headingStore.resumeVersion)
+    headingStore.renameResumeSection("Food Bank", to: "   ")
+    check(headingStore.resumeSections.contains("Food Bank"), "an empty heading is refused")
+    headingStore.renameResumeSection("Food Bank", to: "Product Lead, StudyLoop")
+    check(headingStore.resumeSections == ["Product Lead, StudyLoop"], "renaming to a heading that's there joins the two", headingStore.resumeSections)
+    headingStore.renameResumeSection("Nope", to: "Anything")
+    check(!headingStore.resumeSections.contains("Anything"), "a heading that isn't there: nothing changes")
+    headingStore.renameResumeSection("Product Lead, StudyLoop", to: String(repeating: "a", count: 200))
+    check(headingStore.resumeSections.first?.count == 80, "long headings are cut to 80 characters", headingStore.resumeSections.first?.count ?? 0)
 }
 
 MainActor.assumeIsolated { run() }
