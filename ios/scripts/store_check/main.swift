@@ -1390,6 +1390,10 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
           "names (full, first, last, any case) are replaced", ChatInsights.withoutNames("Dana Kim said Dana likes kim chi. DANA too.", names: ["Dana Kim"]))
     check(ChatInsights.withoutNames("Danaher is big", names: ["Dana"]) == "Danaher is big", "only whole words: “Danaher” stays")
     check(ChatInsights.withoutNames("a (b) c", names: ["(b)", "a.b"]) .contains("c"), "names with symbols don't break the pattern")
+    let cloudNote = ChatInsights.forCloud("Dana told Sam Lee to email dana.kim@payly.com or call (650) 555-1234, +1 650 555 9876 or 6505550000. See payly.com/jobs. Teams ship every 2 weeks.",
+                                          contactNames: ["Dana Kim"], studentName: "Sam Lee")
+    check(cloudNote == "[their name] told [the student] to email [removed] or call [removed], [removed] or [removed] See [removed] Teams ship every 2 weeks.",
+          "chat notes for the cloud: no contact or student name, email, phone or link; ordinary numbers stay (#229)", cloudNote)
 
     let cc = emptyStore()
     cc.name = "Sam"
