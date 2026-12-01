@@ -23,8 +23,10 @@ func runPasswordTests() {
         let got = PasswordStrength.check(pw, email: "jordan@stanford.edu", name: "Jordan Lee")
         check(got.acceptable, "\"\(pw)\" accepted (\(got))", got)
     }
-    check(PasswordStrength.check("123456", minimum: 6) == .pattern, "data passcode 123456 refused", PasswordStrength.check("123456", minimum: 6))
-    check(PasswordStrength.check("k7-moss-q", minimum: 6).acceptable, "a decent data passcode accepted", PasswordStrength.check("k7-moss-q", minimum: 6))
+    // Data passcodes need 10 characters (UnlockDataView.minimumPasscode, #224).
+    check(PasswordStrength.check("1234567890", minimum: 10) == .pattern, "data passcode 1234567890 refused", PasswordStrength.check("1234567890", minimum: 10))
+    check(PasswordStrength.check("k7-moss-q", minimum: 10) == .tooShort(needed: 10), "a 9-character data passcode is too short", PasswordStrength.check("k7-moss-q", minimum: 10))
+    check(PasswordStrength.check("k7-moss-quay", minimum: 10).acceptable, "a decent data passcode accepted", PasswordStrength.check("k7-moss-quay", minimum: 10))
     check(PasswordStrength.check("abc", minimum: 8) == .tooShort(needed: 8), "very short input doesn't crash", "")
 
     print("16. Reading the Pwned Passwords answer")

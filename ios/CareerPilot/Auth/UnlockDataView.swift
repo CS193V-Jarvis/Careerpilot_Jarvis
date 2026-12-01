@@ -40,7 +40,11 @@ struct UnlockDataView: View {
     @State private var problem: String?
     @State private var confirmingFresh = false
 
-    static let minimumPasscode = 6
+    /// For a new passcode. Anyone with the encrypted copy can guess passcodes on their own computer,
+    /// so it's longer than the account password's 8 (#224).
+    static let minimumPasscode = 10
+    /// Passcodes made before #224 could be 6 characters, and they still unlock.
+    static let oldMinimumPasscode = 6
 
     var body: some View {
         NavigationStack {
@@ -99,7 +103,7 @@ struct UnlockDataView: View {
         case .enterPasscode:
             intro("Your saved data is encrypted with the data passcode you chose, so only you can read it. Enter it once on this phone.")
             secureField("Data passcode", text: $secret)
-            primary("Unlock", enabled: secret.count >= Self.minimumPasscode) { await unlockWithPasscode() }
+            primary("Unlock", enabled: secret.count >= Self.oldMinimumPasscode) { await unlockWithPasscode() }
             Button("Forgot your passcode?") { confirmingFresh = true }
                 .font(.subheadline)
                 .frame(minHeight: 44)

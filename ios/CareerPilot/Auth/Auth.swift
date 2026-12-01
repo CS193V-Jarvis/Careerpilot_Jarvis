@@ -178,8 +178,12 @@ final class AuthModel {
               let googleURL = URL(string: link) else {
             throw AuthError(message: "\(provider.name) sign-in didn't start. Try again.")
         }
-        // Neon Auth checks these when the verifier comes back, so only this phone can finish.
+        // Neon Auth checks these when the verifier comes back, so only this phone can finish. Without
+        // them, a verifier would work on any phone, so stop rather than carry on (#224).
         let challenge = AuthAPI.cookies(from: startResponse, endingIn: ["session_challenge", "session_challange"])
+        guard !challenge.isEmpty else {
+            throw AuthError(message: "\(provider.name) sign-in didn't start. Try again.")
+        }
 
         let returned: URL
         do {
@@ -197,7 +201,7 @@ final class AuthModel {
         let (data, response) = try await AuthAPI.request(
             "get-session", method: "GET",
             query: [URLQueryItem(name: "neon_auth_session_verifier", value: verifier)],
-            cookie: challenge.isEmpty ? nil : challenge)
+            cookie: challenge)
         let body = try? JSONDecoder().decode(AuthAPI.Body?.self, from: data)
         guard let user = body?.user, let cookie = AuthAPI.sessionCookie(from: response) else {
             throw AuthError(message: "Signing in with \(provider.name) didn't finish. Try again.")
