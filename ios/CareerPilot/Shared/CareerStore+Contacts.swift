@@ -36,6 +36,11 @@ extension CareerStore {
         contacts.removeAll { $0.id == id }
     }
 
+    /// Sets, changes or (with nil) removes the coffee chat date ("Set up a coffee chat").
+    func setChatDate(_ id: String, _ date: Date?) {
+        updateContact(id) { $0.chatDate = date }
+    }
+
     /// "We had a chat today": records it, and clears the follow-up it was for.
     func logChat(_ id: String) {
         updateContact(id) { c in

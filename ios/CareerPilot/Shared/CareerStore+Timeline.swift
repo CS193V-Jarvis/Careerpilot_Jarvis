@@ -7,7 +7,7 @@ import Foundation
 
 /// One dated step on the timeline.
 struct TimelineItem: Identifiable {
-    enum Kind { case deadline, applied, round, offerDecision, start, followUp }
+    enum Kind { case deadline, applied, round, offerDecision, start, followUp, coffeeChat }
     let id: String
     let applicationID: String
     let date: Date
@@ -64,6 +64,12 @@ extension CareerStore {
             }
         }
         for contact in contacts {
+            if let date = contact.chatDate {
+                items.append(TimelineItem(id: "c-\(contact.id)", applicationID: contact.applicationID ?? "", date: date,
+                                          kind: .coffeeChat, title: "Coffee chat with \(contact.name)",
+                                          detail: contact.company.isEmpty ? "Coffee chat" : "Coffee chat · \(contact.company)",
+                                          done: date < Demo.today, contactID: contact.id))
+            }
             guard let date = contact.followUp else { continue }
             let at = contact.company.isEmpty ? "" : " (\(contact.company))"
             items.append(TimelineItem(id: "p-\(contact.id)", applicationID: contact.applicationID ?? "", date: date,

@@ -55,7 +55,7 @@ The iPhone app is checked against Jakob Nielsen's [10 usability heuristics](http
 ## 8. Aesthetic and minimalist design
 *Only what's needed.*
 - Home is one greeting, three numbers, one Today card and one event; the Today card has a single To do list.
-- **Changed:** coffee chats moved from Jobs to Discover, which now has Events and People (a switch under the title). A person's page no longer has "About this role" or "Record a chat and make notes".
+- **Changed:** coffee chats moved from Jobs to Discover, which now has Events and People (a switch under the title). A person's page no longer has "About this role", "Record a chat and make notes" or "We had a chat today"; **Set up a coffee chat** picks the chat's date and time, like an interview's date on Jobs.
 - Short rows instead of big cards on Jobs; tips can be dismissed with Got it.
 - **Removed:** the Timeline screen on Jobs (every date, week by week). The dates still drive check-in reminders and the "Next:" line on Profile.
 - **Changed:** a new account's Home shows **Get started** (four first steps, "1 of 4 done") in place of the numbers row, and the + tip waits until it's done or hidden.

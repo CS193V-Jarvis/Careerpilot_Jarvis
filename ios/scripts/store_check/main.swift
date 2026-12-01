@@ -317,6 +317,24 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     c.logChat(maya) // twice on the same day
     check(c.contact(maya)?.chats.count == 1 && c.contact(maya)?.followUp == nil, "logging a chat clears the follow-up, once a day")
     check(!c.timeline.contains { $0.contactID == maya }, "so it leaves the timeline")
+
+    print("16b. Set up a coffee chat: a date and time, like an interview's")
+    let cd = emptyStore()
+    let dee = cd.addContact(name: "Dee Park", company: "Orbit")
+    check(cd.contact(dee)?.chatDate == nil && !cd.timeline.contains { $0.kind == .coffeeChat }, "no date until one is set up")
+    let chatOn = Demo.calendar.date(bySettingHour: 12, minute: 0, second: 0, of: Demo.calendar.date(byAdding: .day, value: 2, to: Demo.today)!)!
+    cd.setChatDate(dee, chatOn)
+    check(cd.contact(dee)?.chatDate == chatOn, "the date and time are saved")
+    let chatStep = cd.timeline.first { $0.kind == .coffeeChat }
+    check(chatStep?.contactID == dee && chatStep?.title == "Coffee chat with Dee Park" && chatStep?.done == false,
+          "it's a dated step (Profile's Next line, a check-in that morning)", chatStep?.title ?? "none")
+    let movedOn = Demo.calendar.date(byAdding: .day, value: 5, to: chatOn)!
+    cd.setChatDate(dee, movedOn)
+    check(cd.timeline.filter { $0.kind == .coffeeChat }.map(\.date) == [movedOn], "changing it moves it, without a second one")
+    cd.setChatDate(dee, nil)
+    check(cd.contact(dee)?.chatDate == nil && !cd.timeline.contains { $0.kind == .coffeeChat }, "Remove the date takes it off")
+    let savedBefore = try? JSONDecoder().decode(Contact.self, from: Data(#"{"id":"o","name":"Old","company":"","role":"","howMet":"","chats":[],"notes":""}"#.utf8))
+    check(savedBefore != nil && savedBefore?.chatDate == nil, "a person saved before chat dates still loads")
     c.addApplication(company: "Lumen", role: "PM")
     let app = c.applications[0].id
     c.updateContact(bo) { $0.applicationID = app }

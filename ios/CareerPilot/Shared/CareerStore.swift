@@ -53,6 +53,9 @@ struct Contact: Identifiable, Codable, Equatable {
     var notes = ""
     /// The application it's about, if any.
     var applicationID: String?
+    /// The coffee chat set up with them ("Set up a coffee chat", CoffeeChatDate.swift). Optional so
+    /// older saves still load.
+    var chatDate: Date? = nil
 }
 
 /// One interview round, like "Recruiter screen" or "Final round".

@@ -42,6 +42,11 @@ struct ContactsView: View {
                             Text(subtitle(contact))
                                 .font(.footnote)
                                 .foregroundStyle(Theme.ink2)
+                            if let date = contact.chatDate, date >= Demo.calendar.startOfDay(for: Demo.today) {
+                                Text("Coffee chat \(CoffeeChatDateSheet.when(date))")
+                                    .font(.footnote.weight(.semibold))
+                                    .foregroundStyle(Theme.awake)
+                            }
                             if let line = followUpLine(contact) {
                                 Text(line)
                                     .font(.footnote.weight(.semibold))
@@ -92,6 +97,7 @@ struct ContactForm: View {
     let contactID: String
     @Environment(CareerStore.self) private var store
     @State private var drafting = false
+    @State private var settingDate = false
 
     var body: some View {
         if let c = store.contact(contactID) {
@@ -115,8 +121,13 @@ struct ContactForm: View {
                         DatePicker("On", selection: Binding(get: { date }, set: { d in store.updateContact(contactID) { $0.followUp = d } }),
                                    displayedComponents: .date)
                     }
-                    Button("We had a chat today") { store.logChat(contactID) }
                     Button("Draft a coffee chat request") { drafting = true }
+                    // Like an interview's date on Jobs: a date and time, changed or removed any time.
+                    if let date = c.chatDate {
+                        Label("Coffee chat \(CoffeeChatDateSheet.when(date))", systemImage: "calendar")
+                            .foregroundStyle(Theme.awake)
+                    }
+                    Button(c.chatDate == nil ? "Set up a coffee chat" : "Change the coffee chat date") { settingDate = true }
                 } header: {
                     Text("Chats")
                 } footer: {
@@ -129,6 +140,9 @@ struct ContactForm: View {
             }
             .navigationTitle(c.name.isEmpty ? "Person" : c.name)
             .navigationBarTitleDisplayMode(.inline)
+            .sheet(isPresented: $settingDate) {
+                CoffeeChatDateSheet(contactID: contactID)
+            }
             .sheet(isPresented: $drafting) {
                 DraftSheet(title: "Coffee chat: \(c.name)", initialText: store.coffeeChatDraft(for: c),
                            confirmTitle: "Copy, then set a follow-up in a week") {
