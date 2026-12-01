@@ -9,9 +9,8 @@ import Security
 // server (and anyone who can read the database, including the team and Neon) only ever stores
 // scrambled bytes. Every account has a different key.
 //
-// - Google accounts have no password, so they choose a data passcode instead, used the same way
-//   (UnlockDataView.swift). Asked for once per phone, like an encrypted chat app's backup PIN.
-// - The key: PBKDF2-HMAC-SHA256 of your password (or data passcode), 600,000 rounds (slow on purpose, so guessing
+// - Every account has a password (sign-in is password only, #240), and the key is made from it.
+// - The key: PBKDF2-HMAC-SHA256 of your password, 600,000 rounds (slow on purpose, so guessing
 //   passwords is slow too), salted with your account id. Made when you sign in or sign up, the
 //   only times the app has your password. The same password on another phone makes the same key,
 //   so your data opens there too. The password itself is never stored or sent anywhere new.

@@ -16,6 +16,7 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     let s = CareerStore()
     s.name = "Sam"; s.goalTitle = ""; s.headline = ""; s.education = Education(); s.cvSummary = ""; s.resumeContact = ""
     s.applications = []; s.bullets = []; s.contacts = []; s.skills = []; s.roles = []; s.interests = []; s.stories = []; s.topThree = []; s.blocks = []; s.resumeVersion = 1
+    s.startTerms = [] // fresh(name:) has no start term
     return s
 }
 
@@ -166,6 +167,41 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     check(!headingStore.resumeSections.contains("Anything"), "a heading that isn't there: nothing changes")
     headingStore.renameResumeSection("Product Lead, StudyLoop", to: String(repeating: "a", count: 200))
     check(headingStore.resumeSections.first?.count == 100, "long headings are cut to 100 characters", headingStore.resumeSections.first?.count ?? 0)
+
+    print("\nSeveral start terms (#114)")
+    let st = emptyStore()
+    check(st.startTerms.isEmpty && st.startDate.isEmpty, "a new account has none")
+    st.startTerms = ["Spring 2027", "Summer 2027"]
+    check(st.startDate == "Spring 2027", "the first one is still there for places that need one", st.startDate)
+    st.startDate = "Winter 2027"
+    check(st.startTerms == ["Winter 2027"], "setting the single term replaces the list")
+    var review = ResumeFindings()
+    review.useHeadline = false; review.useEducation = false
+    review.startTerms = ["Summer 2027", "Fall 2027"]
+    st.startTerms = ["Spring 2027", "Summer 2027"]
+    st.add(review)
+    check(st.startTerms == ["Spring 2027", "Summer 2027", "Fall 2027"], "the resume step adds terms, without repeats or replacing", st.startTerms)
+    var ai = AISuggestions(); ai.startTerm = "Summer 2027"
+    let offered = ResumeFindings.build(parsed: ParsedResume(), ai: ai, existing: st.profileBasics)
+    check(offered.startTerms.isEmpty, "a term they already have isn't offered again", offered.startTerms)
+    ai.startTerm = "Winter 2028"
+    check(ResumeFindings.build(parsed: ParsedResume(), ai: ai, existing: st.profileBasics).startTerms == ["Winter 2028"], "a new one is")
+
+    print("\nResume review: a chip turned off stays on screen and isn't added (#191)")
+    var picks = ResumeFindings()
+    picks.useHeadline = false; picks.useEducation = false; picks.useStartTerm = false
+    picks.roles = [.init(text: "Product Manager Intern", suggested: true), .init(text: "Data Analyst", suggested: false)]
+    picks.skills = [.init(text: "SQL", suggested: false)]
+    check(picks.count == 3, "everything starts on", picks.count)
+    picks.roles[0].picked = false
+    check(picks.count == 2 && picks.roles.count == 2, "turning one off: still listed, not counted", picks.count)
+    picks.roles[0].picked = true
+    check(picks.count == 3, "turning it back on counts it again", picks.count)
+    picks.roles[1].picked = false
+    let pickStore = emptyStore()
+    let addedCount = pickStore.add(picks)
+    check(pickStore.roles == ["Product Manager Intern"] && pickStore.skills.map(\.name) == ["SQL"], "only the chips left on are added", pickStore.roles)
+    check(addedCount == 2, "and the number added matches", addedCount)
 
     let a = emptyStore()
     var f = ResumeFindings()
@@ -337,6 +373,66 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     c.logChat(maya) // twice on the same day
     check(c.contact(maya)?.chats.count == 1 && c.contact(maya)?.followUp == nil, "logging a chat clears the follow-up, once a day")
     check(!c.timeline.contains { $0.contactID == maya }, "so it leaves the timeline")
+
+    print("16b. Set up a coffee chat: a date and time, like an interview's")
+    let cd = emptyStore()
+    let dee = cd.addContact(name: "Dee Park", company: "Orbit")
+    check(cd.contact(dee)?.chatDate == nil && !cd.timeline.contains { $0.kind == .coffeeChat }, "no date until one is set up")
+    let chatOn = Demo.calendar.date(bySettingHour: 12, minute: 0, second: 0, of: Demo.calendar.date(byAdding: .day, value: 2, to: Demo.today)!)!
+    cd.setChatDate(dee, chatOn)
+    check(cd.contact(dee)?.chatDate == chatOn, "the date and time are saved")
+    let chatStep = cd.timeline.first { $0.kind == .coffeeChat }
+    check(chatStep?.contactID == dee && chatStep?.title == "Coffee chat with Dee Park" && chatStep?.done == false,
+          "it's a dated step (Profile's Next line, a check-in that morning)", chatStep?.title ?? "none")
+    let movedOn = Demo.calendar.date(byAdding: .day, value: 5, to: chatOn)!
+    cd.setChatDate(dee, movedOn)
+    check(cd.timeline.filter { $0.kind == .coffeeChat }.map(\.date) == [movedOn], "changing it moves it, without a second one")
+    cd.setChatDate(dee, nil)
+    check(cd.contact(dee)?.chatDate == nil && !cd.timeline.contains { $0.kind == .coffeeChat }, "Remove the date takes it off")
+    let savedBefore = try? JSONDecoder().decode(Contact.self, from: Data(#"{"id":"o","name":"Old","company":"","role":"","howMet":"","chats":[],"notes":""}"#.utf8))
+    check(savedBefore != nil && savedBefore?.chatDate == nil, "a person saved before chat dates still loads")
+
+    print("16c. We had the chat, and notes before and after")
+    let hc = emptyStore()
+    let eli = hc.addContact(name: "Eli Ross", company: "Kite")
+    check(hc.completeChat(eli) == nil && hc.contact(eli)?.chats.isEmpty == true, "with no chat set up, there's nothing to complete")
+    let chatPast = Demo.calendar.date(bySettingHour: 15, minute: 0, second: 0, of: Demo.calendar.date(byAdding: .day, value: -2, to: Demo.today)!)!
+    hc.setChatDate(eli, chatPast)
+    hc.updateContact(eli) { $0.followUp = day("2026-12-01") }
+    let chatCountedDay = hc.completeChat(eli)
+    check(hc.contact(eli)?.chats == [chatPast], "it's recorded at the chat's date and time", hc.contact(eli)?.chats ?? [])
+    check(hc.contact(eli)?.chatDate == nil && hc.contact(eli)?.followUp == nil, "and clears the date and the follow-up, for the next chat")
+    check(!hc.timeline.contains { $0.kind == .coffeeChat }, "so it leaves the dated steps")
+    hc.undoCompleteChat(eli, date: chatPast, counted: chatCountedDay)
+    check(hc.contact(eli)?.chatDate == chatPast && hc.contact(eli)?.chats.isEmpty == true, "Undo puts the date back and uncounts it")
+    let chatAhead = Demo.calendar.date(byAdding: .day, value: 3, to: Demo.today)!
+    hc.setChatDate(eli, chatAhead)
+    hc.completeChat(eli)
+    check(hc.contact(eli)?.chats == [Demo.today], "had it early: it's recorded now", hc.contact(eli)?.chats ?? [])
+    let laterToday = Demo.calendar.date(byAdding: .hour, value: -3, to: Demo.today)!
+    hc.setChatDate(eli, laterToday)
+    hc.completeChat(eli)
+    check(hc.contact(eli)?.chats.count == 2, "a second chat is recorded too, even close in time", hc.contact(eli)?.chats ?? [])
+    for n in 1...3 {
+        hc.setChatDate(eli, Demo.calendar.date(byAdding: .day, value: -10 * n, to: Demo.today)!)
+        hc.completeChat(eli)
+    }
+    check(hc.contact(eli)?.chats.count == 5, "every chat with them is recorded", hc.contact(eli)?.chats.count ?? 0)
+    let twoSameDay = [Demo.calendar.date(bySettingHour: 9, minute: 0, second: 0, of: Demo.today)!,
+                      Demo.calendar.date(bySettingHour: 14, minute: 0, second: 0, of: Demo.today)!]
+    hc.updateContact(eli) { $0.chats = twoSameDay }
+    hc.setChatDate(eli, twoSameDay[1])
+    let undoThis = hc.completeChat(eli)
+    hc.undoCompleteChat(eli, date: twoSameDay[1], counted: undoThis)
+    check(hc.contact(eli)?.chats == twoSameDay, "Undo removes only that chat, not the others that day", hc.contact(eli)?.chats ?? [])
+    hc.updateContact(eli) { $0.prepNotes = "Ask how she moved from engineering to product. " + String(repeating: "x", count: 3000) }
+    check(hc.contact(eli)?.prepNotes?.count == 2000, "notes before are kept, up to 2,000 characters")
+    hc.updateContact(eli) { $0.notes = "• The intern team ships a feature every two weeks" }
+    hc.addApplication(company: "Kite", role: "PM Intern")
+    let kiteApp = hc.applications[0].id
+    let chatLearned = hc.chatInsights(for: kiteApp).flatMap(\.points)
+    check(chatLearned.contains { $0.contains("ships a feature every two weeks") }, "notes after feed cover letters and interview prep", chatLearned)
+    check(!chatLearned.contains { $0.contains("engineering to product") }, "notes before don't", chatLearned)
     c.addApplication(company: "Lumen", role: "PM")
     let app = c.applications[0].id
     c.updateContact(bo) { $0.applicationID = app }

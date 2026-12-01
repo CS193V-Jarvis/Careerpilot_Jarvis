@@ -8,7 +8,8 @@ import SwiftUI
 // 2. Reading: the text is read on this phone (ResumeText.swift), then ResumeParser finds
 //    education, skills, titles and places. Apple Intelligence adds suggestions if it's on
 //    (ResumeAI.swift); "Skip suggestions" goes on without waiting.
-// 3. Review: everything found, as chips. Tap ✕ to drop one, + to add your own; ✨ marks suggestions
+// 3. Review: everything found, as chips that are on. Tap one to turn it off (it stays, so tap again to
+//    turn it back on, #191), + to add your own; ✨ marks suggestions
 //    to check. One button adds it all (ResumeApply.swift).
 // Nothing is uploaded except what the student adds to their profile (saved and encrypted like the rest).
 
@@ -243,14 +244,14 @@ struct ResumeFlow: View {
         } else {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Here’s what we found").font(.title.bold())
-                Text("Tap ✕ to leave something out, or + to add your own."
+                Text("Everything with a ✓ gets added. Tap one to leave it out, and tap it again to put it back. Type to add your own."
                      + (hasSuggestions ? " ✨ means Career Pilot worked it out from your experience, so check it." : ""))
                     .foregroundStyle(Theme.ink2)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if !findings.headline.isEmpty { headlineCard }
             if !findings.education.isEmpty || store.education.isEmpty { educationCard }
-            if !findings.startTerm.isEmpty || store.startDate.isEmpty { startCard }
+            if !findings.startTerms.isEmpty || store.startTerms.isEmpty { startCard }
             chips("Roles you’d fit", \.roles, add: $newRole, placeholder: "Add a role")
             chips("Interests", \.areas, label: { InterestCatalog.sector($0)?.name ?? $0 })
             chips("Skills (added as “Comfortable”)", \.skills, add: $newSkill, placeholder: "Add a skill")
@@ -326,19 +327,21 @@ struct ResumeFlow: View {
 
     private var startCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("When could you start?").font(.headline)
+            Text("When could you start? Pick any that work.").font(.headline)
             FlowLayout(spacing: 8) {
                 ForEach(ProfileSuggestions.terms, id: \.self) { term in
+                    // Terms already on the profile show as picked; change those on Profile (#114).
+                    let onProfile = store.startTerms.contains(term)
+                    let picked = onProfile || findings.startTerms.contains(term)
                     Button(term) {
-                        findings.startTerm = findings.startTerm == term ? "" : term
+                        if let i = findings.startTerms.firstIndex(of: term) { findings.startTerms.remove(at: i) }
+                        else { findings.startTerms.append(term) }
                         findings.useStartTerm = true
                     }
-                    .buttonStyle(SelectableChipStyle(selected: findings.startTerm == term))
+                    .buttonStyle(SelectableChipStyle(selected: picked))
+                    .disabled(onProfile)
+                    .accessibilityAddTraits(picked ? .isSelected : [])
                 }
-            }
-            if !store.startDate.isEmpty, !findings.startTerm.isEmpty {
-                Toggle("Replace “\(store.startDate)”", isOn: $findings.useStartTerm)
-                    .font(.subheadline)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -352,7 +355,7 @@ struct ResumeFlow: View {
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.border))
     }
 
-    /// A section of chips: tap ✕ to remove; optional "+ Add" field.
+    /// A section of chips: tap one to turn it off or back on (#191); optional "+ Add" field.
     @ViewBuilder
     private func chips(_ title: String, _ path: WritableKeyPath<ResumeFindings, [ResumeFindings.Item]>,
                        add: Binding<String>? = nil, placeholder: String = "",
@@ -365,13 +368,20 @@ struct ResumeFlow: View {
                     FlowLayout(spacing: 8) {
                         ForEach(items) { item in
                             Button {
-                                withAnimation { findings[keyPath: path].removeAll { $0.id == item.id } }
+                                withAnimation {
+                                    if let i = findings[keyPath: path].firstIndex(where: { $0.id == item.id }) {
+                                        findings[keyPath: path][i].picked.toggle()
+                                    }
+                                }
                             } label: {
-                                chip(label(item.text), suggested: item.suggested)
+                                chip(label(item.text), suggested: item.suggested, picked: item.picked)
                             }
                             .buttonStyle(.plain)
-                            .accessibilityLabel("Remove \(label(item.text))")
-                            .accessibilityHint(item.suggested ? "Suggested by Career Pilot." : "From your resume.")
+                            // VoiceOver: "Product Manager Intern. Selected. Suggested by Career Pilot. Tap to leave it out."
+                            .accessibilityLabel(label(item.text))
+                            .accessibilityAddTraits(item.picked ? [.isButton, .isSelected] : .isButton)
+                            .accessibilityHint((item.suggested ? "Suggested by Career Pilot. " : "From your resume. ")
+                                               + (item.picked ? "Tap to leave it out." : "Tap to add it."))
                         }
                     }
                 }
@@ -393,24 +403,32 @@ struct ResumeFlow: View {
         }
     }
 
-    private func chip(_ text: String, suggested: Bool) -> some View {
+    /// On: filled, with a check. Off: an outline with a +, so it's clear it can be added back (#191).
+    private func chip(_ text: String, suggested: Bool, picked: Bool) -> some View {
         HStack(spacing: 6) {
             if suggested { Image(systemName: "sparkles").font(.caption).accessibilityHidden(true) }
             Text(text)
-            Image(systemName: "xmark").font(.caption.weight(.bold)).accessibilityHidden(true)
+            Image(systemName: picked ? "checkmark" : "plus").font(.caption.weight(.bold)).accessibilityHidden(true)
         }
         .font(.subheadline)
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
-        .background(suggested ? Theme.agentSoft : Theme.background, in: Capsule())
-        .overlay(Capsule().strokeBorder(suggested ? Color.clear : Theme.border))
-        .foregroundStyle(suggested ? Theme.agent : Theme.ink)
+        .background(picked ? (suggested ? Theme.agentSoft : Theme.background) : Color.clear, in: Capsule())
+        .overlay(Capsule().strokeBorder(picked ? (suggested ? Color.clear : Theme.border) : Theme.border,
+                                        style: StrokeStyle(lineWidth: 1, dash: picked ? [] : [4, 3])))
+        .foregroundStyle(picked ? (suggested ? Theme.agent : Theme.ink) : Theme.ink2)
         .frame(minHeight: 44)
     }
 
     private func addItem(_ text: Binding<String>, to path: WritableKeyPath<ResumeFindings, [ResumeFindings.Item]>) {
         let t = text.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !t.isEmpty, !findings[keyPath: path].contains(where: { $0.text.caseInsensitiveCompare(t) == .orderedSame }) else { return }
+        guard !t.isEmpty else { return }
+        // Typing one that's already there but turned off turns it back on.
+        if let i = findings[keyPath: path].firstIndex(where: { $0.text.caseInsensitiveCompare(t) == .orderedSame }) {
+            withAnimation { findings[keyPath: path][i].picked = true }
+            text.wrappedValue = ""
+            return
+        }
         withAnimation { findings[keyPath: path].append(.init(text: String(t.prefix(60)), suggested: false)) }
         text.wrappedValue = ""
     }

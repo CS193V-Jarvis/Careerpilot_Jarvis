@@ -14,7 +14,7 @@ import Foundation
 struct ProfileBasics {
     var headline = ""
     var education = Education()
-    var startDate = ""
+    var startTerms: [String] = []
     var roles: [String] = []
     var industries: [String] = []
     var locations: [String] = []
@@ -67,6 +67,9 @@ struct ResumeFindings: Equatable {
         var text: String
         /// Worked out rather than written in the resume: shown with ✨ so the student checks it.
         var suggested: Bool
+        /// On: added to the profile. Tapping a chip turns it off or back on, and it stays on the
+        /// screen either way, so changing your mind is one more tap (#191).
+        var picked = true
     }
 
     var headline = ""
@@ -74,7 +77,8 @@ struct ResumeFindings: Equatable {
     var useHeadline = true
     var education = Education()
     var useEducation = true
-    var startTerm = ""
+    /// Start terms picked on the review, added to the ones already on the profile (#114).
+    var startTerms: [String] = []
     var useStartTerm = true
     var roles: [Item] = []
     var industries: [Item] = []
@@ -92,14 +96,15 @@ struct ResumeFindings: Equatable {
     /// How many things would be added or changed.
     var count: Int {
         // In parts, with types, so the compiler doesn't time out working out one long expression.
-        let flags: [Bool] = [useHeadline && !headline.isEmpty, useEducation && !education.isEmpty, useStartTerm && !startTerm.isEmpty]
-        let picked: Int = roles.count + industries.count + locations.count + skills.count + strengths.count + areas.count
+        let flags: [Bool] = [useHeadline && !headline.isEmpty, useEducation && !education.isEmpty, useStartTerm && !startTerms.isEmpty]
+        // Only the chips that are on (#191).
+        let picked: Int = [roles, industries, locations, skills, strengths, areas].map { $0.filter(\.picked).count }.reduce(0, +)
         let included: Int = stories.filter(\.included).count + lines.filter(\.included).count
         return flags.filter { $0 }.count + picked + included
     }
 
     var isEmpty: Bool {
-        headline.isEmpty && education.isEmpty && startTerm.isEmpty && roles.isEmpty && industries.isEmpty
+        headline.isEmpty && education.isEmpty && startTerms.isEmpty && roles.isEmpty && industries.isEmpty
             && locations.isEmpty && skills.isEmpty && strengths.isEmpty && areas.isEmpty && stories.isEmpty
             && lines.isEmpty
     }
@@ -126,9 +131,10 @@ struct ResumeFindings: Equatable {
         f.headline = sameText(headline, existing.headline) ? "" : headline
         f.useHeadline = existing.headline.isEmpty
 
+        // The AI's guess, if it isn't one of their terms already. Picked terms are added, never replaced.
         let start = ai?.startTerm ?? ""
-        f.startTerm = sameText(start, existing.startDate) ? "" : start
-        f.useStartTerm = existing.startDate.isEmpty
+        f.startTerms = start.isEmpty || existing.startTerms.contains(where: { sameText($0, start) }) ? [] : [start]
+        f.useStartTerm = true
 
         // Interest areas: from the resume's words, then the AI's picks.
         f.areas = items(found: [], suggested: parsed.areaIDs + (ai?.areaIDs ?? []), existing: existing.interests, limit: 6)

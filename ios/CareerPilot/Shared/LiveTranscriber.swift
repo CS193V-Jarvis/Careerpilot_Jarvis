@@ -8,8 +8,8 @@ import Speech
 // never saved: each moment of sound is handed to the recognizer and dropped. Only the text is kept,
 // and only if you choose to save something from it.
 //
-// Used by "Record a chat" on a coffee chat (RecordChatSheet.swift) and "Record my answer" in
-// interview practice (PracticeRecorder.swift).
+// Used by "Record my answer" in interview practice (PracticeRecorder.swift). (Coffee chats don't
+// record any more.)
 //
 // Limits: recording stops when the app leaves the screen (no background audio) and after an hour.
 // Recognition on the phone is less accurate in noisy places.

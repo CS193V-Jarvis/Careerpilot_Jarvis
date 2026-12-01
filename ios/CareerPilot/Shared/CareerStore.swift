@@ -50,9 +50,16 @@ struct Contact: Identifiable, Codable, Equatable {
     var followUp: Date?
     /// The days they had a coffee chat.
     var chats: [Date] = []
+    /// After the chat: what you learned. Cover letters and interview prep use it (ChatInsights.swift).
     var notes = ""
     /// The application it's about, if any.
     var applicationID: String?
+    /// The coffee chat set up with them ("Set up a coffee chat", CoffeeChatDate.swift). Optional so
+    /// older saves still load.
+    var chatDate: Date? = nil
+    /// Before the chat: questions to ask and what you know about them. Stays on the phone and in the
+    /// encrypted account copy; the AI doesn't use it. Optional so older saves still load.
+    var prepNotes: String? = nil
 }
 
 /// One interview round, like "Recruiter screen" or "Final round".
@@ -259,7 +266,13 @@ final class CareerStore {
     var roles = ["Product Manager Intern", "Associate PM Intern"]
     var industries = ["EdTech", "Health tech", "Consumer apps"]
     var locations = ["San Francisco Bay Area", "Remote"]
-    var startDate = "Summer 2027"
+    /// When you want to start, like ["Spring 2027", "Summer 2027"]. More than one is fine (#114).
+    var startTerms = ["Summer 2027"]
+    /// The first start term, for places that need just one. Setting it replaces them all.
+    var startDate: String {
+        get { startTerms.first ?? "" }
+        set { startTerms = newValue.isEmpty ? [] : [newValue] }
+    }
     /// Optional; see Education. The demo student is a Cognitive Science junior.
     var education = Education(level: .undergrad, school: "Stanford University", field: "Cognitive Science", graduation: "2028")
     /// Areas picked on the "What are you interested in?" screen (InterestCatalog ids), in pick order.

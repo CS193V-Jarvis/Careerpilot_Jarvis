@@ -36,8 +36,6 @@ struct RootView: View {
     @Environment(AuthModel.self) private var auth
     @Environment(\.scenePhase) private var scenePhase
     @State private var store: CareerStore?
-    /// "Not now" on the unlock screen, for this launch (UnlockDataView.swift).
-    @State private var unlockLater = false
     /// The "Build your profile from your resume" step is done or skipped, for this launch.
     @State private var resumeStepDone = false
     /// Setup (resume or interests) was shown this launch, so "You're all set" comes before the app.
@@ -57,16 +55,22 @@ struct RootView: View {
             // Each account has its own saved data on the phone, so the next person
             // to sign in on this phone doesn't see the last person's job search.
             if let store, store.ownerID == user.id {
-                if store.needsInterests && store.cloudStatus == .checking {
+                if store.cloudStatus == .locked {
+                    // No data key on this phone (signed in before encryption was added). The key is
+                    // made from the password at sign-in, so sign in again (#242). The data is reloaded
+                    // after, so it's checked again with the new key instead of still saying "locked".
+                    ProgressView()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(Theme.background)
+                        .task {
+                            await auth.signOutToMakeDataKey()
+                            self.store = nil
+                        }
+                } else if store.needsInterests && store.cloudStatus == .checking {
                     // A new phone: the account may already have interests saved. Wait for it.
                     ProgressView("Getting your data…")
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .background(Theme.background)
-                } else if store.needsInterests && store.cloudStatus == .locked && !unlockLater {
-                    // A new phone (or a Google account's first sign-in): unlock or set up the
-                    // encrypted copy first, so picking interests here can't replace saved ones.
-                    UnlockDataView { unlockLater = true }
-                        .environment(store)
                 } else if store.needsInterests && !resumeStepDone {
                     // A new account: offer to build the profile from a resume first. Interests it
                     // finds are already picked on the next screen (or it's skipped if there are enough).
@@ -97,12 +101,6 @@ struct RootView: View {
                 } else {
                     ContentView(startsTour: startsTour)
                         .environment(store)
-                        .sheet(isPresented: Binding(
-                            get: { store.cloudStatus == .locked && !unlockLater },
-                            set: { if !$0 { unlockLater = true } })) {
-                            UnlockDataView { unlockLater = true }
-                                .environment(store)
-                        }
                         .onChange(of: scenePhase) { _, phase in
                             switch phase {
                             // Back to the front: pick up changes made on another phone.

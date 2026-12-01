@@ -68,6 +68,9 @@ final class AuthModel {
 
     private(set) var state: State = .checking
 
+    /// Shown on the sign-in screen after the app signed you out to make your data key (#242).
+    var signedOutNote: String?
+
     var user: AuthUser? {
         if case .signedIn(let user) = state { return user }
         return nil
@@ -133,29 +136,6 @@ final class AuthModel {
         try finishSignIn(from: body, cookie: cookie, localName: name.trimmingCharacters(in: .whitespaces))
     }
 
-    /// Sends a 6-digit sign-in code to this email (Neon Auth's email one-time codes). Works for new
-    /// and existing accounts. Accounts made this way have no password, so their data uses a data
-    /// passcode, like Google accounts (UnlockDataView.swift).
-    func sendEmailCode(to email: String) async throws {
-        _ = try await AuthAPI.send("email-otp/send-verification-otp", json: [
-            "email": email.trimmingCharacters(in: .whitespaces).lowercased(),
-            "type": "sign-in",
-        ])
-    }
-
-    /// Signs in with the code from the email.
-    func signIn(email: String, code: String) async throws {
-        let (body, cookie) = try await AuthAPI.send("sign-in/email-otp", json: [
-            "email": email.trimmingCharacters(in: .whitespaces).lowercased(),
-            "otp": code.filter(\.isNumber),
-        ])
-        guard let user = body?.user, let cookie else {
-            throw AuthError(message: "That code didn't work. Check it, or send a new one.")
-        }
-        await keepNameOffServer(user, cookie: cookie)
-        finishSignIn(user, cookie: cookie, localName: nil)
-    }
-
     /// Makes the key that encrypts this account's saved data (DataEncryption.swift). Signing in
     /// is the only time the app has the password, so it's made now, before the data loads.
     private func makeDataKey(password: String, for user: AuthUser?) async {
@@ -166,8 +146,8 @@ final class AuthModel {
     /// "Continue with Google" (or Apple, GitHub, Microsoft), the way most apps do it: the provider's
     /// sign-in opens in Apple's sign-in window, then Neon Auth sends you to the authreturn function
     /// (server/authreturn), which sends you back here with a one-time verifier that's traded for a
-    /// session. These accounts have no password, so their data is unlocked with a data passcode
-    /// instead (UnlockDataView.swift).
+    /// session. Not shown in the app for now (#236): these accounts have no password to make the data
+    /// key from, so they'd need a way to set a separate secret first.
     func signIn(with provider: SignInProvider, using web: WebAuthenticationSession) async throws {
         let (start, startResponse) = try await AuthAPI.request("sign-in/social", json: [
             "provider": provider.rawValue,
@@ -297,17 +277,12 @@ final class AuthModel {
         _ = try await AuthAPI.send("unlink-account", json: ["providerId": providerID], cookie: cookie)
     }
 
-    /// For an account with a password but no key on this phone (signed in before encryption, or
-    /// with Google): checks the password with Neon Auth, then makes the key from it.
-    func unlockWithPassword(_ password: String) async throws {
-        guard let user else { throw AuthError(message: "Sign in again to continue.") }
-        let (body, cookie) = try await AuthAPI.send("sign-in/email", json: ["email": user.email, "password": password])
-        guard body?.user?.id == user.id else { throw AuthError(message: "That password didn't work.") }
-        if let cookie { Keychain.save(cookie) }
-        guard let key = await DataKey.deriveInBackground(password: password, userID: user.id) else {
-            throw AuthError(message: "Couldn't unlock your data. Try again.")
-        }
-        DataKey.save(key, for: user.id)
+    /// This phone has no data key for the signed-in account (it signed in before encryption was
+    /// added). The key is made from the password at sign-in, so sign out and ask for it again,
+    /// instead of a separate unlock screen (#242).
+    func signOutToMakeDataKey() async {
+        await signOut()
+        signedOutNote = "Sign in again to keep saving your data to your account."
     }
 
     func signOut() async {
@@ -334,6 +309,7 @@ final class AuthModel {
     /// knows for this account (or the server's, for accounts from before).
     private func finishSignIn(_ user: AuthUser, cookie: String?, localName: String?) {
         if let cookie { Keychain.save(cookie) }
+        signedOutNote = nil
         var local = user
         if let localName, !localName.isEmpty {
             local.name = localName
