@@ -68,21 +68,10 @@ struct SignInView: View {
 
                 if !AppEnvironment.current.signInProviders.isEmpty { otherWays }
 
+                // There's no shared demo account any more (#79): anyone could sign in to it with the
+                // password shown here, then change it or delete the account. Create an account instead.
                 if mode == .signIn {
                     VStack(spacing: 4) {
-                        Button("Try the demo", action: tryDemo)
-                            .font(.body.weight(.semibold))
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .disabled(working)
-                        // PLACEHOLDER (labeled): the demo is a made-up student's sample data.
-                        Text("Look around with sample data: a made-up student’s job search.")
-                            .font(.footnote)
-                            .foregroundStyle(Theme.ink2)
-                            .multilineTextAlignment(.center)
-                        Text("Demo login: \(AuthConfig.demoEmail) · \(AuthConfig.demoPassword)")
-                            .font(.footnote)
-                            .foregroundStyle(Theme.ink2)
-                            .textSelection(.enabled)
                         if AppEnvironment.current == .development {
                             Label("Development server: test accounts only", systemImage: "hammer")
                                 .font(.footnote.weight(.semibold))
@@ -278,13 +267,6 @@ struct SignInView: View {
             }
             working = false
         }
-    }
-
-    /// Fills in the shared demo account (Olivia's job search) and signs in.
-    private func tryDemo() {
-        email = AuthConfig.demoEmail
-        password = AuthConfig.demoPassword
-        submit()
     }
 
     private func submit() {

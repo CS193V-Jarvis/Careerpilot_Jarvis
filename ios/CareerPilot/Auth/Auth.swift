@@ -28,12 +28,6 @@ enum AuthConfig {
     /// doesn't load it, it watches the account's sign-in methods instead (AuthModel.connect).
     static let linkedReturnURL = "http://localhost/linked"
 
-    /// The shared demo account: test@example.com, password test1234. It's the only account that
-    /// starts with Olivia's demo job search (a made-up student); every other account starts empty.
-    static let demoEmail = "test@example.com"
-    /// The demo account's password, shown on the sign-in screen. It's a demo, not a secret.
-    static let demoPassword = "test1234"
-
     /// Neon Auth's shortest allowed password.
     static let minimumPasswordLength = 8
 
@@ -216,7 +210,7 @@ final class AuthModel {
     /// the window is open, the app checks the account's sign-in methods every 2 seconds and closes
     /// the window once the provider shows up. That list on the server is the only thing that counts.
     func connect(_ provider: SignInProvider, using web: WebAuthenticationSession) async throws {
-        guard let user, user.email.lowercased() != AuthConfig.demoEmail, let cookie = Keychain.read() else {
+        guard let user, let cookie = Keychain.read() else {
             throw AuthError(message: "Sign in to your own account to connect \(provider.name).")
         }
         let (start, _) = try await AuthAPI.request("link-social", json: [

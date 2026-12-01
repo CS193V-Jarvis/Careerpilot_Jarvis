@@ -6,7 +6,8 @@ import Observation
 // data follows the account to another phone. Each account gets its own file (CareerPilot-<account id>.json in
 // the app's Documents folder), so people sharing a phone don't see each other's data.
 //
-// The Olivia demo account (AuthConfig.demoEmail) starts with the demo data below in CareerStore.
+// Every account starts empty. (The Olivia demo data in CareerStore() is for tests and previews; there's
+// no demo account any more, #79.)
 // Every other account starts empty (see `fresh(name:)`).
 // This is the app's version of the website's save() to localStorage.
 //
@@ -180,25 +181,13 @@ extension CareerStore {
     static func loadSaved(for user: AuthUser) -> CareerStore {
         let store = CareerStore()
         store.ownerID = user.id
-        store.isDemoAccount = user.email.lowercased() == AuthConfig.demoEmail
-        // Before anything uses "today": the demo keeps its fixed Tuesday, real accounts use real dates.
-        Demo.isOn = store.isDemoAccount
+        // No account is the demo any more (#79), so every account uses the real date and starts
+        // empty. The demo data in CareerStore() stays for tests and previews.
+        Demo.isOn = false
         let firstName = user.name.split(separator: " ").first.map(String.init) ?? ""
         store.ownerFirstName = firstName.isEmpty ? user.name : firstName
-        let fileManager = FileManager.default
-        if store.isDemoAccount,
-           !fileManager.fileExists(atPath: store.saveFile.path()),
-           fileManager.fileExists(atPath: oldSaveFile.path()) {
-            try? fileManager.moveItem(at: oldSaveFile, to: store.saveFile)
-        }
-        var saved = (try? Data(contentsOf: store.saveFile))
+        let saved = (try? Data(contentsOf: store.saveFile))
             .flatMap { try? JSONDecoder().decode(Snapshot.self, from: $0) }
-        // The demo account saved as an ordinary empty account (signed in on a build from before this
-        // address became the demo): throw that away so it starts with the demo data.
-        if store.isDemoAccount, saved?.startedEmpty == true {
-            saved = nil
-            store.save(markChanged: false) // CareerStore() already holds the demo data
-        }
         if let saved, store.isDemoAccount || saved.startedEmpty == true {
             store.apply(saved)
             if saved.savedAt == nil && !store.isDemoAccount {
