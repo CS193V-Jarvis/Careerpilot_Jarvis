@@ -42,7 +42,7 @@ You need a Mac with **Xcode 16 or newer**, or Xcode 26 to build the Apple Intell
 
 ## Using it
 
-- **Create account** with any email and a password of 8 or more characters. There's no demo account.
+- **Create account** with your email and a password of 8 or more characters that isn't easy to guess (common, personal or leaked passwords are turned down). There's no demo account.
 - **Setup:** build your profile from your resume, then pick interests.
 - **Cloud AI:** off until you turn it on in **Profile → Where your AI runs**, which shows exactly what's sent. With it off, the AI uses Apple Intelligence, or simpler built-in answers.
 - **Saving:** data is saved on the phone. It's also saved to your account, encrypted on the phone with a key from your password, so it comes back on another phone.
@@ -51,6 +51,6 @@ You need a Mac with **Xcode 16 or newer**, or Xcode 26 to build the Apple Intell
 - **Home:** your numbers, the Get started list, today's plan and **Ask Career Pilot**.
 - **Discover:** Stanford events ranked for you, with AI briefs. **People** is for coffee chats: add a person, set a date, take notes before and after.
 - **Profile:** goals, interests, start terms, skills, **Update from my resume**, and privacy settings.
-- **Interview:** prep for each job: **Find prep online**, a prep brief, practice questions, **Start a mock interview** (with **Help me answer**), and **Practice with the coach**.
+- **Interview:** prep for each job: **Find prep online**, a prep brief, practice questions, **Start a mock interview** (with **Help me answer**), and **Practice with the coach**. Type your answers, or tap the microphone to speak them (on a real iPhone; the app asks for microphone and speech recognition permission the first time). Speech becomes text on the phone, and the audio is never saved. After a round, **How did it go?** takes your notes the same way (and **Recruiter call notes** on a job).
 - **Jobs:** your applications, plus **open roles** from company career pages and internship lists. Open a role to tailor your resume or save it. Saved jobs get a cover letter, a follow-up and a prep brief.
 
