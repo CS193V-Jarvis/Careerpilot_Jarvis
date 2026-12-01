@@ -133,29 +133,6 @@ final class AuthModel {
         try finishSignIn(from: body, cookie: cookie, localName: name.trimmingCharacters(in: .whitespaces))
     }
 
-    /// Sends a 6-digit sign-in code to this email (Neon Auth's email one-time codes). Works for new
-    /// and existing accounts. Accounts made this way have no password, so their data uses a data
-    /// passcode, like Google accounts (UnlockDataView.swift).
-    func sendEmailCode(to email: String) async throws {
-        _ = try await AuthAPI.send("email-otp/send-verification-otp", json: [
-            "email": email.trimmingCharacters(in: .whitespaces).lowercased(),
-            "type": "sign-in",
-        ])
-    }
-
-    /// Signs in with the code from the email.
-    func signIn(email: String, code: String) async throws {
-        let (body, cookie) = try await AuthAPI.send("sign-in/email-otp", json: [
-            "email": email.trimmingCharacters(in: .whitespaces).lowercased(),
-            "otp": code.filter(\.isNumber),
-        ])
-        guard let user = body?.user, let cookie else {
-            throw AuthError(message: "That code didn't work. Check it, or send a new one.")
-        }
-        await keepNameOffServer(user, cookie: cookie)
-        finishSignIn(user, cookie: cookie, localName: nil)
-    }
-
     /// Makes the key that encrypts this account's saved data (DataEncryption.swift). Signing in
     /// is the only time the app has the password, so it's made now, before the data loads.
     private func makeDataKey(password: String, for user: AuthUser?) async {
