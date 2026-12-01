@@ -1,10 +1,10 @@
 // Checks for the rate limits (rateLimit.ts), with a pretend database and no network:
-//   npm run limits:test
+//   npm run limits:test (kept out of server/shared, which the functions type-check as their own code)
 
 import { readFileSync } from "node:fs";
 import type { Pool } from "pg";
-import { checkLimits, type Limit } from "../rateLimit.ts";
-import { taskNames } from "../../agent/src/tasks.ts";
+import { checkLimits, type Limit } from "../../shared/rateLimit.ts";
+import { taskNames } from "../src/tasks.ts";
 
 console.warn = () => {}; // rateLimit.ts logs every refusal; not needed here
 
@@ -72,7 +72,7 @@ console.log("3. Limits with only one kind");
 
 console.log("4. The agent's list of tasks matches what it runs");
 {
-  const source = readFileSync(new URL("../../agent/src/tasks.ts", import.meta.url), "utf8");
+  const source = readFileSync(new URL("../src/tasks.ts", import.meta.url), "utf8");
   const cases = [...source.matchAll(/^ {4}case "([a-z_]+)":/gm)].map((m) => m[1]).sort();
   check(JSON.stringify(cases) === JSON.stringify([...taskNames].sort()), "taskNames has every task in run(), and nothing else",
     { inRunOnly: cases.filter((c) => !taskNames.has(c)), inListOnly: [...taskNames].filter((t) => !cases.includes(t)) });
