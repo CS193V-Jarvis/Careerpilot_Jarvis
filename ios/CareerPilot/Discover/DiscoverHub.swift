@@ -1,7 +1,8 @@
 import SwiftUI
 
-// The Discover tab: finding events and people. A switch at the top picks Events (Stanford events
-// that match your interests, DiscoverView.swift) or People (coffee chats, Jobs/ContactsView.swift).
+// The Discover tab: finding events and people. A switch under the Discover title picks Events
+// (Stanford events that match your interests, DiscoverView.swift) or People (coffee chats,
+// Jobs/ContactsView.swift). It's the first thing in each page, so it sits under the large title.
 
 struct DiscoverHub: View {
     enum Mode: String, CaseIterable {
@@ -13,19 +14,18 @@ struct DiscoverHub: View {
     var body: some View {
         Group {
             switch mode {
-            case .events: DiscoverView()
-            case .people: ContactsView()
+            case .events: DiscoverView(switcher: AnyView(switcher))
+            case .people: ContactsView(switcher: AnyView(switcher))
             }
-        }
-        .safeAreaInset(edge: .top) {
-            Picker("Show", selection: $mode) {
-                ForEach(Mode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-            }
-            .pickerStyle(.segmented)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
-            .background(Theme.background)
         }
         .navigationTitle("Discover")
+    }
+
+    private var switcher: some View {
+        Picker("Show", selection: $mode) {
+            ForEach(Mode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+        }
+        .pickerStyle(.segmented)
+        .accessibilityLabel("Show events or people")
     }
 }

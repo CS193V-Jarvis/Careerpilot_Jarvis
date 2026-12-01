@@ -10,9 +10,16 @@ import SwiftUI
 struct ContactsView: View {
     @Environment(CareerStore.self) private var store
     @State private var adding = false
+    /// The Events | People switch (DiscoverHub.swift), first in the list, under the Discover title.
+    var switcher: AnyView? = nil
 
     var body: some View {
         List {
+            if let switcher {
+                switcher
+                    .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+                    .listRowBackground(Color.clear)
+            }
             if store.contacts.isEmpty {
                 Section {
                     Text("Add people you meet at career fairs, alumni events or through friends. Plan a coffee chat with a date, write notes before you go, then what you learned after.")
