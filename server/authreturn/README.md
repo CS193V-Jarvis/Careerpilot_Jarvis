@@ -14,7 +14,7 @@ Each tier's address must be a trusted domain in that tier's Neon Auth:
 | Tier | Command |
 | --- | --- |
 | Development | `neon neon-auth domain add https://br-gentle-cloud-bemj5ec0-authreturn.compute.c-9.us-east-2.aws.neon.tech --project-id hidden-cherry-39210811 --branch main` |
-| Production | `neon neon-auth domain add https://br-old-salad-bethl439-authreturn.compute.c-9.us-east-2.aws.neon.tech --branch production` |
+| Production | `neon neon-auth domain add https://br-red-recipe-beau1w1u-authreturn.compute.c-9.us-east-2.aws.neon.tech --project-id summer-lake-38311514 --branch production` |
 
 The app's addresses for both tiers are in `ios/CareerPilot/Shared/AppEnvironment.swift` (`googleReturnURL`).
 
