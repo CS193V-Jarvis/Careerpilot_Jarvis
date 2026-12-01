@@ -161,9 +161,10 @@ struct ContactForm: View {
                         }
                     }
                     // Every chat completed with them, newest first, under Set up a coffee chat.
-                    ForEach(c.chats.sorted(by: >), id: \.self) { day in
-                        Label("Chat completed \(day.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))",
-                              systemImage: "checkmark.circle.fill")
+                    // Every one is listed, even two on the same day (those show their times).
+                    let done = c.chats.sorted(by: >)
+                    ForEach(Array(done.enumerated()), id: \.offset) { _, when in
+                        Label("Chat completed \(ContactForm.completedText(when, among: done))", systemImage: "checkmark.circle.fill")
                             .foregroundStyle(Theme.kept)
                     }
                 } header: {
@@ -212,6 +213,14 @@ struct ContactForm: View {
         } else {
             ContentUnavailableView("This person was removed", systemImage: "person")
         }
+    }
+
+    /// "Tue, Dec 1", or "Tue, Dec 1, 2:00 PM" when there was more than one chat that day.
+    static func completedText(_ when: Date, among all: [Date]) -> String {
+        let sameDay = all.filter { Demo.calendar.isDate($0, inSameDayAs: when) }.count
+        return sameDay > 1
+            ? when.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute())
+            : when.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
     }
 
     private var prepNotes: Binding<String> {

@@ -42,28 +42,28 @@ extension CareerStore {
         updateContact(id) { $0.chatDate = date }
     }
 
-    /// "We had the chat": counts it as a chat on its date (or today, if that's still ahead), and clears
-    /// the date and the follow-up, so the next chat can be set up. Returns the day it counted, for Undo.
+    /// "We had the chat": records it at the chat's date and time (or now, if you had it early), and
+    /// clears the date and the follow-up so the next chat can be set up. Every chat is recorded, even
+    /// two on the same day. Returns the time it recorded, for Undo.
     @discardableResult
     func completeChat(_ id: String) -> Date? {
         guard let c = contact(id), let date = c.chatDate else { return nil }
-        // The chat's day, or today if you had it early.
-        let chatDay = Demo.calendar.startOfDay(for: date)
-        let day = chatDay > Demo.today ? Demo.today : chatDay
-        let counted = !c.chats.contains { Demo.calendar.isDate($0, inSameDayAs: day) }
+        // The demo's clock is fixed at its Tuesday; real accounts use the real time.
+        let now = Demo.isOn ? Demo.today : Date.now
+        let recorded = date > now ? now : date
         updateContact(id) { c in
-            if counted { c.chats.append(day) }
+            c.chats.append(recorded)
             c.chatDate = nil
             c.followUp = nil
         }
-        return counted ? day : nil
+        return recorded
     }
 
-    /// Undo for "We had the chat": puts the date back, and takes the chat off that day's count.
-    func undoCompleteChat(_ id: String, date: Date, counted day: Date?) {
+    /// Undo for "We had the chat": puts the date back, and removes that one chat (not others that day).
+    func undoCompleteChat(_ id: String, date: Date, counted recorded: Date?) {
         updateContact(id) { c in
             c.chatDate = date
-            if let day { c.chats.removeAll { Demo.calendar.isDate($0, inSameDayAs: day) } }
+            if let recorded, let i = c.chats.lastIndex(of: recorded) { c.chats.remove(at: i) }
         }
     }
 

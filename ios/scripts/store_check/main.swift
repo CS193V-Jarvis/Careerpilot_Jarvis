@@ -344,7 +344,7 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     hc.setChatDate(eli, chatPast)
     hc.updateContact(eli) { $0.followUp = day("2026-12-01") }
     let chatCountedDay = hc.completeChat(eli)
-    check(hc.contact(eli)?.chats == [Demo.calendar.startOfDay(for: chatPast)], "it counts on the chat's own day", hc.contact(eli)?.chats ?? [])
+    check(hc.contact(eli)?.chats == [chatPast], "it's recorded at the chat's date and time", hc.contact(eli)?.chats ?? [])
     check(hc.contact(eli)?.chatDate == nil && hc.contact(eli)?.followUp == nil, "and clears the date and the follow-up, for the next chat")
     check(!hc.timeline.contains { $0.kind == .coffeeChat }, "so it leaves the dated steps")
     hc.undoCompleteChat(eli, date: chatPast, counted: chatCountedDay)
@@ -352,9 +352,23 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     let chatAhead = Demo.calendar.date(byAdding: .day, value: 3, to: Demo.today)!
     hc.setChatDate(eli, chatAhead)
     hc.completeChat(eli)
-    check(hc.contact(eli)?.chats == [Demo.today], "had it early: it counts today", hc.contact(eli)?.chats ?? [])
-    hc.setChatDate(eli, Demo.today)
-    check(hc.completeChat(eli) == nil && hc.contact(eli)?.chats.count == 1, "a second chat the same day isn't counted twice")
+    check(hc.contact(eli)?.chats == [Demo.today], "had it early: it's recorded now", hc.contact(eli)?.chats ?? [])
+    let laterToday = Demo.calendar.date(byAdding: .hour, value: -3, to: Demo.today)!
+    hc.setChatDate(eli, laterToday)
+    hc.completeChat(eli)
+    check(hc.contact(eli)?.chats.count == 2, "a second chat is recorded too, even close in time", hc.contact(eli)?.chats ?? [])
+    for n in 1...3 {
+        hc.setChatDate(eli, Demo.calendar.date(byAdding: .day, value: -10 * n, to: Demo.today)!)
+        hc.completeChat(eli)
+    }
+    check(hc.contact(eli)?.chats.count == 5, "every chat with them is recorded", hc.contact(eli)?.chats.count ?? 0)
+    let twoSameDay = [Demo.calendar.date(bySettingHour: 9, minute: 0, second: 0, of: Demo.today)!,
+                      Demo.calendar.date(bySettingHour: 14, minute: 0, second: 0, of: Demo.today)!]
+    hc.updateContact(eli) { $0.chats = twoSameDay }
+    hc.setChatDate(eli, twoSameDay[1])
+    let undoThis = hc.completeChat(eli)
+    hc.undoCompleteChat(eli, date: twoSameDay[1], counted: undoThis)
+    check(hc.contact(eli)?.chats == twoSameDay, "Undo removes only that chat, not the others that day", hc.contact(eli)?.chats ?? [])
     hc.updateContact(eli) { $0.prepNotes = "Ask how she moved from engineering to product. " + String(repeating: "x", count: 3000) }
     check(hc.contact(eli)?.prepNotes?.count == 2000, "notes before are kept, up to 2,000 characters")
     hc.updateContact(eli) { $0.notes = "• The intern team ships a feature every two weeks" }
