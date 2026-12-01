@@ -46,7 +46,9 @@ async function send(params: Anthropic.MessageCreateParamsNonStreaming): Promise<
       console.error("anthropic", error.status, error.message);
       throw new ModelError(`The AI service answered ${error.status ?? "an error"}.`);
     }
-    throw new ModelError(`Couldn't reach the AI service: ${(error as Error).message}`);
+    // The network error's text stays in the log, not in the answer to the app (#226).
+    console.error("anthropic unreachable", (error as Error).message);
+    throw new ModelError("Couldn't reach the AI service.");
   }
   if (response.stop_reason === "refusal") throw new ModelError("The AI declined to answer this one.", 422);
   return response;
