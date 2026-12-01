@@ -1,3 +1,5 @@
+Wispr Flow is being used for dictated for writing, data table and formatting was helped by Claude, Some grammar and English sentence structure is being helped by Ai writing tools for formatting purpose. Can provide additional prove that it's handwritten if neede.
+
 # AI Evals
 
 Career Pilot uses two models. Claude (claude-sonnet-5-5) runs through our server when a student turns on the cloud AI; Apple Intelligence runs on the phone as the default and the fallback. We ran the six core suites (crisis, assistant chat, top picks, event briefs, Today's focus, suggested tasks) against both models with the same cases and checks. Three suites (coffee chat notes, coach, resume to profile) run on Apple only, because those features only run on the phone. The Help me answer quality suite has so far been run on Apple only.
