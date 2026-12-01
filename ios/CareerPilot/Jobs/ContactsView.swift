@@ -161,16 +161,12 @@ struct ContactForm: View {
                         .lineLimit(3...12)
                 } header: {
                     Text("Before the chat")
-                } footer: {
-                    Text("Only on your phone and your encrypted account copy. The AI doesn’t use it.")
                 }
                 Section {
                     TextField("What you learned, advice, who they’d introduce you to", text: field(\.notes), axis: .vertical)
                         .lineLimit(3...12)
                 } header: {
                     Text("After the chat")
-                } footer: {
-                    Text("Cover letters and interview prep for jobs at \(c.company.isEmpty ? "their company" : c.company) can use what you learned, without their name.")
                 }
             }
             .navigationTitle(c.name.isEmpty ? "Person" : c.name)
