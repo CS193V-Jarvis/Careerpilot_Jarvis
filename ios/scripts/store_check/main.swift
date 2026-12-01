@@ -335,6 +335,34 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     check(cd.contact(dee)?.chatDate == nil && !cd.timeline.contains { $0.kind == .coffeeChat }, "Remove the date takes it off")
     let savedBefore = try? JSONDecoder().decode(Contact.self, from: Data(#"{"id":"o","name":"Old","company":"","role":"","howMet":"","chats":[],"notes":""}"#.utf8))
     check(savedBefore != nil && savedBefore?.chatDate == nil, "a person saved before chat dates still loads")
+
+    print("16c. We had the chat, and notes before and after")
+    let hc = emptyStore()
+    let eli = hc.addContact(name: "Eli Ross", company: "Kite")
+    check(hc.completeChat(eli) == nil && hc.contact(eli)?.chats.isEmpty == true, "with no chat set up, there's nothing to complete")
+    let chatPast = Demo.calendar.date(bySettingHour: 15, minute: 0, second: 0, of: Demo.calendar.date(byAdding: .day, value: -2, to: Demo.today)!)!
+    hc.setChatDate(eli, chatPast)
+    hc.updateContact(eli) { $0.followUp = day("2026-12-01") }
+    let chatCountedDay = hc.completeChat(eli)
+    check(hc.contact(eli)?.chats == [Demo.calendar.startOfDay(for: chatPast)], "it counts on the chat's own day", hc.contact(eli)?.chats ?? [])
+    check(hc.contact(eli)?.chatDate == nil && hc.contact(eli)?.followUp == nil, "and clears the date and the follow-up, for the next chat")
+    check(!hc.timeline.contains { $0.kind == .coffeeChat }, "so it leaves the dated steps")
+    hc.undoCompleteChat(eli, date: chatPast, counted: chatCountedDay)
+    check(hc.contact(eli)?.chatDate == chatPast && hc.contact(eli)?.chats.isEmpty == true, "Undo puts the date back and uncounts it")
+    let chatAhead = Demo.calendar.date(byAdding: .day, value: 3, to: Demo.today)!
+    hc.setChatDate(eli, chatAhead)
+    hc.completeChat(eli)
+    check(hc.contact(eli)?.chats == [Demo.today], "had it early: it counts today", hc.contact(eli)?.chats ?? [])
+    hc.setChatDate(eli, Demo.today)
+    check(hc.completeChat(eli) == nil && hc.contact(eli)?.chats.count == 1, "a second chat the same day isn't counted twice")
+    hc.updateContact(eli) { $0.prepNotes = "Ask how she moved from engineering to product. " + String(repeating: "x", count: 3000) }
+    check(hc.contact(eli)?.prepNotes?.count == 2000, "notes before are kept, up to 2,000 characters")
+    hc.updateContact(eli) { $0.notes = "• The intern team ships a feature every two weeks" }
+    hc.addApplication(company: "Kite", role: "PM Intern")
+    let kiteApp = hc.applications[0].id
+    let chatLearned = hc.chatInsights(for: kiteApp).flatMap(\.points)
+    check(chatLearned.contains { $0.contains("ships a feature every two weeks") }, "notes after feed cover letters and interview prep", chatLearned)
+    check(!chatLearned.contains { $0.contains("engineering to product") }, "notes before don't", chatLearned)
     c.addApplication(company: "Lumen", role: "PM")
     let app = c.applications[0].id
     c.updateContact(bo) { $0.applicationID = app }

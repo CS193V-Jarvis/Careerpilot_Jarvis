@@ -50,12 +50,16 @@ struct Contact: Identifiable, Codable, Equatable {
     var followUp: Date?
     /// The days they had a coffee chat.
     var chats: [Date] = []
+    /// After the chat: what you learned. Cover letters and interview prep use it (ChatInsights.swift).
     var notes = ""
     /// The application it's about, if any.
     var applicationID: String?
     /// The coffee chat set up with them ("Set up a coffee chat", CoffeeChatDate.swift). Optional so
     /// older saves still load.
     var chatDate: Date? = nil
+    /// Before the chat: questions to ask and what you know about them. Stays on the phone and in the
+    /// encrypted account copy; the AI doesn't use it. Optional so older saves still load.
+    var prepNotes: String? = nil
 }
 
 /// One interview round, like "Recruiter screen" or "Final round".

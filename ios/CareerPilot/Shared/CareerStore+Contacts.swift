@@ -30,6 +30,7 @@ extension CareerStore {
         change(&contacts[i])
         contacts[i].name = String(contacts[i].name.prefix(60))
         contacts[i].notes = String(contacts[i].notes.prefix(2000))
+        if let prep = contacts[i].prepNotes { contacts[i].prepNotes = String(prep.prefix(2000)) }
     }
 
     func removeContact(_ id: String) {
@@ -39,6 +40,31 @@ extension CareerStore {
     /// Sets, changes or (with nil) removes the coffee chat date ("Set up a coffee chat").
     func setChatDate(_ id: String, _ date: Date?) {
         updateContact(id) { $0.chatDate = date }
+    }
+
+    /// "We had the chat": counts it as a chat on its date (or today, if that's still ahead), and clears
+    /// the date and the follow-up, so the next chat can be set up. Returns the day it counted, for Undo.
+    @discardableResult
+    func completeChat(_ id: String) -> Date? {
+        guard let c = contact(id), let date = c.chatDate else { return nil }
+        // The chat's day, or today if you had it early.
+        let chatDay = Demo.calendar.startOfDay(for: date)
+        let day = chatDay > Demo.today ? Demo.today : chatDay
+        let counted = !c.chats.contains { Demo.calendar.isDate($0, inSameDayAs: day) }
+        updateContact(id) { c in
+            if counted { c.chats.append(day) }
+            c.chatDate = nil
+            c.followUp = nil
+        }
+        return counted ? day : nil
+    }
+
+    /// Undo for "We had the chat": puts the date back, and takes the chat off that day's count.
+    func undoCompleteChat(_ id: String, date: Date, counted day: Date?) {
+        updateContact(id) { c in
+            c.chatDate = date
+            if let day { c.chats.removeAll { Demo.calendar.isDate($0, inSameDayAs: day) } }
+        }
     }
 
     /// "We had a chat today": records it, and clears the follow-up it was for.

@@ -98,6 +98,9 @@ struct ContactForm: View {
     @Environment(CareerStore.self) private var store
     @State private var drafting = false
     @State private var settingDate = false
+    /// The chat just marked as done, for Undo (until you leave the page).
+    @State private var completed: CompletedChat?
+    private struct CompletedChat { let date: Date; let counted: Date? }
 
     var body: some View {
         if let c = store.contact(contactID) {
@@ -128,14 +131,46 @@ struct ContactForm: View {
                             .foregroundStyle(Theme.awake)
                     }
                     Button(c.chatDate == nil ? "Set up a coffee chat" : "Change the coffee chat date") { settingDate = true }
+                    if let date = c.chatDate {
+                        Button {
+                            let counted = store.completeChat(contactID)
+                            withAnimation { completed = CompletedChat(date: date, counted: counted) }
+                        } label: {
+                            Label("We had the chat", systemImage: "checkmark.circle")
+                        }
+                    }
+                    if let completed {
+                        HStack {
+                            Label("Chat saved. Write what you learned below.", systemImage: "checkmark.circle.fill")
+                                .foregroundStyle(Theme.kept)
+                            Spacer()
+                            Button("Undo") {
+                                store.undoCompleteChat(contactID, date: completed.date, counted: completed.counted)
+                                withAnimation { self.completed = nil }
+                            }
+                            .buttonStyle(.borderless)
+                        }
+                    }
                 } header: {
                     Text("Chats")
                 } footer: {
                     Text(c.chats.isEmpty ? "No chats yet." : "Chats: " + c.chats.sorted().map { $0.formatted(.dateTime.month(.abbreviated).day()) }.joined(separator: ", "))
                 }
-                Section("Notes") {
-                    TextField("What you talked about, advice, who they’d introduce you to", text: field(\.notes), axis: .vertical)
+                Section {
+                    TextField("Questions you want to ask, and what you know about them", text: prepNotes, axis: .vertical)
                         .lineLimit(3...12)
+                } header: {
+                    Text("Before the chat")
+                } footer: {
+                    Text("Only on your phone and your encrypted account copy. The AI doesn’t use it.")
+                }
+                Section {
+                    TextField("What you learned, advice, who they’d introduce you to", text: field(\.notes), axis: .vertical)
+                        .lineLimit(3...12)
+                } header: {
+                    Text("After the chat")
+                } footer: {
+                    Text("Cover letters and interview prep for jobs at \(c.company.isEmpty ? "their company" : c.company) can use what you learned, without their name.")
                 }
             }
             .navigationTitle(c.name.isEmpty ? "Person" : c.name)
@@ -152,6 +187,11 @@ struct ContactForm: View {
         } else {
             ContentUnavailableView("This person was removed", systemImage: "person")
         }
+    }
+
+    private var prepNotes: Binding<String> {
+        Binding(get: { store.contact(contactID)?.prepNotes ?? "" },
+                set: { v in store.updateContact(contactID) { $0.prepNotes = v.isEmpty ? nil : String(v.prefix(2000)) } })
     }
 
     private func field(_ path: WritableKeyPath<Contact, String>) -> Binding<String> {
