@@ -4,9 +4,8 @@ import SwiftUI
 //
 // Top to bottom:
 //   1. Top picks (Apple Intelligence): 3 events chosen for you, with a reason each.
-//   2. Small All / Online / Registered / Saved chips (the last three can be on together), and a line
-//      saying their numbers count the next 3 weeks (issue #201). Event type and interest are in the
-//      menu at the top right.
+//   2. Registered and Saved chips, each on or off (issues #201, #202: no All, Free or Online chips).
+//      Event type and interest are in the menu at the top right.
 //   3. A small calendar of the next 3 weeks, with dots on days that have events (EventCalendar).
 //   4. Just the picked day's events, as simple cards: the first 5, then "Show more". Tap one for its page.
 // Showing one day at a time keeps the page short; it used to list every event for 3 weeks (issue #162).
@@ -17,12 +16,11 @@ import SwiftUI
 // Events come from Stanford's public events calendar (see CampusEvent.swift).
 // Matching uses your picks; the AI only helps choose and explain, so the feed works without it.
 
-/// Discover's filters. All / Online / Registered / Saved are small chips above the calendar: Online,
-/// Registered and Saved can be on together (say, online events you saved), and All turns them all off.
-/// Event type and interest are the advanced ones, in the menu at the top right. (There's no Free
-/// filter, issue #202; event cards and pages still say when an event is free.)
+/// Discover's filters. Registered and Saved are small chips above the calendar, each on or off (both
+/// can be on). Event type and interest are the advanced ones, in the menu at the top right. There are
+/// no All, Free or Online chips (issues #201, #202); event cards and pages still say when an event is
+/// free or online.
 struct FeedFilters: Equatable {
-    var onlineOnly = false
     /// Only events you ticked "I registered" on (issue #163).
     var registeredOnly = false
     /// Only bookmarked events. The view checks this one, since it depends on the student (`filtered`).
@@ -35,7 +33,6 @@ struct FeedFilters: Equatable {
     /// `registered` is the ids of the events you registered for (CareerStore.registeredEvents).
     func includes(_ match: MatchedEvent, registered: Set<Int>) -> Bool {
         let event = match.event
-        if onlineOnly && event.format == .inPerson { return false }
         if registeredOnly && !registered.contains(event.id) { return false }
         if let kind, event.kind != kind { return false }
         if let interest, !match.matches.contains(where: { $0.name == interest }) { return false }
@@ -151,28 +148,16 @@ struct DiscoverView: View {
         }
     }
 
-    /// All / Online / Registered / Saved as small chips. The last three each turn on and off, and can be
-    /// on together; All is on when none is, and tapping it turns them all off. The number is how many events
+    /// Registered and Saved as small chips. Each turns on and off, and both can be on. The number is how many events
     /// that chip would show.
     /// Under them, a line naming any advanced filter that's on, so a filter is never hidden.
     private var filterChips: some View {
         VStack(alignment: .leading, spacing: 6) {
             // Wraps onto a second line on a narrow phone or at large text sizes.
             FlowLayout(spacing: 6) {
-                quickChip("All", selected: !filter.onlineOnly && !filter.registeredOnly && !filter.savedOnly) { filters in
-                    filters.onlineOnly = false
-                    filters.registeredOnly = false
-                    filters.savedOnly = false
-                }
-                quickChip("Online", selected: filter.onlineOnly) { $0.onlineOnly.toggle() }
                 quickChip("Registered", selected: filter.registeredOnly) { $0.registeredOnly.toggle() }
                 quickChip("Saved", selected: filter.savedOnly) { $0.savedOnly.toggle() }
             }
-            // The numbers are for all 3 weeks, but the list shows one day, so say so (issue #201).
-            Text("Numbers count the next 3 weeks. Tap a day on the calendar to see its events.")
-                .font(.footnote)
-                .foregroundStyle(Theme.ink2)
-                .fixedSize(horizontal: false, vertical: true)
             if filter.advancedCount > 0 {
                 HStack(spacing: 6) {
                     Label([filter.kind, filter.interest].compactMap { $0 }.joined(separator: " · "),
@@ -214,7 +199,7 @@ struct DiscoverView: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(title), \(count) events in the next 3 weeks")
+        .accessibilityLabel("\(title), \(count) events")
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
@@ -276,7 +261,7 @@ struct DiscoverView: View {
             savedNoLongerListed(shown)
         } else if shown.isEmpty {
             message(title: "No events match these filters",
-                    detail: "Try All, or clear the filters in the menu at the top right.",
+                    detail: "Turn off Registered or Saved, or clear the filters in the menu at the top right.",
                     button: "Clear filters") { withAnimation { filter = FeedFilters() } }
         } else {
             let calendar = Calendar.current
@@ -291,7 +276,7 @@ struct DiscoverView: View {
                 Text(dayTitle(selectedDay))
                     .font(.title3.bold())
                     .accessibilityAddTraits(.isHeader)
-                Text(dayEvents.isEmpty ? "No events for you" : dayEvents.count == 1 ? "1 event on this day" : "\(dayEvents.count) events on this day")
+                Text(dayEvents.isEmpty ? "No events for you" : dayEvents.count == 1 ? "1 event" : "\(dayEvents.count) events")
                     .font(.subheadline)
                     .foregroundStyle(Theme.ink2)
             }

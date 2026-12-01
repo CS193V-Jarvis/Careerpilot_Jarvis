@@ -9,7 +9,6 @@ The iPhone app is checked against Jakob Nielsen's [10 usability heuristics](http
 - Counts: "3 of 5 picked" on the interests screen, "2 of 5 done" on Home's To do list, "Profile 60% complete", how many roles each Jobs filter has.
 - **Added:** Jobs says how fresh the list is: "Updated 2 hours ago · Pull down to refresh".
 - **Added:** setup ends on **You're all set**, which says what your picks found ("14 open roles", "6 upcoming events") before the app opens, instead of dropping you on Home.
-- **Changed:** Discover says its chip numbers count the next 3 weeks, and a day's own count says "4 events on this day", so the two don't look like the same thing (#201).
 - Short confirmations after actions ("Saved Stripe to your tracker").
 
 ## 2. Match between the system and the real world
@@ -59,7 +58,7 @@ The iPhone app is checked against Jakob Nielsen's [10 usability heuristics](http
 - Short rows instead of big cards on Jobs; tips can be dismissed with Got it.
 - **Changed:** a new account's Home shows **Get started** (four first steps, "1 of 4 done") in place of the numbers row, and the + tip waits until it's done or hidden.
 - **Removed:** the filler "Career Pilot uses your profile…" box at the end of Profile.
-- **Removed:** the Free chip on Discover (#202). Event cards and pages still say when an event is free.
+- **Removed:** the All, Free and Online chips on Discover (#201, #202). Their numbers counted 3 weeks of events while the page shows one day, which confused testers. Registered and Saved stay; event cards and pages still say when an event is free or online.
 
 ## 9. Help people recognize, diagnose and recover from errors
 *Plain-language errors that say what to do next.*
