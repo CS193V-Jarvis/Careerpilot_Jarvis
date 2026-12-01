@@ -251,7 +251,7 @@ struct ResumeFlow: View {
             }
             if !findings.headline.isEmpty { headlineCard }
             if !findings.education.isEmpty || store.education.isEmpty { educationCard }
-            if !findings.startTerm.isEmpty || store.startDate.isEmpty { startCard }
+            if !findings.startTerms.isEmpty || store.startTerms.isEmpty { startCard }
             chips("Roles you’d fit", \.roles, add: $newRole, placeholder: "Add a role")
             chips("Interests", \.areas, label: { InterestCatalog.sector($0)?.name ?? $0 })
             chips("Skills (added as “Comfortable”)", \.skills, add: $newSkill, placeholder: "Add a skill")
@@ -327,19 +327,21 @@ struct ResumeFlow: View {
 
     private var startCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("When could you start?").font(.headline)
+            Text("When could you start? Pick any that work.").font(.headline)
             FlowLayout(spacing: 8) {
                 ForEach(ProfileSuggestions.terms, id: \.self) { term in
+                    // Terms already on the profile show as picked; change those on Profile (#114).
+                    let onProfile = store.startTerms.contains(term)
+                    let picked = onProfile || findings.startTerms.contains(term)
                     Button(term) {
-                        findings.startTerm = findings.startTerm == term ? "" : term
+                        if let i = findings.startTerms.firstIndex(of: term) { findings.startTerms.remove(at: i) }
+                        else { findings.startTerms.append(term) }
                         findings.useStartTerm = true
                     }
-                    .buttonStyle(SelectableChipStyle(selected: findings.startTerm == term))
+                    .buttonStyle(SelectableChipStyle(selected: picked))
+                    .disabled(onProfile)
+                    .accessibilityAddTraits(picked ? .isSelected : [])
                 }
-            }
-            if !store.startDate.isEmpty, !findings.startTerm.isEmpty {
-                Toggle("Replace “\(store.startDate)”", isOn: $findings.useStartTerm)
-                    .font(.subheadline)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

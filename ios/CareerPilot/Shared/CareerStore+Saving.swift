@@ -24,6 +24,8 @@ extension CareerStore {
         var industries: [String]?
         var locations: [String]?
         var startDate: String?
+        /// All the start terms (#114). `startDate` still holds the first, for older app versions.
+        var startTerms: [String]?
         var skills: [Skill]?
         var strengths: [String]?
         var wants: [String]?
@@ -71,7 +73,7 @@ extension CareerStore {
 
     func snapshot() -> Snapshot {
         Snapshot(name: name, goalTitle: goalTitle, headline: headline, roles: roles, industries: industries,
-                 locations: locations, startDate: startDate, skills: skills, strengths: strengths, wants: wants,
+                 locations: locations, startDate: startDate, startTerms: startTerms, skills: skills, strengths: strengths, wants: wants,
                  stories: stories, practice: practice, applications: applications, topThree: topThree,
                  blocks: blocks, resumeVersion: resumeVersion, resumeUpdated: resumeUpdated, bullets: bullets,
                  tailorID: tailorID, followUpsSent: followUpsSent, interviewDatesArePicked: true, startedEmpty: startedEmpty,
@@ -91,7 +93,8 @@ extension CareerStore {
         if let value = saved.roles { roles = value }
         if let value = saved.industries { industries = value }
         if let value = saved.locations { locations = value }
-        if let value = saved.startDate { startDate = value }
+        // Saves from before several start terms had just `startDate`.
+        if let value = saved.startTerms { startTerms = value } else if let value = saved.startDate { startDate = value }
         if let value = saved.skills { skills = value }
         if let value = saved.strengths { strengths = value }
         if let value = saved.wants { wants = value }

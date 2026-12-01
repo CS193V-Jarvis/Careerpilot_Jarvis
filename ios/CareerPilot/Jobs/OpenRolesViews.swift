@@ -363,11 +363,11 @@ struct FilterBar: View {
                 Menu {
                     Picker("Term", selection: $store.roleFilters.term) {
                         Text("Any term").tag(String?.none)
-                        // Your start term from Profile, first, for one tap.
-                        if let start = profileStart {
-                            Text("Your start: \(start) \(count(.term, { $0.terms.contains(start) }))").tag(Optional(start))
+                        // Your start terms from Profile, first, for one tap (#114).
+                        ForEach(profileStarts, id: \.self) { start in
+                            Text("Yours: \(start) \(count(.term, { $0.terms.contains(start) }))").tag(Optional(start))
                         }
-                        ForEach(terms.filter { $0 != profileStart }, id: \.self) { term in
+                        ForEach(terms.filter { !profileStarts.contains($0) }, id: \.self) { term in
                             Text("\(term) \(count(.term, { $0.terms.contains(term) }))").tag(Optional(term))
                         }
                     }
@@ -438,10 +438,9 @@ struct FilterBar: View {
         }
     }
 
-    /// Your start term from Profile, when it's a term roles list (like "Summer 2027").
-    private var profileStart: String? {
-        let start = store.startDate
-        return terms.contains(start) ? start : nil
+    /// Your start terms from Profile that roles list (like "Spring 2027", "Summer 2027").
+    private var profileStarts: [String] {
+        store.startTerms.filter(terms.contains)
     }
 
     /// Terms in the data, in date order, most common first within a year.
