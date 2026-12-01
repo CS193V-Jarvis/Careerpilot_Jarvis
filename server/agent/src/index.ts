@@ -24,7 +24,7 @@ import { attachDatabasePool } from "@neon/functions";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { Pool } from "pg";
 import { configured, ModelError } from "./model.ts";
-import { BadRequest, run } from "./tasks.ts";
+import { BadRequest, run, taskNames } from "./tasks.ts";
 import { checkLimits, tooManyRequests } from "../../shared/rateLimit.ts";
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
@@ -81,7 +81,8 @@ export default {
     if (request.method === "GET" && url.pathname === "/") return json({ ai: configured() });
 
     const task = url.pathname.match(/^\/ai\/([a-z_]+)$/)?.[1];
-    if (!task) return json({ error: "Not found." }, 404);
+    // Unknown tasks are turned away here, before they're counted against any limit.
+    if (!task || !taskNames.has(task)) return json({ error: "Not found." }, 404);
     if (request.method !== "POST") return json({ error: "Use POST." }, 405);
 
     const user = await userID(request);

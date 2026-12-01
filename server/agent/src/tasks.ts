@@ -274,6 +274,13 @@ export function checkCoachReview(out: Record<string, unknown>, r: P.CoachInput) 
   };
 }
 
+/** Every task `run` knows, so the endpoint can turn others away before counting them (#220). */
+export const taskNames: ReadonlySet<string> = new Set([
+  "assistant", "top_picks", "brief", "daily_focus", "suggest_tasks", "tailor", "prep", "interview",
+  "interview_draft", "read_job", "write_cover_letter", "rewrite_lines", "coach_turn", "coach_review",
+  "interview_questions",
+]);
+
 export async function run(task: string, body: Record<string, unknown>): Promise<unknown> {
   switch (task) {
     case "assistant": {
