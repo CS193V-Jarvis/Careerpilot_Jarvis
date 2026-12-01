@@ -209,7 +209,7 @@ struct RoundForm: View {
                     Button {
                         debriefing = true
                     } label: {
-                        Label("How did it go? Make a debrief", systemImage: "square.and.pencil")
+                        Label("How did it go? Make a debrief", systemImage: "mic.badge.plus")
                     }
                 }
                 .sheet(isPresented: $debriefing) {

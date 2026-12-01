@@ -21,11 +21,10 @@ The foundations are solid:
 - **The servers are locked down:** each user can only reach their own data, every query is parameterised, and web search can't carry the student's data out.
 - **Links from outside data are always checked**, and the AI can't change data without a tap.
 
-Since the last audit, the team removed four whole risks:
+Since the last audit, the team removed three whole risks:
 - the shared demo account that anyone could take over (#79, in #253)
 - Google sign-in on Neon's shared keys (#236)
 - email-code sign-in and the data passcodes it needed (#240, #242)
-- the microphone (#252)
 
 The phone also no longer trusts the server's copy blindly (#221), and one account can't use up the shared AI limit (#220). **That second fix isn't deployed yet.**
 
@@ -179,7 +178,7 @@ The assistant also sends:
   - Answers are cleaned of links.
   - AI suggestions always need a tap and can be undone.
   - Memory is never sent.
-- **Less to protect:** the team removed the demo account, Google and email-code sign-in, data passcodes and the microphone, so those risks are gone completely.
+- **Less to protect:** the team removed the demo account, Google and email-code sign-in and data passcodes, so those risks are gone completely. (The microphone was removed too, then brought back for the interview coach, mock interview and debriefs. Speech becomes text on the phone and the audio is never saved.)
 
 ## Re-running the checks
 ```

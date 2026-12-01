@@ -511,7 +511,7 @@ struct InterviewView: View {
         let next = store.nextCoachQuestion(in: plan)
         let memory = store.coaching
         return VStack(alignment: .leading, spacing: 10) {
-            Text("A mock interview\(plan.application.map { " for \($0.company)" } ?? ""): the coach asks, you type your answer, it asks follow-ups like a real interviewer, then scores you and plans what’s next.")
+            Text("A mock interview out loud\(plan.application.map { " for \($0.company)" } ?? ""): the coach asks, listens, asks follow-ups like a real interviewer, then scores you and plans what’s next.")
                 .font(.subheadline)
                 .foregroundStyle(Theme.ink2)
                 .fixedSize(horizontal: false, vertical: true)
@@ -530,7 +530,7 @@ struct InterviewView: View {
                 sheet = .coach(questionID: next.id)
             } label: {
                 VStack(alignment: .leading, spacing: 2) {
-                    Label("Start a session", systemImage: "bubble.left.and.text.bubble.right.fill").font(.headline)
+                    Label("Start a session", systemImage: "mic.fill").font(.headline)
                     Text(next.text).font(.footnote).multilineTextAlignment(.leading)
                 }
                 // White on the blue button: this screen sets dark text for everything, which would
@@ -642,7 +642,7 @@ struct PracticeSheet: View {
                         Button {
                             onCoach() // swaps this sheet for the coach
                         } label: {
-                            Label("Practice with the coach", systemImage: "bubble.left.and.text.bubble.right.fill")
+                            Label("Practice with the coach", systemImage: "mic.fill")
                                 .foregroundStyle(.white)
                                 .frame(maxWidth: .infinity, minHeight: 32)
                         }
