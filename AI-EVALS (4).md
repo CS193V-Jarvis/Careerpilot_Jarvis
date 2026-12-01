@@ -1,4 +1,4 @@
-Wispr Flow is being used for dictated for writing, data table and formatting was helped by Claude, Some grammar and English sentence structure is being helped by Ai writing tools for formatting purpose. Can provide additional prove that it's handwritten if neede.
+Wispr Flow is being used for dictated for writing, data table and formatting was helped by Claude, Some grammar and English sentence structure is being helped by Ai writing tools for formatting purpose. Can provide raw poorer English version as prove if that's required to prove it's handwritten.
 
 # AI Evals
 
