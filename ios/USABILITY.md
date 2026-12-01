@@ -24,6 +24,7 @@ The iPhone app is checked against Jakob Nielsen's [10 usability heuristics](http
 - **Changed:** a time block marked Done stays on Today, crossed out like a finished task, until Clear completed (with Undo). Tap its circle to uncheck it (#198).
 - Every editor has Cancel; nothing changes until Save.
 - Hidden roles on Jobs can be shown again; checked items can be unchecked.
+- **Changed:** on the resume review, tapping a chip (roles, skills, interests…) turns it off instead of deleting it, so a second tap puts it back. Only chips with a ✓ are added (#191).
 - Start over and Sign out ask first.
 - **Removed:** the "Connect Google" button at the bottom of Profile (#196). Ways to sign in still lists how you sign in, with Disconnect; signing in with Google is on the sign-in screen.
 - **Added:** removing an application on Jobs asks first, and suggests moving it to Closed instead.

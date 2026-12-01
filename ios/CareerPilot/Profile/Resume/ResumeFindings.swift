@@ -67,6 +67,9 @@ struct ResumeFindings: Equatable {
         var text: String
         /// Worked out rather than written in the resume: shown with ✨ so the student checks it.
         var suggested: Bool
+        /// On: added to the profile. Tapping a chip turns it off or back on, and it stays on the
+        /// screen either way, so changing your mind is one more tap (#191).
+        var picked = true
     }
 
     var headline = ""
@@ -93,7 +96,8 @@ struct ResumeFindings: Equatable {
     var count: Int {
         // In parts, with types, so the compiler doesn't time out working out one long expression.
         let flags: [Bool] = [useHeadline && !headline.isEmpty, useEducation && !education.isEmpty, useStartTerm && !startTerm.isEmpty]
-        let picked: Int = roles.count + industries.count + locations.count + skills.count + strengths.count + areas.count
+        // Only the chips that are on (#191).
+        let picked: Int = [roles, industries, locations, skills, strengths, areas].map { $0.filter(\.picked).count }.reduce(0, +)
         let included: Int = stories.filter(\.included).count + lines.filter(\.included).count
         return flags.filter { $0 }.count + picked + included
     }
