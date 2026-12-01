@@ -4,11 +4,10 @@ import SwiftUI
 // Jobs tab (your soonest interview by default) or a kind of role. Everything below follows that choice
 // (Shared/InterviewPrep.swift):
 //   1. Preparing for: the job or role, and a menu to switch
-//   2. Next round: when it is, Find prep online, the prep brief, and "How did it go?" afterwards
-//   3. The coach, on the best next question for this job
-//   4. Readiness for this job
-//   5. Questions: asked at this company before, for this kind of role, and behavioral (any interview)
-//   6. Stories to use (best fit first) and skills to bring up
+//   2. The coach, on the best next question for this job
+//   3. Readiness for this job
+//   4. Questions: asked at this company before, for this kind of role, and behavioral (any interview)
+//   5. Stories to use (best fit first) and skills to bring up
 // Jobs → a job → "Prepare for the interview" opens this tab on that job.
 
 /// Which pop-up sheet the Interview page has open.
@@ -45,18 +44,12 @@ struct InterviewView: View {
     @State private var toast: String?
     @State private var makingSet = false
     @State private var setProblem: String?
-    @State private var showingNotes = false
 
     var body: some View {
         let plan = store.prepPlan(store.currentPrepFocus)
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 focusCard(plan)
-
-                if let app = plan.application {
-                    SectionTitle("Next round")
-                    roundCard(plan, app)
-                }
 
                 SectionTitle("Interview agent")
                 agentCard
@@ -191,79 +184,6 @@ struct InterviewView: View {
                 .frame(minHeight: 44)
         }
         .accessibilityLabel("Change what you’re preparing for")
-    }
-
-    // MARK: Next round
-
-    private func roundCard(_ plan: PrepPlan, _ app: JobApplication) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if let round = plan.nextRound {
-                if let date = round.date {
-                    Text(whenText(date))
-                        .font(.caption.bold())
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 4)
-                        .background(Theme.agentSoft, in: Capsule())
-                        .foregroundStyle(Theme.agent)
-                }
-                Text(round.name).font(.headline)
-                if let date = round.date {
-                    Text(date.formatted(.dateTime.weekday(.wide).month(.abbreviated).day().hour().minute()))
-                        .font(.subheadline)
-                        .foregroundStyle(Theme.ink2)
-                }
-                HStack(spacing: 8) {
-                    Button("Find prep online") { sheet = .prep(applicationID: app.id, roundID: round.roundID) }
-                        .buttonStyle(.borderedProminent)
-                        .foregroundStyle(Theme.onAccent)
-                    Button("Prep brief") { sheet = .brief(applicationID: app.id) }
-                        .buttonStyle(.bordered)
-                }
-                // No rounds: the date is the interview's own (Jobs/InterviewDate.swift), so change it here.
-                // With rounds, each round's date is changed in Rounds, deadline and offer.
-                if round.roundID == nil {
-                    Button("Change date") { sheet = .interviewDate(applicationID: app.id) }
-                        .font(.subheadline.weight(.semibold))
-                        .frame(minHeight: 44)
-                        .accessibilityLabel("Change the \(app.company) interview date")
-                }
-                if let roundID = round.roundID {
-                    Button("Done? How did it go?") { sheet = .debrief(applicationID: app.id, roundID: roundID) }
-                        .font(.subheadline.weight(.semibold))
-                        .frame(minHeight: 44)
-                }
-            } else {
-                Text(app.stage == .interview
-                     ? "No upcoming round has a date yet. Add the date, or your rounds, so this page can count down to them."
-                     : "No interview yet. Practice now, so you’re ready when \(app.company) calls.")
-                    .foregroundStyle(Theme.ink2)
-                    .fixedSize(horizontal: false, vertical: true)
-                // At Interview with no date and no rounds: "Date not set", so make adding it easy.
-                if app.stage == .interview && (app.rounds ?? []).isEmpty {
-                    Button("Add the date") { sheet = .interviewDate(applicationID: app.id) }
-                        .buttonStyle(.borderedProminent)
-                        .foregroundStyle(Theme.onAccent)
-                        .accessibilityLabel("Add the \(app.company) interview date")
-                }
-            }
-            if let roundID = plan.nextRound?.roundID,
-               let notes = app.rounds?.first(where: { $0.id == roundID })?.notes, !notes.isEmpty {
-                DisclosureGroup("Your prep notes for this round", isExpanded: $showingNotes) {
-                    Text(notes)
-                        .font(.callout)
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.top, 4)
-                }
-                .font(.subheadline.weight(.semibold))
-            }
-            NavigationLink("Rounds, deadline and offer for \(app.company)") {
-                ApplicationDetailsForm(applicationID: app.id)
-            }
-            .font(.subheadline)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .card()
     }
 
     private func whenText(_ date: Date?) -> String {
