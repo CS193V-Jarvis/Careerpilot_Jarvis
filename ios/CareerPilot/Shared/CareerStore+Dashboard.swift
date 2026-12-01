@@ -1,7 +1,7 @@
 import Foundation
 
 // Dashboard logic that CareerStore.swift doesn't already have: the done count, renaming a top-3 task,
-// finished time blocks, and the Dashboard's Undo actions. Adding and removing tasks are addTask(_:) and removeTask(_:),
+// and the Dashboard's Undo actions. Adding and removing tasks are addTask(_:) and removeTask(_:),
 // and checking one off is toggle(_:), all in CareerStore.swift.
 //
 // These only change `topThree` and `blocks`, which are already saved (see CareerStore+Saving.swift),
@@ -23,28 +23,6 @@ extension CareerStore {
     func restoreTopTask(_ task: TopTask, at index: Int) {
         guard !topThree.contains(where: { $0.id == task.id }) else { return }
         topThree.insert(task, at: min(max(index, 0), topThree.count))
-    }
-
-    /// Today's time blocks marked Done, soonest first. They stay on Home's Today, crossed out, until
-    /// "Clear completed", like finished tasks (issue #198).
-    var finishedBlocksToday: [CalendarBlock] {
-        blocks
-            .filter { $0.status == .kept && $0.cleared != true && Demo.calendar.isDate($0.start, inSameDayAs: Demo.today) }
-            .sorted { $0.start < $1.start }
-    }
-
-    /// Unchecking a finished block: it's planned again (and back as Next up if it's the soonest).
-    func undoMarkDone(_ blockID: String) {
-        guard let i = blocks.firstIndex(where: { $0.id == blockID }) else { return }
-        blocks[i].status = .planned
-        blocks[i].cleared = nil
-    }
-
-    /// "Clear completed" for finished blocks (`cleared: true`), and its Undo (`cleared: false`).
-    func setCleared(_ blockIDs: [String], _ cleared: Bool) {
-        for i in blocks.indices where blockIDs.contains(blocks[i].id) {
-            blocks[i].cleared = cleared ? true : nil
-        }
     }
 
     /// Undo for "Can't today" (moveToTomorrow in CareerStore.swift): removes tomorrow's copy
