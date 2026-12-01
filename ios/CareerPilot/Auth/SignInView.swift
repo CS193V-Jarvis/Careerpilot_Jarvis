@@ -35,6 +35,13 @@ struct SignInView: View {
 
                 fields
 
+                if let note = auth.signedOutNote, error == nil {
+                    Label(note, systemImage: "info.circle")
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.ink2)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+
                 if let error {
                     Label(error, systemImage: "exclamationmark.circle")
                         .font(.subheadline)
@@ -231,7 +238,7 @@ struct SignInView: View {
 
     /// "Continue with …" for each provider set up for this tier (none for now, #236). These work in
     /// both Sign in and Create account: they do both. There's no email-code sign-in (#240): an
-    /// account needs a password, which is what makes its data key, so there's no unlock screen.
+    /// account needs a password, which is what makes its data key.
     private var otherWays: some View {
         VStack(spacing: 12) {
             HStack {
