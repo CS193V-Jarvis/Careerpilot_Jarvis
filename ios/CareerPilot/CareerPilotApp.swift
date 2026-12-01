@@ -87,7 +87,9 @@ struct RootView: View {
                         .onAppear { finishingSetup = true }
                 } else if store.needsInterests {
                     // First time: "What are you interested in?" before the app.
-                    InterestsPicker(initial: store.interests, isFirstTime: true, name: store.name) { picks in
+                    // A new account's interests at this point can only have come from the resume step.
+                    InterestsPicker(initial: store.interests, initialFromResume: !store.interests.isEmpty,
+                                    isFirstTime: true, name: store.name) { picks in
                         withAnimation {
                             store.interests = picks
                             store.interestsStepDone = true

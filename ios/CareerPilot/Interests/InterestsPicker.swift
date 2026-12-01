@@ -18,6 +18,8 @@ import SwiftUI
 struct InterestsPicker: View {
     /// Areas already picked (when changing picks later).
     var initial: [String] = []
+    /// `initial` came from the resume just read (sign-up), so the picks can say so.
+    var initialFromResume = false
     /// The first time it opens full screen with no Cancel button.
     var isFirstTime = false
     var name = ""
@@ -238,7 +240,9 @@ struct InterestsPicker: View {
     /// Your picks as chips. Tap one to remove it.
     private var pickedChips: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Your picks")
+            // "From your resume" only while every pick is one the resume found: one you add yourself
+            // isn't, and later visits from Jobs or Profile may have been edited since.
+            Text(initialFromResume && picked.allSatisfy(initial.contains) ? "Your picks from your resume" : "Your picks")
                 .font(.headline)
             FlowLayout(spacing: 8) {
                 ForEach(picked, id: \.self) { id in
