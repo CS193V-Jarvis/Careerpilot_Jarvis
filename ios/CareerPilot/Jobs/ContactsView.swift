@@ -19,6 +19,13 @@ struct ContactsView: View {
                     .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
                     .listRowBackground(Color.clear)
             }
+            // On the page, not only in the toolbar, so it's easy to find on Discover → People.
+            Section {
+                Button { adding = true } label: {
+                    Label("Add a person", systemImage: "person.badge.plus")
+                        .fontWeight(.semibold)
+                }
+            }
             if store.contacts.isEmpty {
                 Section {
                     Text("Add people you meet at career fairs, alumni events or through friends. Set a follow-up, and Check-ins on Profile can remind you.")
