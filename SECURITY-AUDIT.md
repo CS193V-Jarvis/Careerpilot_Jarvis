@@ -60,7 +60,7 @@ The phone also no longer trusts the server's copy blindly (#221), and one accoun
 | [#84](https://github.com/CS193V-Jarvis/Jarvis/issues/84) | Sessions survive a password reset | High | Open, but there's no password reset yet, so it can't happen | alexb4579 |
 | [#85](https://github.com/CS193V-Jarvis/Jarvis/issues/85) | Unused sign-in features switched on | Medium | Mostly fixed in the app (#237, #241). Google and email codes may still be on in Neon Auth | alexb4579 |
 | [#86](https://github.com/CS193V-Jarvis/Jarvis/issues/86) | Unescaped text in the prototype | Medium | **Fixed:** everything goes through `esc()`, with a test | estherchols |
-| [#87](https://github.com/CS193V-Jarvis/Jarvis/issues/87) | GitHub Actions not pinned to exact versions | Medium | Open | Taliabesikof |
+| [#87](https://github.com/CS193V-Jarvis/Jarvis/issues/87) | GitHub Actions not pinned to exact versions | Medium | **Fixed:** every action pinned to a commit, Dependabot keeps them updated | Taliabesikof |
 | [#88](https://github.com/CS193V-Jarvis/Jarvis/issues/88) | Trust in outside job data | Medium | Partly fixed (cleaned text, https links). Boards found in public lists are added for good | emelinafry |
 | [#89](https://github.com/CS193V-Jarvis/Jarvis/issues/89) | Debug logging in release builds | Medium | Open: 7 unguarded `print` calls | emelinafry |
 | [#140](https://github.com/CS193V-Jarvis/Jarvis/issues/140) | 11 readable saved copies from before encryption | High | Partly mitigated: the app ignores them (#233) and production moved. They're still in the **old** project's database | alexb4579 |
