@@ -137,6 +137,24 @@ final class LiveTranscriber {
         state = finished.isEmpty ? .idle : .stopped
     }
 
+    /// A new transcription of the current stretch. Usually it's the same words so far, maybe with a
+    /// correction, plus a few more. But after a pause, recent iOS starts a new sentence without
+    /// saying the last one was final: the update holds only the words after the pause. Replacing
+    /// the text then lost everything before it (only the last few words were kept), so when an
+    /// update is suddenly much shorter, the earlier words are saved first.
+    private func receive(_ text: String) {
+        if Self.startsNewSentence(old: partial, new: text) { commitPartial() }
+        partial = text
+    }
+
+    /// True when `new` is the start of a new sentence rather than a correction of `old`: it has at
+    /// most half as many words. A correction can merge or fix a word or two but never drops half.
+    static func startsNewSentence(old: String, new: String) -> Bool {
+        let before = old.split(whereSeparator: \.isWhitespace).count
+        let now = new.split(whereSeparator: \.isWhitespace).count
+        return before >= 2 && now * 2 <= before
+    }
+
     private func commitPartial() {
         guard !partial.isEmpty else { return }
         finished = finished.isEmpty ? partial : finished + " " + partial
@@ -160,7 +178,7 @@ final class LiveTranscriber {
             let isFinal = result?.isFinal ?? false
             Task { @MainActor [weak self] in
                 guard let self, self.state == .recording, mine == self.generation else { return }
-                if let text { self.partial = text }
+                if let text { self.receive(text) }
                 guard isFinal || error != nil else { return }
                 self.commitPartial()
                 // An error right after starting, again and again, means recognition isn't working:
