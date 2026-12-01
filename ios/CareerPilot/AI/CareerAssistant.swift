@@ -93,7 +93,10 @@ final class AssistantChat {
 
     private(set) var messages: [Message] = []
     private(set) var isThinking = false
-    let availability = CareerAI.availability
+    /// Checked each time, not once when the chat was made: ContentView keeps the same chat while you
+    /// move around the app, so it used to keep saying "doesn't support Apple Intelligence" after the
+    /// cloud AI was turned on in Profile.
+    var availability: AIAvailability { CareerAI.availability }
     /// Which saved chat this is (SavedChats). A new one gets a new id.
     private(set) var id = UUID()
 
@@ -268,6 +271,9 @@ struct AssistantChatView: View {
     @State private var saved: SavedChats
     /// The side panel with past chats.
     @State private var showingChats = false
+    /// The cloud AI switch (Profile → AI & privacy). Read in body so the chat redraws when it's
+    /// flipped, even while the chat stays open.
+    @AppStorage(CloudAI.consentKey) private var cloudOn = false
     @State private var showingAllChats = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -288,7 +294,7 @@ struct AssistantChatView: View {
     var body: some View {
         NavigationStack {
             Group {
-                if case .unavailable(let reason) = chat.availability {
+                if !cloudOn, case .unavailable(let reason) = chat.availability {
                     unavailable(reason)
                 } else {
                     conversation
