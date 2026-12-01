@@ -68,7 +68,7 @@ struct ContactsView: View {
                 }
             } footer: {
                 if !store.contacts.isEmpty {
-                    Text("Kept with your data on this phone and your encrypted account copy. Never sent to the cloud AI.")
+                    Text("Swipe left on someone to delete them. Kept with your data on this phone and your encrypted account copy. Never sent to the cloud AI.")
                 }
             }
         }
@@ -107,6 +107,8 @@ struct ContactForm: View {
     @State private var settingDate = false
     /// The chat just marked as done, for Undo (until you leave the page).
     @State private var completed: CompletedChat?
+    @State private var confirmingDelete = false
+    @Environment(\.dismiss) private var dismiss
     private struct CompletedChat { let date: Date; let counted: Date? }
 
     var body: some View {
@@ -175,11 +177,23 @@ struct ContactForm: View {
                 } header: {
                     Text("After the chat")
                 }
+                Section {
+                    Button("Delete this person", role: .destructive) { confirmingDelete = true }
+                }
             }
             .navigationTitle(c.name.isEmpty ? "Person" : c.name)
             .navigationBarTitleDisplayMode(.inline)
             .sheet(isPresented: $settingDate) {
                 CoffeeChatDateSheet(contactID: contactID)
+            }
+            .confirmationDialog("Delete \(c.name.isEmpty ? "this person" : c.name)?", isPresented: $confirmingDelete,
+                                titleVisibility: .visible) {
+                Button("Delete", role: .destructive) {
+                    dismiss()
+                    store.removeContact(contactID)
+                }
+            } message: {
+                Text("Their chats, notes and follow-up go too.")
             }
             .sheet(isPresented: $drafting) {
                 DraftSheet(title: "Coffee chat: \(c.name)", initialText: store.coffeeChatDraft(for: c),
