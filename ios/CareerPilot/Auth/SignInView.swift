@@ -230,7 +230,7 @@ struct SignInView: View {
         return "Enter your password."
     }
 
-    /// "Continue with Google" (and any other provider set up for this tier), and email codes.
+    /// "Continue with …" for each provider set up for this tier (none for now, #236), and email codes.
     /// These work in both Sign in and Create account: they do both.
     private var otherWays: some View {
         VStack(spacing: 12) {

@@ -89,10 +89,11 @@ enum AppEnvironment: String {
     }
 
     /// The "Continue with …" buttons on the sign-in screen. Only providers set up in that tier's
-    /// Neon Auth are listed (`neon neon-auth oauth-provider list`). Google works with Neon's shared
-    /// keys; Apple, GitHub and Microsoft need the team's own developer keys first (see the issues
-    /// for each), then add them here.
-    var signInProviders: [SignInProvider] { [.google] }
+    /// Neon Auth can be listed (`neon neon-auth oauth-provider list`). None are shown for now (#236):
+    /// Google only had Neon's shared development keys. People who signed up with Google sign in
+    /// with an email code to the same address. To bring one back, add it here once the team has
+    /// its own developer keys (Apple, GitHub and Microsoft need them too); the code for it is kept.
+    var signInProviders: [SignInProvider] { [] }
 
     /// Keeps each tier's saved sign-in apart on the phone, so switching tiers never sends one
     /// tier's session to the other. Production keeps the original names, so nobody is signed out.
