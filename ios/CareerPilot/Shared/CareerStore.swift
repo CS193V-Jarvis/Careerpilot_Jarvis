@@ -134,7 +134,8 @@ struct Skill: Identifiable, Codable {
 /// One line on the resume. A weak line has a suggested stronger version.
 struct ResumeBullet: Identifiable, Codable {
     let id: String
-    let section: String
+    /// The experience it's under, like "Product Lead, StudyLoop" (renamed with renameResumeSection).
+    var section: String
     var text: String
     var strong: Bool
     var suggestion: String?

@@ -12,6 +12,9 @@ import Foundation
 // - Skills: the Skills section's lists ("Languages: Python, Java"), plus well-known tools named
 //   anywhere (Excel, Figma, SQL…).
 // - Job titles: short lines in Experience with a title word (Intern, Analyst, Engineer, Tutor…).
+// - Each job's or project's header: the short plain lines right above its bullets (often the
+//   organization and place, then the role and dates), whatever words they use, so a header is never
+//   mistaken for a bullet (#194). Places and dates are left out of the header.
 // - Places: "City, ST" (or a full state name), and "Remote".
 // - Interest areas: the same keywords the jobs server uses (AreaKeywords.swift), plus the major.
 //
@@ -23,6 +26,9 @@ struct Bullet: Equatable {
     /// The job it was written under ("" for projects and activities).
     var title = ""
     var organization = ""
+    /// The header line it was under, as written (without dates), like "StudyLoop, product lead".
+    /// Set even when no job title was recognized in it, so every experience keeps its own section (#194).
+    var header = ""
 }
 
 struct ParsedResume: Equatable {
@@ -86,7 +92,9 @@ enum ResumeParser {
         result.titles = titles
         result.organizations = organizations
         result.bullets = parseBullets(jobs, titles: titles, organizations: organizations)
-            + parseBullets((sections[.activities] ?? []) + (sections[.projects] ?? []), titles: [], organizations: [])
+            // Each section on its own, so a job's header doesn't carry into the next section (#194).
+            + parseBullets(sections[.activities] ?? [], titles: [], organizations: [], fallback: "Activities")
+            + parseBullets(sections[.projects] ?? [], titles: [], organizations: [], fallback: "Projects")
 
         result.skills = parseSkills(section: sections[.skills] ?? [], inline: inlineSkills, fullText: all.joined(separator: "\n"))
         result.locations = parseLocations(all)
@@ -296,6 +304,8 @@ enum ResumeParser {
         var titles: [String] = []
         var organizations: [String] = []
         for (i, raw) in lines.enumerated() where !isBullet(raw) {
+            // Not the wrapped rest of a bullet ("…each with a representative profile" isn't a job title).
+            if raw.first?.isLowercase == true || (i > 0 && isLongUnfinishedBullet(lines[i - 1])) { continue }
             let line = raw.replacingOccurrences(of: #"\([^)]*\)"#, with: "", options: .regularExpression)
             guard line.split(separator: " ").count <= 22 else { continue }
             let parts = splitHeader(line)
@@ -352,26 +362,166 @@ enum ResumeParser {
         return "•●▪◦‣∙·*-–—►➢✓".contains(c)
     }
 
-    /// Bullets (and long sentences that aren't a job's header line), each with the job above it.
-    static func parseBullets(_ lines: [String], titles: [String], organizations: [String]) -> [Bullet] {
+    // MARK: Headers (#194)
+    //
+    // A job's or project's header is the block of short plain lines right above its bullets: often the
+    // organization and place on one line, then the role and dates on the next. Places and dates are
+    // left out of the header, which reads role first: "Research Assistant, Center for Brain Imaging".
+
+    /// A place on its own: "Stanford, CA", "Lyon, France" (a city, then a state code or one word).
+    static let placePattern = #"^[A-Z][\p{L}.'’ -]{0,30},\s*([A-Z]{2}|[A-Z][\p{L}.'’-]+)$"#
+
+    /// The columns of a line: split where a resume template puts a big gap (2+ spaces or a tab), and
+    /// at " | " and " · ".
+    static func segments(_ line: String) -> [String] {
+        line.replacingOccurrences(of: #"\s{2,}|\t"#, with: " | ", options: .regularExpression)
+            .replacingOccurrences(of: " · ", with: " | ")
+            .components(separatedBy: " | ")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+    }
+
+    /// A column that's only dates or places ("Jul 2026–present", "Lyon, France + Troy, MI", "Remote").
+    static func isMeta(_ segment: String) -> Bool {
+        let t = segment.trimmingCharacters(in: .whitespaces.union(CharacterSet(charactersIn: "|·—–-,")))
+        if t.isEmpty || isDateOrPlace(t) { return true }
+        let pieces = t.components(separatedBy: " + ").map { $0.trimmingCharacters(in: .whitespaces) }
+        return pieces.allSatisfy { $0.split(separator: " ").count <= 4 && firstMatch(placePattern, in: $0) != nil }
+    }
+
+    /// A line that's only dates and places, like "Jun 2025 – Aug 2025" or "Palo Alto, CA · Remote".
+    static func isDateOrPlaceOnly(_ line: String) -> Bool {
+        let parts = segments(line)
+        return !parts.isEmpty && parts.allSatisfy(isMeta)
+    }
+
+    /// One header line without its dates and places: "Research Assistant  Jul 2026–present" → "Research Assistant".
+    static func cleanHeader(_ line: String) -> String {
+        let kept = segments(line).filter { !isMeta($0) }
+        let trim = CharacterSet.whitespaces.union(CharacterSet(charactersIn: "|·—–-,"))
+        return kept.joined(separator: " · ").trimmingCharacters(in: trim)
+    }
+
+    /// Longest header kept (ResumeBullet.section uses the same limit).
+    static let maxHeader = 100
+
+    /// Cut at a word, so a long header doesn't end mid-word ("…campus study ap").
+    static func shortened(_ text: String, to limit: Int) -> String {
+        guard text.count > limit else { return text }
+        let cut = String(text.prefix(limit))
+        guard let space = cut.lastIndex(of: " ") else { return cut }
+        return String(cut[..<space]).trimmingCharacters(in: .whitespaces.union(.punctuationCharacters))
+    }
+
+    /// The header block starting at line `i`, if there is one: up to 3 short plain lines (plus any
+    /// dates-or-place lines) with a bullet right after. Not a sentence ("…."), a lead-in ("Duties:"),
+    /// or the lowercase rest of a wrapped bullet.
+    static func headerBlock(at i: Int, in lines: [String]) -> Range<Int>? {
+        var j = i
+        var textLines = 0
+        while j < lines.count, !isBullet(lines[j]) {
+            let line = lines[j]
+            if isDateOrPlaceOnly(line) { j += 1; continue }
+            guard textLines < 3, line.split(separator: " ").count <= 16, !line.hasSuffix("."), !line.hasSuffix(":"),
+                  let first = line.first, !first.isLowercase else { return nil }
+            textLines += 1
+            j += 1
+        }
+        return textLines > 0 && j < lines.count && isBullet(lines[j]) ? i..<j : nil
+    }
+
+    /// A block's header as shown on the resume page: the line with the role first, then the rest
+    /// ("Dance Teacher + Founder, Westside Dance Studio + Riverside Arts Club").
+    static func header(of block: ArraySlice<String>) -> String {
+        let texts = block.map(cleanHeader).filter { !$0.isEmpty }
+        let roles = texts.filter { hasTitleWord($0) }
+        let ordered = roles.isEmpty ? texts : roles + texts.filter { !hasTitleWord($0) }
+        return shortened(ordered.joined(separator: ", "), to: maxHeader)
+    }
+
+    /// A bullet that ran to the edge of the page without finishing its sentence, so the next line is
+    /// its continuation ("…new to the area, using" / "Claude API to suggest…"), even when that line starts with a capital.
+    static func isLongUnfinishedBullet(_ line: String) -> Bool {
+        guard isBullet(line), line.count >= 90, let end = line.trimmingCharacters(in: .whitespaces).last else { return false }
+        return !".!?)”\"".contains(end)
+    }
+
+    /// Lines kept on the resume page are at most this long, cut at a word (ResumeBullet uses the same limit).
+    static let maxLine = 240
+
+    /// Which of the job titles found (parseTitles) this line names, if any.
+    static func titleIndex(of raw: String, titles: [String]) -> Int? {
+        guard !isBullet(raw) else { return nil }
+        let line = raw.replacingOccurrences(of: #"\([^)]*\)"#, with: "", options: .regularExpression)
+        return splitHeader(line).compactMap { part -> Int? in
+            guard hasTitleWord(part) else { return nil }
+            let t = cleanTitle(part)
+            return titles.firstIndex { $0.caseInsensitiveCompare(t) == .orderedSame }
+        }.first
+    }
+
+    /// Bullets (and long sentences that aren't a header), each with the job or project above it.
+    /// A bullet that a PDF wrapped onto the next line is joined back together. `fallback` is the header
+    /// for bullets before any header ("Projects" for a Projects section).
+    static func parseBullets(_ lines: [String], titles: [String], organizations: [String], fallback: String = "") -> [Bullet] {
         var out: [Bullet] = []
         var job = -1
-        for raw in lines {
-            let line = raw.replacingOccurrences(of: #"\([^)]*\)"#, with: "", options: .regularExpression)
-            if !isBullet(raw), let i = splitHeader(line).compactMap({ part -> Int? in
-                guard hasTitleWord(part) else { return nil }
-                let t = cleanTitle(part)
-                return titles.firstIndex { $0.caseInsensitiveCompare(t) == .orderedSame }
-            }).first {
-                job = i // a job's header line: the bullets below belong to it
+        var header = fallback
+        var lastWasBullet = false
+        var i = 0
+        func join(_ raw: String) {
+            guard var last = out.popLast() else { return }
+            last.text = shortened(last.text + " " + raw, to: maxLine)
+            out.append(last)
+        }
+        while i < lines.count {
+            let raw = lines[i]
+            defer { i += 1 }
+            // The rest of a bullet the PDF wrapped onto the next line, starting lowercase. Checked first:
+            // it often sits right above the next bullet, like a header would.
+            if !isBullet(raw), lastWasBullet, let first = raw.first, first.isLowercase, !out.isEmpty {
+                join(raw)
                 continue
             }
+            // The rest of a long bullet that ran to the edge of the page, even starting with a capital,
+            // as long as it isn't a header with its own dates or place ("Claude API to suggest…" under "…using").
+            if !isBullet(raw), i > 0, isLongUnfinishedBullet(lines[i - 1]), !out.isEmpty,
+               firstMatch(#"(19|20)\d\d"#, in: raw) == nil, segments(raw).allSatisfy({ !isMeta($0) }),
+               !(i + 1 < lines.count && isDateOrPlaceOnly(lines[i + 1])) {
+                join(raw)
+                continue
+            }
+            if let block = headerBlock(at: i, in: lines) {
+                header = self.header(of: lines[block])
+                job = lines[block].lazy.compactMap { titleIndex(of: $0, titles: titles) }.first ?? -1
+                lastWasBullet = false
+                i = block.upperBound - 1
+                continue
+            }
+            // A job's header line with no bullets below it (a resume written in sentences).
+            if let index = titleIndex(of: raw, titles: titles) {
+                job = index
+                header = self.header(of: [raw])
+                lastWasBullet = false
+                continue
+            }
+            // A short wrapped part that starts with a capital ("Calculus II"), under a bullet that hadn't
+            // finished its sentence. Before the place check: "Calculus II" looks like "Fremont CA". A line
+            // with a year is a date, not a wrapped part.
+            if !isBullet(raw), lastWasBullet, raw.split(separator: " ").count <= 8, firstMatch(#"(19|20)\d\d"#, in: raw) == nil,
+               let previous = out.last?.text, let end = previous.last, !".!?".contains(end) {
+                join(raw)
+                continue
+            }
+            if isDateOrPlaceOnly(raw) { lastWasBullet = false; continue }
             let text = raw.trimmingCharacters(in: CharacterSet(charactersIn: "•●▪◦‣∙·*-–—►➢✓ "))
             let sentence = !isBullet(raw) && raw.split(separator: " ").count >= 8 && !raw.contains("|")
                 && firstMatch(#"(19|20)\d\d"#, in: raw) == nil
-            guard isBullet(raw) || sentence, text.split(separator: " ").count >= 6 else { continue }
-            out.append(Bullet(text: String(text.prefix(240)),
-                              title: titles[safe: job] ?? "", organization: organizations[safe: job] ?? ""))
+            guard isBullet(raw) || sentence, text.split(separator: " ").count >= 6 else { lastWasBullet = false; continue }
+            out.append(Bullet(text: shortened(text, to: maxLine),
+                              title: titles[safe: job] ?? "", organization: organizations[safe: job] ?? "",
+                              header: header))
+            lastWasBullet = isBullet(raw)
         }
         return out
     }

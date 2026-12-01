@@ -40,6 +40,7 @@ The iPhone app is checked against Jakob Nielsen's [10 usability heuristics](http
 - Sign-up shows the password rule before you type.
 - Picking from suggestions instead of typing avoids typos (Profile, interests, filters).
 - **Added:** Plan a time block won't let you pick a time that has already passed today.
+- **Fixed:** importing a resume no longer reads a job's header as one of its bullets, including two-line headers (organization and place, then role and dates). Bullets a PDF wrapped onto the next line are joined back, and long lines are kept whole. Each experience gets its own section, even two jobs with the same title, on the import review and the Resume page, where its heading (Edit) and each line (tap it) are edited separately (#194).
 - **Fixed:** moving an application to Interview used to make up a date (a week later, 10 AM), so a real interview could show as "Sunday". Now it asks when the interview is (or **Not scheduled yet**), the date can be changed from the job card, the Interview tab and the prep brief, and an interview with no date says **Date not set** instead of counting down to a guess. Dates the app made up before were cleared once.
 
 ## 6. Recognition rather than recall

@@ -121,7 +121,7 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     m.editBullet(bid, to: "Built a thing")
     check(m.resumeVersion == v, "saving the same words doesn't make a new version")
     m.editBullet(bid, to: String(repeating: "é", count: 500))
-    check(m.bullets[0].text.count == 160, "a very long line is cut to 160 characters", m.bullets[0].text.count)
+    check(m.bullets[0].text.count == 240, "a very long line is cut to 240 characters (#194: real resume lines run long)", m.bullets[0].text.count)
     m.editBullet(bid, to: "Cut wait times by 20%")
     check(m.bullets[0].strong, "a line with a number counts as strong")
     m.editBullet(bid, to: "Helped out")
@@ -147,6 +147,26 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     check(lines.first?.section == "Lead, Club" && lines.last?.section == "Projects and activities", "grouped by job", lines.map(\.section))
     let many = (1...100).map { Bullet(text: "Did thing number \($0) very well", title: "", organization: "") }
     check(ResumeFindings.lines(from: many, existing: []).count == 30, "at most 30 lines from one resume")
+    print("\nResume page: each experience's heading is edited on its own (#194)")
+    let headingStore = emptyStore()
+    headingStore.bullets = [ResumeBullet(id: "x1", section: "StudyLoop, co-founder", text: "Grew users from 40 to 600", strong: true),
+                  ResumeBullet(id: "x2", section: "StudyLoop, co-founder", text: "Wrote the product spec", strong: false),
+                  ResumeBullet(id: "x3", section: "Food Bank", text: "Scheduled 50 volunteers", strong: true)]
+    let versionBefore = headingStore.resumeVersion
+    headingStore.renameResumeSection("StudyLoop, co-founder", to: "  Product Lead, StudyLoop  ")
+    check(headingStore.resumeSections == ["Product Lead, StudyLoop", "Food Bank"], "renaming a heading keeps its place", headingStore.resumeSections)
+    check(headingStore.bullets.filter { $0.section == "Product Lead, StudyLoop" }.map(\.id) == ["x1", "x2"], "and every line under it moves with it")
+    check(headingStore.bullets.map(\.text) == ["Grew users from 40 to 600", "Wrote the product spec", "Scheduled 50 volunteers"], "the lines' words don't change")
+    check(headingStore.resumeVersion == versionBefore + 1, "it counts as a new resume version", headingStore.resumeVersion)
+    headingStore.renameResumeSection("Food Bank", to: "   ")
+    check(headingStore.resumeSections.contains("Food Bank"), "an empty heading is refused")
+    headingStore.renameResumeSection("Food Bank", to: "Product Lead, StudyLoop")
+    check(headingStore.resumeSections == ["Product Lead, StudyLoop"], "renaming to a heading that's there joins the two", headingStore.resumeSections)
+    headingStore.renameResumeSection("Nope", to: "Anything")
+    check(!headingStore.resumeSections.contains("Anything"), "a heading that isn't there: nothing changes")
+    headingStore.renameResumeSection("Product Lead, StudyLoop", to: String(repeating: "a", count: 200))
+    check(headingStore.resumeSections.first?.count == 100, "long headings are cut to 100 characters", headingStore.resumeSections.first?.count ?? 0)
+
     let a = emptyStore()
     var f = ResumeFindings()
     f.lines = lines

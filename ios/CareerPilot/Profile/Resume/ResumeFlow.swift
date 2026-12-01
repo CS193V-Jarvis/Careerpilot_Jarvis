@@ -453,41 +453,59 @@ struct ResumeFlow: View {
 }
 
 extension ResumeFlow {
-    /// Lines for the master CV (the Resume page), grouped by job. All on; tap one to leave it out.
+    /// Lines for the master CV (the Resume page), under each experience's heading (#194). All on;
+    /// tap one to leave it out.
     @ViewBuilder
     var linesCard: some View {
         if !findings.lines.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Lines for your resume page").font(.headline)
-                ForEach($findings.lines) { $line in
-                    Button {
-                        line.included.toggle()
-                    } label: {
-                        HStack(alignment: .top, spacing: 12) {
-                            Image(systemName: line.included ? "checkmark.square.fill" : "square")
-                                .font(.title3)
-                                .foregroundStyle(line.included ? Theme.agent : Theme.ink2)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(line.text).foregroundStyle(Theme.ink)
-                                Text(line.section).font(.footnote).foregroundStyle(Theme.ink2)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .multilineTextAlignment(.leading)
+                ForEach(lineSections, id: \.self) { section in
+                    Text(section)
+                        .font(.subheadline.weight(.semibold))
+                        .padding(.top, 4)
+                        .accessibilityAddTraits(.isHeader)
+                    ForEach($findings.lines) { $line in
+                        if line.section == section {
+                            lineRow($line)
                         }
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(line.included ? .isSelected : [])
                 }
-                Text("Copied word for word from your resume. Edit them on the Resume page in Profile.")
+                Text("Copied word for word from your resume. Edit headings and lines on the Resume page in Profile.")
                     .font(.footnote)
                     .foregroundStyle(Theme.ink2)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .card()
         }
+    }
+
+    /// The experiences the lines are under, in the order they first appear.
+    var lineSections: [String] {
+        var seen: [String] = []
+        for line in findings.lines where !seen.contains(line.section) { seen.append(line.section) }
+        return seen
+    }
+
+    private func lineRow(_ line: Binding<LineDraft>) -> some View {
+        Button {
+            line.wrappedValue.included.toggle()
+        } label: {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: line.wrappedValue.included ? "checkmark.square.fill" : "square")
+                    .font(.title3)
+                    .foregroundStyle(line.wrappedValue.included ? Theme.agent : Theme.ink2)
+                Text(line.wrappedValue.text)
+                    .foregroundStyle(Theme.ink)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .multilineTextAlignment(.leading)
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(line.wrappedValue.included ? .isSelected : [])
     }
 }
 

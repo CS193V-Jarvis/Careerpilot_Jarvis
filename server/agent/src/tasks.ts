@@ -343,9 +343,10 @@ export async function run(task: string, body: Record<string, unknown>): Promise<
     case "tailor": {
       const job = plain(body.job, max.job);
       const summary = plain(body.summary, max.summary);
+      // Resume headers up to 100 characters and lines up to 240, like the app (ResumeParser, #194).
       const lines = arr(body.lines).slice(0, max.lines).map((l) => {
         const item = (l ?? {}) as Record<string, unknown>;
-        return { section: line(item.section, 60), text: line(item.text, 200) };
+        return { section: line(item.section, 100), text: line(item.text, 240) };
       }).filter((l) => l.text);
       if (job.length < 50) throw new BadRequest("Send the job post.");
       if (lines.length === 0) throw new BadRequest("Send at least one resume line.");
@@ -413,7 +414,7 @@ export async function run(task: string, body: Record<string, unknown>): Promise<
         chatNotes: strings(body.chatNotes, 6, 220),
         lines: arr(body.lines).slice(0, 8).map((l) => {
           const item = (l ?? {}) as Record<string, unknown>;
-          return { section: line(item.section, 60), text: line(item.text, 200) };
+          return { section: line(item.section, 100), text: line(item.text, 240) };
         }).filter((l) => l.text),
       };
       if (!r.role || !r.company) throw new BadRequest("Send the company and role.");
@@ -424,7 +425,7 @@ export async function run(task: string, body: Record<string, unknown>): Promise<
     case "rewrite_lines": {
       const lines = arr(body.lines).slice(0, 8).map((l) => {
         const item = (l ?? {}) as Record<string, unknown>;
-        return { number: int(item.number), text: line(item.text, 200) };
+        return { number: int(item.number), text: line(item.text, 240) };
       }).filter((l) => Number.isInteger(l.number) && l.number >= 1 && l.number <= 8 && l.text);
       if (lines.length === 0) throw new BadRequest("Send at least one resume line.");
       const r = { company: line(body.company, 60), role: line(body.role, 80), keywords: strings(body.keywords, 15, 40),

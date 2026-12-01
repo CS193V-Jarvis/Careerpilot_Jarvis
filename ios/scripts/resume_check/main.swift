@@ -185,6 +185,125 @@ I'm a junior studying Mechanical Engineering at Georgia Tech. Last summer I was 
 ("8. Nothing useful", "hello", { r in
     check(r.education.isEmpty && r.skills.isEmpty && r.titles.isEmpty, "finds nothing, without crashing", r)
 }),
+// Issue #194: a job's header line was read as one of its bullets when it had no known title word,
+// or was long enough to look like a sentence. Each header here sits right above its bullets.
+("9. Headers without a known title, or long ones (#194)", """
+EXPERIENCE
+StudyLoop, co-founder and product lead for a campus study app
+• Grew weekly users from 40 to 600 in one term by running user interviews
+• Wrote the product spec and led a team of four engineers
+The Stanford Daily · Data Desk
+Sep 2024 – Present
+• Built an elections dashboard read by 20,000 people on election night
+Palo Alto Food Bank, organizing weekend shifts for the youth program
+• Scheduled 50 volunteers each weekend with a shared Google Sheet
+PROJECTS
+Campus Eats — a SwiftUI app for dining hall menus
+• Shipped to 300 students in the first two weeks of the quarter
+""", { r in
+    let texts = r.bullets.map(\.text)
+    check(!texts.contains { $0.contains("co-founder and product lead") }, "a long header isn't a bullet", texts)
+    check(!texts.contains { $0.contains("organizing weekend shifts") }, "a header with no title word isn't a bullet", texts)
+    check(!texts.contains { $0.contains("Data Desk") || $0.contains("Present") }, "nor its date line", texts)
+    check(r.bullets.count == 5, "exactly the 5 real bullets", texts)
+    check(r.bullets.first { $0.text.contains("600") }?.header == "StudyLoop, co-founder and product lead for a campus study app",
+          "bullets keep the header they were under", r.bullets.map(\.header))
+    check(r.bullets.first { $0.text.contains("elections dashboard") }?.header == "The Stanford Daily · Data Desk",
+          "the next job's bullet is under the next header, not the one before", r.bullets.map(\.header))
+    check(r.bullets.first { $0.text.contains("50 volunteers") }?.header == "Palo Alto Food Bank, organizing weekend shifts for the youth program",
+          "a header with no title word still starts its own section", r.bullets.map(\.header))
+    check(r.bullets.first { $0.text.contains("300 students") }?.header == "Campus Eats — a SwiftUI app for dining hall menus",
+          "a project's bullets are under the project", r.bullets.map(\.header))
+}),
+// A common template: the organization and place on one line, the role and dates on the next, then
+// bullets. Two jobs with the same title, a long "A + B" organization with two places, and bullets
+// that wrap (one onto a capitalized line). Everything here is invented (#194).
+("11. Two-line headers: organization and place, then role and dates (#194)", """
+WORK EXPERIENCE
+Northbay University — Center for Brain Imaging  Riverton, CA
+Research Assistant  Jul 2026–present
+●  Building a tool that sorts raw scanner files into standardized,
+analysis-ready folders for the lab
+State University — Summer Research Program  Lakeview, MI
+Research Assistant  May–Aug 2024
+●  Wrote a Python package that simulates group discussions between
+fictional survey respondents
+Math Department at Lakeshore Community College  Fairview, OH
+Algebra–Statistics Supplemental Instructor  Dec 2022–May 2025
+●  Ran weekly review sessions for about 15 students per session in courses from Intro Algebra through
+Statistics II
+Leadership & Activities
+Westside Dance Studio + Riverside Arts Club  Lyon, France + Troy, MI
+Dance Teacher + Founder  Jan 2015 - Present
+●  Taught beginner classes and helped students prepare for a regional showcase
+●  Started a free weekend dance program for 40+ kids in the neighborhood
+""", { r in
+    let texts = r.bullets.map(\.text)
+    check(r.bullets.count == 5, "exactly the 5 real bullets", texts)
+    check(!texts.contains { $0.contains("Studio +") || $0.contains("Summer Research Program") || $0.contains("Center for Brain Imaging") },
+          "an organization line isn't a bullet", texts)
+    check(texts.contains("Building a tool that sorts raw scanner files into standardized, analysis-ready folders for the lab"),
+          "a wrapped bullet is joined", texts)
+    check(texts.contains { $0.hasSuffix("from Intro Algebra through Statistics II") }, "even when the wrapped part starts with a capital", texts)
+    let headers = r.bullets.map(\.header)
+    check(headers.first == "Research Assistant, Northbay University — Center for Brain Imaging", "the header is the role, then where", headers)
+    check(headers[safe: 1] == "Research Assistant, State University — Summer Research Program", "a second job with the same title keeps its own header", headers)
+    check(headers.last == "Dance Teacher + Founder, Westside Dance Studio + Riverside Arts Club", "places (even “Lyon, France + Troy, MI”) and dates are left out", headers)
+    let sections = ResumeFindings.lines(from: r.bullets, existing: []).map(\.section)
+    check(Set(sections).count == 4, "four experiences, four sections (the two Research Assistant jobs stay apart)", sections)
+}),
+("12. The same, with the place and dates on lines of their own", """
+EXPERIENCE
+Westside Dance Studio + Riverside Arts Club
+Lyon, France + Troy, MI
+Dance Teacher + Founder
+Jan 2015 - Present
+●  Started a free weekend dance program for 40+ kids in the neighborhood
+""", { r in
+    check(r.bullets.map(\.header) == ["Dance Teacher + Founder, Westside Dance Studio + Riverside Arts Club"],
+          "the place and date lines are skipped", r.bullets.map(\.header))
+}),
+("13. Long wrapped bullets, and a Skills & Projects section after activities (#194)", """
+EXPERIENCE
+State University — Summer Research Program  Lakeview, MI
+Research Assistant  May–Aug 2024
+●  Wrote a Python package that simulates group discussions between
+fictional respondents, each with a representative profile
+●  Rebuilt a sleepy campus club, leading 6 officers and planning about 25 events while growing its yearly budget
+from $300 to $6,000 through new sponsors, better proposals, and a small alumni giving campaign each spring
+Leadership & Activities
+Westside Dance Studio  Lyon, France
+Dance Teacher + Founder  Jan 2015 - Present
+●  Started a free weekend dance program for 40+ kids in the neighborhood
+SKILLS & PROJECTS
+●  Projects:
+●  TripMate: Built a travel-planning iOS app at a weekend hackathon for students new to the area, using
+Claude API to suggest day plans and match each plan with nearby free events and places
+●  ScanSort: Wrote a short paper on sorting 5,000+ lab images by quality with a small image model
+""", { r in
+    let lines = ResumeFindings.lines(from: r.bullets, existing: [])
+    let texts = lines.map(\.text)
+    check(!r.titles.contains { $0.lowercased().contains("representative profile") }, "the wrapped part of a bullet isn't a job title", r.titles)
+    check(texts.contains { $0.hasSuffix("and a small alumni giving campaign each spring") }, "a long line is kept whole (up to 240 characters)", texts)
+    check(texts.contains("TripMate: Built a travel-planning iOS app at a weekend hackathon for students new to the area, using Claude API to suggest day plans and match each plan with nearby free events and places"),
+          "a long bullet wrapped onto a capitalized line, right above the next bullet, is joined", texts)
+    check(!lines.contains { $0.section.hasPrefix("Claude API") }, "and that line isn't made a header", lines.map(\.section))
+    check(lines.first { $0.text.hasPrefix("TripMate") }?.section == "Projects",
+          "a new section doesn't carry the last job's header: projects go under Projects", lines.map(\.section))
+}),
+("10. A bullet split over two lines (as PDFs often do)", """
+EXPERIENCE
+Teaching Assistant, Stanford Computer Science Department    Jan 2025 – Present
+• Led weekly sections for 30 students in Python and graded
+problem sets for the intro course
+• Held office hours twice a week for students who were stuck
+""", { r in
+    let texts = r.bullets.map(\.text)
+    check(texts.contains("Led weekly sections for 30 students in Python and graded problem sets for the intro course"),
+          "the two halves are joined", texts)
+    check(r.bullets.count == 2, "two bullets, not three", texts)
+    check(r.bullets.allSatisfy { $0.title == "Teaching Assistant" }, "both under the job", r.bullets.map(\.title))
+}),
 ]
 
 for sample in samples {

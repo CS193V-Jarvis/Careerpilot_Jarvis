@@ -91,10 +91,11 @@ struct ResumeFindings: Equatable {
 
     /// How many things would be added or changed.
     var count: Int {
-        [useHeadline && !headline.isEmpty, useEducation && !education.isEmpty, useStartTerm && !startTerm.isEmpty]
-            .filter { $0 }.count
-            + roles.count + industries.count + locations.count + skills.count + strengths.count + areas.count
-            + stories.filter(\.included).count + lines.filter(\.included).count
+        // In parts, with types, so the compiler doesn't time out working out one long expression.
+        let flags: [Bool] = [useHeadline && !headline.isEmpty, useEducation && !education.isEmpty, useStartTerm && !startTerm.isEmpty]
+        let picked: Int = roles.count + industries.count + locations.count + skills.count + strengths.count + areas.count
+        let included: Int = stories.filter(\.included).count + lines.filter(\.included).count
+        return flags.filter { $0 }.count + picked + included
     }
 
     var isEmpty: Bool {
@@ -168,14 +169,17 @@ struct ResumeFindings: Equatable {
         var seen = existing
         var out: [LineDraft] = []
         for b in bullets {
-            let text = String(b.text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(160))
+            let text = ResumeParser.shortened(b.text.trimmingCharacters(in: .whitespacesAndNewlines), to: ResumeParser.maxLine)
             // At least 3 words (skips fragments like dates or headings), and not a repeat. Lines that
             // differ only in capitals, spaces or end punctuation count as the same line.
             let words = text.split(whereSeparator: \.isWhitespace).count
             guard words >= 3, !seen.contains(where: { sameLine($0, text) }) else { continue }
             seen.append(text)
-            let section = [b.title, b.organization].filter { !$0.isEmpty }.joined(separator: ", ")
-            out.append(LineDraft(section: String((section.isEmpty ? "Projects and activities" : section).prefix(60)), text: text))
+            // Each job's or project's own header, so every experience gets its own section, even two
+            // with the same title (#194). Then the recognized title and organization, if there's no header.
+            let named = [b.title, b.organization].filter { !$0.isEmpty }.joined(separator: ", ")
+            let section = !b.header.isEmpty ? b.header : !named.isEmpty ? named : "Projects and activities"
+            out.append(LineDraft(section: ResumeParser.shortened(section, to: ResumeParser.maxHeader), text: text))
             if out.count == limit { break }
         }
         return out
