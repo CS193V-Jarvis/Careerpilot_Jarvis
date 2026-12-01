@@ -106,13 +106,6 @@ struct ContactForm: View {
                             Text($0.isEmpty ? "Not set" : $0).tag($0)
                         }
                     }
-                    Picker("About this role", selection: Binding(
-                        get: { c.applicationID ?? "" },
-                        set: { v in store.updateContact(contactID) { $0.applicationID = v.isEmpty ? nil : v } }
-                    )) {
-                        Text("None").tag("")
-                        ForEach(store.applications) { app in Text("\(app.company) · \(app.role)").tag(app.id) }
-                    }
                 }
                 Section {
                     Toggle("Follow up", isOn: Binding(
