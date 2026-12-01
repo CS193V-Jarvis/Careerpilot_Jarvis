@@ -12,7 +12,7 @@ The key is saved in your iPhone Keychain, the phone's built in safe storage for 
 **How your data is protected**
 
 Before saving your data, the app encrypts your data with AES-256-GCM. This will detect if your information has been edited and refuse to open the information.
-The server can't read read you rinformation because it never has the key. It also refuses to save any information that isn't encrypted.
+The server can't read your information because it never has the key. It also refuses to save any information that isn't encrypted.
 Encryption is also consistent that if you log in to the same account with a different device the password makes the same key there, so your data still opens.
 
 **What we tested**
@@ -23,4 +23,6 @@ Only the right password will allow for access to data.
 
 **Limitations**
 
-Resetting your password can cause for you to lose data. Since the key comes from you password, your new password can't open data with the old one. The app re-saves the copy with your new key, but if you decide to reset on a phone without a copy, your data starts fresh.
+Resetting your password can cause you to lose data. Since the key comes from your password, your new password can't open data with the old one. The app re-saves the copy with your new key, but if you decide to reset on a phone without a copy, your data starts fresh.
+
+
