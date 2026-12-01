@@ -58,6 +58,7 @@ The iPhone app is checked against Jakob Nielsen's [10 usability heuristics](http
 - Short rows instead of big cards on Jobs; tips can be dismissed with Got it.
 - **Changed:** a new account's Home shows **Get started** (four first steps, "1 of 4 done") in place of the numbers row, and the + tip waits until it's done or hidden.
 - **Removed:** the filler "Career Pilot uses your profile…" box at the end of Profile.
+- **Removed:** the "Connect Google" button at the bottom of Profile (#196). Ways to sign in still lists how you sign in, with Disconnect; signing in with Google is on the sign-in screen.
 
 ## 9. Help people recognize, diagnose and recover from errors
 *Plain-language errors that say what to do next.*
