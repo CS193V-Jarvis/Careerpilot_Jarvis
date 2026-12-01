@@ -12,6 +12,10 @@ import SwiftUI
 //
 // Your data is always saved on this phone, so "Not now" is fine: it just isn't saved to your
 // account until it's unlocked.
+//
+// Since sign-in became password only (#240), everyone's key is made when they sign in, so this
+// screen only comes up when a phone is missing the key (for example, signed in before encryption
+// was added). The passcode parts stay for accounts made earlier without a password.
 
 struct UnlockDataView: View {
     let onDone: () -> Void

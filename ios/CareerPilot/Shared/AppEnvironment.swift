@@ -90,8 +90,8 @@ enum AppEnvironment: String {
 
     /// The "Continue with …" buttons on the sign-in screen. Only providers set up in that tier's
     /// Neon Auth can be listed (`neon neon-auth oauth-provider list`). None are shown for now (#236):
-    /// Google only had Neon's shared development keys. People who signed up with Google sign in
-    /// with an email code to the same address. To bring one back, add it here once the team has
+    /// Google only had Neon's shared development keys. Accounts need a password for now (#240), so
+    /// their data key can be made at sign-in. To bring one back, add it here once the team has
     /// its own developer keys (Apple, GitHub and Microsoft need them too); the code for it is kept.
     var signInProviders: [SignInProvider] { [] }
 

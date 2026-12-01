@@ -13,7 +13,6 @@ struct SignInView: View {
     @State private var email = ""
     @State private var password = ""
     @State private var working = false
-    @State private var emailCode = false
     @State private var error: String?
     /// Turned on when Create account / Sign in is tapped with something missing, so every field
     /// that needs fixing says so (not only the one being typed in).
@@ -60,7 +59,7 @@ struct SignInView: View {
                 // Stays tappable: if something's missing, tapping says what (see submit()).
                 .disabled(working)
 
-                otherWays
+                if !AppEnvironment.current.signInProviders.isEmpty { otherWays }
 
                 if mode == .signIn {
                     VStack(spacing: 4) {
@@ -230,8 +229,9 @@ struct SignInView: View {
         return "Enter your password."
     }
 
-    /// "Continue with …" for each provider set up for this tier (none for now, #236), and email codes.
-    /// These work in both Sign in and Create account: they do both.
+    /// "Continue with …" for each provider set up for this tier (none for now, #236). These work in
+    /// both Sign in and Create account: they do both. There's no email-code sign-in (#240): an
+    /// account needs a password, which is what makes its data key, so there's no unlock screen.
     private var otherWays: some View {
         VStack(spacing: 12) {
             HStack {
@@ -253,19 +253,7 @@ struct SignInView: View {
                 .disabled(working)
                 .accessibilityHint("Opens \(provider.name)’s sign-in. New here? This creates your account too.")
             }
-            Button { emailCode = true } label: {
-                Label("Email me a sign-in code", systemImage: "envelope")
-                    .fontWeight(.semibold)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 14)
-                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 12))
-                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.border))
-                    .foregroundStyle(Theme.ink)
-            }
-            .disabled(working)
-            .accessibilityHint("No password needed. New here? This creates your account too.")
         }
-        .sheet(isPresented: $emailCode) { EmailCodeSheet(email: email) }
     }
 
     private func continueWith(_ provider: SignInProvider) {
@@ -338,99 +326,4 @@ private extension View {
 #Preview {
     SignInView()
         .environment(AuthModel())
-}
-
-/// "Email me a sign-in code": type your email, get a 6-digit code, type it in. No password.
-private struct EmailCodeSheet: View {
-    @State var email: String
-    @Environment(AuthModel.self) private var auth
-    @Environment(\.dismiss) private var dismiss
-    @State private var code = ""
-    @State private var sent = false
-    @State private var working = false
-    @State private var error: String?
-
-    private var emailOK: Bool {
-        let parts = email.trimmingCharacters(in: .whitespaces).split(separator: "@", omittingEmptySubsequences: false)
-        return parts.count == 2 && !parts[0].isEmpty && parts[1].contains(".") && !email.contains(" ")
-    }
-
-    var body: some View {
-        NavigationStack {
-            VStack(alignment: .leading, spacing: 16) {
-                Text(sent
-                     ? "We sent a 6-digit code to \(email). It can take a minute; check your spam folder too."
-                     : "No password needed. We’ll email you a code to sign in, or to create your account if you’re new.")
-                    .fixedSize(horizontal: false, vertical: true)
-                if !sent {
-                    TextField("Email", text: $email)
-                        .textContentType(.emailAddress)
-                        .keyboardType(.emailAddress)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .padding(14)
-                        .background(Theme.card, in: RoundedRectangle(cornerRadius: 12))
-                        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.border))
-                } else {
-                    TextField("6-digit code", text: $code)
-                        .textContentType(.oneTimeCode)
-                        .keyboardType(.numberPad)
-                        .padding(14)
-                        .background(Theme.card, in: RoundedRectangle(cornerRadius: 12))
-                        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.border))
-                }
-                if let error {
-                    Label(error, systemImage: "exclamationmark.circle")
-                        .font(.subheadline)
-                        .foregroundStyle(Theme.error)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Button(action: next) {
-                    Group {
-                        if working { ProgressView().tint(Theme.onAccent) } else { Text(sent ? "Sign in" : "Send code") }
-                    }
-                    .fontWeight(.semibold)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 14)
-                    .background(Theme.agent, in: RoundedRectangle(cornerRadius: 12))
-                    .foregroundStyle(Theme.onAccent)
-                }
-                .disabled(working || (sent ? code.filter(\.isNumber).count < 6 : !emailOK))
-                if sent {
-                    Button("Send a new code") { sent = false; code = "" }
-                        .font(.subheadline)
-                        .frame(minHeight: 44)
-                }
-                Spacer()
-            }
-            .padding(24)
-            .background(Theme.background)
-            .foregroundStyle(Theme.ink)
-            .navigationTitle("Sign in with a code")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-            }
-        }
-    }
-
-    private func next() {
-        guard !working else { return }
-        error = nil
-        working = true
-        Task {
-            do {
-                if sent {
-                    try await auth.signIn(email: email, code: code)
-                    dismiss()
-                } else {
-                    try await auth.sendEmailCode(to: email)
-                    sent = true
-                }
-            } catch {
-                self.error = error.localizedDescription
-            }
-            working = false
-        }
-    }
 }
