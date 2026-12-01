@@ -1,155 +1,137 @@
 # Career Pilot
 
-A voice-driven **career accountability agent** for iPhone. You tell it where you want your career to go. It books the work on your calendar, helps you start, checks whether you did it, and changes the plan when you don't.
+An iPhone app that helps a college student run their job search: their profile and resume, open roles that fit, applications, interview practice, coffee chats and campus career events. It has an AI assistant that runs on **Claude** (through our own server) when the student turns the cloud AI on, and on **Apple Intelligence** on the phone otherwise.
 
-> Formerly codenamed "Jarvis". The prototype file keeps its old name, `jarvis-prototype.html`, so links and open branches don't break. The version before the Career Pilot redesign is saved as the git tag `v1-before-homepage-redesign`.
+> Formerly codenamed "Jarvis", so the repo and the web prototype (`jarvis-prototype.html`) keep that name.
 
-This repo holds the **product spec**, a **clickable web prototype**, the **native iPhone app** (SwiftUI, in [`ios/`](ios/)), and its **backend**: Neon Functions in [`server/`](server/) for open roles (`jobs`), saving (`userdata`) and the AI (`agent`, which asks **Claude** through the Anthropic API). The iPhone app's AI uses Claude when you turn it on, and Apple Intelligence on the phone otherwise.
-
-| File | What it is |
+| Folder or file | What it is |
 | --- | --- |
-| [`product-spec.md`](product-spec.md) | The product spec (v0.3): problem, research, the Commit → Schedule → Show up → Check → Adjust loop, the 6 focus areas and 23 modes, requirements (FR-1 to FR-34), architecture, safety, risks and milestones |
-| [`jarvis-prototype.html`](jarvis-prototype.html) | The prototype: one self-contained HTML file with an iPhone-sized UI, demo data for one week, and an optional live AI chat |
-| [`TECHNICAL.md`](TECHNICAL.md) | How the prototype works inside, and how to add to it without breaking other people's work |
-| [`ios/`](ios/) | The native iPhone app: an Xcode project with all five tabs and saving. See [`ios/README.md`](ios/README.md) for full setup steps |
-| [`server/`](server/) | The Neon Functions: `jobs` (open roles), `userdata` (saving) and `agent` (the AI, through Claude; see [`server/agent/README.md`](server/agent/README.md)) |
-| [`evals/`](evals/) | The AI evals: test cases, scoring and results, for Apple Intelligence and for the `agent` function ([`evals/README.md`](evals/README.md)) |
-| [`AI-EVALS.md`](AI-EVALS.md), [`AI-SAFETY.md`](AI-SAFETY.md), [`AI-CONSENT.md`](AI-CONSENT.md) | Checkpoint 2 write-ups (written by hand). Technical facts for them: [`docs/ai-checkpoint-notes.md`](docs/ai-checkpoint-notes.md) |
-
-## Run the prototype
-
-There is no build step and nothing to install.
-
-- **Quickest:** open `jarvis-prototype.html` in any modern browser (double-click it).
-- **From a local server**, for example if your browser limits files opened from disk:
-
-  ```sh
-  python3 -m http.server 8000 --bind 127.0.0.1
-  ```
-
-  Then open <http://localhost:8000/jarvis-prototype.html>.
-
-On a wide screen it's a web app with a sidebar on the left (Dashboard, Career Profile, Resume & Cover Letters, Interview Prep, Job Tracker). At phone width the sidebar becomes a tab bar along the bottom. Everything you do is saved in your browser, so a reload picks up where you left off. **Reset the demo**, at the bottom of the sidebar, starts over.
-
-The Talk tab uses scripted replies, so it works offline. It switches to a live model only when the file is hosted as a claude.ai Artifact (see [TECHNICAL.md](TECHNICAL.md#talk-the-agent-chat)).
+| [`ios/`](ios/) | **The iPhone app** (SwiftUI, iOS 17 or later). Full setup and troubleshooting: [`ios/README.md`](ios/README.md) |
+| [`server/`](server/) | The backend, as Neon Functions: `jobs` (open roles), `userdata` (the encrypted account copy), `agent` (the cloud AI, through Claude) and `authreturn` (sign-in return page) |
+| [`evals/`](evals/) | The AI evals: test cases, scoring and results ([`evals/README.md`](evals/README.md)) |
+| [`user-testing/`](user-testing/) | Notes from our user tests, one file per feature |
+| [`jarvis-prototype.html`](jarvis-prototype.html) | The early clickable web prototype (one HTML file, demo data only) |
+| [`product-spec.md`](product-spec.md), [`TECHNICAL.md`](TECHNICAL.md) | The product spec, and how the prototype works inside |
+| `SECRETS.md`, `ENCRYPTION.md`, `COST-CONTROLS.md`, `SECURITY-AUDIT.md`, `AI-EVALS.md`, `AI-SAFETY.md`, `AI-CONSENT.md` | The checkpoint write-ups |
 
 ## Run the iPhone app
 
-The native app runs on your own iPhone for free with a normal Apple ID; no paid Apple Developer account is needed. You need a **Mac**, **Xcode 16 or newer** (free in the Mac App Store), an **iPhone** and a cable that carries data. Full steps and troubleshooting are in [`ios/README.md`](ios/README.md).
+You need a **Mac** with **Xcode 16 or newer** (free in the Mac App Store). No paid Apple Developer account is needed. **Xcode 26** is needed to build the Apple Intelligence parts: with Xcode 16 the app still builds and runs, and its AI uses Claude (if turned on) or built-in answers.
 
-1. **Get the latest code on `main`:** `git checkout main`, `git pull`. Then open `ios/CareerPilot.xcodeproj` in Xcode.
-2. **Sign in to Xcode once:** Xcode → Settings → Accounts → **+** → Apple ID.
-3. **Set up signing once:** click the blue **CareerPilot** icon in the sidebar → under **TARGETS** pick **CareerPilot** → **Signing & Capabilities**. Set **Team** to *your name (Personal Team)*, then change **Bundle Identifier** to end in your initials, for example `edu.cs193v.CareerPilot-ab`. **Everyone has to change it**: the one in the project belongs to the teammate who created it, and each identifier can belong to only one Apple ID.
-4. **Simulator:** pick an iPhone simulator at the top of the window and press **▶**.
-5. **Your iPhone:** plug it in and tap **Trust**. Choose your phone in Xcode and press **▶**. The first try fails; that's expected. Then on the phone go to **Settings → Privacy & Security**, scroll to the bottom, and turn on **Developer Mode**; it only appears after that first try. Restart, then press **▶** again.
-6. If the phone says **"Untrusted Developer"**: **Settings → General → VPN & Device Management** → your Apple ID → **Trust**.
+You don't need to set up any servers: the app uses the team's deployed backend.
 
-Good to know:
+1. **Get the code.** The repo is private, so you need to have been added to it on GitHub.
 
-- **The free version expires after 7 days.** Plug the phone in and press **▶** again.
-- **Keep your signing changes out of commits.** Your Team and Bundle Identifier are saved in `ios/CareerPilot.xcodeproj/project.pbxproj`. If everyone commits their own, every pull ends in a merge conflict. In GitHub Desktop, uncheck that file before committing; in the terminal, `git add` only the files you changed on purpose.
-- **Your data stays on your phone.** Changes are saved after every tap; **Reset the demo**, at the bottom of the Dashboard, starts over.
+   ```sh
+   git clone https://github.com/CS193V-Jarvis/Jarvis.git
+   cd Jarvis
+   open ios/CareerPilot.xcodeproj
+   ```
+
+2. **Set up signing once.** Xcode → Settings → Accounts → **+** → sign in with your Apple ID. Then click the blue **CareerPilot** icon at the top of the file list → under **TARGETS** pick **CareerPilot** → **Signing & Capabilities**:
+   - **Team:** *your name (Personal Team)*.
+   - **Bundle Identifier:** change it to something only you use, for example `edu.cs193v.CareerPilot-yourinitials`. Each identifier belongs to one Apple ID, so the one in the project won't work for you.
+3. **Run it in the simulator:** pick an iPhone simulator at the top of the Xcode window (any recent iPhone) and press **▶** (⌘R).
+4. **Or on your own iPhone:** plug it in and tap **Trust**, pick it at the top of the window, and press **▶**. The first try fails; that's expected. On the phone, go to **Settings → Privacy & Security → Developer Mode**, turn it on and restart, then press **▶** again. If the phone says **"Untrusted Developer"**: **Settings → General → VPN & Device Management** → your Apple ID → **Trust**. Apps signed this way stop opening after 7 days; press **▶** again.
+
+If the build fails after pulling new code, use **Product → Clean Build Folder** (⇧⌘K) and run again. More help: [`ios/README.md`](ios/README.md).
+
+## Sign in
+
+- **Create account:** on the first screen, pick **Create account** and use any email and a password of 8 or more characters. The app checks the password isn't common or in a known data breach.
+- **Try the demo:** signs in to a shared demo account with sample data for a made-up student, Olivia. Everything on it is labeled as sample data, and its date is fixed at Tuesday, November 10. **Reset the demo** is in the **⋯** menu on Home.
+
+A new account starts with a short setup: you can build your profile from a resume (a PDF or photo, or paste the text), then pick your interests. After that, Home shows a **Get started** list and an optional app tour.
+
+**Turning on the cloud AI:** it's off until you turn it on in **Profile → Where your AI runs**. That screen shows exactly what each feature sends to Claude and what it never sends. With it off, the AI features use Apple Intelligence on iPhones that have it (iOS 26), or simpler built-in answers.
+
+Your data is saved on the phone after every change. For a real account it's also saved, encrypted on the phone with a key made from your password, to your account, so it comes back on another phone or after reinstalling.
 
 ## What to try
 
-The demo follows Olivia, a junior looking for a PM internship, on a Tuesday in week 3. **Demo tour**, at the bottom of the sidebar, lists these steps too. The app has five tabs:
+The app has five tabs, and **Ask Career Pilot** (the assistant) is on Home.
 
-1. **Dashboard:** "Good morning, Olivia", the AI career assistant box, and three cards (active applications, upcoming interviews, career goals in progress). Below them: the next block today, what needs your attention and today's top 3. Ask the assistant a question, start the 9:00 application block and draft the Northwind follow-up.
-2. **Profile:** target roles, industries, locations, skills (tap the dots to change a level), strengths and what Olivia wants next.
-3. **Resume:** make a weak line stronger, tailor for a role to see missing keywords, and draft cover letters.
-4. **Interview:** the upcoming Orbit Learning interview and its prep brief, practice questions you rate yourself on, and a story bank.
-5. **Jobs:** the application tracker. Filter by stage, tap a role to move it, add a role.
-6. **Ask Career Pilot** (the assistant box on the Dashboard, or the bar at the bottom of the other pages): "How's my job search going?" or "I'm stuck on my cover letter."
-7. **Theme** (top right): pick Light, Dark, Sage, Sand, Ocean or Plum, or match your phone.
-
-The earlier life modules (Health, Money, Mind & Meaning, Friends, Family & Community, Partner) and the Plan, Areas, People and Review tabs are still in the file but no longer in the navigation.
-
-## Status
-
-| Tab | Prototype screen | iPhone app |
-| --- | --- | --- |
-| Dashboard | ✅ | ✅ |
-| Career profile | ✅ | ✅ |
-| Resume & cover letters | ✅ | ✅ |
-| Interview prep | ✅ | ✅ |
-| Job tracker | ✅ | ✅ |
-| AI chat | ✅ (scripted, or live as an Artifact) | ✅ Claude (opt-in) or Apple Intelligence |
-| Saving | ✅ (in the browser) | ✅ (on the phone) |
-
-The next milestones are in the spec under *Milestones*. Claude now answers the app's AI features through the `agent` function. Memory, scheduled check-ins and tools are planned, built on our own backend.
-
-## Working on this repo
-
-- Branch from `main` as `feature/<area>` or `fix/<thing>`, then open a pull request. Mention the issue it closes (`Resolves #N`).
-- The whole prototype is **one file**, so merges conflict easily. Read [Merging the prototype](TECHNICAL.md#merging-the-prototype) before you merge `main` into your branch. A bad merge silently deleted the Mind & Meaning module once (#7).
-- Check your change in both light and dark mode and at phone width before you open the PR.
-
-## Tiers and secrets
-
-| Tier | What it is | App | Secrets |
-| --- | --- | --- | --- |
-| **Development** | Neon project `jarvis-development`: its own database, sign-in and functions, no real users | Run with `-useDevelopment YES` (Xcode → Edit Scheme → Arguments) | Its database password is in your gitignored `.env.development` |
-| **Production** | Neon project `spring-thunder-94368150`: the real app | Default | **None on laptops.** `npm run prod:deploy` signs in with your Neon account; Neon gives the functions their database connection; production's Anthropic API key is set on Neon |
-
-- `.env.example` lists the variable names. Never commit a `.env` file; the gitleaks rules block it.
-- **Coding agents can't read secrets or touch Neon:** `.claude/settings.json` blocks reading `.env` files, running `neon`, `psql` and the deploy and check scripts, and the Neon tools. People run deploys; the agent writes and tests code.
-- Keep backup copies of secrets in the team's password manager, not in the project folder.
-
-## Run your own copy of the backend
-
-1. Make a [Neon](https://neon.com) account, install the CLI (`npm i -g neon`), and sign in with `neon login`.
-2. Create a project in `aws-us-east-2` and link this folder to it: `neon link`.
-3. `cp .env.example .env.development`, set `JARVIS_TIER=development`, then deploy: `npm run dev:deploy`. This turns on Neon Auth, deploys `jobs`, `userdata`, `agent` and `authreturn`, and fills in the rest of `.env.development`.
-4. Fill the job tables once (later the schedule does it): `npm run jobs:refresh -- 25 fast`.
-5. Point the app at it: put your function and Neon Auth addresses in `ios/CareerPilot/Shared/AppEnvironment.swift`. They aren't secrets; `neon functions list` prints them.
-6. For "Continue with Google" (not shown in the app for now, #236), trust the return function: `neon neon-auth domain add https://<branch-id>-authreturn.compute.<region>.neon.tech`.
-7. Optional: Claude cloud AI. See [`server/agent/README.md`](server/agent/README.md).
+1. **Home:** your numbers (applications, interviews, goals), the Get started list, today's time blocks and top 3, and **Ask Career Pilot**. Try "How's my job search going?", or ask it to help with a cover letter. It can suggest adding a to-do or saving a job, and nothing happens until you tap.
+2. **Discover:** switch between **Events** and **People**.
+   - **Events** are Stanford's public events, ranked for your interests, with a calendar of the next 3 weeks and a short AI brief for each event. Open one to register on Stanford Events, save it, or say it's not for you.
+   - **People** is for coffee chats: **Add a person**, draft a coffee chat request, **Set up a coffee chat** (date and time), notes **Before the chat** and **After the chat**, then **We had the chat**.
+3. **Profile:** career goals, what you're looking for (roles, locations, start terms; you can pick more than one term), education, interests, skills and strengths. **Update from my resume** reads a resume and suggests changes for you to tick. Further down:
+   - **Where your AI runs**
+   - **What Career Pilot remembers** (see it, turn it off or clear it)
+   - **Check-ins** (reminders)
+   - **Appearance**
+   - **Account**
+4. **Interview:** prep for each job you're interviewing for.
+   - **Find prep online** searches trusted sites for that company and round.
+   - **Prep brief**, practice questions, and a story bank.
+   - **Start a mock interview** with an AI interviewer (by typing, or by voice on a real iPhone). **Help me answer** drafts an answer from your own stories.
+   - **Practice with the coach** gives feedback on an answer.
+5. **Jobs:** your applications by stage, and **open roles**: student roles collected from company career pages and public internship lists every 2 hours, matched to your interests.
+   - **Filter** by term, place and kind of role (internship, new grad, co-op).
+   - **Open a role** to **Tailor my resume for this role**, **Save to tracker**, or apply on the company's site.
+   - **In your tracker:** **Draft cover letter**, **Draft follow-up**, **Prep brief**, and adding an interview date (which sets up the Interview tab).
 
 ## Running the tests
 
-| Command | What it tests |
-| --- | --- |
-| `npm test` | The web prototype in a browser (Playwright), below |
-| `npm run app:check` | The iPhone app's plain-Swift logic: the resume reader on 8 sample resumes, merging, and password checks (110 checks, runs on Mac or Linux) |
-| `npm run backend:check` | The development backend: sign-in, tokens, email codes, Google's return path, per-user encryption, privacy between accounts, rate limits |
-| `npm run backend:check:prod` | Production, read-only, demo account only. Add `PROD_READONLY_DATABASE_URL` (the read-only login, from the password manager) for the database checks |
-| `npm run jobs:check`, `userdata:check`, `agent:check`, `authreturn:check` | Type checks for each Neon Function |
-| `evals/` | Apple Intelligence evals; see [`evals/README.md`](evals/README.md) and `AI-EVALS.md` |
-
-Browser tests live in `tests/` and use [Playwright](https://playwright.dev). They open `jarvis-prototype.html` with fresh demo data at desktop (1280px) and phone (390px) width, click through every career screen, and fail if the page shows a JavaScript error.
+Install [Node.js](https://nodejs.org) 22.18 or newer (the scripts run TypeScript directly), then once:
 
 ```sh
-npm install      # once, installs @playwright/test
-npm test         # runs all tests
-npx playwright test tests/jobs.spec.js   # one file
+npm install
+npx playwright install chromium   # only for npm test
 ```
 
-| File | Covers |
-| --- | --- |
-| `navigation.spec.js` | The five tabs, sidebar vs. bottom bar, no sideways scrolling |
-| `dashboard.spec.js` | Greeting, stat cards, AI assistant, needs-your-attention, top 3, focus sessions |
-| `profile.spec.js` | Goals, skill levels, adding skills, editing the profile, HTML escaping |
-| `resume.spec.js` | Strengthening lines, keyword tailoring, cover letters |
-| `interview.spec.js` | Upcoming interviews, practice ratings, story bank, prep briefs |
-| `jobs.spec.js` | Stage filters, adding, moving and removing roles |
-| `chat.spec.js` | Scripted chat replies, suggestion chips, the crisis safety reply |
-| `app.spec.js` | Saving, Reset the demo, older saved data, sheets, tour, color themes |
+| Command | What it tests | Needs |
+| --- | --- | --- |
+| `npm run store:check` | The app's data logic: saving, profile, jobs, interviews, coffee chats, check-ins and more | Mac with Xcode (Swift) |
+| `npm run app:check` | The resume reader on sample resumes, merging and password checks | Swift |
+| `npm run fuzz:check` | The same logic with random input, to find crashes | Mac with Xcode (Swift) |
+| `npm run cloudcopy:check` | Which encrypted account copy the phone trusts | Swift |
+| `npm run agent:test` | The cloud AI server's checks on answers: no links, no made-up numbers, keywords really in the job post, crisis replies | Node |
+| `npm run agent:fuzz` | The same checks with random and hostile input | Node |
+| `npm run limits:test` | Rate limits and the daily cost caps | Node |
+| `npm run jobs:test` | Reading and cleaning job postings | Node |
+| `npm run agent:check`, `jobs:check`, `userdata:check`, `authreturn:check` | Type checks for each server function | Node |
+| `npm run contrast` | Text contrast in the app's colors (WCAG AA) | Python 3 |
+| `npm run lint`, `npm test` | The web prototype: lint, and browser tests with Playwright | Node |
+| `evals/` | The AI evals, for Apple Intelligence and for Claude; see [`evals/README.md`](evals/README.md) | Mac with Xcode 26 for Apple Intelligence |
 
-GitHub also runs `npm run lint` and `npm test` on every push and pull request (`.github/workflows/checks.yml`). The result shows as the **lint and tests** check on the PR. Running them yourself first is optional, but it catches problems before you push.
+`npm run backend:check` and `backend:check:prod` test the live backend and need the team's development secrets, so they're for the team only.
 
-## Secret scanning
+GitHub runs `npm run lint`, `npm test` and a gitleaks secret scan on every push and pull request (`.github/workflows/`).
 
-[gitleaks](https://github.com/gitleaks/gitleaks) checks for API keys, tokens and passwords in two places:
+## Run the web prototype
 
-- **On every push and pull request:** the `gitleaks` GitHub Action scans the full history and fails if it finds a secret.
-- **Before each commit and each push, on your machine:** the pre-commit hook scans what you're committing, and the pre-push hook scans the commits you're about to send to GitHub, which catches anything committed with `--no-verify`. Install gitleaks (`brew install gitleaks` on macOS), then turn on both hooks once per clone:
+The early prototype needs nothing installed: open `jarvis-prototype.html` in a browser. Or serve it with `python3 -m http.server 8000 --bind 127.0.0.1` and open <http://localhost:8000/jarvis-prototype.html>. It uses demo data and scripted chat replies, saved in your browser; **Reset the demo** at the bottom of the sidebar starts over.
 
-  ```sh
-  git config core.hooksPath .githooks
-  ```
+## Run your own copy of the backend (optional)
 
-The rules are in `.gitleaks.toml`: gitleaks' built-in rules, plus database connection strings with a password, Neon API keys, any `.env` file except `.env.example`, and Apple `.p8` key files. If it flags something that isn't a secret, add the fingerprint it prints to `.gitleaksignore`. Test the hooks with made-up secrets only.
+The app works with the team's backend, so this is only for trying server changes.
+
+1. Make a [Neon](https://neon.com) account, install the CLI (`npm i -g neon`) and sign in with `neon login`.
+2. Create a project in `aws-us-east-2` and link this folder to it: `neon link`.
+3. `cp .env.example .env.development`, set `JARVIS_TIER=development`, then `npm run dev:deploy`. This turns on Neon Auth, deploys the four functions and the job refresh schedule (`neon.ts`), and fills in the rest of `.env.development`.
+4. Fill the job tables once: `npm run jobs:refresh -- 25 fast`.
+5. Point the app at your project: put your function and Neon Auth addresses in `ios/CareerPilot/Shared/AppEnvironment.swift` (`neon functions list` prints them; they aren't secrets), and run the app with `-useDevelopment YES` (Xcode → Product → Scheme → Edit Scheme → Run → Arguments).
+6. Optional, the cloud AI: add an Anthropic API key. See [`server/agent/README.md`](server/agent/README.md).
+
+## Tiers and secrets
+
+| Tier | Neon project | Used by |
+| --- | --- | --- |
+| **Production** | `summer-lake-38311514`, branch `production` | Every normal build of the app. Deployed with `npm run prod:deploy` |
+| **Development** | `hidden-cherry-39210811`, branch `main` | The app run with `-useDevelopment YES`. Deployed with `npm run dev:deploy` |
+
+- **No production secrets are on laptops.** `npm run prod:deploy` uses your Neon sign-in, Neon gives the functions their database connection, and production's Anthropic API key is set on Neon.
+- Development's secrets are in each person's gitignored `.env.development`. `.env.example` lists the names, with no values.
+- Coding agents can't read `.env` files or run Neon commands (`.claude/settings.json`).
+- More in [SECRETS.md](SECRETS.md).
+
+## Working on this repo
+
+- Branch from `main` (`feature/<thing>` or `fix/<thing>`), open a pull request, and mention the issue it closes (`Resolves #N`).
+- Keep your Xcode signing changes out of commits. Your Team and Bundle Identifier are saved in `ios/CareerPilot.xcodeproj/project.pbxproj`; if everyone commits their own, every pull conflicts. Uncheck that file in GitHub Desktop, or `git add` only the files you meant to change.
+- Turn on the secret-scanning hooks once per clone: install [gitleaks](https://github.com/gitleaks/gitleaks) (`brew install gitleaks`), then `git config core.hooksPath .githooks`. They scan each commit and each push. The rules are in `.gitleaks.toml`.
 
 ## Security
 
-See [SECURITY-AUDIT.md](SECURITY-AUDIT.md) for the latest security audit: what was checked, what's done well, and the open findings (GitHub issues with the `security` label).
+See [SECURITY-AUDIT.md](SECURITY-AUDIT.md) for the latest security audit and its findings (GitHub issues labeled `security`).
