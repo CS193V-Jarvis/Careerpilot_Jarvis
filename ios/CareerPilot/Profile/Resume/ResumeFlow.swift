@@ -4,7 +4,7 @@ import SwiftUI
 // "Update from my resume" on Profile.
 //
 // 1. Choose how: a resume file (PDF, photo; from Files, Google Drive, email…), a camera scan of a
-//    paper resume, or pasted text (LinkedIn tips included).
+//    paper resume, or pasted text. (No "Using LinkedIn?" tips any more, issue #205.)
 // 2. Reading: the text is read on this phone (ResumeText.swift), then ResumeParser finds
 //    education, skills, titles and places. Apple Intelligence adds suggestions if it's on
 //    (ResumeAI.swift); "Skip suggestions" goes on without waiting.
@@ -106,19 +106,6 @@ struct ResumeFlow: View {
                     .foregroundStyle(Theme.error)
                     .fixedSize(horizontal: false, vertical: true)
             }
-
-            DisclosureGroup("Using LinkedIn?") {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("**On a computer:** open your LinkedIn profile, click **Resources** (or **More**), then **Save to PDF**. Send the PDF to your phone (AirDrop or email), then tap **Choose my resume**.")
-                    Text("**On your phone:** in the LinkedIn app, open your profile, copy your **About** section (and your experience if you can), then tap **Paste text**.")
-                    Text("Career Pilot can’t open a LinkedIn link: LinkedIn doesn’t allow apps to read profiles.")
-                        .foregroundStyle(Theme.ink2)
-                }
-                .font(.subheadline)
-                .padding(.top, 8)
-                .fixedSize(horizontal: false, vertical: true)
-            }
-            .card()
 
             Label("Your resume is read on this iPhone and isn’t saved or sent anywhere. Only what you choose to add becomes part of your profile.",
                   systemImage: "lock")
