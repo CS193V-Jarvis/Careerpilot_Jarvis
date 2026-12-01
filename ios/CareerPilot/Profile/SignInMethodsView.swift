@@ -1,18 +1,17 @@
 import AuthenticationServices
 import SwiftUI
 
-// "Ways to sign in" on Profile's Account card (#150): which sign-in methods this account has, a
-// "Connect Google" button, and "Disconnect" for a provider.
+// "Ways to sign in" on Profile's Account card (#150): which sign-in methods this account has, and
+// "Disconnect" for a provider. There's no "Connect Google" button here any more (#196); people still
+// sign in with Google from the sign-in screen (SignInView.swift), and AuthModel.connect is kept for
+// if it comes back.
 //
-// Why connect here instead of joining accounts by email: you're already signed in, so only you can
-// add Google to your account, and Neon Auth only connects a Google account with the same verified
-// email. Your password can't be removed, because it unlocks your encrypted data on a new phone
-// (UnlockDataView.swift). The shared demo account can't connect anything (#79).
+// Your password can't be removed, because it unlocks your encrypted data on a new phone
+// (UnlockDataView.swift).
 
 struct SignInMethodsView: View {
     @Environment(AuthModel.self) private var auth
     @Environment(CareerStore.self) private var store
-    @Environment(\.webAuthenticationSession) private var web
 
     @State private var methods: [String]?
     @State private var checked = false
@@ -37,17 +36,6 @@ struct SignInMethodsView: View {
                     Text("The demo account signs in with its password only.")
                         .font(.footnote)
                         .foregroundStyle(Theme.ink2)
-                } else {
-                    ForEach(connectable(methods)) { provider in
-                        Button {
-                            Task { await connect(provider) }
-                        } label: {
-                            Label { Text("Connect \(provider.name)") } icon: { ProviderIcon(provider: provider) }
-                                .frame(minHeight: 32)
-                        }
-                        .buttonStyle(.bordered)
-                        .disabled(working)
-                    }
                 }
             } else if checked {
                 Text("Couldn’t check your sign-in methods right now.")
@@ -72,7 +60,7 @@ struct SignInMethodsView: View {
                 Button("Disconnect", role: .destructive) { Task { await disconnect(method) } }
             }
         } message: {
-            Text("You can still sign in with your other methods, and you can connect it again later.")
+            Text("You can still sign in with your other methods.")
         }
     }
 
@@ -93,27 +81,9 @@ struct SignInMethodsView: View {
         }
     }
 
-    /// Providers this tier offers that aren't connected yet.
-    private func connectable(_ methods: [String]) -> [SignInProvider] {
-        AppEnvironment.current.signInProviders.filter { !methods.contains($0.rawValue) }
-    }
-
     private func load() async {
         methods = await auth.signInMethods()
         checked = true
-    }
-
-    private func connect(_ provider: SignInProvider) async {
-        working = true
-        problem = nil
-        defer { working = false }
-        do {
-            try await auth.connect(provider, using: web)
-        } catch is CancellationError {
-        } catch {
-            problem = error.localizedDescription
-        }
-        await load()
     }
 
     private func disconnect(_ method: String) async {

@@ -25,6 +25,7 @@ The iPhone app is checked against Jakob Nielsen's [10 usability heuristics](http
 - Every editor has Cancel; nothing changes until Save.
 - Hidden roles on Jobs can be shown again; checked items can be unchecked.
 - Start over and Sign out ask first.
+- **Removed:** the "Connect Google" button at the bottom of Profile (#196). Ways to sign in still lists how you sign in, with Disconnect; signing in with Google is on the sign-in screen.
 - **Added:** removing an application on Jobs asks first, and suggests moving it to Closed instead.
 
 ## 4. Consistency and standards
