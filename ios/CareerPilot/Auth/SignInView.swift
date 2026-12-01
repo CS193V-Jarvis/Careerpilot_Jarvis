@@ -17,6 +17,8 @@ struct SignInView: View {
     /// Turned on when Create account / Sign in is tapped with something missing, so every field
     /// that needs fixing says so (not only the one being typed in).
     @State private var showProblems = false
+    /// "Forgot password?" (#62).
+    @State private var resetting = false
 
     private enum Field { case name, email, password }
     @FocusState private var focus: Field?
@@ -89,6 +91,9 @@ struct SignInView: View {
         .scrollDismissesKeyboard(.interactively)
         .background(Theme.background)
         .foregroundStyle(Theme.ink)
+        .sheet(isPresented: $resetting) {
+            ForgotPasswordView(email: email.trimmingCharacters(in: .whitespaces))
+        }
     }
 
     private var header: some View {
@@ -149,8 +154,14 @@ struct SignInView: View {
                     .fieldStyle()
                 if mode == .signUp {
                     passwordRule
-                } else if showProblems && password.isEmpty {
-                    problem("Enter your password.")
+                } else {
+                    if showProblems && password.isEmpty {
+                        problem("Enter your password.")
+                    }
+                    Button("Forgot password?") { resetting = true }
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .trailing)
+                        .accessibilityHint("Emails you a code to choose a new password.")
                 }
             }
         }

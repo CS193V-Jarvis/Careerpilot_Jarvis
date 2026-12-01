@@ -53,6 +53,10 @@ enum CloudSave {
 
     /// The account's copy, when it was saved, and whether it should be saved again in the current
     /// format. Nil if there's nothing saved yet, or nothing this phone trusts (CloudCopy.swift).
+    /// The account's copy is locked with a key this password doesn't make: it was saved with the
+    /// password from before a reset (#62), and can't ever be opened again.
+    struct CantOpen: Error {}
+
     static func load(userID: String) async throws -> (CareerStore.Snapshot, Date, Bool)? {
         guard let key = DataKey.read(for: userID) else { throw DataKey.Missing() }
         var request = URLRequest(url: url)
@@ -64,7 +68,13 @@ enum CloudSave {
         let body = try JSONDecoder().decode(Download.self, from: data)
         guard let stored = body.data, let text = body.savedAt, let serverSavedAt = date(text) else { return nil }
         guard case .sealed(let sealed) = stored else { return nil } // never use an unencrypted copy
-        let plain = try sealed.open(key: key, userID: userID)
+        let plain: Data
+        do {
+            plain = try sealed.open(key: key, userID: userID)
+        } catch {
+            // Locked with a different key: saved before a password reset (#62).
+            throw CantOpen()
+        }
         let copy = try JSONDecoder().decode(Dated<CareerStore.Snapshot>.self, from: plain)
         let verdict = CloudCopy.verdict(encrypted: true, sealedAt: copy.sealedAt, serverSavedAt: serverSavedAt,
                                         seenSealedTimes: CloudCopy.seenSealedTimes(for: userID))
@@ -193,6 +203,13 @@ extension CareerStore {
             } else {
                 cloudStatus = .saved(.now)
             }
+        } catch is CloudSave.CantOpen {
+            // Saved with the old password, before "Forgot password" (#62). No key can open it now, so
+            // this phone's copy is saved again with the new key, replacing it. (On a phone that never
+            // had this account's data, that's a fresh start; the reset screen says so.)
+            savedAt = .now
+            save(markChanged: false)
+            await uploadNow()
         } catch is DataKey.Missing {
             cloudStatus = .locked
         } catch is TooManyRequests {

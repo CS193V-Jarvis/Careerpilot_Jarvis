@@ -57,7 +57,7 @@ The phone also no longer trusts the server's copy blindly (#221), and one accoun
 | [#81](https://github.com/CS193V-Jarvis/Jarvis/issues/81) | Unchecked links from outside data | High | **Fixed:** `safeWebLink` everywhere | emelinafry |
 | #82 | No rate limits | Medium | **Fixed** (closed) | alexb4579 |
 | [#83](https://github.com/CS193V-Jarvis/Jarvis/issues/83) | No way to delete your account | High | Open: the server's `DELETE /data` exists, but there's no button, and the Neon Auth user isn't deleted | alexb4579 |
-| [#84](https://github.com/CS193V-Jarvis/Jarvis/issues/84) | Sessions survive a password reset | High | Open, but there's no password reset yet, so it can't happen | alexb4579 |
+| [#84](https://github.com/CS193V-Jarvis/Jarvis/issues/84) | Sessions survive a password reset | High | **Fixed in the app:** password reset (#62) signs out every other session (`revoke-other-sessions`). Neon Auth's `revoke_sessions_on_password_reset` is still off; turning it on is a second layer | alexb4579 |
 | [#85](https://github.com/CS193V-Jarvis/Jarvis/issues/85) | Unused sign-in features switched on | Medium | Mostly fixed in the app (#237, #241). Google and email codes may still be on in Neon Auth | alexb4579 |
 | [#86](https://github.com/CS193V-Jarvis/Jarvis/issues/86) | Unescaped text in the prototype | Medium | **Fixed:** everything goes through `esc()`, with a test | estherchols |
 | [#87](https://github.com/CS193V-Jarvis/Jarvis/issues/87) | GitHub Actions not pinned to exact versions | Medium | Open | Taliabesikof |

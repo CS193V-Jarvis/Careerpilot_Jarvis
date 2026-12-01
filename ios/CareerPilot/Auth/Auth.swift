@@ -130,6 +130,35 @@ final class AuthModel {
         try finishSignIn(from: body, cookie: cookie, localName: name.trimmingCharacters(in: .whitespaces))
     }
 
+    // MARK: Forgot password (#62)
+
+    /// Emails a 6-digit code for choosing a new password. Neon Auth answers the same way whether or
+    /// not there's an account for the email, so this can't be used to find out who has one.
+    func sendResetCode(email: String) async throws {
+        _ = try await AuthAPI.send("email-otp/send-verification-otp", json: [
+            "email": email.trimmingCharacters(in: .whitespaces),
+            "type": "forget-password",
+        ])
+    }
+
+    /// Sets the new password with the emailed code, then signs in with it, which makes the new data
+    /// key. The account's saved copy was locked with the old password, so it can't be opened any
+    /// more; the app saves this phone's copy again with the new key (CareerStore.syncWithAccount).
+    func resetPassword(email: String, code: String, newPassword: String) async throws {
+        _ = try await AuthAPI.send("email-otp/reset-password", json: [
+            "email": email.trimmingCharacters(in: .whitespaces),
+            "otp": code.trimmingCharacters(in: .whitespaces),
+            "password": newPassword,
+        ])
+        try await signIn(email: email, password: newPassword)
+        // Sign out every other phone or browser on this account (#84): if someone else knew the old
+        // password, resetting it must lock them out. Neon Auth doesn't do this on its own
+        // (revoke_sessions_on_password_reset is off), so the app asks with its new session.
+        if let cookie = Keychain.read() {
+            _ = try? await AuthAPI.send("revoke-other-sessions", json: [:], cookie: cookie)
+        }
+    }
+
     /// Makes the key that encrypts this account's saved data (DataEncryption.swift). Signing in
     /// is the only time the app has the password, so it's made now, before the data loads.
     private func makeDataKey(password: String, for user: AuthUser?) async {
