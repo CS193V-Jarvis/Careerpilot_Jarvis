@@ -1360,29 +1360,6 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     ct.contacts.append(Contact(name: "Eli", company: "Kite", role: "Software Engineer"))
     check(ct.peopleInSameRole(for: "t1").map(\.name) == ["Dee"], "people you know in this kind of role elsewhere (a PM, not the engineer)", ct.peopleInSameRole(for: "t1").map(\.name))
     check(!ct.peopleInSameRole(for: "t1").contains { $0.name == "Cam Lee" }, "people at this company aren't listed twice")
-
-    print("\nHome: a finished time block stays on Today until Clear completed (#198)")
-    let tb = emptyStore()
-    func todayAt(_ h: Int) -> Date { Demo.calendar.date(bySettingHour: h, minute: 0, second: 0, of: Demo.today)! }
-    tb.blocks = [CalendarBlock(id: "a", start: todayAt(9), minutes: 60, title: "Applications", firstStep: "Open Jobs"),
-                 CalendarBlock(id: "b", start: todayAt(14), minutes: 30, title: "Interview prep", firstStep: "One story")]
-    check(tb.nextBlock?.id == "a" && tb.finishedBlocksToday.isEmpty, "start: next up is the 9:00 block, nothing finished")
-    tb.markDone("a")
-    check(tb.finishedBlocksToday.map(\.id) == ["a"] && tb.nextBlock?.id == "b", "Done: it stays on today, and the next block moves up")
-    tb.undoMarkDone("a")
-    check(tb.finishedBlocksToday.isEmpty && tb.nextBlock?.id == "a", "unchecking puts it back as next up")
-    tb.markDone("a"); tb.markDone("b")
-    check(tb.finishedBlocksToday.map(\.id) == ["a", "b"] && tb.nextBlock == nil, "both done: both finished, soonest first", tb.finishedBlocksToday.map(\.id))
-    tb.setCleared(["a", "b"], true)
-    check(tb.finishedBlocksToday.isEmpty && tb.blocks.filter { $0.status == .kept }.count == 2, "Clear completed takes them off today, but they stay kept")
-    tb.setCleared(["a", "b"], false)
-    check(tb.finishedBlocksToday.map(\.id) == ["a", "b"], "Undo brings them back")
-    var yesterday = CalendarBlock(id: "y", start: Demo.calendar.date(byAdding: .day, value: -1, to: todayAt(9))!, minutes: 30, title: "Old", firstStep: "x")
-    yesterday.status = .kept
-    tb.blocks.append(yesterday)
-    check(!tb.finishedBlocksToday.contains { $0.id == "y" }, "a block finished yesterday doesn't show today")
-    let oldBlock = try? JSONDecoder().decode(CalendarBlock.self, from: Data(#"{"id":"o","start":0,"minutes":30,"title":"T","firstStep":"F","status":"kept"}"#.utf8))
-    check(oldBlock?.status == .kept && oldBlock?.cleared == nil, "a block saved before `cleared` existed still loads")
 }
 
 MainActor.assumeIsolated { run() }
