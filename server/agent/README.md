@@ -61,7 +61,7 @@ Also:
 
 | Command | What it does |
 | --- | --- |
-| `npm run prod:deploy` / `npm run dev:deploy` | Deploys production / the development tier |
+| `npm run prod:deploy` / `npm run dev:deploy` | Deploys production / the development tier. Production also deploys itself when server code merges into main (`.github/workflows/deploy-server.yml`) |
 | `npm run agent:check` | Checks the TypeScript for mistakes |
 | `npm run agent:test` | Checks the answer checks (`checkTailor`, `checkPrep`, the site list) with made-up good and bad answers. No model, no network |
 | `neon functions get agent` | Prints the function's URL |

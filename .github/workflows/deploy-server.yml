@@ -1,0 +1,78 @@
+name: deploy server
+
+# Deploys the server (the four Neon functions and the job refresh schedule in neon.ts) to
+# production whenever server code lands on main. Before this, production only changed when
+# someone remembered to run `npm run prod:deploy` on a laptop, so it kept running old code
+# after features merged (#197, #255).
+#
+# Needs one repository secret, NEON_API_KEY: an API key from the Neon account that owns the
+# production project (console.neon.tech → Account settings → API keys). Until it's set, this
+# workflow stops at the first step with a message saying so, and nothing is deployed.
+#
+# Production's Anthropic API key is not needed here. It's stored on Neon, and neon.ts marks it
+# "skip", so a deploy without it keeps the one already set.
+#
+# To deploy by hand (for example after changing the secret): Actions → deploy server → Run workflow.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "server/**"
+      - "neon.ts"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/deploy-server.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time. A newer merge waits for the running deploy instead of cancelling it
+# halfway through.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    steps:
+      - name: Check the Neon API key is set
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+        run: |
+          if [ -z "$NEON_API_KEY" ]; then
+            echo "::error::Add a NEON_API_KEY secret (Settings → Secrets and variables → Actions) to turn on automatic deploys."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Don't deploy code that doesn't type-check.
+      - name: Type-check the four functions
+        run: |
+          npm run agent:check
+          npm run jobs:check
+          npm run userdata:check
+          npm run authreturn:check
+
+      - name: Install the Neon CLI
+        run: npm install -g neon@9.10.0
+
+      # Same command as `npm run prod:deploy`. No --yes: if production's branch settings ever
+      # differ from neon.ts, this stops and shows the difference instead of overriding them.
+      - name: Deploy to production
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+        run: npm run prod:deploy

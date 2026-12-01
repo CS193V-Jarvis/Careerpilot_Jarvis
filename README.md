@@ -117,7 +117,7 @@ The app works with the team's backend, so this is only for trying server changes
 
 | Tier | Neon project | Used by |
 | --- | --- | --- |
-| **Production** | `summer-lake-38311514`, branch `production` | Every normal build of the app. Deployed with `npm run prod:deploy` |
+| **Production** | `summer-lake-38311514`, branch `production` | Every normal build of the app. Deployed automatically when server code merges into main (`.github/workflows/deploy-server.yml`); `npm run prod:deploy` still works by hand |
 | **Development** | `hidden-cherry-39210811`, branch `main` | The app run with `-useDevelopment YES`. Deployed with `npm run dev:deploy` |
 
 - **No production secrets are on laptops.** `npm run prod:deploy` uses your Neon sign-in, Neon gives the functions their database connection, and production's Anthropic API key is set on Neon.
