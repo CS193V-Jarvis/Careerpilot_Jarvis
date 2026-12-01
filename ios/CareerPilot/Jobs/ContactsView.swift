@@ -1,7 +1,7 @@
 import SwiftUI
 
 // Coffee chats: people the student met (alumni, career fairs, intros), when to follow up, and notes.
-// Opened from the Jobs tab. Follow-ups also become check-in reminders (CheckIns.swift).
+// Shown on Discover → People (Discover/DiscoverHub.swift). Follow-ups also become check-in reminders (CheckIns.swift).
 // No phone numbers or emails are kept: it's someone else's information, and the student already has
 // it in their own contacts or LinkedIn.
 
@@ -9,9 +9,16 @@ struct ContactsView: View {
     @Environment(CareerStore.self) private var store
     @State private var adding = false
     @State private var newName = ""
+    /// The Events | People switch (DiscoverHub.swift), first in the list, under the Discover title.
+    var switcher: AnyView? = nil
 
     var body: some View {
         List {
+            if let switcher {
+                switcher
+                    .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+                    .listRowBackground(Color.clear)
+            }
             if store.contacts.isEmpty {
                 Section {
                     Text("Add people you meet at career fairs, alumni events or through friends. Set a follow-up, and Check-ins on Profile can remind you.")
@@ -46,7 +53,7 @@ struct ContactsView: View {
                 }
             }
         }
-        .navigationTitle("Coffee chats")
+        // No title of its own: it's a page of Discover, which keeps the "Discover" title.
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button { adding = true } label: { Label("Add a person", systemImage: "person.badge.plus") }

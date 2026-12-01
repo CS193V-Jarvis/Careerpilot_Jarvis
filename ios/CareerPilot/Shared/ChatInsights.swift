@@ -1,7 +1,7 @@
 import Foundation
 
 // What you learned in coffee chats, used where it helps: the cover letter (Writer.swift) and the
-// Interview tab (InterviewPrep.swift). It comes from each person's notes (Jobs → Coffee chats), which
+// Interview tab (InterviewPrep.swift). It comes from each person's notes (Discover → People), which
 // is where "Record a chat" saves its key points and to-dos. The transcript itself isn't kept: it's the
 // other person's words.
 //

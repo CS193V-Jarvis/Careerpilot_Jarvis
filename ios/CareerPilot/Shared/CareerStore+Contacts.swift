@@ -1,6 +1,6 @@
 import Foundation
 
-// Coffee chats and networking (Jobs/ContactsView.swift). Contacts stay with the student's data on the
+// Coffee chats and networking (Discover → People, Jobs/ContactsView.swift). Contacts stay with the student's data on the
 // phone and in their encrypted account copy, and are never sent to the cloud AI.
 
 extension CareerStore {
