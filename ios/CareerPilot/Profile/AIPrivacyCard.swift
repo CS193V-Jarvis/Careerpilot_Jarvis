@@ -20,7 +20,7 @@ struct AIPrivacyCard: View {
 
     /// Markdown: the feature in bold, then what it sends.
     static let sent = [
-        "**Assistant, Today’s focus and suggested tasks:** your goal and headline, target roles, industries, interests and skills, your applications and interview times, today’s tasks, your interview story titles, and what you type to the assistant",
+        "**Assistant, Today’s focus and suggested tasks:** your goal and headline, target roles, industries, interests and skills, your applications and interview times, this week’s application and follow-up counts and goals, today’s tasks, your next time block, your interview story titles, how many practice questions you’ve done, and the whole chat so far (also a saved chat you reopen)",
         "**Events:** your interests and the event you open",
         "**Job posts you add,** to read them, make interview questions or find interview prep: the post, company, role and round, and nothing about you",
         "**Mock interview:** your answers, the role and its job post. Your stories and resume lines only when you tap Help me answer",
@@ -28,7 +28,7 @@ struct AIPrivacyCard: View {
         "**Cover letters and line rewrites,** when you ask: your summary, resume lines, skills and education, the job post, and what you learned in coffee chats at that company, with your contacts’ names, your name, emails and phone numbers taken out",
     ]
     static let notSent = [
-        "Your name (it’s removed on your phone first), email or password",
+        "Your name, anywhere it appears (it’s replaced with “the student” on your phone first), email or password",
         "Your city, or where you are",
         "The names of people you meet for coffee chats, and any recordings",
         "Your coaching scores, and what Career Pilot remembers from Discover",

@@ -211,6 +211,7 @@ extension CareerStore {
         if !store.isDemoAccount, saved?.resumeContact == nil, store.resumeContact.isEmpty {
             store.resumeContact = user.email
         }
+        CloudAI.studentNames = [store.name, store.ownerFirstName]
         store.saveOnEveryChange()
         // Then get the account's copy, if it's newer (another phone, or after reinstalling).
         Task { await store.syncWithAccount() }
@@ -220,6 +221,8 @@ extension CareerStore {
     /// Saves to the phone, and (for a change the person made) to the account a moment later.
     func save(markChanged: Bool = true) {
         if markChanged { savedAt = .now }
+        // So the cloud AI never gets the name, even right after it's changed (#260).
+        CloudAI.studentNames = [name, ownerFirstName]
         // If saving fails (it very rarely does), the app keeps working; it just won't remember this change.
         if let data = try? JSONEncoder().encode(snapshot()) {
             // iOS file protection: encrypted on the phone and unreadable until it's first unlocked.
