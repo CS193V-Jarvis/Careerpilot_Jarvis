@@ -6,6 +6,7 @@ The iPhone app is checked against Jakob Nielsen's [10 usability heuristics](http
 *Keep people informed about what's going on, with feedback in reasonable time.*
 - Loading states everywhere data is fetched: placeholder rows on Jobs, Discover and Home's suggestions; "Getting your data…" on a new phone; a spinner on Sign in.
 - Profile says whether your data is saved to your account ("Saved to your account", "Saving…", "Saved on this phone…").
+- **Changed:** Home's Applications, Interviews and Goals row shows from the start, with Get started under it on a new account, instead of Get started taking its place (#213).
 - Counts: "3 of 5 picked" on the interests screen, "2 of 5 done" on Home's To do list, "Profile 60% complete", how many roles each Jobs filter has.
 - **Added:** Jobs says how fresh the list is: "Updated 2 hours ago · Pull down to refresh".
 - **Added:** setup ends on **You're all set**, which says what your picks found ("14 open roles", "6 upcoming events") before the app opens, instead of dropping you on Home.
@@ -56,7 +57,7 @@ The iPhone app is checked against Jakob Nielsen's [10 usability heuristics](http
 *Only what's needed.*
 - Home is one greeting, three numbers, one Today card and one event; the Today card has a single To do list.
 - Short rows instead of big cards on Jobs; tips can be dismissed with Got it.
-- **Changed:** a new account's Home shows **Get started** (four first steps, "1 of 4 done") under the numbers row (which shows from the start, #213), and the + tip waits until it's done or hidden.
+- **Changed:** a new account's Home shows **Get started** (four first steps, "1 of 4 done") in place of the numbers row, and the + tip waits until it's done or hidden.
 - **Removed:** the filler "Career Pilot uses your profile…" box at the end of Profile.
 
 ## 9. Help people recognize, diagnose and recover from errors
