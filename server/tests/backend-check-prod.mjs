@@ -14,8 +14,8 @@ import { parseEnv } from "node:util";
 const env = (file) => parseEnv(readFileSync(file, "utf8"));
 // Production's public addresses (the same ones as ios/CareerPilot/Shared/AppEnvironment.swift).
 const P = {
-  NEON_AUTH_BASE_URL: "https://ep-square-sea-bel63g4s.neonauth.c-9.us-east-2.aws.neon.tech/neondb/auth",
-  NEON_BRANCH_ID: "br-old-salad-bethl439",
+  NEON_AUTH_BASE_URL: "https://ep-delicate-grass-be52zucw.neonauth.c-9.us-east-2.aws.neon.tech/neondb/auth",
+  NEON_BRANCH_ID: "br-red-recipe-beau1w1u",
   NEON_FUNCTION_HOST_SUFFIX: ".compute.c-9.us-east-2.aws.neon.tech",
 };
 const D = env(new URL("../../.env.development", import.meta.url));

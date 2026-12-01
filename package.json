@@ -6,7 +6,7 @@
     "test": "playwright test",
     "lint": "eslint jarvis-prototype.html tests playwright.config.js eslint.config.js",
     "jobs:refresh": "node --env-file=.env.development server/jobs/scripts/refresh.ts",
-    "prod:deploy": "neon deploy --branch production --no-env-pull",
+    "prod:deploy": "neon deploy --project-id summer-lake-38311514 --branch production --no-env-pull",
     "dev:deploy": "neon deploy --project-id hidden-cherry-39210811 --branch main --env .env.development --no-env-pull --update-existing && neon env pull --project-id hidden-cherry-39210811 --branch main --file .env.development",
     "jobs:check": "tsc -p server/jobs",
     "userdata:check": "tsc -p server/userdata",

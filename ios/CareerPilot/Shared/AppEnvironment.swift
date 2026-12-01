@@ -4,7 +4,8 @@ import Foundation
 //
 // Each tier is its own Neon project with its own sign-in (Neon Auth), database and functions, so
 // accounts and data in one never show up in the other (see neon.ts).
-//   production   the real app. Every normal build uses it.
+//   production   the real app. Every normal build uses it. Neon project summer-lake-38311514
+//                (the team's shared project from December 2026), branch "production".
 //   development  for trying changes without touching real accounts. Only when you ask for it:
 //                in Xcode, Product > Scheme > Edit Scheme > Run > Arguments, add
 //                "-useDevelopment YES" under "Arguments Passed On Launch". Untick it to go back.
@@ -46,7 +47,7 @@ enum AppEnvironment: String {
     /// Neon Auth: production's is public (it's here); development's is NEON_AUTH_BASE_URL in .env.development.
     var authBaseURL: URL {
         switch self {
-        case .production: URL(string: "https://ep-square-sea-bel63g4s.neonauth.c-9.us-east-2.aws.neon.tech/neondb/auth")!
+        case .production: URL(string: "https://ep-delicate-grass-be52zucw.neonauth.c-9.us-east-2.aws.neon.tech/neondb/auth")!
         case .development: URL(string: "https://ep-gentle-queen-be2l2tra.neonauth.c-9.us-east-2.aws.neon.tech/neondb/auth")!
         }
     }
@@ -54,7 +55,7 @@ enum AppEnvironment: String {
     /// The jobs function (server/jobs). `neon functions get jobs` prints it for a tier.
     var jobsBaseURL: URL {
         switch self {
-        case .production: URL(string: "https://br-old-salad-bethl439-jobs.compute.c-9.us-east-2.aws.neon.tech")!
+        case .production: URL(string: "https://br-red-recipe-beau1w1u-jobs.compute.c-9.us-east-2.aws.neon.tech")!
         case .development: URL(string: "https://br-gentle-cloud-bemj5ec0-jobs.compute.c-9.us-east-2.aws.neon.tech")!
         }
     }
@@ -62,7 +63,7 @@ enum AppEnvironment: String {
     /// The userdata function's /data (server/userdata).
     var userDataURL: URL {
         switch self {
-        case .production: URL(string: "https://br-old-salad-bethl439-userdata.compute.c-9.us-east-2.aws.neon.tech/data")!
+        case .production: URL(string: "https://br-red-recipe-beau1w1u-userdata.compute.c-9.us-east-2.aws.neon.tech/data")!
         case .development: URL(string: "https://br-gentle-cloud-bemj5ec0-userdata.compute.c-9.us-east-2.aws.neon.tech/data")!
         }
     }
@@ -70,7 +71,7 @@ enum AppEnvironment: String {
     /// The agent function (server/agent): the cloud AI, when the student turns it on.
     var agentBaseURL: URL {
         switch self {
-        case .production: URL(string: "https://br-old-salad-bethl439-agent.compute.c-9.us-east-2.aws.neon.tech")!
+        case .production: URL(string: "https://br-red-recipe-beau1w1u-agent.compute.c-9.us-east-2.aws.neon.tech")!
         case .development: URL(string: "https://br-gentle-cloud-bemj5ec0-agent.compute.c-9.us-east-2.aws.neon.tech")!
         }
     }
@@ -80,7 +81,7 @@ enum AppEnvironment: String {
     /// the app (careerpilot://).
     var socialReturnURL: URL {
         switch self {
-        case .production: URL(string: "https://br-old-salad-bethl439-authreturn.compute.c-9.us-east-2.aws.neon.tech/return")!
+        case .production: URL(string: "https://br-red-recipe-beau1w1u-authreturn.compute.c-9.us-east-2.aws.neon.tech/return")!
         case .development: URL(string: "https://br-gentle-cloud-bemj5ec0-authreturn.compute.c-9.us-east-2.aws.neon.tech/return")!
         }
     }
