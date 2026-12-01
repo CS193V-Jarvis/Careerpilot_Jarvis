@@ -241,7 +241,8 @@ enum Demo {
 final class CareerStore {
     /// The signed-in account this data belongs to (nil in previews). Picks the save file.
     @ObservationIgnored var ownerID: String?
-    /// True for the shared Olivia demo account (AuthConfig.demoEmail), which starts with the demo data.
+    /// True only in tests and previews that use the Olivia demo data. No signed-in account is the demo
+    /// any more (#79).
     @ObservationIgnored var isDemoAccount = false
     /// The first name on the account, used when an account starts over.
     @ObservationIgnored var ownerFirstName = ""
