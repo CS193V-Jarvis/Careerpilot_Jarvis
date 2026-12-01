@@ -53,6 +53,8 @@ extension CareerStore {
         var registeredEvents: [RegisteredEvent]?
         var appearance: SavedAppearance?
         var education: Education?
+        /// More schools (#265). Nil in copies saved before there could be more than one.
+        var otherEducation: [Education]?
         var getStarted: GetStarted?
         var cvSummary: String?
         var memory: CareerMemory?
@@ -80,7 +82,7 @@ extension CareerStore {
                  tailorID: tailorID, followUpsSent: followUpsSent, interviewDatesArePicked: true, startedEmpty: startedEmpty,
                  interests: interests, interestsStepDone: interestsStepDone, jobsNear: jobsNear,
                  roleFilters: roleFilters, hiddenRoles: hiddenRoles, registeredEvents: registeredEvents,
-                 appearance: appearance, education: education, getStarted: getStarted, cvSummary: cvSummary,
+                 appearance: appearance, education: education, otherEducation: otherEducation, getStarted: getStarted, cvSummary: cvSummary,
                  memory: memory, rememberActivity: rememberActivity, tailored: tailored,
                  contacts: contacts, coaching: coaching, checkIns: checkIns, askedQuestions: askedQuestions, prepFocusKey: prepFocusKey, questionSets: questionSets, jobReads: jobReads, coverLetters: coverLetters,
                  resumeContact: resumeContact, companyResearch: companyResearch,
@@ -128,6 +130,8 @@ extension CareerStore {
         getStarted = saved.getStarted
         // A copy saved before Education existed: none was entered (the demo keeps its example).
         education = saved.education ?? (isDemoAccount ? education : Education())
+        // Not "if let": starting over clears it. Copies from before #265 had only one school.
+        otherEducation = saved.otherEducation ?? []
         if let value = saved.cvSummary { cvSummary = value }
         // Not "if let": starting over clears it.
         memory = saved.memory ?? CareerMemory()

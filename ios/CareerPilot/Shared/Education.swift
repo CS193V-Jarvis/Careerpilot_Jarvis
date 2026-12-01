@@ -32,4 +32,19 @@ struct Education: Codable, Equatable {
     var summary: String {
         [level?.name, field, school, graduation].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
     }
+
+    /// The same school, ignoring capitals and extra spaces, so it isn't added twice.
+    func isSame(as other: Education) -> Bool {
+        func norm(_ s: String) -> String { s.lowercased().split(whereSeparator: \.isWhitespace).joined(separator: " ") }
+        return level == other.level && norm(school) == norm(other.school) && norm(field) == norm(other.field)
+    }
+
+    /// Without spaces around the text, and no major for someone not in school.
+    var cleaned: Education {
+        var e = self
+        e.school = school.trimmingCharacters(in: .whitespacesAndNewlines)
+        e.field = level == .notInSchool ? "" : field.trimmingCharacters(in: .whitespacesAndNewlines)
+        e.graduation = graduation.trimmingCharacters(in: .whitespacesAndNewlines)
+        return e
+    }
 }

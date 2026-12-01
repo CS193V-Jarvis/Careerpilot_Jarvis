@@ -37,6 +37,18 @@ func runFindingsTests() {
     check(!update.skills.contains { ["python", "sql"].contains($0.text.lowercased()) }, "skills they have aren't offered again (any case)", update.skills.map(\.text))
     check(!update.areas.contains { $0.text == "software" }, "interest they have isn't offered again", update.areas.map(\.text))
 
+    // #265: a school saved as "another school" (any capitals or spacing) isn't offered again either.
+    var other = ProfileBasics()
+    other.education = Education(level: .highSchool, school: "Lincoln High")
+    var saved = student.education
+    saved.school = "  " + saved.school.uppercased() + " "
+    other.otherEducation = [saved]
+    let again = ResumeFindings.build(parsed: student, ai: nil, existing: other)
+    check(again.education.isEmpty, "a school in their other schools isn't offered again", again.education.summary)
+    var withSchool = ResumeFindings()
+    withSchool.moreEducation = [Education(level: .highSchool, school: "Lincoln High"), Education()]
+    check(withSchool.count == 1, "an added school counts; an empty one doesn't", withSchool.count)
+
     print("11. Merging Apple Intelligence's suggestions")
     var ai = AISuggestions()
     ai.headline = "CS junior building health apps"

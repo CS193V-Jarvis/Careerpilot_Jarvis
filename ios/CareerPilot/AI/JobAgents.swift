@@ -115,7 +115,7 @@ enum JobAgents {
                             lookingFor: read?.lookingFor ?? "", mustHave: read?.mustHave ?? [], keywords: read?.keywords ?? [],
                             summary: String(store.cvSummary.prefix(400)),
                             lines: store.bestLines(for: app.id, limit: 8).map { Line(section: String($0.section.prefix(60)), text: String($0.text.prefix(200))) },
-                            skills: Array(store.skills.map(\.name).prefix(20)), education: String(store.education.summary.prefix(200)),
+                            skills: Array(store.skills.map(\.name).prefix(20)), education: String(store.educationSummary.prefix(200)),
                             chatNotes: Array(store.chatNotesForWriter(app.id).prefix(6)))
     }
 
