@@ -160,10 +160,18 @@ struct ContactForm: View {
                             .buttonStyle(.borderless)
                         }
                     }
+                    // Every chat completed with them, newest first, under Set up a coffee chat.
+                    ForEach(c.chats.sorted(by: >), id: \.self) { day in
+                        Label("Chat completed \(day.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))",
+                              systemImage: "checkmark.circle.fill")
+                            .foregroundStyle(Theme.kept)
+                    }
                 } header: {
                     Text("Chats")
                 } footer: {
-                    Text(c.chats.isEmpty ? "No chats yet." : "Chats: " + c.chats.sorted().map { $0.formatted(.dateTime.month(.abbreviated).day()) }.joined(separator: ", "))
+                    if c.chats.isEmpty && c.chatDate == nil {
+                        Text("No chats yet.")
+                    }
                 }
                 Section {
                     TextField("Questions you want to ask, and what you know about them", text: prepNotes, axis: .vertical)
