@@ -46,7 +46,7 @@ struct ContentView: View {
             .tag(AppTab.dashboard)
 
             NavigationStack {
-                DiscoverView()
+                DiscoverHub()
             }
             .safeAreaInset(edge: .bottom) { tourCard(on: .discover) }
             .tabItem { Label("Discover", systemImage: "sparkle.magnifyingglass") }

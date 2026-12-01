@@ -17,7 +17,7 @@ enum AppTour {
         TourStep(tab: .dashboard, title: "Home", systemImage: "house",
                  text: "Your day at a glance: first steps to try, your To do list, and Ask Career Pilot, your AI career assistant. Tap + to add a task."),
         TourStep(tab: .discover, title: "Discover", systemImage: "sparkle.magnifyingglass",
-                 text: "Stanford events that match your interests, best matches first. Tap one for a summary and a link to sign up."),
+                 text: "Events and people. Events: Stanford events that match your interests. People: the people you meet, for coffee chats and follow-ups."),
         TourStep(tab: .profile, title: "Profile", systemImage: "person.crop.circle",
                  text: "Your goal, skills and interests. Each card has its own Edit button, and the more you add, the better Jobs sorts roles for you."),
         TourStep(tab: .interview, title: "Interview", systemImage: "bubble.left.and.bubble.right",
