@@ -312,5 +312,6 @@ for sample in samples {
 }
 runFindingsTests()
 runPasswordTests()
+runNameTests()
 print(failures == 0 ? "\nAll passed." : "\n\(failures) failed.")
 exit(failures == 0 ? 0 : 1)

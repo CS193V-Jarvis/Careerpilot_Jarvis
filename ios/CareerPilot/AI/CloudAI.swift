@@ -21,6 +21,15 @@ enum CloudAI {
     /// answers instead, so the cloud label says so.
     static var sourceName: String { isOn ? "Career Pilot cloud AI" : "Apple Intelligence" }
 
+    /// The signed-in student's name (full and first), taken out of every request (#260, NameScrub).
+    /// Kept up to date by CareerStore every time it saves, so a changed name is used right away.
+    static var studentNames: [String] {
+        get { namesLock.lock(); defer { namesLock.unlock() }; return _studentNames }
+        set { namesLock.lock(); _studentNames = newValue; namesLock.unlock() }
+    }
+    private static let namesLock = NSLock()
+    private static var _studentNames: [String] = []
+
     struct Failure: LocalizedError {
         let message: String
         var errorDescription: String? { message }
@@ -77,7 +86,8 @@ enum CloudAI {
     private struct Tailor: Encodable { let job: String; let summary: String; let lines: [ResumeLine] }
 
     /// The student's data without their name: coaching doesn't need it, so it never leaves the
-    /// phone. (The server removes it again, in case an older app version sends it.)
+    /// phone. (The server removes it again, in case an older app version sends it.) Their name
+    /// anywhere else in a request is taken out in `call` (NameScrub, #260).
     static func minimized(_ context: String) -> String {
         context.replacingOccurrences(of: #"(?m)^Name: .*$"#, with: "Name: the student.", options: .regularExpression)
     }
@@ -199,7 +209,8 @@ enum CloudAI {
         request.timeoutInterval = 50
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = try JSONEncoder().encode(body)
+        // The student's name is taken out of every piece of text, not only the "Name:" line (#260).
+        request.httpBody = NameScrub.scrubJSON(try JSONEncoder().encode(body), names: studentNames)
         let (data, response) = try await URLSession.shared.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard status == 200 else {
