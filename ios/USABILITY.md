@@ -20,6 +20,7 @@ The iPhone app is checked against Jakob Nielsen's [10 usability heuristics](http
 ## 3. User control and freedom
 *Give a clear way out: undo, cancel, back.*
 - Undo bar on Home after removing a task, "Can't today" and Clear completed.
+- **Changed:** a time block marked Done stays on Today, crossed out like a finished task, until Clear completed (with Undo). Tap its circle to uncheck it (#198).
 - Every editor has Cancel; nothing changes until Save.
 - Hidden roles on Jobs can be shown again; checked items can be unchecked.
 - Start over and Sign out ask first.
