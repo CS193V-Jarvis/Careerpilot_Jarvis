@@ -64,10 +64,13 @@ struct DiscoverView: View {
     /// nil when Apple Intelligence isn't available, so the card doesn't show at all.
     @State private var topPicks: TopPicksState?
     @State private var editingInterests = false
+    /// The Events | People switch (DiscoverHub.swift), first in the page, under the Discover title.
+    var switcher: AnyView? = nil
 
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 20) {
+                if let switcher { switcher }
                 if store.interests.isEmpty {
                     noInterests
                 } else {

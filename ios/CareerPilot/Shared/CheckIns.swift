@@ -119,6 +119,10 @@ enum CheckIns {
                 add("offer-\(item.id)", .offer, when,
                     "Offer decision \(soon)", "Decide on the \(company) offer by \(day.formatted(.dateTime.weekday(.wide))).",
                     "An offer decision is due \(soon).")
+            case .coffeeChat where settings.followUps:
+                let person = item.contactID.flatMap { store.contact($0)?.name } ?? "someone"
+                add("chat-\(item.id)", .followUp, at(item.date, hour: morningHour),
+                    "Coffee chat today", "Your coffee chat with \(person) is today.", "You have a coffee chat today.")
             case .followUp where settings.followUps:
                 let person = item.contactID.flatMap { store.contact($0)?.name } ?? company
                 add("contact-\(item.id)", .followUp, at(item.date, hour: morningHour),
