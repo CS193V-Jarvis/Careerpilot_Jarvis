@@ -189,7 +189,7 @@ struct DebriefSheet: View {
         } header: {
             Text("Add to this job")
         } footer: {
-            Text("Ticked items fill in the offer details, and a decide-by date goes on your timeline. Only numbers you said are used.")
+            Text("Ticked items fill in the offer details, including the date to decide by. Only numbers you said are used.")
         }
     }
 

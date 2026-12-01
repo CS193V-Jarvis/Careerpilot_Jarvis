@@ -1,7 +1,7 @@
 import SwiftUI
 
 // One application's dates: the deadline to apply, each interview round, and the offer's details.
-// Opened from a job's sheet on the Jobs tab, or from a step on the timeline.
+// Opened from a job's sheet on the Jobs tab, or from the Interview tab.
 
 struct ApplicationDetailsForm: View {
     let applicationID: String
@@ -42,7 +42,7 @@ struct ApplicationDetailsForm: View {
         } header: {
             Text("Application")
         } footer: {
-            Text("Copy it from the posting. It shows on your timeline until you apply.")
+            Text("Copy it from the posting. Check-ins can remind you before it.")
         }
     }
 

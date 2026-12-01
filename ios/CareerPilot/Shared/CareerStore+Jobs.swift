@@ -115,7 +115,7 @@ extension CareerStore {
                                  role: String(posting.title.prefix(80)), stage: .saved)
         app.postingURL = posting.url
         app.location = posting.location.isEmpty ? nil : posting.location
-        // The company's apply-by date becomes the application's deadline, so it's on the timeline.
+        // The company's apply-by date becomes the application's deadline, so check-ins can remind you.
         app.deadline = posting.applyBy
         app.postingID = posting.id
         applications.append(app)

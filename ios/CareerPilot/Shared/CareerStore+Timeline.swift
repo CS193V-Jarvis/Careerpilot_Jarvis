@@ -1,8 +1,9 @@
 import Foundation
 
-// The application timeline (Jobs/ApplicationTimelineView.swift): every dated step of every application —
-// deadlines, applying, each interview round, offer dates and coffee-chat follow-ups — in one list,
-// grouped by week.
+// Every dated step of every application (deadlines, applying, each interview round, offer dates and
+// coffee-chat follow-ups) in one list, soonest first. Check-ins (CheckIns.swift) make reminders from it,
+// and Profile's "Next:" line shows the next one. There's no Timeline screen any more; it was removed
+// to keep the Jobs tab simpler.
 
 /// One dated step on the timeline.
 struct TimelineItem: Identifiable {
@@ -97,7 +98,7 @@ extension CareerStore {
             }
         }
         // A round with a date on a saved or applied job means an interview is coming: move it to
-        // Interview, so Home, the timeline and the Interview tab all pick it up. The Interview tab then
+        // Interview, so Home, check-ins and the Interview tab all pick it up. The Interview tab then
         // follows the soonest interview again (a choice made before is cleared).
         guard let app = application(id), app.stage == .saved || app.stage == .applied,
               rounds.contains(where: { !$0.done && ($0.date ?? .distantPast) >= Demo.today }) else { return }

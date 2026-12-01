@@ -40,17 +40,6 @@ struct JobsView: View {
             VStack(alignment: .leading, spacing: 16) {
                 summaryCard
                 NavigationLink {
-                    ApplicationTimelineView()
-                } label: {
-                    Label(timelineLabel, systemImage: "calendar.day.timeline.left")
-                        .fontWeight(.semibold)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(Theme.agent)
-                .card()
-                NavigationLink {
                     ContactsView()
                 } label: {
                     Label(contactsLabel, systemImage: "cup.and.saucer")
@@ -273,13 +262,6 @@ struct JobsView: View {
         let due = store.contacts.filter { ($0.followUp ?? .distantFuture) <= Demo.today }.count
         if due > 0 { return "Coffee chats · \(due) follow-up\(due == 1 ? "" : "s") due" }
         return store.contacts.isEmpty ? "Coffee chats: people you’ve met" : "Coffee chats · \(store.contacts.count) people"
-    }
-
-    private var timelineLabel: String {
-        guard let next = store.nextTimelineItem else { return "Timeline: every date, week by week" }
-        let days = Demo.days(from: Demo.today, to: next.date)
-        let when = days == 0 ? "today" : days == 1 ? "tomorrow" : "in \(days) days"
-        return "Timeline · next: \(next.title), \(when)"
     }
 
     private func save(_ posting: JobPosting) {

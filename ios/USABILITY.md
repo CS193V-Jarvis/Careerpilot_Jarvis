@@ -62,6 +62,7 @@ The iPhone app is checked against Jakob Nielsen's [10 usability heuristics](http
 - **Removed:** about 45 lines of small grey text that only explained what a section or button does (#215). Kept: AI and sample-data labels, what's sent to the AI, warnings, empty-state directions and gesture hints.
 - Home is one greeting, three numbers, one Today card and one event; the Today card has a single To do list.
 - Short rows instead of big cards on Jobs; tips can be dismissed with Got it.
+- **Removed:** the Timeline screen on Jobs (every date, week by week). The dates still drive check-in reminders and the "Next:" line on Profile.
 - **Changed:** a new account's Home shows **Get started** (four first steps, "1 of 4 done") in place of the numbers row, and the + tip waits until it's done or hidden.
 - **Removed:** the filler "Career Pilot uses your profile…" box at the end of Profile.
 - **Removed:** the All, Free and Online chips on Discover (#201, #202). Their numbers counted 3 weeks of events while the page shows one day, which confused testers. Registered and Saved stay; event cards and pages still say when an event is free or online.
