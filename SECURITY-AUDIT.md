@@ -1,95 +1,185 @@
 # Security audit
 
-**Date:** November 17, 2026 · **Scope:** the whole repository: the iPhone app (`ios/`), the `jobs` and `userdata` Neon Functions (`server/`), Neon Auth and the Jarvis-Dev database, the website prototype (`jarvis-prototype.html`), and the GitHub setup (`.github/`, git hooks) · **Done by:** Claude (Claude Code), asked by the team, with automated checks plus a read-through of the code and the live Neon Auth settings.
+**Date:** December 1, 2026 (second audit; the first was November 17) · **Scope:** the whole repository as it will be once the open feature branches are merged: the iPhone app (`ios/`), the `agent`, `jobs`, `userdata` and `authreturn` Neon Functions and `server/shared/`, the website prototype (`jarvis-prototype.html`) and the GitHub setup (`.github/`, git hooks). The code was read on a copy of `integrate/esther-ai-agents` with the 12 open feature branches merged in. · **Done by:** Claude (Claude Code), asked by the team. Automated checks were run, then three separate read-throughs of the code (app sign-in and storage; server functions; AI and privacy). Every finding below was re-checked against the code before its issue was filed.
 
 ## Summary
 
-No secrets are in the code or its history, no dependency has a known vulnerability, and the server functions check who you are and only let you reach your own data. The main risks are about **accounts**: a shared demo login anyone can take over, sign-up without email verification, no way to delete an account, and no rate limits. Each finding is a GitHub issue assigned to the person who owns that part.
+The basics still hold. No secrets are in the code or its 370 commits, no npm package has a known vulnerability, every server query is parameterised, each user can only reach their own data, and links from outside data are now checked before they're opened.
+
+Since November 17 the app has added the cloud AI agent, encrypted account copies and Google and email-code sign-in, and most of the new findings come from those. The most serious is a **crisis-safety gap**: "Help me answer" in the Interview practice sends crisis text to a model, and the phone then turns the hotline numbers in the safe reply into placeholders.
+
+The other main themes:
+- the phone trusts the server more than the encryption design means it to (#221)
+- the shared AI cap can be used up by one or two accounts (#220)
+- the team's AI docs say less data leaves the phone than really does (#222)
+
+The in-app consent screen is accurate.
+
+Each finding is a GitHub issue assigned to the person who owns that part of the code.
+
+### New findings
 
 | # | Finding | Severity | Issue | Owner |
 |---|---|---|---|---|
-| 1 | The shared demo account can be taken over | **High** | [#79](https://github.com/CS193V-Jarvis/Jarvis/issues/79) | alexb4579 |
-| 2 | Anyone can sign up with an email they don't own; sign-up reveals which emails have accounts | Medium | [#80](https://github.com/CS193V-Jarvis/Jarvis/issues/80) | alexb4579 |
-| 3 | Job and event links from outside data are opened without checking them | Medium | [#81](https://github.com/CS193V-Jarvis/Jarvis/issues/81) | emelinafry |
-| 4 | No rate limits on the Neon Functions; open sign-up can be abused | Medium | [#82](https://github.com/CS193V-Jarvis/Jarvis/issues/82) | alexb4579 |
-| 5 | Users can't delete their account or saved data | Medium | [#83](https://github.com/CS193V-Jarvis/Jarvis/issues/83) | alexb4579 |
-| 6 | Sessions aren't ended when a password is reset | Low | [#84](https://github.com/CS193V-Jarvis/Jarvis/issues/84) | alexb4579 |
-| 7 | Unused sign-in features are switched on | Low | [#85](https://github.com/CS193V-Jarvis/Jarvis/issues/85) | alexb4579 |
-| 8 | The website prototype puts some typed text into the page without escaping it | Low | [#86](https://github.com/CS193V-Jarvis/Jarvis/issues/86) | estherchols |
-| 9 | GitHub Actions aren't pinned to exact versions | Low | [#87](https://github.com/CS193V-Jarvis/Jarvis/issues/87) | Taliabesikof |
-| 10 | The jobs function trusts outside job data | Low | [#88](https://github.com/CS193V-Jarvis/Jarvis/issues/88) | emelinafry |
-| 11 | Debug logging in release builds | Low | [#89](https://github.com/CS193V-Jarvis/Jarvis/issues/89) | emelinafry |
+| 1 | "Help me answer" skips the crisis check, and the phone breaks the hotline numbers in the reply | **High** | [#219](https://github.com/CS193V-Jarvis/Jarvis/issues/219) | estherchols |
+| 2 | One or two accounts can use up the shared daily AI cap for everyone | Medium | [#220](https://github.com/CS193V-Jarvis/Jarvis/issues/220) | alexb4579 |
+| 3 | The phone accepts unencrypted or rolled-back copies from the server | Medium | [#221](https://github.com/CS193V-Jarvis/Jarvis/issues/221) | alexb4579 |
+| 4 | AI-CONSENT.md and AI-SAFETY.md say the coach and coffee-chat notes stay on the phone, but they're sent | Medium | [#222](https://github.com/CS193V-Jarvis/Jarvis/issues/222) | estherchols |
+| 5 | The readable save file goes into iCloud and computer backups | Low | [#223](https://github.com/CS193V-Jarvis/Jarvis/issues/223) | emelinafry |
+| 6 | 6-character data passcode; Google sign-in carries on without its challenge cookie | Low | [#224](https://github.com/CS193V-Jarvis/Jarvis/issues/224) | alexb4579 |
+| 7 | Sign-in token checks don't require audience, expiry or algorithm | Low | [#225](https://github.com/CS193V-Jarvis/Jarvis/issues/225) | Taliabesikof |
+| 8 | Server request handling: rows left after Delete account, error text, body size, `null` body | Low | [#226](https://github.com/CS193V-Jarvis/Jarvis/issues/226) | emelinafry |
+| 9 | AI defence gaps: coach text not cleaned on the phone, unfenced on-device prompts, crisis check easy to get past | Low | [#227](https://github.com/CS193V-Jarvis/Jarvis/issues/227) | estherchols |
+| 10 | Cloud AI consent stays on after sign-out, so the next account skips it | Low | [#228](https://github.com/CS193V-Jarvis/Jarvis/issues/228) | Taliabesikof |
+| 11 | Coffee-chat notes sent to the Writer keep other names, emails and phone numbers | Low | [#229](https://github.com/CS193V-Jarvis/Jarvis/issues/229) | emelinafry |
+| 12 | ENCRYPTION.md doesn't match the code | Low | [#230](https://github.com/CS193V-Jarvis/Jarvis/issues/230) | alexb4579 |
+
+### Findings from November 17, re-checked
+
+| Old # | Finding | Status now | Issue |
+|---|---|---|---|
+| 1 | The shared demo account can be taken over | **Still open.** The app blocks linking Google for the demo email, but nothing on the server protects the account | [#79](https://github.com/CS193V-Jarvis/Jarvis/issues/79) |
+| 2 | Sign-up without email verification | Open. Email-code sign-in was added, but password sign-up still has no code step. The live Neon Auth setting wasn't re-read | [#80](https://github.com/CS193V-Jarvis/Jarvis/issues/80) |
+| 3 | Unchecked outside links | **Fixed.** `safeWebLink` is used everywhere outside data is opened | [#81](https://github.com/CS193V-Jarvis/Jarvis/issues/81) |
+| 4 | No rate limits | Fixed (closed). See new finding 2 for a gap in the shared caps | [#82](https://github.com/CS193V-Jarvis/Jarvis/issues/82) |
+| 5 | No account deletion | Half done. The server has `DELETE /data`, but the app has no Delete account button and doesn't delete the Neon Auth user. See also new finding 8 | [#83](https://github.com/CS193V-Jarvis/Jarvis/issues/83) |
+| 6 | Sessions survive a password reset | Not re-checked (it's a Neon Auth setting). The app still has no password reset | [#84](https://github.com/CS193V-Jarvis/Jarvis/issues/84) |
+| 7 | Unused sign-in features | Partly outdated. Google sign-in and email codes are now used, but Google still runs on Neon's shared development keys | [#85](https://github.com/CS193V-Jarvis/Jarvis/issues/85) |
+| 8 | Unescaped text in the prototype | **Fixed.** Every typed field goes through `esc()`, with a browser test | [#86](https://github.com/CS193V-Jarvis/Jarvis/issues/86) |
+| 9 | Unpinned GitHub Actions | Still open | [#87](https://github.com/CS193V-Jarvis/Jarvis/issues/87) |
+| 10 | Trust in outside job data | Partly fixed (https-only links, cleaned text). Trust has grown: boards found in the public list are now added permanently | [#88](https://github.com/CS193V-Jarvis/Jarvis/issues/88) |
+| 11 | Debug logging in release builds | Still open: 7 unguarded `print` calls | [#89](https://github.com/CS193V-Jarvis/Jarvis/issues/89) |
+
+The re-check is also posted as a comment on each of these issues. #81 and #86 are left for their owners to close.
 
 ## How it was checked
 
 | Check | Result |
 |---|---|
-| Secrets in the code and every commit (`gitleaks detect`, 138 commits) | None found |
-| Gitleaks hooks on commit and push (`.githooks/`, `core.hooksPath`) and in GitHub's checks | In place |
-| Known-vulnerable npm packages (`npm audit`) | 0 |
-| Secret files kept out of git (`.env.*` except `.env.example`, `.neon`) | Ignored by `.gitignore` |
-| Production database password on laptops | None since 2026-11-19: production deploys need no secrets file, and checks use a read-only login (`career_pilot_readonly`) |
-| Neon Auth settings (read live from the `production` branch) | See findings 2, 6, 7 |
-| Read-through of the app's sign-in, storage, networking and link handling | See findings 1, 3, 11 |
-| Read-through of both Neon Functions (auth, queries, input handling) | See findings 4, 5, 10 |
-| Read-through of the prototype's HTML rendering | See finding 8 |
-| GitHub workflow permissions and actions | See finding 9 |
+| Secrets in the code and every commit (`gitleaks detect`, 370 commits) | None found |
+| Known-vulnerable npm packages (`npm audit`, with and without dev packages) | 0 |
+| Secret files kept out of git (`.env*` except `.env.example`, `.neon`) | Ignored by `.gitignore`; none are tracked |
+| Read-through of the app's sign-in, session, encryption, storage and link handling | New findings 3, 5, 6, 10 and 12; old 1, 3 and 11 |
+| Read-through of the four Neon Functions and `server/shared/` (auth, queries, rate limits, input, errors, SSRF) | New findings 2, 7 and 8; old 4, 5 and 10 |
+| Read-through of the AI features: every `CloudAI` request body compared with the consent screen, crisis checks, prompt fencing, output cleaning and AI actions | New findings 1, 4, 9 and 11 |
+| Read-through of the prototype's HTML rendering | Old 8 fixed |
+| GitHub workflow permissions and actions | Old 9 still open; permissions fine |
 
 ## Findings
 
-### 1. The shared demo account can be taken over · High · [#79](https://github.com/CS193V-Jarvis/Jarvis/issues/79)
-The demo login (`test@example.com` / `test1234`) is shown on the sign-in screen, written in `Auth.swift` and in the README. Anyone with the app can sign in, and since they know the password they can change it, change the email or delete the account through Neon Auth, locking the team and graders out of the demo. They also get a signed-in token for the team's functions.
-**Fix:** run the demo without a real account (load the sample data on the phone), or block password, email and delete changes for the demo user and stop shipping its password.
+### 1. "Help me answer" skips the crisis check · High · [#219](https://github.com/CS193V-Jarvis/Jarvis/issues/219)
+In the Interview practice, `InterviewAgent.answer()` checks for crisis messages, but `draft(for:…attempt:)` doesn't. Whatever is in the reply box goes to the cloud AI, or to Apple Intelligence when the cloud AI is off.
 
-### 2. Sign-up without email verification · Medium · [#80](https://github.com/CS193V-Jarvis/Jarvis/issues/80)
-Neon Auth has `verify_email_on_sign_up: false`, so accounts can be made with other people's emails, and "There's already an account with that email" tells anyone which emails are registered.
-**Fix:** turn on OTP email verification and add the code step to sign-up; soften the "already exists" message; use our own email sender before launch.
+The server catches it and returns its fixed crisis reply with `crisis: true`. But the phone's `DraftAnswerBody` ignores that field, and the reply goes through `placeholderInventedNumbers`, which replaces every number the student didn't type. So 988, 741741 and 911 become "[your number]". This breaks AI-SAFETY.md's "Crisis messages never reach any AI".
 
-### 3. Unchecked links from outside data · Medium · [#81](https://github.com/CS193V-Jarvis/Jarvis/issues/81)
-Job links come from Greenhouse, Lever, Workday and the public Simplify lists, and the app opens them with `Link(destination:)` without checking the address. A bad entry could open `tel:`, `sms:`, another app or a plain `http` page.
-**Fix:** keep only `https://` links in the `jobs` function, and only show Apply / Open posting / Open on Stanford Events for `https` links in the app.
+**Fix:**
+- Check `CrisisSafety.isCrisis(attempt)` first.
+- Decode `crisis`, and show the fixed reply without cleaning it.
+- Add a test.
 
-### 4. No rate limits · Medium · [#82](https://github.com/CS193V-Jarvis/Jarvis/issues/82)
-Both functions are public and have no rate limits. With open, unverified sign-up, a script could make many accounts, store 512 KB each in `user_data`, and hammer `GET /roles` (large answers).
-**Fix:** per-account limits returning 429 on `/roles` and `/data`; email verification; watch the function logs.
+### 2. The shared daily AI cap can be used up · Medium · [#220](https://github.com/CS193V-Jarvis/Jarvis/issues/220)
+`checkLimits` adds 1 to every counter in one insert before checking any of them. So a request refused by the account's own daily limit still counts toward `agent-all` (2,000 a day). In the agent function, counting also happens before the task name is checked.
 
-### 5. No account deletion · Medium · [#83](https://github.com/CS193V-Jarvis/Jarvis/issues/83)
-The Neon Auth user and the `user_data` row stay forever. Apple requires in-app account deletion for apps with sign-up (App Store Review Guideline 5.1.1(v)).
-**Fix:** a **Delete account** button on Profile that calls a new `DELETE /data` and deletes the Neon Auth user.
+With 60 requests an hour per account, two free accounts can turn cloud AI off for everyone for the rest of the day. The same pattern affects `roles-all` and `data-all`, and the jobs health check has one shared counter with no sign-in. Costs stay capped.
 
-### 6. Sessions survive a password reset · Low · [#84](https://github.com/CS193V-Jarvis/Jarvis/issues/84)
-`revoke_sessions_on_password_reset: false`.
-**Fix:** turn it on when password reset (#62) is built.
+**Fix:** count the shared cap only for requests that passed the per-account limits, and reject unknown tasks first.
 
-### 7. Unused sign-in features · Low · [#85](https://github.com/CS193V-Jarvis/Jarvis/issues/85)
-Google sign-in (Neon's shared development credentials) and the Organization plugin are on, but the app doesn't use them.
-**Fix:** turn them off until needed.
+### 3. The phone trusts unencrypted and rolled-back copies · Medium · [#221](https://github.com/CS193V-Jarvis/Jarvis/issues/221)
+`CloudSave` still falls back to reading a plain `Snapshot` ("saved before encryption"), and the encryption authenticates only the user id, not `savedAt`. Anyone who can write a `user_data` row could do either of these, and the phone would apply the result and upload it again:
+- plant made-up data
+- send back an older copy with a new date
 
-### 8. Unescaped text in the website prototype · Low · [#86](https://github.com/CS193V-Jarvis/Jarvis/issues/86)
-Most text goes through `esc()`, but a few templates insert typed or AI-provided text straight into `innerHTML` (for example a company name in the follow-up list, around line 616).
-**Fix:** escape every user- or AI-provided value, and add a browser test with HTML in a company name.
+**Fix:**
+- Remove the plaintext fallback.
+- Seal `savedAt` (and the version) into the authenticated data.
+- Refuse copies older than the phone's last save.
 
-### 9. Unpinned GitHub Actions · Low · [#87](https://github.com/CS193V-Jarvis/Jarvis/issues/87)
-Actions are used by tag (`@v4`), which can be moved.
-**Fix:** pin to commit SHAs and turn on Dependabot for Actions. (Workflow permissions are already read-only.)
+### 4. AI docs understate what's sent · Medium · [#222](https://github.com/CS193V-Jarvis/Jarvis/issues/222)
+AI-CONSENT.md and AI-SAFETY.md say the interview coach runs only on the phone and that coffee-chat contacts never reach any AI. In the code:
+- `CoachSession` sends the job post, prep, stories, resume lines and answers to the cloud coach.
+- The cover letter Writer sends chat notes (with names removed).
 
-### 10. Trust in outside job data · Low · [#88](https://github.com/CS193V-Jarvis/Jarvis/issues/88)
-Anyone who can edit the public lists could add spammy postings, and the Workday search isn't an official API.
-**Fix:** https-only links (finding 3), drop spam-looking postings, check Workday's terms before launch.
+The in-app consent screen lists both correctly, but the safety analysis never looks at the cloud coach.
 
-### 11. Debug logging · Low · [#89](https://github.com/CS193V-Jarvis/Jarvis/issues/89)
-`print` calls log Apple Intelligence errors. No tokens or personal data today.
-**Fix:** wrap in `#if DEBUG` or use `Logger` with private values.
+**Fix:** the team updates both docs and the `NotesAI.swift` comment.
 
-## What's already done well
-- **Secrets:** none in the code or history; Gitleaks runs on every commit, every push and in GitHub's checks; production's database password is no longer on any laptop (since 2026-11-19: deploys need no secrets file and checks use the read-only `career_pilot_readonly` login); only development's connection string is kept locally, in the ignored `.env.development`.
-- **Sign-in storage:** the session cookie is kept in the Keychain with `AfterFirstUnlockThisDeviceOnly` (not backed up to other devices), and the app's own cookie storage is off.
-- **Server auth:** both functions verify a Neon Auth token (JWKS, issuer) before doing anything; `/refresh` only accepts Neon's scheduled trigger.
-- **Only your own data:** `userdata` takes the account id from the verified token, never from the request, so nobody can read or change someone else's data; an older save can't overwrite a newer one.
-- **Input handling:** every SQL query uses parameters (no string building); `/roles` only accepts known interest areas; saves over 512 KB are refused; board names are limited to safe characters before going into URLs.
-- **Privacy by design:** the "near me" city never leaves the phone (distances are worked out on the device); the shared demo account isn't saved to the server.
-- **Network:** everything uses HTTPS.
-- **AI:** Apple Intelligence runs on the phone; Home's suggestions can only point to actions the app worked out itself (the model picks by number, and the app checks it), so injected text in event or job data can't invent buttons; a crisis-safety check runs before any chat message reaches the model.
+### 5. Readable save file in backups · Low · [#223](https://github.com/CS193V-Jarvis/Jarvis/issues/223)
+The main save file is protected on the phone (`completeFileProtectionUntilFirstUserAuthentication`) but isn't excluded from backup, unlike saved chats. A full readable copy (name, resume, contacts, notes) goes into iCloud Backup and into unencrypted computer backups.
+
+**Fix:** exclude it from backup, or encrypt it with the Keychain key.
+
+### 6. Short passcode; Google sign-in challenge · Low · [#224](https://github.com/CS193V-Jarvis/Jarvis/issues/224)
+- The data passcode can be 6 characters (passwords need 8), which is weak against offline guessing of the encrypted copy.
+- Google sign-in sends the verifier even when the challenge cookie is missing.
+
+**Fix:** require at least 8 characters, and stop if the challenge is empty.
+
+### 7. Token checks · Low · [#225](https://github.com/CS193V-Jarvis/Jarvis/issues/225)
+All three functions call `jwtVerify(token, jwks, { issuer })`, with no audience, no required `exp` and no algorithm list.
+
+**Fix:** one shared helper with `audience`, `algorithms` and `requiredClaims: ["exp", "sub"]`.
+
+### 8. Server request handling · Low · [#226](https://github.com/CS193V-Jarvis/Jarvis/issues/226)
+- `DELETE /data` doesn't remove `agent_usage` rows.
+- The agent passes SDK error text to the app (`Couldn't reach the AI service: …`).
+- Body limits are checked after the whole body is read, and in characters rather than bytes.
+- `PUT /data` with `null` throws a 500.
+- A `savedAt` far in the future blocks later saves.
+
+**Fix:** handle each one as described in the issue.
+
+### 9. AI defence gaps · Low · [#227](https://github.com/CS193V-Jarvis/Jarvis/issues/227)
+The server covers each of these, but the phone-side layer described in AI-SAFETY.md is missing:
+- Cloud coach text isn't passed through `AIDisplay.clean`.
+- Some on-device prompts put web or job-post text inside `<<< >>>` without escaping, or outside the fence.
+- `CrisisSafety.normalize` misses "s.u.i.c.i.d.e", "s-u-i-c-i-d-e" and "su1cide".
+
+**Fix:** clean the coach fields, use `AIPrompts.fence` everywhere, widen the crisis check and add eval cases.
+
+### 10. Consent survives sign-out · Low · [#228](https://github.com/CS193V-Jarvis/Jarvis/issues/228)
+`cloudAIConsent` is one `UserDefaults` value for the whole phone, and `Auth.forget()` doesn't clear it. So the next account on a shared phone sends data to the cloud AI without agreeing.
+
+**Fix:** clear it on sign-out, or store it per account.
+
+### 11. Names left in coffee-chat notes · Low · [#229](https://github.com/CS193V-Jarvis/Jarvis/issues/229)
+`chatNotesForWriter` removes only saved contacts' names. These still reach Claude:
+- other names in the notes
+- the student's own name
+- emails and phone numbers typed into notes
+
+The consent screen says "without anyone's name".
+
+**Fix:** remove those too, or soften the wording.
+
+### 12. ENCRYPTION.md is out of date · Low · [#230](https://github.com/CS193V-Jarvis/Jarvis/issues/230)
+It says the key isn't added to the Keychain, but it is (this device only). It also says the app never accepts unencrypted data, which finding 3 shows it does.
+
+**Fix:** the team corrects the doc after #221.
+
+## What's done well
+- **Secrets:**
+  - None in the code or the history, and Gitleaks runs on every commit, every push and in GitHub's checks.
+  - The Anthropic key is only in Neon (`onUndefined: "skip"`), and production deploys pull no secrets.
+  - No tokens or prompts are logged.
+- **Only your own data:** `userdata` takes the account id only from the verified token. Every query uses `user_id = $1` with parameters, including the batch inserts. Rate-limit keys come from the token, never from the request.
+- **Encryption design:** PBKDF2-SHA256 with 600,000 rounds and a per-account salt, and AES-256-GCM with a fresh nonce on every save. The key stays in the Keychain on this device only, and the server refuses unencrypted uploads.
+- **Sign-in storage:** the session cookie is kept in the Keychain (`AfterFirstUnlockThisDeviceOnly`). The app uses an ephemeral `URLSession` with no cookie jar, never stores the password, and clears everything on sign-out. The breach check sends only a 5-character hash prefix.
+- **Google sign-in:** it uses `ASWebAuthenticationSession`. The app registers no URL schemes, so no other app can open it with a link. `authreturn` only forwards safe-character values to a fixed address, escaped and with `no-store`, so there's no XSS and no open redirect.
+- **Links:**
+  - `safeWebLink` (https only, a real host, no user or password) is used for every outside link.
+  - `jobs` keeps only https links and cleans and caps all text.
+  - No AI text is shown as Markdown.
+  - No SSRF: board names are limited to safe characters and go into fixed API addresses, and the server never fetches job-description URLs.
+- **AI:**
+  - Nothing is sent when the cloud AI is off.
+  - The student's name is removed before sending.
+  - The web-search tool is only on for interview prep, sends only company, role and round, and uses a fixed list of allowed sites. Links it returns are re-checked.
+  - Outside text is marked as data in the prompts.
+  - Answers are cleaned of links on the server and in the app.
+  - AI actions always need a tap and can be undone.
+  - The in-app consent screen matches what's actually sent.
+- **Saved chats and exports:** saved chats use `completeFileProtection` and are excluded from backup. Exported files go to a random folder in the app's private temporary folder, with escaped content and cleaned file names.
+- **GitHub:** workflows have `contents: read` and run on `pull_request` (not `pull_request_target`) with no secrets. The gitleaks binary is checked by SHA-256.
 
 ## Re-running the checks
 ```
@@ -97,4 +187,4 @@ gitleaks detect --no-banner --redact     # secrets in the whole history
 npm audit                                # known-vulnerable packages
 npm run contrast                         # (accessibility) text contrast in the iPhone app
 ```
-The Neon Auth settings can be read with the Neon MCP `get_neon_auth_config` tool or in the Neon Console.
+The Neon Auth settings (old findings 2, 6 and 7) can be read with the Neon MCP `get_neon_auth_config` tool or in the Neon Console.
