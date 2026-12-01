@@ -1,19 +1,19 @@
 import Foundation
 
-// Tailoring the master resume to one job, on the phone (no AI needed):
+// Matching a job post to the master resume, on the phone (no AI needed). Cover letters, role
+// suggestions and the Job Reader use it:
 // 1. Keywords: skills and job words the post uses, most-repeated first. Only words that really
 //    appear in the post count, so nothing is made up.
-// 2. Which master resume lines show those keywords, best first. The student picks the lines and
-//    edits the summary; the tailored version is saved for that job (TailoredResume).
-// The cloud AI can suggest more (CloudAI.tailor), and its answer is checked the same way.
+// 2. Which master resume lines show those keywords, best first.
 
-/// One job's version of the resume: which master lines, in what order, and its own summary.
+/// One job's version of the resume, from "Tailor my resume" (removed). Still decoded, so data saved
+/// with one keeps loading and round-trips unchanged; nothing in the app reads it any more.
 struct TailoredResume: Codable, Equatable {
     var lineIDs: [String]
     var summary: String
     var keywords: [String]
     var updated: Date
-    /// Lines the student reworded for this job by hand (TailorSheet), by line id. Wins over `rewrites`.
+    /// Lines the student reworded for this job by hand, by line id. Wins over `rewrites`.
     /// Optional, so versions saved before this existed still load.
     var edits: [String: String]? = nil
     /// Lines the Writer rewrote for this job (Writer.swift), by line id. The master resume isn't changed.
@@ -71,14 +71,6 @@ enum Tailoring {
     static func rank(_ lines: [ResumeBullet], by keywords: [String]) -> [(line: ResumeBullet, hits: [String])] {
         let scored = lines.enumerated().map { (i, line) in (i, line, keywords.filter { has($0, in: line.text) }) }
         return scored.sorted { $0.2.count == $1.2.count ? $0.0 < $1.0 : $0.2.count > $1.2.count }.map { ($0.1, $0.2) }
-    }
-
-    /// A first tailored version: lines that show a keyword (best first), then the rest, up to 8.
-    static func draft(lines: [ResumeBullet], summary: String, keywords: [String]) -> TailoredResume {
-        let ranked = rank(lines, by: keywords)
-        let useful = ranked.filter { !$0.hits.isEmpty }.map(\.line.id)
-        let ids = useful.isEmpty ? ranked.map(\.line.id) : useful
-        return TailoredResume(lineIDs: Array(ids.prefix(8)), summary: summary, keywords: keywords, updated: Demo.today)
     }
 
     // MARK: Text matching

@@ -61,9 +61,9 @@ extension CareerStore {
                 let days = Demo.days(from: Demo.today, to: by)
                 if days < 0 { return "The deadline has passed. Check the posting to see if it’s still open." }
                 let when = days == 0 ? "today" : days == 1 ? "by tomorrow" : "within \(days) days"
-                return tailored[app.id] == nil ? "Make a resume version for \(app.company), then apply \(when)." : "Apply \(when): your tailored resume is ready."
+                return "Apply to \(app.company) \(when)."
             }
-            return tailored[app.id] == nil ? "Make a resume version for \(app.company), then apply." : "Apply: your tailored resume is ready."
+            return "Apply to \(app.company) on their site."
         case .applied:
             if needsFollowUp(app) { return "No reply in \(Demo.followUpAfterDays)+ days: send a short follow-up." }
             return "Wait for a reply. Meanwhile, practice two questions for this kind of role."

@@ -1,7 +1,7 @@
 import Foundation
 
 // The Job Reader: reads one job post and says what the team is looking for. It feeds the Writer
-// (Writer.swift: cover letters and resume lines), resume tailoring and interview questions.
+// (Writer.swift: cover letters), role suggestions and interview questions.
 //
 // Two ways, both checked against the post:
 //   - Rules (always, on the phone, free): the post's own sections ("Requirements", "Preferred",

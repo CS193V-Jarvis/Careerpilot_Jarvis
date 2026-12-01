@@ -24,11 +24,6 @@ extension CareerStore {
         return seen
     }
 
-    /// Open applications, to tailor the resume for.
-    var tailorableApplications: [JobApplication] {
-        applications.filter { $0.stage != .closed }
-    }
-
     /// The keywords of a job's post: from its text if they added it, else the demo's list.
     func keywords(for app: JobApplication) -> [String] {
         if let text = app.jobText, !text.isEmpty {
@@ -44,64 +39,13 @@ extension CareerStore {
         applications[i].jobText = trimmed.isEmpty ? nil : trimmed
     }
 
-    /// Uses the Writer's rewrite of a line in this job's tailored resume (the master resume stays as it is).
-    /// Starts a tailored version from the best-fitting lines if there isn't one yet.
-    func useRewrite(_ applicationID: String, lineID: String, text: String) {
-        guard application(applicationID) != nil, bullets.contains(where: { $0.id == lineID }) else { return }
-        var v = tailored[applicationID] ?? TailoredResume(lineIDs: bestLines(for: applicationID).map(\.id), summary: cvSummary,
-                                                          keywords: jobRead(for: applicationID)?.keywords ?? [], updated: Demo.today)
-        if !v.lineIDs.contains(lineID) { v.lineIDs.append(lineID) }
-        var r = v.rewrites ?? [:]
-        r[lineID] = String(text.prefix(220))
-        v.rewrites = r
-        v.updated = Demo.today
-        tailored[applicationID] = v
+    /// The master resume, laid out the standard way (DocExport). Lines keep their order within each
+    /// job, so the newest work stays first.
+    var masterResumeDoc: ResumeDoc {
+        let lines: [(section: String, text: String)] = bullets.map { ($0.section, $0.text) }
+            .filter { !$0.text.trimmingCharacters(in: .whitespaces).isEmpty }
+        return ResumeDoc.make(name: name, contact: resumeContact, summary: cvSummary, education: resumeSchools, lines: lines)
     }
-
-    func saveTailored(_ applicationID: String, _ version: TailoredResume) {
-        let known = Set(bullets.map(\.id))
-        var v = version
-        v.lineIDs = v.lineIDs.filter { known.contains($0) }
-        v.summary = String(v.summary.prefix(400))
-        // Only rewordings of chosen lines that really differ from the master line.
-        let master = Dictionary(uniqueKeysWithValues: bullets.map { ($0.id, $0.text) })
-        let edits = (v.edits ?? [:]).compactMapValues { text -> String? in
-            let t = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(200))
-            return t.isEmpty ? nil : t
-        }.filter { v.lineIDs.contains($0.key) && master[$0.key] != $0.value }
-        v.edits = edits.isEmpty ? nil : edits
-        v.updated = Demo.today
-        tailored[applicationID] = v
-    }
-
-    /// A job's tailored resume as plain text. Lines removed from the master resume are skipped.
-    func tailoredPlainText(_ applicationID: String) -> String? {
-        resumeDoc(for: applicationID)?.plainText
-    }
-
-    /// The resume laid out the standard way (DocExport): the master resume when `applicationID` is
-    /// nil, or that job's tailored version (nil if there isn't one). Lines keep the master's order
-    /// within each job, so the newest work stays first.
-    func resumeDoc(for applicationID: String? = nil) -> ResumeDoc? {
-        var lines: [(section: String, text: String)]
-        var summaryText = cvSummary
-        if let applicationID {
-            guard let v = tailored[applicationID] else { return nil }
-            let chosen = Set(v.lineIDs)
-            // The student's own rewording first, then the Writer's rewrite, then the master line.
-            lines = bullets.filter { chosen.contains($0.id) }
-                .map { ($0.section, v.edits?[$0.id] ?? v.rewrites?[$0.id] ?? $0.text) }
-            summaryText = v.summary
-        } else {
-            lines = bullets.map { ($0.section, $0.text) }
-        }
-        lines = lines.filter { !$0.text.trimmingCharacters(in: .whitespaces).isEmpty }
-        return ResumeDoc.make(name: name, contact: resumeContact, summary: summaryText,
-                              education: resumeSchools, lines: lines)
-    }
-
-    /// The master resume, laid out the standard way.
-    var masterResumeDoc: ResumeDoc { resumeDoc() ?? ResumeDoc.make(name: name, contact: resumeContact, summary: cvSummary, education: [], lines: []) }
 
     /// The education section: the school in bold, the field under it, the (expected) graduation on the right.
     /// The main school first, then the others (#265).
@@ -138,11 +82,6 @@ extension CareerStore {
             .trimmingCharacters(in: .whitespacesAndNewlines).prefix(200))
     }
 
-    /// The application the tailor card shows, falling back to the first one if the chosen one closed.
-    var tailorApplication: JobApplication? {
-        tailorableApplications.first { $0.id == tailorID } ?? tailorableApplications.first
-    }
-
     /// Whether a keyword already appears on the resume (same rules as the website).
     func resumeHas(_ keyword: String) -> Bool {
         let resume = bullets.map(\.text).joined(separator: " ").lowercased()
@@ -157,7 +96,7 @@ extension CareerStore {
     // MARK: Drafts
 
     /// The first draft, without AI. With the job post: names the skills it asks for that the student
-    /// has, and the two resume lines that show them best (from the tailored version, if made).
+    /// has, and the two resume lines that show them best.
     func coverLetterDraft(for app: JobApplication) -> String {
         let keywords = keywords(for: app)
         let lines = coverLetterLines(for: app)
@@ -189,14 +128,8 @@ extension CareerStore {
         """
     }
 
-    /// The resume lines that fit this job best: the tailored version's (with its rewording), or the
-    /// lines that show the post's keywords. At most 2 for the template; more for the AI.
+    /// The resume lines that show the post's keywords best. At most 2 for the template; more for the AI.
     func coverLetterLines(for app: JobApplication, limit: Int = 2) -> [(section: String, text: String)] {
-        let byID = Dictionary(uniqueKeysWithValues: bullets.map { ($0.id, $0) })
-        if let version = tailored[app.id] {
-            let chosen = version.lineIDs.compactMap { byID[$0] }.map { ($0.section, version.edits?[$0.id] ?? version.rewrites?[$0.id] ?? $0.text) }
-            if !chosen.isEmpty { return Array(chosen.prefix(limit)) }
-        }
         let ranked = Tailoring.rank(bullets, by: keywords(for: app))
         let fitting = ranked.filter { !$0.hits.isEmpty }.map(\.line)
         let use = fitting.isEmpty ? (bullets.filter(\.strong) + bullets.filter { !$0.strong }) : fitting

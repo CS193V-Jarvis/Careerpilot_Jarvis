@@ -25,7 +25,7 @@ struct AIPrivacyCard: View {
         "**Job posts you add,** to read them, make interview questions or find interview prep: the post, company, role and round, and nothing about you",
         "**Mock interview:** your answers, the role and its job post. Your stories and resume lines only when you tap Help me answer",
         "**Interview coach:** your answers, the question, the role and its job post, your stories and resume lines, and what you’re working on",
-        "**Tailoring, cover letters and line rewrites,** when you ask: your summary, resume lines, skills and education, the job post, and what you learned in coffee chats at that company, with your contacts’ names, your name, emails and phone numbers taken out",
+        "**Cover letters and line rewrites,** when you ask: your summary, resume lines, skills and education, the job post, and what you learned in coffee chats at that company, with your contacts’ names, your name, emails and phone numbers taken out",
     ]
     static let notSent = [
         "Your name (it’s removed on your phone first), email or password",

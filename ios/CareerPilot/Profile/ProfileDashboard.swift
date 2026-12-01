@@ -92,7 +92,7 @@ struct ResumeLinkRow: View {
 
     private var subtitle: String {
         let total = store.bullets.count
-        guard total > 0 else { return "Add your resume lines, tailor them to a role, and draft cover letters." }
+        guard total > 0 else { return "Add your resume lines, strengthen them, and draft cover letters." }
         return "Version \(store.resumeVersion) · \(store.strongBulletCount) of \(total) lines strong"
     }
 }

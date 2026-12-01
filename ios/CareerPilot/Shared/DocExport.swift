@@ -9,7 +9,7 @@ import Foundation
 // US Letter page: the font and margins shrink first, and only then are the last bullets of the
 // longest entries left out (the student is told how many).
 
-/// A resume, ready to lay out. CareerStore.resumeDoc builds it from the master or a tailored resume.
+/// A resume, ready to lay out. CareerStore.masterResumeDoc builds it from the master resume.
 struct ResumeDoc: Equatable {
     struct School: Equatable {
         var name: String

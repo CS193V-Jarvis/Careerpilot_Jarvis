@@ -1,9 +1,9 @@
 import SwiftUI
 
-// The Resume page (opened from Profile): the master resume, then tailoring and cover letters.
+// The Resume page (opened from Profile): the master resume, then cover letters.
 // The master resume holds everything the student has done: a short summary and every line, grouped
 // by job. They type it here or import it from a resume file (Profile/Resume/ResumeFlow.swift), and
-// it stays encrypted with the rest of their data. Tailored versions for each job start from it.
+// it stays encrypted with the rest of their data. Cover letters for each job are drafted from it.
 
 /// Which pop-up sheet the Resume page has open.
 enum ResumeSheet: Identifiable {
@@ -15,8 +15,7 @@ enum ResumeSheet: Identifiable {
     case editSummary
     case editContact
     case importResume
-    case tailor(applicationID: String)
-    case newTailorJob
+    case newJob
 
     var id: String {
         switch self {
@@ -28,8 +27,7 @@ enum ResumeSheet: Identifiable {
         case .editSummary: return "edit-summary"
         case .editContact: return "edit-contact"
         case .importResume: return "import"
-        case .tailor(let id): return "tailor-\(id)"
-        case .newTailorJob: return "new-tailor-job"
+        case .newJob: return "new-job"
         }
     }
 }
@@ -70,8 +68,8 @@ struct ResumeView: View {
                         .font(.footnote)
                         .foregroundStyle(Theme.ink2)
                 }
-                // One place to draft both documents for each role: a resume made for that job, and a cover letter.
-                SectionTitle("Draft documents")
+                // A cover letter for each role in the tracker.
+                SectionTitle("Cover letters")
                 documentsCard
             }
             .padding(16)
@@ -226,12 +224,12 @@ struct ResumeView: View {
 
     private var documentsCard: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("For each role: a resume made for that job, from your master resume and the job post, and a cover letter. Your edits are saved.")
+            Text("For each role: a cover letter drafted from your master resume and the job post. Your edits are saved.")
                 .font(.subheadline)
                 .foregroundStyle(Theme.ink2)
                 .fixedSize(horizontal: false, vertical: true)
             Button {
-                sheet = .newTailorJob
+                sheet = .newJob
             } label: {
                 Label("Add a job", systemImage: "plus")
                     .frame(maxWidth: .infinity, minHeight: 36)
@@ -248,18 +246,6 @@ struct ResumeView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(app.company).fontWeight(.semibold)
                         Text(app.role).font(.footnote).foregroundStyle(Theme.ink2)
-                    }
-                    documentRow(icon: "doc.text", title: "Resume for this role", status: resumeStatus(app),
-                                button: store.tailored[app.id] == nil ? "Make it" : "Edit") {
-                        sheet = .tailor(applicationID: app.id)
-                    } extra: {
-                        if let doc = store.resumeDoc(for: app.id) {
-                            ShareDocumentMenu(document: .resume(doc), title: "Resume - \(store.name) - \(app.company)") {
-                                Label("Share", systemImage: "square.and.arrow.up").labelStyle(.iconOnly)
-                            }
-                            .frame(minWidth: 44, minHeight: 44)
-                            .accessibilityLabel("Share the \(app.company) resume")
-                        }
                     }
                     documentRow(icon: "envelope", title: "Cover letter", status: coverStatus(app),
                                 button: store.coverLetters[app.id] == nil ? "Draft it" : "Edit") {
@@ -295,18 +281,6 @@ struct ResumeView: View {
             Button(button, action: action)
                 .buttonStyle(ChipStyle())
         }
-    }
-
-    private func resumeStatus(_ app: JobApplication) -> String {
-        let keywords = store.keywords(for: app)
-        if let version = store.tailored[app.id] {
-            let text = store.tailoredPlainText(app.id) ?? ""
-            let found = version.keywords.filter { Tailoring.has($0, in: text) }.count
-            return version.keywords.isEmpty ? "Made" : "Made · \(found) of \(version.keywords.count) keywords"
-        }
-        if keywords.isEmpty { return "Not made yet · add the job post" }
-        let found = keywords.filter { store.resumeHas($0) }.count
-        return "Not made yet · \(found) of \(keywords.count) keywords already on your resume"
     }
 
     private func coverStatus(_ app: JobApplication) -> String {
@@ -358,7 +332,7 @@ struct ResumeView: View {
             }
         case .editSummary:
             EditTextSheet(title: "Summary", initialText: store.cvSummary,
-                          footer: "Only what’s true. Tailored versions for each job start from this.", maxLength: 400) { text in
+                          footer: "Only what’s true. Cover letters use it too.", maxLength: 400) { text in
                 store.setSummary(text)
                 toast = "Summary saved."
             }
@@ -369,16 +343,13 @@ struct ResumeView: View {
                 store.setResumeContact(text)
                 toast = "Contact line saved."
             }
-        case .tailor(let applicationID):
-            TailorSheet(applicationID: applicationID)
-        case .newTailorJob:
-            // A new role in the tracker (stage Saved), then straight into tailoring, where you paste the post.
-            NewTailorJobSheet { company, role in
+        case .newJob:
+            // A new role in the tracker (stage Saved), then straight into its cover letter, where you can paste the post.
+            NewJobSheet { company, role in
                 store.addApplication(company: company, role: role)
                 if let app = store.applications.last {
-                    store.tailorID = app.id
-                    // Swap this sheet for the tailoring one once it has closed.
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { self.sheet = .tailor(applicationID: app.id) }
+                    // Swap this sheet for the cover letter once it has closed.
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { self.sheet = .coverLetter(applicationID: app.id) }
                 }
             }
         case .importResume:
@@ -512,8 +483,8 @@ struct StrengthenSheet: View {
     .environment(CareerStore())
 }
 
-/// "Add a job" under Draft documents: the company and role, so there's a tracker entry to draft for.
-struct NewTailorJobSheet: View {
+/// "Add a job" under Cover letters: the company and role, so there's a tracker entry to draft for.
+struct NewJobSheet: View {
     let onContinue: (_ company: String, _ role: String) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var company = ""
