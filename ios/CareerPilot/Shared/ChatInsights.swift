@@ -2,8 +2,7 @@ import Foundation
 
 // What you learned in coffee chats, used where it helps: the cover letter (Writer.swift) and the
 // Interview tab (InterviewPrep.swift). It comes from each person's notes (Discover → People), which
-// is where "Record a chat" saves its key points and to-dos. The transcript itself isn't kept: it's the
-// other person's words.
+// the student types in. (Coffee chats aren't recorded any more.)
 //
 // People's names stay on the phone. When the Writer uses a chat on Claude, the person's name (and any
 // other name in the notes that matches theirs) is replaced with "[their name]", and the phone puts the
