@@ -16,8 +16,7 @@ The places it's used:
 5. Event briefs
 6. Find prep online, for an interview round (Claude's web search, on trusted sites only)
 7. The interview agent: a mock interviewer (recruiter, hiring manager, case or technical) and "Help me answer" drafts from the student's own stories and resume lines (Claude, then Apple Intelligence, then built-in questions)
-8. Coffee chat notes from a recording, and the interview coach (Apple Intelligence on the phone only, never the cloud AI; the coach falls back to fixed rules on iPhones without it)
-9. The web prototype's chat, only when it's hosted on claude.ai
+8. The web prototype's chat, only when it's hosted on claude.ai
 
 ## Why no use has all three parts of the Lethal Trifecta
 
