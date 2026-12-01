@@ -13,14 +13,13 @@ The places it's used:
 3. Suggest my top 3
 4. Top picks on Discover
 5. Event briefs
-6. Tailor my resume for a job (which master resume lines fit a job post, and a suggested summary)
-7. Find prep online, for an interview round (Claude's web search, on trusted sites only)
-8. Interview question sets for a job
-9. The interview agent: a mock interviewer (recruiter, hiring manager, case or technical) and "Help me answer" drafts from the student's own stories and resume lines (Claude, then Apple Intelligence, then built-in questions)
-10. The interview coach: Claude first when the cloud AI is on, then Apple Intelligence, then fixed rules on iPhones without it
-11. The Job Reader (what a job post is looking for) and the Writer (cover letters and resume line rewrites)
-12. Interview and recruiter-call debriefs, and building a profile from a resume (Apple Intelligence on the phone only, never the cloud AI)
-13. The web prototype's chat, only when it's hosted on claude.ai
+6. Find prep online, for an interview round (Claude's web search, on trusted sites only)
+7. Interview question sets for a job
+8. The interview agent: a mock interviewer (recruiter, hiring manager, case or technical) and "Help me answer" drafts from the student's own stories and resume lines (Claude, then Apple Intelligence, then built-in questions)
+9. The interview coach: Claude first when the cloud AI is on, then Apple Intelligence, then fixed rules on iPhones without it
+10. The Job Reader (what a job post is looking for) and the Writer (cover letters and resume line rewrites)
+11. Interview and recruiter-call debriefs, and building a profile from a resume (Apple Intelligence on the phone only, never the cloud AI)
+12. The web prototype's chat, only when it's hosted on claude.ai
 
 ## Why no use has all three parts of the Lethal Trifecta
 
@@ -37,7 +36,6 @@ Each use, one by one:
 | Suggest my top 3 | Yes, job titles | Yes, applications and tasks | No: links removed |
 | Top picks | Yes, event titles anyone at Stanford can post | Almost none, just interests | No: links removed, and picks come from the list |
 | Event brief | Yes, event descriptions | Almost none, just interests | No: links removed |
-| Tailor my resume | Yes, the job post | Yes, the student's resume lines | No: links removed, no tools, and nothing is sent automatically; the student exports the resume and sends it themselves |
 | Find prep online | Yes, web search results | **No**: only the company, role and round name are sent | Searches only trusted sites, and links come only from real search results |
 | Interview question sets | Yes, the job post | **No**: only the company, role, round, industry and post | No: links removed, checked questions only |
 | Interview agent | Yes, the job post | Yes: the student's answers, and stories and resume lines for drafts | No: no tools, links removed; drafts can't invent numbers (made-up ones become "[your number]", checked on the server and in the app) |
@@ -51,7 +49,7 @@ Top picks, event briefs, Find prep online, interview question sets and the Job R
 
 Find prep online is the only use where Claude has a tool (web search). That's safe because nothing about the student goes into it, so a search can't carry their data anywhere.
 
-For Tailor and the Writer, the result does leave the app, because the student sends their resume and cover letter to employers. But nothing goes out automatically: the student reviews every change and decides what to send. A planted instruction would have to get past both the code checks and the student's own read. Code can't catch a planted sentence in a suggested summary if it has no link or new number, so the student's review is the last check.
+For the Writer, the result does leave the app, because the student sends their resume and cover letter to employers. But nothing goes out automatically: the student reviews every change and decides what to send. A planted instruction would have to get past both the code checks and the student's own read. Code can't catch a planted sentence in a suggested summary if it has no link or new number, so the student's review is the last check.
 
 Crisis messages never reach any AI: the app replies with crisis help (988) itself, before calling the model. The server checks again. This covers every place a student types to an AI, including "Help me answer" and the coach, and later turns too: a crisis message and its reply are left out of the chat history sent with the next question and out of saved chats. The check also catches the usual ways around a word filter: letters split by spaces, dots or dashes ("s.u.i.c.i.d.e"), digits for letters ("su1cide") and curly apostrophes.
 
@@ -66,7 +64,6 @@ Crisis messages never reach any AI: the app replies with crisis help (988) itsel
 - `fence` in `AIPrompts.swift` and `server/agent/src/prompts.ts`, and `OnPhonePrompts.inside`: mark text from websites as data, not instructions, and escape the markers so planted text can't close the data block.
 - `server/agent/src/index.ts`: only signed-in users, 60 requests an hour and 300 a day per account, 2,000 a day for everyone together, and lower daily caps for prep (20) and question sets (30) (`server/shared/rateLimit.ts`).
 - `server/agent/src/tasks.ts`: the app sends only data, never prompts, and each field has a length limit.
-- `checkTailor` in the agent: keywords must really be in the job post, and a rewritten summary with a number the student didn't write is dropped.
 - `checkRewrites` and `checkLetter` in the agent, and `Writer.checkRewrite` in the app: rewritten lines keep the original's numbers and have no links; a cover letter sentence with a new number is dropped.
 - `checkDraft` in the agent and `placeholderInventedNumbers` in the app: in Help me answer, a number the student didn't write becomes "[your number]".
 - `checkPrep` and `server/agent/src/sources.ts`: prep links must be real search results, `https`, and on the trusted list (lookalike addresses are refused).
