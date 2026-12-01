@@ -404,6 +404,15 @@ struct DashboardView: View {
             }
             if let block = store.nextBlock {
                 nextBlockSection(block)
+            }
+            // Done blocks stay here, crossed out, until Clear completed, like finished tasks (issue #198).
+            let finishedBlocks = store.finishedBlocksToday
+            if !finishedBlocks.isEmpty {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(finishedBlocks) { finishedBlockRow($0) }
+                }
+            }
+            if store.nextBlock != nil || !finishedBlocks.isEmpty {
                 Divider()
             }
             toDoList
@@ -476,6 +485,8 @@ struct DashboardView: View {
         let total = suggested.count + attention.count + store.topThree.count
         let doneCount = suggested.filter(\.done).count + attention.filter { checkedOff.contains($0.id) }.count
             + store.topThreeDoneCount
+        // Clear completed also takes today's finished time blocks off the card.
+        let clearCount = doneCount + store.finishedBlocksToday.count
         let loading = focus == .loading
         let empty = suggested.isEmpty && attention.isEmpty && store.topThree.isEmpty && !loading
         return VStack(alignment: .leading, spacing: 8) {
@@ -531,11 +542,11 @@ struct DashboardView: View {
                     .foregroundStyle(Theme.ink2)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if doneCount > 0 {
+            if clearCount > 0 {
                 Button {
                     clearCompleted(suggested: suggested, attention: attention)
                 } label: {
-                    Label(doneCount == 1 ? "Clear 1 completed" : "Clear \(doneCount) completed", systemImage: "trash")
+                    Label(clearCount == 1 ? "Clear 1 completed" : "Clear \(clearCount) completed", systemImage: "trash")
                         .font(.subheadline.weight(.semibold))
                 }
                 .buttonStyle(TapTargetTextStyle())
@@ -545,21 +556,61 @@ struct DashboardView: View {
         }
     }
 
-    /// Removes everything checked off: your done tasks and done suggestions, with Undo.
+    /// Removes everything checked off: your done tasks, done suggestions and today's finished time
+    /// blocks, with Undo.
     private func clearCompleted(suggested: [SuggestedToDo], attention: [AttentionItem]) {
         let doneTasks = store.topThree.enumerated().filter { $0.element.done }
         let doneIDs = Set(suggested.filter(\.done).map(\.id) + attention.map(\.id).filter { checkedOff.contains($0) })
-        let count = doneTasks.count + doneIDs.count
+        let doneBlocks = store.finishedBlocksToday.map(\.id)
+        let count = doneTasks.count + doneIDs.count + doneBlocks.count
         guard count > 0 else { return }
         withAnimation {
             for (_, task) in doneTasks { store.removeTask(task.id) }
             cleared.formUnion(doneIDs)
+            store.setCleared(doneBlocks, true)
         }
         offerUndo(count == 1 ? "Cleared 1 completed item." : "Cleared \(count) completed items.") {
             // Put tasks back in their old places, first to last.
             for (index, task) in doneTasks { store.restoreTopTask(task, at: index) }
             cleared.subtract(doneIDs)
+            store.setCleared(doneBlocks, false)
         }
+    }
+
+    /// A time block marked Done: crossed out with a filled check, like a finished task. Tap the
+    /// circle to uncheck it (it's planned again).
+    private func finishedBlockRow(_ block: CalendarBlock) -> some View {
+        let time = block.start.formatted(date: .omitted, time: .shortened)
+        return HStack(alignment: .top, spacing: 8) {
+            Button {
+                withAnimation { store.undoMarkDone(block.id) }
+            } label: {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.title2)
+                    .foregroundStyle(Theme.kept)
+                    .frame(width: 44, height: 44) // tap area
+                    .contentShape(Rectangle())
+            }
+            // VoiceOver: "Time block: Application block, 9:00 AM. Done. Toggle button."
+            .accessibilityLabel("Time block: \(block.title), \(time)")
+            .accessibilityValue("Done")
+            .accessibilityAddTraits(.isToggle)
+            .accessibilityHint("Unchecks it, so it's planned again")
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(block.title)
+                    .strikethrough()
+                    .foregroundStyle(Theme.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
+                Label("Time block · \(time), \(block.minutes) min", systemImage: "calendar")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Theme.ink2)
+            }
+            .padding(.top, 11)
+            .accessibilityHidden(true)
+            Spacer(minLength: 0)
+        }
+        .padding(.bottom, 4)
     }
 
     /// A suggestion, shown like your own tasks: a circle to check it off, the text, a small
