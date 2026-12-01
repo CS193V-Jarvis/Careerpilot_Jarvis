@@ -104,8 +104,18 @@ extension CareerStore {
     var masterResumeDoc: ResumeDoc { resumeDoc() ?? ResumeDoc.make(name: name, contact: resumeContact, summary: cvSummary, education: [], lines: []) }
 
     /// The education section: the school in bold, the field under it, the (expected) graduation on the right.
+    /// The main school first, then the others (#265).
     var resumeSchools: [ResumeDoc.School] {
-        guard !education.isEmpty, education.level != .notInSchool || !education.school.isEmpty else { return [] }
+        ([education] + otherEducation).compactMap(resumeSchool)
+    }
+
+    /// Every school on one line, for the AI: "Undergraduate · Economics · Stanford; High school · Lincoln High".
+    var educationSummary: String {
+        ([education] + otherEducation).filter { !$0.isEmpty }.map(\.summary).joined(separator: "; ")
+    }
+
+    private func resumeSchool(_ education: Education) -> ResumeDoc.School? {
+        guard !education.isEmpty, education.level != .notInSchool || !education.school.isEmpty else { return nil }
         let school = education.school.isEmpty ? (education.level?.name ?? "") : education.school
         let detail = education.field.isEmpty ? (education.school.isEmpty ? "" : education.level?.name ?? "") : education.field
         var date = education.graduation.trimmingCharacters(in: .whitespaces)
@@ -114,7 +124,7 @@ extension CareerStore {
            year >= thisYear, !date.lowercased().contains("expected") {
             date = "Expected " + date
         }
-        return school.isEmpty ? [] : [ResumeDoc.School(name: school, detail: detail, date: date)]
+        return school.isEmpty ? nil : ResumeDoc.School(name: school, detail: detail, date: date)
     }
 
     /// A job's cover letter with the student's name, contact line and today's date on top.

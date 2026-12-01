@@ -35,6 +35,11 @@ struct ResumeFlow: View {
     @State private var skipAI = false
     @State private var newRole = ""
     @State private var newSkill = ""
+    @State private var newStrength = ""
+    @State private var newIndustry = ""
+    @State private var newLocation = ""
+    /// Schools added on the review, like a high school (#265). Kept in findings.moreEducation too.
+    @State private var moreSchools: [EducationSheet.OtherSchool] = []
 
     var body: some View {
         NavigationStack {
@@ -187,6 +192,7 @@ struct ResumeFlow: View {
         status = "Reading your resume…"
         canSkipAI = false
         skipAI = false
+        moreSchools = []
         withAnimation { phase = .reading }
         Task {
             do {
@@ -251,13 +257,14 @@ struct ResumeFlow: View {
             }
             if !findings.headline.isEmpty { headlineCard }
             if !findings.education.isEmpty || store.education.isEmpty { educationCard }
+            moreSchoolsSection
             if !findings.startTerms.isEmpty || store.startTerms.isEmpty { startCard }
             chips("Roles you’d fit", \.roles, add: $newRole, placeholder: "Add a role")
-            chips("Interests", \.areas, label: { InterestCatalog.sector($0)?.name ?? $0 })
+            chips("Interests", \.areas, label: { InterestCatalog.sector($0)?.name ?? $0 }, extra: AnyView(interestMenu))
             chips("Skills (added as “Comfortable”)", \.skills, add: $newSkill, placeholder: "Add a skill")
-            chips("Strengths", \.strengths)
-            chips("Industries", \.industries)
-            chips("Where you’d like to work", \.locations)
+            chips("Strengths", \.strengths, add: $newStrength, placeholder: "Add a strength")
+            chips("Industries", \.industries, add: $newIndustry, placeholder: "Add an industry")
+            chips("Where you’d like to work", \.locations, add: $newLocation, placeholder: "Add a city, or Remote")
             storiesCard
             linesCard
 
@@ -319,10 +326,73 @@ struct ResumeFlow: View {
             if !store.education.isEmpty {
                 Toggle("Replace “\(store.education.summary)”", isOn: $findings.useEducation)
                     .font(.subheadline)
+                // Off doesn't throw it away: it's kept next to the one already there (#265).
+                if !findings.education.isEmpty {
+                    Text(findings.useEducation ? "This replaces the school on your profile."
+                                               : "Kept as another school, next to the one on your profile.")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.ink2)
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .card()
+    }
+
+    /// More schools, like your high school as well as college (#265).
+    @ViewBuilder
+    private var moreSchoolsSection: some View {
+        ForEach($moreSchools) { $school in
+            VStack(alignment: .leading, spacing: 6) {
+                EducationFields(education: $school.education, title: "Another school")
+                Button("Remove this school", role: .destructive) {
+                    withAnimation { moreSchools.removeAll { $0.id == school.id } }
+                }
+                .padding(.horizontal, 16)
+                .frame(minHeight: 44)
+            }
+        }
+        Button {
+            withAnimation { moreSchools.append(EducationSheet.OtherSchool(education: Education())) }
+        } label: {
+            Label("Add another school", systemImage: "plus")
+                .frame(maxWidth: .infinity, minHeight: 44)
+        }
+        .buttonStyle(.bordered)
+        // On the button, which is always there, so removing the last school still updates the findings.
+        .onChange(of: moreSchools.map(\.education)) { _, schools in findings.moreEducation = schools }
+    }
+
+    /// Interests come from the app's list (they drive Jobs and Discover), so they're picked, not typed (#265).
+    private var interestMenu: some View {
+        Menu {
+            ForEach(InterestField.allCases) { field in
+                let options = InterestCatalog.sectors(in: field).filter { sector in
+                    !store.interests.contains(sector.id)
+                        && !findings.areas.contains { $0.text == sector.id && $0.picked }
+                }
+                if !options.isEmpty {
+                    Section(field.name) {
+                        ForEach(options) { sector in
+                            Button(sector.name) { addInterest(sector.id) }
+                        }
+                    }
+                }
+            }
+        } label: {
+            Label("Add an interest", systemImage: "plus")
+                .frame(minHeight: 44)
+        }
+    }
+
+    private func addInterest(_ id: String) {
+        withAnimation {
+            if let i = findings.areas.firstIndex(where: { $0.text == id }) {
+                findings.areas[i].picked = true
+            } else {
+                findings.areas.append(.init(text: id, suggested: false))
+            }
+        }
     }
 
     private var startCard: some View {
@@ -355,13 +425,15 @@ struct ResumeFlow: View {
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.border))
     }
 
-    /// A section of chips: tap one to turn it off or back on (#191); optional "+ Add" field.
+    /// A section of chips: tap one to turn it off or back on (#191); an "Add" field or other way to
+    /// add your own (`extra`, like Interests' menu) under them (#265).
     @ViewBuilder
     private func chips(_ title: String, _ path: WritableKeyPath<ResumeFindings, [ResumeFindings.Item]>,
                        add: Binding<String>? = nil, placeholder: String = "",
-                       label: @escaping (String) -> String = { $0 }) -> some View {
+                       label: @escaping (String) -> String = { $0 },
+                       extra: AnyView? = nil) -> some View {
         let items = findings[keyPath: path]
-        if !items.isEmpty || add != nil {
+        if !items.isEmpty || add != nil || extra != nil {
             VStack(alignment: .leading, spacing: 10) {
                 Text(title).font(.headline)
                 if !items.isEmpty {
@@ -397,6 +469,7 @@ struct ResumeFlow: View {
                             .disabled(add.wrappedValue.trimmingCharacters(in: .whitespaces).isEmpty)
                     }
                 }
+                if let extra { extra }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .card()

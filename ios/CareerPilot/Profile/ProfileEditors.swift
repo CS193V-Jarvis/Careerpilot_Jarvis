@@ -414,7 +414,59 @@ struct EducationSheet: View {
     let onSaved: () -> Void
     @Environment(CareerStore.self) private var store
     @State private var education = Education()
+    /// More schools, like a high school or a bootcamp (#265). Each row has its own id so removing
+    /// one doesn't mix up the others while editing.
+    @State private var others: [OtherSchool] = []
     @State private var loaded = false
+
+    struct OtherSchool: Identifiable {
+        let id = UUID()
+        var education: Education
+    }
+
+    var body: some View {
+        EditorPage(title: "Education", onSave: save) {
+            EducationFields(education: $education, title: "Where are you now?")
+
+            ForEach($others) { $other in
+                VStack(alignment: .leading, spacing: 6) {
+                    EducationFields(education: $other.education, title: "Another school")
+                    Button("Remove this school", role: .destructive) {
+                        withAnimation { others.removeAll { $0.id == other.id } }
+                    }
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: 44)
+                }
+            }
+
+            Button {
+                withAnimation { others.append(OtherSchool(education: Education())) }
+            } label: {
+                Label("Add another school", systemImage: "plus")
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.bordered)
+        }
+        .onAppear {
+            guard !loaded else { return }
+            loaded = true
+            education = store.education
+            others = store.otherEducation.map { OtherSchool(education: $0) }
+        }
+    }
+
+    private func save() {
+        store.education = education.cleaned
+        // Empty rows (added, never filled in) aren't kept.
+        store.otherEducation = others.map(\.education.cleaned).filter { !$0.isEmpty }
+        onSaved()
+    }
+}
+
+/// One school: the level chips, then major, school and year. Used for the main school and each other one.
+struct EducationFields: View {
+    @Binding var education: Education
+    let title: String
 
     /// A major or program only makes sense for some levels.
     private var asksForField: Bool {
@@ -425,47 +477,35 @@ struct EducationSheet: View {
     }
 
     var body: some View {
-        EditorPage(title: "Education", onSave: save) {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Where are you now?")
-                    .font(.headline)
-                FlowLayout(spacing: 8) {
-                    ForEach(Education.Level.allCases) { level in
-                        Button(level.name) {
-                            education.level = education.level == level ? nil : level
-                        }
-                        .buttonStyle(SelectableChipStyle(selected: education.level == level))
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title)
+                .font(.headline)
+            FlowLayout(spacing: 8) {
+                ForEach(Education.Level.allCases) { level in
+                    Button(level.name) {
+                        education.level = education.level == level ? nil : level
                     }
+                    .buttonStyle(SelectableChipStyle(selected: education.level == level))
                 }
             }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: 16))
-
-            VStack(alignment: .leading, spacing: 10) {
-                if asksForField {
-                    Text("Major, program or focus (optional)")
-                        .font(.headline)
-                    field("e.g. Economics, Nursing, Undeclared", text: $education.field)
-                }
-                Text(education.level == .notInSchool ? "Last school or program (optional)" : "School or program (optional)")
-                    .font(.headline)
-                    .padding(.top, asksForField ? 6 : 0)
-                field("e.g. Stanford, De Anza College, App Academy", text: $education.school)
-                Text(education.level == .notInSchool ? "Year you finished (optional)" : "When you finish (optional)")
+            if asksForField {
+                Text("Major, program or focus (optional)")
                     .font(.headline)
                     .padding(.top, 6)
-                field("e.g. 2028 or May 2027", text: $education.graduation)
+                field("e.g. Economics, Nursing, Undeclared", text: $education.field)
             }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: 16))
+            Text(education.level == .notInSchool ? "Last school or program (optional)" : "School or program (optional)")
+                .font(.headline)
+                .padding(.top, 6)
+            field("e.g. Stanford, De Anza College, App Academy", text: $education.school)
+            Text(education.level == .notInSchool ? "Year you finished (optional)" : "When you finish (optional)")
+                .font(.headline)
+                .padding(.top, 6)
+            field("e.g. 2028 or May 2027", text: $education.graduation)
         }
-        .onAppear {
-            guard !loaded else { return }
-            loaded = true
-            education = store.education
-        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 16))
     }
 
     private func field(_ placeholder: String, text: Binding<String>) -> some View {
@@ -473,14 +513,5 @@ struct EducationSheet: View {
             .padding(10)
             .background(Theme.background, in: RoundedRectangle(cornerRadius: 10))
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.border))
-    }
-
-    private func save() {
-        var cleaned = education
-        cleaned.school = cleaned.school.trimmingCharacters(in: .whitespacesAndNewlines)
-        cleaned.field = asksForField ? cleaned.field.trimmingCharacters(in: .whitespacesAndNewlines) : ""
-        cleaned.graduation = cleaned.graduation.trimmingCharacters(in: .whitespacesAndNewlines)
-        store.education = cleaned
-        onSaved()
     }
 }

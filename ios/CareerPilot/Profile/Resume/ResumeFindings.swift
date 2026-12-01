@@ -14,6 +14,8 @@ import Foundation
 struct ProfileBasics {
     var headline = ""
     var education = Education()
+    /// More schools already on the profile (#265), so they aren't offered again.
+    var otherEducation: [Education] = []
     var startTerms: [String] = []
     var roles: [String] = []
     var industries: [String] = []
@@ -77,6 +79,8 @@ struct ResumeFindings: Equatable {
     var useHeadline = true
     var education = Education()
     var useEducation = true
+    /// Schools the student adds on the review, like their high school (#265).
+    var moreEducation: [Education] = []
     /// Start terms picked on the review, added to the ones already on the profile (#114).
     var startTerms: [String] = []
     var useStartTerm = true
@@ -96,11 +100,13 @@ struct ResumeFindings: Equatable {
     /// How many things would be added or changed.
     var count: Int {
         // In parts, with types, so the compiler doesn't time out working out one long expression.
-        let flags: [Bool] = [useHeadline && !headline.isEmpty, useEducation && !education.isEmpty, useStartTerm && !startTerms.isEmpty]
+        // The found school counts either way: it replaces the profile's, or (Replace off) it's added as another school.
+        let flags: [Bool] = [useHeadline && !headline.isEmpty, !education.isEmpty, useStartTerm && !startTerms.isEmpty]
+        let schools: Int = moreEducation.filter { !$0.isEmpty }.count
         // Only the chips that are on (#191).
         let picked: Int = [roles, industries, locations, skills, strengths, areas].map { $0.filter(\.picked).count }.reduce(0, +)
         let included: Int = stories.filter(\.included).count + lines.filter(\.included).count
-        return flags.filter { $0 }.count + picked + included
+        return flags.filter { $0 }.count + picked + included + schools
     }
 
     var isEmpty: Bool {
@@ -124,7 +130,8 @@ struct ResumeFindings: Equatable {
             if education.graduation.isEmpty { education.graduation = ai.graduation }
         }
         if education.level == .notInSchool { education.field = "" }
-        f.education = education == existing.education ? Education() : education
+        let knownSchools = [existing.education] + existing.otherEducation
+        f.education = knownSchools.contains(where: { $0.isSame(as: education) }) ? Education() : education
         f.useEducation = existing.education.isEmpty
 
         let headline = (ai?.headline.isEmpty == false ? ai!.headline : defaultHeadline(education, titles: parsed.titles))

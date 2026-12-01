@@ -187,13 +187,17 @@ struct ProfileView: View {
 
     private var educationCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            if store.education.isEmpty {
+            let schools = ([store.education] + store.otherEducation).filter { !$0.isEmpty }
+            if schools.isEmpty {
                 Text("In school, in a bootcamp, or not in school? All are fine. Tap Edit to add it.")
                     .foregroundStyle(Theme.ink2)
                 Button("Add education") { editor = .education }
                     .buttonStyle(.bordered)
             } else {
-                Text(store.education.summary)
+                // Every school, main one first (#265).
+                ForEach(Array(schools.enumerated()), id: \.offset) { _, school in
+                    Text(school.summary)
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
