@@ -317,6 +317,43 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     c.logChat(maya) // twice on the same day
     check(c.contact(maya)?.chats.count == 1 && c.contact(maya)?.followUp == nil, "logging a chat clears the follow-up, once a day")
     check(!c.timeline.contains { $0.contactID == maya }, "so it leaves the timeline")
+
+    print("16b. Planned coffee chats: a date, notes before, Done, notes after")
+    let pc = emptyStore()
+    let dana = pc.addContact(name: "Dana Kim", company: "Payly", role: "Product Manager")
+    pc.updateContact(dana) { $0.followUp = day("2026-11-12") }
+    let chatLater = Demo.calendar.date(byAdding: .day, value: 3, to: Demo.today)!
+    let chatSoon = Demo.calendar.date(byAdding: .day, value: 1, to: Demo.today)!
+    let chatA = pc.planChat(dana, on: chatLater)!
+    let chatB = pc.planChat(dana, on: chatSoon)!
+    check(pc.contact(dana)?.followUp == nil, "planning a chat clears the follow-up it was for")
+    check(pc.meetings(of: dana).map(\.id) == [chatB, chatA], "planned chats, soonest first", pc.meetings(of: dana).map(\.date))
+    check(pc.upcomingChats.map(\.id) == [chatB, chatA] && pc.upcomingChats.first?.contact.id == dana, "and on Discover → People, soonest first")
+    check(pc.timeline.filter { $0.kind == .coffeeChat && !$0.done }.count == 2, "planned chats are dated steps (Profile's Next line, reminders)")
+    pc.updateChat(dana, chatB) { $0.before = "Ask about the PM intern team. " + String(repeating: "x", count: 3000) }
+    check(pc.meeting(dana, chatB)?.before.count == CareerStore.maxChatNotes, "notes before are kept, up to the limit")
+    check(pc.contact(dana)?.chats.isEmpty == true, "a planned chat isn't counted as a chat yet")
+    pc.finishChat(dana, chatB)
+    check(pc.meeting(dana, chatB)?.finished != nil && pc.contact(dana)?.chats.count == 1, "Done records it and counts it as a chat")
+    check(pc.meetings(of: dana).map(\.id) == [chatA, chatB], "done chats go after planned ones")
+    check(pc.upcomingChats.map(\.id) == [chatA], "and leave Coming up")
+    check(pc.timeline.first { $0.id == "c-\(chatB)" }?.done == true, "and its dated step is done")
+    pc.unfinishChat(dana, chatB)
+    check(pc.meeting(dana, chatB)?.finished == nil && pc.contact(dana)?.chats.isEmpty == true, "Not done yet undoes it")
+    pc.finishChat(dana, chatB)
+    pc.updateChat(dana, chatB) { $0.after = "• The PM intern team ships a feature every two weeks\n• They value user research over polish" }
+    pc.updateContact(dana) { $0.notes = "Met at the career fair; she runs the intern program." }
+    check(pc.contact(dana)!.learnedText.contains("ships a feature every two weeks") && pc.contact(dana)!.learnedText.contains("career fair"),
+          "what you learned: earlier notes plus each chat's notes after", pc.contact(dana)!.learnedText)
+    check(!pc.contact(dana)!.learnedText.contains("Ask about the PM intern team"), "notes before aren't counted as learned")
+    pc.addApplication(company: "Payly", role: "PM Intern")
+    let paylyApp = pc.applications[0].id
+    check(pc.chatInsights(for: paylyApp).first?.points.contains { $0.contains("ships a feature every two weeks") } == true,
+          "cover letters and interview prep get the notes after", pc.chatInsights(for: paylyApp).map(\.points))
+    pc.removeChat(dana, chatA)
+    check(pc.meeting(dana, chatA) == nil && pc.upcomingChats.isEmpty, "a chat can be deleted")
+    let oldContact = try? JSONDecoder().decode(Contact.self, from: Data(#"{"id":"o","name":"Old","company":"","role":"","howMet":"","chats":[],"notes":"n"}"#.utf8))
+    check(oldContact?.meetings == nil && oldContact?.learnedText == "n", "a person saved before chats had dates still loads")
     c.addApplication(company: "Lumen", role: "PM")
     let app = c.applications[0].id
     c.updateContact(bo) { $0.applicationID = app }

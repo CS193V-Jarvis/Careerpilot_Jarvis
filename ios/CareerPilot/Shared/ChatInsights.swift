@@ -70,7 +70,7 @@ extension CareerStore {
         }
         .sorted { ($0.chats.max() ?? .distantPast) > ($1.chats.max() ?? .distantPast) }
         return people.compactMap { c in
-            let points = ChatInsights.points(in: c.notes)
+            let points = ChatInsights.points(in: c.learnedText)
             guard !points.isEmpty else { return nil }
             let first = c.name.split(separator: " ").first.map(String.init) ?? c.name
             return ChatInsight(contactID: c.id, firstName: first, role: c.role, points: Array(points.prefix(ChatInsights.maxPoints)))

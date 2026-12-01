@@ -48,11 +48,27 @@ struct Contact: Identifiable, Codable, Equatable {
     /// "Career fair", "Alum", "Friend's intro"…
     var howMet = ""
     var followUp: Date?
-    /// The days they had a coffee chat.
+    /// The days they had a coffee chat (kept as before; finishing a planned chat adds its day).
     var chats: [Date] = []
+    /// Notes from before planned chats existed. New notes go on each chat (`meetings`).
     var notes = ""
-    /// The application it's about, if any.
+    /// The application it's about, if any (set by "Find someone for a coffee chat" on a job).
     var applicationID: String?
+    /// Coffee chats with this person, planned or done, each with notes before and after.
+    /// Optional so saves from before still load.
+    var meetings: [CoffeeChat]? = nil
+}
+
+/// One coffee chat: when it is, notes going in, when it was done, and what you learned.
+struct CoffeeChat: Identifiable, Codable, Equatable {
+    var id = UUID().uuidString
+    var date: Date
+    /// When "Done: we had the chat" was tapped. nil while it's still planned.
+    var finished: Date? = nil
+    /// Before the chat: what you know about them, what you want to ask.
+    var before = ""
+    /// After the chat: what you learned, advice, who they'd introduce you to.
+    var after = ""
 }
 
 /// One interview round, like "Recruiter screen" or "Final round".

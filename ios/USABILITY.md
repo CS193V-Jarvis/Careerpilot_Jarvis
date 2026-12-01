@@ -22,6 +22,7 @@ The iPhone app is checked against Jakob Nielsen's [10 usability heuristics](http
 - Undo bar on Home after removing a task, "Can't today" and Clear completed.
 - Every editor has Cancel; nothing changes until Save.
 - Hidden roles on Jobs can be shown again; checked items can be unchecked.
+- **Changed:** coffee chats moved from Jobs to Discover → People. Each chat has a calendar for its date and time, notes before, Done when it's over (Not done yet undoes it), and notes after. Recording a chat and "About this role" on a person were removed.
 - Start over and Sign out ask first.
 - **Added:** removing an application on Jobs asks first, and suggests moving it to Closed instead.
 
