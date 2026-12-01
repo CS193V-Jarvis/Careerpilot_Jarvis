@@ -5,7 +5,7 @@
 import { complete, completeWithSearch, ModelError, parseObject, type Message, type SearchResult } from "./model.ts";
 import { allowedDomains, labelFor } from "./sources.ts";
 import * as P from "./prompts.ts";
-import { crisisReply, isCrisis, line, noLinks, plain, withoutName } from "./safety.ts";
+import { crisisReply, isCrisis, line, noLinks, plain, withoutCrisisTurns, withoutName } from "./safety.ts";
 
 export class BadRequest extends Error {}
 
@@ -293,9 +293,10 @@ export async function run(task: string, body: Record<string, unknown>): Promise<
       });
       const last = history.at(-1);
       if (!last || last.role !== "user") throw new BadRequest("Send messages ending with the student's question.");
-      // A crisis message gets the fixed reply and never reaches the model (same as the app).
+      // A crisis message gets the fixed reply and never reaches the model (same as the app), and an
+      // earlier one isn't sent with a later question either (issue #256).
       if (isCrisis(last.content)) return { text: crisisReply, crisis: true };
-      const answer = await complete([{ role: "system", content: P.assistantInstructions(context) }, ...history]);
+      const answer = await complete([{ role: "system", content: P.assistantInstructions(context) }, ...withoutCrisisTurns(history)]);
       return { text: noLinks(answer) };
     }
 
@@ -373,8 +374,8 @@ export async function run(task: string, body: Record<string, unknown>): Promise<
         const content = plain(msg.content, max.question * 2);
         return r && content ? [{ role: r, content }] : [];
       });
+      if (history.some((m) => m.role === "user" && isCrisis(m.content))) return { text: crisisReply, crisis: true };
       const last = history.at(-1);
-      if (last?.role === "user" && isCrisis(last.content)) return { text: crisisReply, crisis: true };
       // Starting: the model needs a user turn to answer.
       if (!last || last.role === "assistant") history.push({ role: "user", content: last ? "(The student is ready for the next question.)" : "(The student is ready. Greet them in one sentence and ask your first question.)" });
       const reply = await complete([{ role: "system", content: P.interviewerInstructions(persona, role, company, job, companyPrep(body.prep)) }, ...history]);
@@ -437,7 +438,7 @@ export async function run(task: string, body: Record<string, unknown>): Promise<
       // The coach's reaction and follow-up. The student's answers go in only for this question.
       const r = coachInput(body);
       const followUpsLeft = Math.max(0, Math.min(2, int(body.followUpsLeft) || 0));
-      if (isCrisis(r.turns.at(-1)?.answer ?? "")) return { reaction: crisisReply, followUp: "", structure: 3, specifics: 3, weakSpots: [], crisis: true };
+      if (r.turns.some((t) => isCrisis(t.answer))) return { reaction: crisisReply, followUp: "", structure: 3, specifics: 3, weakSpots: [], crisis: true };
       const out = parseObject(await ask(P.coachTurnInstructions, P.coachTurnPrompt(r, followUpsLeft)));
       if (!str(out.reaction)) throw new ModelError("The AI left out the reaction.");
       return checkCoachTurn(out, r.turns.map((t) => t.asked), followUpsLeft);

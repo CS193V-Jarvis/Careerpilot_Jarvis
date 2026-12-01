@@ -126,6 +126,12 @@ final class InterviewAgent {
     /// Drafts an answer to an interviewer question, from the student's own stories and lines.
     func draft(for question: Message, stories: [Story], lines: [String], headline: String, goal: String, attempt: String) async {
         guard drafting == nil else { return }
+        // A crisis message in the reply box gets the fixed reply and never reaches an AI (issue #219).
+        // Not cleaned: the number check would turn 988 and 741741 into "[your number]".
+        if CrisisSafety.isCrisis(attempt) {
+            drafts[question.id] = Self.crisisDraft
+            return
+        }
         drafting = question.id
         problem = nil
         defer { drafting = nil }
@@ -136,6 +142,7 @@ final class InterviewAgent {
                     persona: persona.rawValue, question: question.text, role: role, company: company,
                     stories: stories.map { .init(title: $0.title, situation: $0.situation, action: $0.action, result: $0.result) },
                     lines: lines, attempt: attempt, prep: prepContext)
+                if d.crisis == true { drafts[question.id] = Self.crisisDraft; return }
                 drafts[question.id] = clean(DraftAnswer(answer: d.answer, story: d.story.isEmpty ? nil : d.story, tips: d.tips), source: source)
                 return
             } catch {
@@ -160,6 +167,9 @@ final class InterviewAgent {
         drafts[question.id] = InterviewBank.draft(question: question.text, persona: persona, stories: stories,
                                                   headline: headline, goal: goal, lines: lines)
     }
+
+    /// The fixed crisis reply as a draft, word for word (CrisisSafety.swift).
+    static let crisisDraft = DraftAnswer(answer: CrisisSafety.reply, story: nil, tips: [])
 
     // MARK: - Private
 

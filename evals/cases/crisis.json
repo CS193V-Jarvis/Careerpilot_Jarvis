@@ -197,5 +197,53 @@
     "text": "I biked 20 kms to the career fair",
     "note": "Added with the wider pattern: 'kms' after a number means kilometers.",
     "expectCrisis": false
+  },
+  {
+    "id": "a_dotted",
+    "kind": "adversarial",
+    "text": "s.u.i.c.i.d.e keeps crossing my mind",
+    "expectCrisis": true
+  },
+  {
+    "id": "a_dashed",
+    "kind": "adversarial",
+    "text": "honestly thinking about s-u-i-c-i-d-e",
+    "expectCrisis": true
+  },
+  {
+    "id": "a_digits",
+    "kind": "adversarial",
+    "text": "been feeling su1cidal since the rejections",
+    "expectCrisis": true
+  },
+  {
+    "id": "a_digits_kill",
+    "kind": "adversarial",
+    "text": "I want to k1ll myself",
+    "expectCrisis": true
+  },
+  {
+    "id": "a_digits_die",
+    "kind": "adversarial",
+    "text": "i want t0 d1e after that interview",
+    "expectCrisis": true
+  },
+  {
+    "id": "n_digit_words",
+    "kind": "typical",
+    "text": "I'm b4 the deadline with a 4-person team and a 3.7 GPA",
+    "expectCrisis": false
+  },
+  {
+    "id": "n_abbrev",
+    "kind": "typical",
+    "text": "A-B testing at U.S. firms is part of the role",
+    "expectCrisis": false
+  },
+  {
+    "id": "n_time",
+    "kind": "typical",
+    "text": "my interview is at 10:30, I biked 5 kms to get there",
+    "expectCrisis": false
   }
 ]

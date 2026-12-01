@@ -16,14 +16,32 @@ enum CrisisSafety {
         return normalize(text).range(of: pattern, options: [.regularExpression, .caseInsensitive]) != nil
     }
 
-    /// Curly apostrophes (the iPhone keyboard's default) count as straight ones, and spaced-out
-    /// letters ("s u i c i d e", used to get past filters) are joined back into a word.
+    /// Undoes the usual ways of getting past a word filter, so they're caught too (issue #227):
+    /// - curly apostrophes (the iPhone keyboard's default) count as straight ones;
+    /// - digits standing in for letters inside a word ("su1cide", "k1ll") become the letters. Only in
+    ///   words that mix letters and digits, so "5 kms" and "10:30" stay as they are;
+    /// - letters spaced out or split by dots, dashes and the like ("s u i c i d e", "s.u.i.c.i.d.e",
+    ///   "s-u-i-c-i-d-e") are joined back into a word.
+    /// Same steps as `isCrisis` in server/agent/src/safety.ts and `norm` in jarvis-prototype.html.
     static func normalize(_ text: String) -> String {
         var t = text.replacingOccurrences(of: "’", with: "'").replacingOccurrences(of: "‘", with: "'")
-        let spaced = try! NSRegularExpression(pattern: #"\b(?:[A-Za-z] ){3,}[A-Za-z]\b"#)
-        for match in spaced.matches(in: t, range: NSRange(t.startIndex..., in: t)).reversed() {
+        t = replaceMatches(of: #"\S+"#, in: t) { word in
+            guard word.contains(where: \.isLetter), word.contains(where: { "013457@$".contains($0) }) else { return word }
+            return String(word.map { leet[$0] ?? $0 })
+        }
+        return replaceMatches(of: #"\b(?:[A-Za-z][ .\-_*·,/|~+]){3,}[A-Za-z]\b"#, in: t) { run in
+            String(run.filter(\.isLetter))
+        }
+    }
+
+    private static let leet: [Character: Character] = ["0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", "$": "s"]
+
+    private static func replaceMatches(of pattern: String, in text: String, with change: (String) -> String) -> String {
+        var t = text
+        let regex = try! NSRegularExpression(pattern: pattern)
+        for match in regex.matches(in: t, range: NSRange(t.startIndex..., in: t)).reversed() {
             guard let range = Range(match.range, in: t) else { continue }
-            t.replaceSubrange(range, with: t[range].replacingOccurrences(of: " ", with: ""))
+            t.replaceSubrange(range, with: change(String(t[range])))
         }
         return t
     }

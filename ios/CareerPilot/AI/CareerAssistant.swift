@@ -86,6 +86,9 @@ final class AssistantChat {
         let text: String
         /// Suggestions in an answer the student can approve (AssistantActions.swift).
         var actions: [ProposedAction] = []
+        /// A crisis message and its fixed reply. Shown in the chat, but never sent to an AI later
+        /// (with the next question) and never saved (issue #256).
+        var crisis = false
     }
 
     private(set) var messages: [Message] = []
@@ -127,7 +130,8 @@ final class AssistantChat {
     /// The conversation to save: questions and answers, not the app's own notes.
     var savedLines: [SavedChat.Line] {
         messages.compactMap { message -> SavedChat.Line? in
-            switch message.role {
+            if message.crisis { return nil }
+            return switch message.role {
             case .user: SavedChat.Line(role: "user", text: message.text)
             case .assistant: SavedChat.Line(role: "assistant", text: message.text)
             case .note: nil
@@ -140,9 +144,11 @@ final class AssistantChat {
         self.context = context
         session = nil
         id = saved.id
-        messages = saved.lines.map { Message(role: $0.role == "user" ? .user : .assistant, text: $0.text) }
+        // Chats saved before crisis turns were left out may still have one: drop it (issue #256).
+        let lines = saved.lines.filter { !CrisisSafety.isCrisis($0.text) && $0.text != CrisisSafety.reply }
+        messages = lines.map { Message(role: $0.role == "user" ? .user : .assistant, text: $0.text) }
         // The last few turns, kept short so a long chat still fits the on-device model.
-        let recent = saved.lines.suffix(6).map { line in
+        let recent = lines.suffix(6).map { line in
             "\(line.role == "user" ? "Student" : "You"): \(String(line.text.prefix(300)))"
         }
         earlier = recent.isEmpty ? "" : "\nEarlier in this chat:\n" + recent.joined(separator: "\n")
@@ -151,12 +157,14 @@ final class AssistantChat {
     func send(_ text: String) async {
         let question = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !question.isEmpty, !isThinking else { return }
-        messages.append(Message(role: .user, text: question))
-        // A crisis message gets the fixed safety reply and never reaches the model (see CrisisSafety.swift).
+        // A crisis message gets the fixed safety reply and never reaches the model (see CrisisSafety.swift),
+        // now or later: both are marked, so they stay out of the history sent with the next question.
         if CrisisSafety.isCrisis(question) {
-            messages.append(Message(role: .assistant, text: CrisisSafety.reply))
+            messages.append(Message(role: .user, text: question, crisis: true))
+            messages.append(Message(role: .assistant, text: CrisisSafety.reply, crisis: true))
             return
         }
+        messages.append(Message(role: .user, text: question))
         isThinking = true
         defer { isThinking = false }
         do {
@@ -210,7 +218,8 @@ final class AssistantChat {
         // Career Pilot's cloud AI (Claude), when it's on. It gets the chat so far, so follow-ups work.
         if CloudAI.isOn {
             let history = messages.compactMap { message -> CloudAI.ChatMessage? in
-                switch message.role {
+                if message.crisis { return nil }
+                return switch message.role {
                 case .user: CloudAI.ChatMessage(role: "user", content: message.text)
                 case .assistant: CloudAI.ChatMessage(role: "assistant", content: message.text)
                 case .note: nil

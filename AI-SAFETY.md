@@ -48,7 +48,7 @@ Top picks, event briefs and Find prep online have almost no sensitive data, and 
 
 Find prep online is the only use where Claude has a tool (web search). That's safe because nothing about the student goes into it, so a search can't carry their data anywhere.
 
-Crisis messages never reach any AI: the app replies with crisis help (988) itself, before calling the model. The server checks again.
+Crisis messages never reach any AI: the app replies with crisis help (988) itself, before calling the model. The server checks again. This covers every place a student types to an AI, including "Help me answer" in interview practice, and later turns too: a crisis message and its reply are left out of the chat history sent with the next question and out of saved chats. The check also catches the usual ways around a word filter: letters split by spaces, dots or dashes ("s.u.i.c.i.d.e") and digits for letters ("su1cide").
 
 **Known gaps**
 - The list of trusted sites for web search is enforced by Anthropic's servers (`allowed_domains`). We also check every link ourselves before the student sees it, but we can't see which pages Anthropic's search read.
