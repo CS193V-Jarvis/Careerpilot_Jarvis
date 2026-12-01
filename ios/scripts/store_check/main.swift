@@ -167,6 +167,22 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     headingStore.renameResumeSection("Product Lead, StudyLoop", to: String(repeating: "a", count: 200))
     check(headingStore.resumeSections.first?.count == 100, "long headings are cut to 100 characters", headingStore.resumeSections.first?.count ?? 0)
 
+    print("\nResume review: a chip turned off stays on screen and isn't added (#191)")
+    var picks = ResumeFindings()
+    picks.useHeadline = false; picks.useEducation = false; picks.useStartTerm = false
+    picks.roles = [.init(text: "Product Manager Intern", suggested: true), .init(text: "Data Analyst", suggested: false)]
+    picks.skills = [.init(text: "SQL", suggested: false)]
+    check(picks.count == 3, "everything starts on", picks.count)
+    picks.roles[0].picked = false
+    check(picks.count == 2 && picks.roles.count == 2, "turning one off: still listed, not counted", picks.count)
+    picks.roles[0].picked = true
+    check(picks.count == 3, "turning it back on counts it again", picks.count)
+    picks.roles[1].picked = false
+    let pickStore = emptyStore()
+    let addedCount = pickStore.add(picks)
+    check(pickStore.roles == ["Product Manager Intern"] && pickStore.skills.map(\.name) == ["SQL"], "only the chips left on are added", pickStore.roles)
+    check(addedCount == 2, "and the number added matches", addedCount)
+
     let a = emptyStore()
     var f = ResumeFindings()
     f.lines = lines

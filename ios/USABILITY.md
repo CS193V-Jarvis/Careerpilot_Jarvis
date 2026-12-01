@@ -22,6 +22,7 @@ The iPhone app is checked against Jakob Nielsen's [10 usability heuristics](http
 - Undo bar on Home after removing a task, "Can't today" and Clear completed.
 - Every editor has Cancel; nothing changes until Save.
 - Hidden roles on Jobs can be shown again; checked items can be unchecked.
+- **Changed:** on the resume review, tapping a chip (roles, skills, interests…) turns it off instead of deleting it, so a second tap puts it back. Only chips with a ✓ are added (#191).
 - Start over and Sign out ask first.
 - **Added:** removing an application on Jobs asks first, and suggests moving it to Closed instead.
 
