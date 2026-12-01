@@ -139,8 +139,10 @@ struct SignInView: View {
             }
             VStack(alignment: .leading, spacing: 6) {
                 SecureField("Password", text: $password)
-                    // .newPassword lets the iPhone suggest a strong password and save it.
-                    .textContentType(mode == .signUp ? .newPassword : .password)
+                    // Not .newPassword: iOS's "Use Strong Password" only worked some of the time here
+                    // (the app has no Associated Domains), so people type their own. The rule below
+                    // still checks it's long enough and hard to guess.
+                    .textContentType(.password)
                     .submitLabel(.go)
                     .focused($focus, equals: .password)
                     .onSubmit { submit() }
