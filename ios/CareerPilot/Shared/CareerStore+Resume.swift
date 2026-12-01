@@ -248,8 +248,8 @@ extension CareerStore {
     /// Adds a line you wrote. It counts as strong if it has a number in it, since a strong line
     /// says what changed, with a number if you have one.
     func addBullet(section: String, text: String) {
-        let line = String(text.prefix(160))
-        bullets.append(ResumeBullet(id: "b-\(UUID().uuidString)", section: String(section.prefix(80)),
+        let line = String(text.prefix(240)) // ResumeParser.maxLine
+        bullets.append(ResumeBullet(id: "b-\(UUID().uuidString)", section: String(section.prefix(100)),
                                     text: line, strong: line.contains(where: \.isNumber)))
         resumeVersion += 1
         resumeUpdated = Demo.today
@@ -258,7 +258,7 @@ extension CareerStore {
     /// Changes a line's words. It counts as strong when it has a number in it, like a new line.
     func editBullet(_ bulletID: String, to text: String) {
         guard let i = bullets.firstIndex(where: { $0.id == bulletID }) else { return }
-        let line = String(text.prefix(160))
+        let line = String(text.prefix(240)) // ResumeParser.maxLine
         guard line != bullets[i].text else { return }
         bullets[i].text = line
         bullets[i].strong = bullets[i].strong || line.contains(where: \.isNumber)
@@ -283,7 +283,7 @@ extension CareerStore {
     /// Renames one experience's heading on the master resume (#194). Every line under it moves with it;
     /// renaming it to a heading that's already there joins the two.
     func renameResumeSection(_ old: String, to new: String) {
-        let name = String(new.trimmingCharacters(in: .whitespacesAndNewlines).prefix(80))
+        let name = String(new.trimmingCharacters(in: .whitespacesAndNewlines).prefix(100))
         guard !name.isEmpty, name != old, bullets.contains(where: { $0.section == old }) else { return }
         for i in bullets.indices where bullets[i].section == old {
             bullets[i].section = name

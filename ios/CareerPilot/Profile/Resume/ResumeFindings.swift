@@ -169,16 +169,16 @@ struct ResumeFindings: Equatable {
         var seen = existing
         var out: [LineDraft] = []
         for b in bullets {
-            let text = String(b.text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(160))
+            let text = ResumeParser.shortened(b.text.trimmingCharacters(in: .whitespacesAndNewlines), to: ResumeParser.maxLine)
             // At least 3 words (skips fragments like dates or headings), and not a repeat. Lines that
             // differ only in capitals, spaces or end punctuation count as the same line.
             let words = text.split(whereSeparator: \.isWhitespace).count
             guard words >= 3, !seen.contains(where: { sameLine($0, text) }) else { continue }
             seen.append(text)
-            // The job's title and organization when they were recognized, otherwise the header line as
-            // written, so each experience or project gets its own section (#194).
+            // Each job's or project's own header, so every experience gets its own section, even two
+            // with the same title (#194). Then the recognized title and organization, if there's no header.
             let named = [b.title, b.organization].filter { !$0.isEmpty }.joined(separator: ", ")
-            let section = !named.isEmpty ? named : !b.header.isEmpty ? b.header : "Projects and activities"
+            let section = !b.header.isEmpty ? b.header : !named.isEmpty ? named : "Projects and activities"
             out.append(LineDraft(section: ResumeParser.shortened(section, to: ResumeParser.maxHeader), text: text))
             if out.count == limit { break }
         }

@@ -121,7 +121,7 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     m.editBullet(bid, to: "Built a thing")
     check(m.resumeVersion == v, "saving the same words doesn't make a new version")
     m.editBullet(bid, to: String(repeating: "é", count: 500))
-    check(m.bullets[0].text.count == 160, "a very long line is cut to 160 characters", m.bullets[0].text.count)
+    check(m.bullets[0].text.count == 240, "a very long line is cut to 240 characters (#194: real resume lines run long)", m.bullets[0].text.count)
     m.editBullet(bid, to: "Cut wait times by 20%")
     check(m.bullets[0].strong, "a line with a number counts as strong")
     m.editBullet(bid, to: "Helped out")
@@ -165,7 +165,7 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     headingStore.renameResumeSection("Nope", to: "Anything")
     check(!headingStore.resumeSections.contains("Anything"), "a heading that isn't there: nothing changes")
     headingStore.renameResumeSection("Product Lead, StudyLoop", to: String(repeating: "a", count: 200))
-    check(headingStore.resumeSections.first?.count == 80, "long headings are cut to 80 characters", headingStore.resumeSections.first?.count ?? 0)
+    check(headingStore.resumeSections.first?.count == 100, "long headings are cut to 100 characters", headingStore.resumeSections.first?.count ?? 0)
 
     let a = emptyStore()
     var f = ResumeFindings()

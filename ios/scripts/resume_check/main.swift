@@ -215,6 +215,82 @@ Campus Eats — a SwiftUI app for dining hall menus
     check(r.bullets.first { $0.text.contains("300 students") }?.header == "Campus Eats — a SwiftUI app for dining hall menus",
           "a project's bullets are under the project", r.bullets.map(\.header))
 }),
+// A common template: the organization and place on one line, the role and dates on the next, then
+// bullets. Two jobs with the same title, a long "A + B" organization with two places, and bullets
+// that wrap (one onto a capitalized line). Made up, in the layout of a real student's resume (#194).
+("11. Two-line headers: organization and place, then role and dates (#194)", """
+WORK EXPERIENCE
+Northbay University — Center for Brain Imaging  Riverton, CA
+Research Assistant  Jul 2026–present
+●  Developing a data pipeline to turn raw scanner files into standardized,
+analysis-ready research datasets
+State University — Summer Research Program  Lakeview, MI
+Research Assistant  May–Aug 2024
+●  Developed a Python library for simulated group discussions between
+survey-based personas
+Math Department at Lakeshore Community College  Royal Oak, MI
+College Algebra–Calculus II Supplemental Instructor  Dec 2022–May 2025
+●  Led interactive math lectures for about 15 students per session in courses from College Algebra through
+Calculus II
+Leadership & Activities
+Westside Ballet Academy + Maria’s School of Ballet  Lyon, France + Troy, MI
+Ballet Artist + Founder  Jan 2012 - Present
+●  Trained at the academy and qualified for the national finals of a youth ballet competition
+●  Founded a free ballet studio serving 50+ children from underserved neighborhoods
+""", { r in
+    let texts = r.bullets.map(\.text)
+    check(r.bullets.count == 5, "exactly the 5 real bullets", texts)
+    check(!texts.contains { $0.contains("Ballet Academy +") || $0.contains("Summer Research Program") || $0.contains("Center for Brain Imaging") },
+          "an organization line isn't a bullet", texts)
+    check(texts.contains("Developing a data pipeline to turn raw scanner files into standardized, analysis-ready research datasets"),
+          "a wrapped bullet is joined", texts)
+    check(texts.contains { $0.hasSuffix("from College Algebra through Calculus II") }, "even when the wrapped part starts with a capital", texts)
+    let headers = r.bullets.map(\.header)
+    check(headers.first == "Research Assistant, Northbay University — Center for Brain Imaging", "the header is the role, then where", headers)
+    check(headers[safe: 1] == "Research Assistant, State University — Summer Research Program", "a second job with the same title keeps its own header", headers)
+    check(headers.last == "Ballet Artist + Founder, Westside Ballet Academy + Maria’s School of Ballet", "places (even “Lyon, France + Troy, MI”) and dates are left out", headers)
+    let sections = ResumeFindings.lines(from: r.bullets, existing: []).map(\.section)
+    check(Set(sections).count == 4, "four experiences, four sections (the two Research Assistant jobs stay apart)", sections)
+}),
+("12. The same, with the place and dates on lines of their own", """
+EXPERIENCE
+Westside Ballet Academy + Maria’s School of Ballet
+Lyon, France + Troy, MI
+Ballet Artist + Founder
+Jan 2012 - Present
+●  Founded a free ballet studio serving 50+ children from underserved neighborhoods
+""", { r in
+    check(r.bullets.map(\.header) == ["Ballet Artist + Founder, Westside Ballet Academy + Maria’s School of Ballet"],
+          "the place and date lines are skipped", r.bullets.map(\.header))
+}),
+("13. Long wrapped bullets, and a Skills & Projects section after activities (#194)", """
+EXPERIENCE
+State University — Summer Research Program  Lakeview, MI
+Research Assistant  May–Aug 2024
+●  Developed a Python research library enabling ensemble-based agent interactions between
+nationally representative personas
+●  Revitalized an inactive club, leading 8 officers and coordinating about 30 events while growing its yearly budget
+from $400 to $8,000 through faculty negotiations, strategic proposals, and a new alumni giving campaign
+Leadership & Activities
+Westside Ballet Academy  Lyon, France
+Ballet Artist + Founder  Jan 2012 - Present
+●  Founded a free ballet studio serving 50+ children from underserved neighborhoods
+SKILLS & PROJECTS
+●  Projects:
+●  Compass: Won a hackathon building an AI-powered iOS app for students moving to a new city, integrating
+Claude API for personalized action planning and location-based resource matching
+●  Pedi-Synth: Co-wrote a paper on fine-tuning an image model on 7,000+ chest X-rays for synthetic images
+""", { r in
+    let lines = ResumeFindings.lines(from: r.bullets, existing: [])
+    let texts = lines.map(\.text)
+    check(!r.titles.contains { $0.lowercased().contains("representative personas") }, "the wrapped part of a bullet isn't a job title", r.titles)
+    check(texts.contains { $0.hasSuffix("and a new alumni giving campaign") }, "a long line is kept whole (up to 240 characters)", texts)
+    check(texts.contains("Compass: Won a hackathon building an AI-powered iOS app for students moving to a new city, integrating Claude API for personalized action planning and location-based resource matching"),
+          "a long bullet wrapped onto a capitalized line, right above the next bullet, is joined", texts)
+    check(!lines.contains { $0.section.hasPrefix("Claude API") }, "and that line isn't made a header", lines.map(\.section))
+    check(lines.first { $0.text.hasPrefix("Compass") }?.section == "Projects",
+          "a new section doesn't carry the last job's header: projects go under Projects", lines.map(\.section))
+}),
 ("10. A bullet split over two lines (as PDFs often do)", """
 EXPERIENCE
 Teaching Assistant, Stanford Computer Science Department    Jan 2025 – Present
