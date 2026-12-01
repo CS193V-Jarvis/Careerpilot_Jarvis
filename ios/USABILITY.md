@@ -51,7 +51,7 @@ The iPhone app is checked against Jakob Nielsen's [10 usability heuristics](http
 ## 7. Flexibility and efficiency of use
 *Shortcuts for experienced people, without getting in the way of new ones.*
 - Swipe to save or hide roles, press-and-hold menus, search on Jobs and the interests screen, Jump to on the interests screen.
-- "Your start: Summer 2027" one tap in the Term filter; Best match uses your profile automatically.
+- "Yours: Spring 2027" and "Yours: Summer 2027", one tap each in the Term filter (you can pick several start terms, #114); Best match uses your profile automatically.
 - Filters, hidden roles and the look you pick are remembered.
 
 ## 8. Aesthetic and minimalist design
