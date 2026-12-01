@@ -28,6 +28,9 @@ const jwks = createRemoteJWKSet(new URL(process.env.NEON_AUTH_JWKS_URL!));
 const issuer = new URL(process.env.NEON_AUTH_BASE_URL!).origin;
 const knownAreas = new Set(Object.keys(titleWords));
 
+/** The last health check answer and when it was worked out (GET /). */
+let health: { at: number; body: unknown } | null = null;
+
 /** The signed-in account's id, or null. */
 async function userID(request: Request): Promise<string | null> {
   const auth = request.headers.get("authorization");
@@ -104,13 +107,16 @@ export default {
     }
 
     if (request.method === "GET" && url.pathname === "/") {
-      const limit = await checkLimits(pool, [{ name: "health", key: "*", max: 600, window: "hour" }]);
-      if (!limit.ok) return tooManyRequests(limit);
-      await ensureTables(pool);
-      const { rows } = await pool.query<{ roles: number; boards: number; ok: number; updated: Date | null }>(
-        `select (select count(*)::int from job_postings) as roles, count(*)::int as boards,
-                count(*) filter (where ok)::int as ok, max(refreshed_at) as updated from job_boards`);
-      return Response.json(rows[0]);
+      // No sign-in here, so no shared limit either: one would let anyone use it up for everyone
+      // (#220). Instead the answer is kept for a minute, so a flood costs one query a minute.
+      if (!health || Date.now() - health.at > 60_000) {
+        await ensureTables(pool);
+        const { rows } = await pool.query<{ roles: number; boards: number; ok: number; updated: Date | null }>(
+          `select (select count(*)::int from job_postings) as roles, count(*)::int as boards,
+                  count(*) filter (where ok)::int as ok, max(refreshed_at) as updated from job_boards`);
+        health = { at: Date.now(), body: rows[0] };
+      }
+      return Response.json(health.body);
     }
 
     return new Response("Not found", { status: 404 });
