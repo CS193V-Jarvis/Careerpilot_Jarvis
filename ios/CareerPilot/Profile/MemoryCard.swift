@@ -1,7 +1,8 @@
 import SwiftUI
 
-// Profile → "What Career Pilot remembers": everything the app learned (CareerMemory.swift), shown
-// plainly, with a switch to stop learning and buttons to forget.
+// Profile → "What Career Pilot remembers": everything the app learned, in two parts, Discover
+// (CareerMemory.swift) and Interview practice (CoachRules.swift). Each says in one line what's
+// remembered and where it goes, then has a switch to stop and a button to forget (#195).
 
 struct MemoryCard: View {
     @Environment(CareerStore.self) private var store
@@ -12,11 +13,12 @@ struct MemoryCard: View {
         @Bindable var store = store
         let memory = store.memory
         VStack(alignment: .leading, spacing: 12) {
-            Toggle("Learn from what I open and save", isOn: $store.rememberActivity)
-            Text("Used only to rank events on Discover. It stays with your data on this phone and your encrypted account copy, and it’s never sent to the cloud AI.")
-                .font(.footnote)
+            Text("Discover").font(.headline)
+            Text("The events you open and save, to put the best ones first. Stays on your phone and your encrypted account copy; never sent to the AI.")
+                .font(.subheadline)
                 .foregroundStyle(Theme.ink2)
                 .fixedSize(horizontal: false, vertical: true)
+            Toggle("Learn from what I open and save", isOn: $store.rememberActivity)
 
             if memory.isEmpty {
                 Text("Nothing yet. Open or save a few events on Discover.")
@@ -58,11 +60,14 @@ struct MemoryCard: View {
     @ViewBuilder
     private var coachingSection: some View {
         @Bindable var store = store
-        Toggle("Remember my interview practice", isOn: $store.coaching.isOn)
-        Text("The coach keeps only your scores and the things to work on, never what you said, to focus your next session. Never sent to the cloud AI.")
-            .font(.footnote)
+        Text("Interview practice").font(.headline)
+        // Accurate to CloudAI.CoachRequest: scores stay on the phone; "focus" (what you're working on)
+        // goes with each coaching request, so to Claude when the cloud AI is on.
+        Text("Your scores and what you’re working on, never what you said. Scores stay on your phone. What you’re working on helps the coach focus, so it goes to the cloud AI when that’s on.")
+            .font(.subheadline)
             .foregroundStyle(Theme.ink2)
             .fixedSize(horizontal: false, vertical: true)
+        Toggle("Remember my interview practice", isOn: $store.coaching.isOn)
         let coaching = store.coaching
         if coaching.isEmpty {
             Text("No coaching sessions yet.")

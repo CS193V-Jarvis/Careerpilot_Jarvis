@@ -41,6 +41,7 @@ The iPhone app is checked against Jakob Nielsen's [10 usability heuristics](http
 
 ## 6. Recognition rather than recall
 *Show options instead of making people remember them.*
+- **Changed:** Profile's **Where your AI runs** lists what each AI feature sends, feature by feature, and **What's sent** shows it again any time. **What Career Pilot remembers** has two parts, Discover and Interview practice, each saying what's kept and where (#195).
 - Tap-to-pick chips with suggestions on Profile; tiles on the interests screen; filter menus with counts on Jobs.
 - Labels on every tab and most icons; hints like "Swipe right to save, left to hide".
 - A tip on Home explains what + adds.
