@@ -25,6 +25,7 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 import { Pool } from "pg";
 import { configured, ModelError } from "./model.ts";
 import { BadRequest, run, taskNames } from "./tasks.ts";
+import { readBody } from "../../shared/body.ts";
 import { checkLimits, tooManyRequests } from "../../shared/rateLimit.ts";
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
@@ -69,6 +70,8 @@ async function allowed(user: string): Promise<boolean> {
     `insert into agent_usage (user_id, hour, requests) values ($1, date_trunc('hour', now()), 1)
      on conflict (user_id, hour) do update set requests = agent_usage.requests + 1
      returning requests`, [user]);
+  // Old hours aren't needed for the limit, so about one request in 100 clears those over 2 days old (#226).
+  if (Math.random() < 0.01) await pool.query("delete from agent_usage where hour < now() - interval '2 days'").catch(() => {});
   return (rows[0]?.requests ?? 0) <= hourlyLimit;
 }
 
@@ -97,8 +100,8 @@ export default {
     ]);
     if (!daily.ok) return tooManyRequests(daily);
 
-    const raw = await request.text();
-    if (raw.length > maxBodyBytes) return json({ error: "Too much data." }, 413);
+    const raw = await readBody(request, maxBodyBytes);
+    if (raw === null) return json({ error: "Too much data." }, 413);
     let body: Record<string, unknown>;
     try {
       const parsed = JSON.parse(raw);

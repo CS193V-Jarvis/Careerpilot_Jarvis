@@ -3,7 +3,7 @@
 //
 //   GET /data   Your saved data: { data, savedAt }, or { data: null } if nothing is saved yet.
 //   PUT /data   Saves your data. Body: { data, savedAt }. An older save never replaces a newer one.
-//   DELETE /data  Deletes your saved data and your request counts, for "Delete account" (#83).
+//   DELETE /data  Deletes your saved data and all your request counts, for "Delete account" (#83).
 //                 The app then deletes the sign-in account itself in Neon Auth.
 //
 // Who you are comes only from your Neon Auth token (the app sends it as "Authorization: Bearer").
@@ -21,6 +21,7 @@
 import { attachDatabasePool } from "@neon/functions";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { Pool } from "pg";
+import { readBody } from "../../shared/body.ts";
 import { checkLimits, tooManyRequests, type Limit } from "../../shared/rateLimit.ts";
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
@@ -91,18 +92,24 @@ export default {
     }
 
     if (request.method === "PUT") {
-      const text = await request.text();
-      if (text.length > maxBytes) return json({ error: "Too much data." }, 413);
-      let body: { data?: unknown; savedAt?: string };
+      const text = await readBody(request, maxBytes);
+      if (text === null) return json({ error: "Too much data." }, 413);
+      let body: { data?: unknown; savedAt?: unknown };
       try {
-        body = JSON.parse(text);
+        const parsed: unknown = JSON.parse(text);
+        // "null", a number or a list is valid JSON but not a save.
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error();
+        body = parsed;
       } catch {
         return json({ error: "Not valid JSON." }, 400);
       }
-      const savedAt = new Date(body.savedAt ?? "");
-      if (!body.data || typeof body.data !== "object" || Number.isNaN(savedAt.getTime())) {
+      const sent = new Date(typeof body.savedAt === "string" ? body.savedAt : "");
+      if (!body.data || typeof body.data !== "object" || Number.isNaN(sent.getTime())) {
         return json({ error: "Send { data, savedAt }." }, 400);
       }
+      // A save time far in the future (a wrong clock, or on purpose) would beat every later save,
+      // so it's kept to at most 5 minutes from now.
+      const savedAt = new Date(Math.min(sent.getTime(), Date.now() + 5 * 60_000));
       if (!isEncrypted(body.data)) {
         return json({ error: "Data must be encrypted on the phone first: { v: 1, alg: \"AES-GCM\", ct }." }, 400);
       }
@@ -117,9 +124,13 @@ export default {
     }
 
     if (request.method === "DELETE") {
-      // Everything kept for this account: the encrypted copy and the request counts.
+      // Everything kept for this account: the encrypted copy and the request counts, including the
+      // AI agent's hourly counts (#226). That table is the agent's; it may not exist yet.
       const { rowCount } = await pool.query("delete from user_data where user_id = $1", [user]);
       await pool.query("delete from rate_limits where key = $1", [user]);
+      await pool.query("delete from agent_usage where user_id = $1", [user]).catch((error: { code?: string }) => {
+        if (error.code !== "42P01") throw error; // 42P01: no such table
+      });
       return json({ deleted: (rowCount ?? 0) > 0 });
     }
 
