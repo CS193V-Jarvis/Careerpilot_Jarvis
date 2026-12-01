@@ -19,9 +19,9 @@ import Security
 //   "additional data", so one account's saved copy can't be passed off as another's. The save time
 //   is sealed inside the copy too (CloudCopy.swift), so an old copy can't be passed off as new.
 //
-// The trade-off: without the password there's no key. If password reset is added later (#62), a
-// reset password can't open data saved with the old one; the app keeps the copy on the phone and
-// saves it again with the new key.
+// The trade-off: without the password there's no key. After "Forgot password" (#62), the new
+// password can't open data saved with the old one; the app keeps the copy on the phone and saves it
+// again with the new key (CareerStore.syncWithAccount). A phone without a copy starts fresh.
 
 enum DataKey {
     static let rounds: UInt32 = 600_000
