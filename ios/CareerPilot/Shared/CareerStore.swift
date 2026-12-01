@@ -106,6 +106,9 @@ struct CalendarBlock: Identifiable, Codable {
     var title: String
     var firstStep: String
     var status: BlockStatus = .planned
+    /// A kept block taken off Home's Today with "Clear completed" (issue #198). The block itself
+    /// stays, so it's still counted as kept. Optional so saves without it still load.
+    var cleared: Bool? = nil
 }
 
 struct CareerGoal: Identifiable {
