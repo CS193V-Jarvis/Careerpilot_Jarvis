@@ -102,9 +102,6 @@ struct NearPlaceSheet: View {
                             }
                         }
                         .pickerStyle(.segmented)
-                        Text("Remote roles are always included.")
-                            .font(.footnote)
-                            .foregroundStyle(Theme.ink2)
                     }
                 }
 

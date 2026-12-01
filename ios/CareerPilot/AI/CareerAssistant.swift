@@ -499,8 +499,6 @@ struct AssistantChatView: View {
                             }
                         }
                     }
-                } footer: {
-                    Text("Saved on this iPhone only. Up to \(SavedChats.limit) chats; the oldest are removed after that.")
                 }
             }
             .navigationTitle("All chats")

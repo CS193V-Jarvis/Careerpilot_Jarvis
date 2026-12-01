@@ -90,8 +90,6 @@ struct RoleSuggestionsView: View {
                         }
                     } header: {
                         Text(app.jobText == nil ? "Skills for \(s.guide.name.lowercased())" : "Skills from the job post")
-                    } footer: {
-                        Text("Add one only if you really have it. If not, it’s something to learn or ask about.")
                     }
                 }
                 if !s.linesToStrengthen.isEmpty {
@@ -101,8 +99,6 @@ struct RoleSuggestionsView: View {
                         }
                     } header: {
                         Text("Resume lines to strengthen")
-                    } footer: {
-                        Text("Add what changed, with a number if you have one. Edit them on the Resume page in Profile.")
                     }
                 }
                 Section("Practice questions for this kind of role") {

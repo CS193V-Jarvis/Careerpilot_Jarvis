@@ -39,10 +39,6 @@ struct OpenRolesSection: View {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
                     SectionTitle("Open roles for you")
-                    Text("Student roles only: internships, co-ops and new grad jobs, live from company careers pages")
-                        .fixedSize(horizontal: false, vertical: true)
-                        .font(.footnote)
-                        .foregroundStyle(Theme.ink2)
                     // How fresh the list is, and how to refresh it.
                     if case .ready = state, let updated = JobsAPI.lastUpdated {
                         Text("Updated \(updated.formatted(.relative(presentation: .named))) · Pull down to refresh")
@@ -190,8 +186,6 @@ struct OpenRolesList: View {
                 }
             } header: {
                 header(count: list.count)
-            } footer: {
-                Text("Only student roles: internships, co-ops, new grad and entry-level jobs, apprenticeships and fellowships. From company careers pages and the Simplify and Pitt CSC lists on GitHub. Postings can close at any time; you always apply on the company’s site.")
             }
         }
         .listStyle(.plain)
@@ -675,8 +669,6 @@ struct PostingDetailSheet: View {
                         }
                     } header: {
                         Text("Why it fits your profile")
-                    } footer: {
-                        Text("From the roles, start date, locations and skills on your Career Profile.")
                     }
                 }
                 Section {

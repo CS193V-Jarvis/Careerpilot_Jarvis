@@ -43,8 +43,6 @@ struct CoverLetterStart: View {
                         .disabled(newCompany.trimmingCharacters(in: .whitespaces).isEmpty || newRole.trimmingCharacters(in: .whitespaces).isEmpty)
                     } header: {
                         Text("Or a new job")
-                    } footer: {
-                        Text("It’s added to your Jobs tracker as Saved. Next, paste its job post so the letter matches it.")
                     }
                 }
                 .navigationTitle("Cover letter")

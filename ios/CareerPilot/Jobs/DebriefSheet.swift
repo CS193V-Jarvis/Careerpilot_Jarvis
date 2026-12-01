@@ -148,8 +148,6 @@ struct DebriefSheet: View {
             }
         } header: {
             Text("Questions they asked")
-        } footer: {
-            Text("Ticked ones go to “Questions you were asked” on the Interview tab, to practice.")
         }
         if !notes.wentWell.isEmpty || !notes.workOn.isEmpty {
             Section("How it went") {

@@ -80,8 +80,6 @@ struct AddBlockSheet: View {
                     TextField("e.g. Open the job post and read it once", text: $firstStep, axis: .vertical)
                 } header: {
                     Text("First step")
-                } footer: {
-                    Text("Something small enough to start right away.")
                 }
             }
             .navigationTitle("Plan a time block")
@@ -153,15 +151,11 @@ struct AddResumeLineSheet: View {
                     }
                 } header: {
                     Text("Section")
-                } footer: {
-                    Text("A job, project, or Skills.")
                 }
                 Section {
                     TextField("e.g. Trained 3 new hires for the morning rush", text: $text, axis: .vertical)
                 } header: {
                     Text("The line")
-                } footer: {
-                    Text("A strong line says what you did and what changed, with a number if you have one.")
                 }
             }
             .navigationTitle("Add a resume line")
