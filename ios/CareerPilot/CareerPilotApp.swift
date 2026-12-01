@@ -36,9 +36,10 @@ struct RootView: View {
     @Environment(AuthModel.self) private var auth
     @Environment(\.scenePhase) private var scenePhase
     @State private var store: CareerStore?
-    /// "Not now" on the unlock screen, for this launch (UnlockDataView.swift).
+    /// "Not now" on the unlock screen, for this account until the app closes (UnlockDataView.swift).
     @State private var unlockLater = false
-    /// The "Build your profile from your resume" step is done or skipped, for this launch.
+    /// The "Build your profile from your resume" step is done or skipped, for this account until
+    /// the app closes.
     @State private var resumeStepDone = false
     /// Setup (resume or interests) was shown this launch, so "You're all set" comes before the app.
     @State private var finishingSetup = false
@@ -53,6 +54,12 @@ struct RootView: View {
                 .background(Theme.background)
         case .signedOut:
             SignInView()
+                // The next person to sign in starts fresh: skipping a step for one account mustn't
+                // skip it for the next (#238).
+                .onAppear {
+                    unlockLater = false
+                    resumeStepDone = false
+                }
         case .signedIn(let user):
             // Each account has its own saved data on the phone, so the next person
             // to sign in on this phone doesn't see the last person's job search.
