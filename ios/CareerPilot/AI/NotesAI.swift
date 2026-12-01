@@ -58,7 +58,7 @@ enum NotesAI {
             let session = LanguageModelSession(instructions: debriefInstructions)
             let prompt = """
                 Round: \(round) at \(company.isEmpty ? "a company" : company)
-                The student's debrief, in their own words (speech-to-text, may have mistakes):
+                The student's debrief, typed in their own words:
                 <<<
                 \(trimmed(String(text.prefix(DebriefRules.maxText))))
                 >>>
@@ -86,7 +86,7 @@ enum NotesAI {
         if #available(iOS 26.0, *), isAvailable {
             let session = LanguageModelSession(instructions: callInstructions)
             let prompt = """
-                The student's notes on a recruiter call, in their own words (speech-to-text, may have mistakes):
+                The student's notes on a recruiter call, typed in their own words:
                 <<<
                 \(trimmed(String(text.prefix(DebriefRules.maxText))))
                 >>>

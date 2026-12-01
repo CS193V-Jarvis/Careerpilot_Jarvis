@@ -1,8 +1,7 @@
 import SwiftUI
 
 // "How did it go?" after an interview round, or "Recruiter call notes" on a job.
-// The student talks (or types) on their own, after the call. Nothing of the interviewer or recruiter is
-// recorded. Speech becomes text on this iPhone (LiveTranscriber) and the audio is never saved.
+// The student types what happened, on their own, after the call. Nothing is recorded.
 // Then the app suggests what to save (Debrief.swift, NotesAI.swift), and the student ticks what's right:
 //   interview: questions asked → Interview tab practice; how it went → the round's notes; the round is
 //              marked done; a thank-you note to copy and a to-do to send it
@@ -15,9 +14,7 @@ struct DebriefSheet: View {
     let kind: Kind
     @Environment(CareerStore.self) private var store
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.scenePhase) private var scenePhase
 
-    @State private var recorder = LiveTranscriber()
     @State private var typed = ""
     @State private var working = false
     // Interview results
@@ -37,11 +34,8 @@ struct DebriefSheet: View {
         guard case .interview(let id) = kind else { return nil }
         return app?.rounds?.first { $0.id == id }
     }
-    /// Everything the student said or typed.
-    private var words: String {
-        [typed.trimmingCharacters(in: .whitespacesAndNewlines), recorder.text]
-            .filter { !$0.isEmpty }.joined(separator: "\n")
-    }
+    /// What the student typed.
+    private var words: String { typed.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var isCrisis: Bool { CrisisSafety.isCrisis(words) }
     private var hasResults: Bool { interview != nil || call != nil }
 
@@ -50,13 +44,10 @@ struct DebriefSheet: View {
             Form {
                 Section {
                     Text(kind == .call
-                         ? "Right after the call, say what the recruiter told you: pay, dates, next steps."
-                         : "Right after the interview, say what they asked and how it went, in your own words.")
-                } footer: {
-                    Text("Talk on your own after the call. Don’t record the interviewer or recruiter. Speech is turned into text on this iPhone, and the audio is never saved.")
+                         ? "Right after the call, write down what the recruiter told you: pay, dates, next steps."
+                         : "Right after the interview, write down what they asked and how it went, in your own words.")
                 }
-                speakSection
-                Section("Or type it") {
+                Section("Your notes") {
                     TextField(kind == .call ? "Pay, decide-by date, start date, next steps…" : "Questions they asked, what went well…",
                               text: $typed, axis: .vertical)
                         .lineLimit(3...10)
@@ -72,7 +63,7 @@ struct DebriefSheet: View {
                 } else if hasResults {
                     if let interview { interviewResults(interview) }
                     if let call { callResults(call) }
-                } else if !words.isEmpty && recorder.state != .recording {
+                } else if !words.isEmpty {
                     Section {
                         Button {
                             Task { await makeNotes() }
@@ -83,7 +74,7 @@ struct DebriefSheet: View {
                         .disabled(working)
                     } footer: {
                         Text(NotesAI.isAvailable ? "Made on this iPhone with Apple Intelligence. You check everything before it’s saved."
-                                                 : "Made on this iPhone. Without Apple Intelligence it finds the questions and numbers you said.")
+                                                 : "Made on this iPhone. Without Apple Intelligence it finds the questions and numbers you wrote.")
                     }
                 }
                 if let problem {
@@ -96,40 +87,10 @@ struct DebriefSheet: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { close() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { save() }
-                        .disabled(words.isEmpty || recorder.state == .recording || isCrisis)
+                        .disabled(words.isEmpty || isCrisis)
                 }
             }
             .interactiveDismissDisabled(!words.isEmpty)
-        }
-        .onChange(of: scenePhase) { _, phase in if phase != .active { recorder.stop() } }
-        .onDisappear { recorder.reset() }
-    }
-
-    // MARK: Speaking
-
-    @ViewBuilder
-    private var speakSection: some View {
-        Section {
-            if !LiveTranscriber.supported {
-                Label("This iPhone can’t turn speech into text on the phone. Type it below.", systemImage: "mic.slash")
-                    .foregroundStyle(Theme.ink2)
-            } else {
-                Button {
-                    if recorder.state == .recording { recorder.stop() }
-                    else { interview = nil; call = nil; Task { await recorder.start() } }
-                } label: {
-                    Label(recorder.state == .recording ? "Stop" : recorder.state == .stopped ? "Say more" : "Talk",
-                          systemImage: recorder.state == .recording ? "stop.circle.fill" : "mic.circle")
-                        .font(.headline)
-                }
-                .disabled(recorder.state == .starting)
-                if !recorder.text.isEmpty {
-                    Text(recorder.text).font(.callout).foregroundStyle(Theme.ink2).textSelection(.enabled)
-                }
-                if let p = recorder.problem {
-                    Label(p, systemImage: "exclamationmark.circle").font(.footnote).foregroundStyle(Theme.error)
-                }
-            }
         }
     }
 
@@ -169,7 +130,7 @@ struct DebriefSheet: View {
             } header: {
                 Text("Thank-you note")
             } footer: {
-                Text("Send it within a day. Fill in the [brackets]; it only uses what you said.")
+                Text("Send it within a day. Fill in the [brackets]; it only uses what you wrote.")
             }
         }
     }
@@ -189,7 +150,7 @@ struct DebriefSheet: View {
         } header: {
             Text("Add to this job")
         } footer: {
-            Text("Ticked items fill in the offer details, including the date to decide by. Only numbers you said are used.")
+            Text("Ticked items fill in the offer details, including the date to decide by. Only numbers you wrote are used.")
         }
     }
 
@@ -199,7 +160,6 @@ struct DebriefSheet: View {
         working = true
         problem = nil
         defer { working = false }
-        recorder.stop()
         switch kind {
         case .interview:
             let notes = await NotesAI.interviewDebrief(words, company: app?.company ?? "", round: round?.name ?? "")
@@ -211,7 +171,6 @@ struct DebriefSheet: View {
     }
 
     private func save() {
-        recorder.stop()
         let said = words
         guard !said.isEmpty else { return }
         guard let app else {
@@ -233,7 +192,7 @@ struct DebriefSheet: View {
                 if !interview.wentWell.isEmpty { lines.append("Went well:\n" + interview.wentWell.map { "• \($0)" }.joined(separator: "\n")) }
                 if !interview.workOn.isEmpty { lines.append("Work on:\n" + interview.workOn.map { "• \($0)" }.joined(separator: "\n")) }
             }
-            // Always keep what you said: the notes above are a summary, not a replacement.
+            // Always keep what you wrote: the notes above are a summary, not a replacement.
             lines.append("In my words: \(said)")
             guard let combined = DebriefRules.fit(rounds[i].notes, lines.joined(separator: "\n")) else {
                 problem = "The round’s notes are full (2,000 characters). Clear some old notes first."
@@ -280,7 +239,6 @@ struct DebriefSheet: View {
     }
 
     private func close() {
-        recorder.reset()
         dismiss()
     }
 }

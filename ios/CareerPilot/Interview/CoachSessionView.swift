@@ -1,7 +1,7 @@
 import SwiftUI
 
 // The coach's screen (CoachSession.swift): the conversation so far, then one big control for what
-// happens now: listen, answer, wait, or see your scores and plan.
+// happens now: hear the question, type your answer, wait, or see your scores and plan.
 
 struct CoachSessionView: View {
     let question: PracticeQuestion
@@ -50,8 +50,8 @@ struct CoachSessionView: View {
             session = s
         }
         .onChange(of: scenePhase) { _, phase in
-            // No background audio: leaving the app stops listening; tap Done to use what was heard.
-            if phase != .active { session?.recorder.stop(); session?.skipSpeaking() }
+            // No background audio: leaving the app stops the coach's voice. A typed answer is kept.
+            if phase != .active { session?.skipSpeaking() }
         }
         .onDisappear { session?.cancel() }
     }
@@ -70,7 +70,7 @@ struct CoachSessionView: View {
                             if !s.focus.isEmpty {
                                 AgentNote(title: "From your last sessions", text: "Working on: \(s.focus.prefix(2).map(\.name).joined(separator: ", ")). \(s.focus[0].tip)")
                             }
-                            Text("The coach asks the question out loud, then listens. Answer as if it’s the real interview, and tap Done when you finish. It may ask a follow-up or two. Speech is turned into text on this iPhone, and nothing is saved except your scores.")
+                            Text("The coach asks the question, and you type your answer as if it’s the real interview. It may ask a follow-up or two. Nothing is saved except your scores.")
                                 .font(.subheadline)
                                 .foregroundStyle(Theme.ink2)
                         }
@@ -82,9 +82,6 @@ struct CoachSessionView: View {
                             if let reaction = turn.reaction {
                                 bubble(reaction, coach: true)
                             }
-                        }
-                        if s.phase == .listening, !s.recorder.text.isEmpty {
-                            bubble(s.recorder.text, coach: false, live: true)
                         }
                         if s.phase == .crisis {
                             AgentNote(text: CrisisSafety.reply)
@@ -105,15 +102,15 @@ struct CoachSessionView: View {
         }
     }
 
-    private func bubble(_ text: String, coach: Bool, live: Bool = false) -> some View {
+    private func bubble(_ text: String, coach: Bool) -> some View {
         HStack {
             if !coach { Spacer(minLength: 40) }
             VStack(alignment: .leading, spacing: 2) {
-                Text(coach ? "Coach" : live ? "You (listening…)" : "You")
+                Text(coach ? "Coach" : "You")
                     .font(.caption.bold())
                     .foregroundStyle(coach ? Theme.agent : Theme.ink2)
                 Text(text)
-                    .foregroundStyle(live ? Theme.ink2 : Theme.ink)
+                    .foregroundStyle(Theme.ink)
             }
             .padding(10)
             .background(coach ? Theme.agentSoft : Theme.ink2.opacity(0.1), in: RoundedRectangle(cornerRadius: 12))
@@ -132,13 +129,7 @@ struct CoachSessionView: View {
             }
             switch s.phase {
             case .ready:
-                if LiveTranscriber.supported {
-                    wide(s.turns.isEmpty ? "Start" : "Try again", "play.fill") { Task { await s.start() } }
-                } else {
-                    Text("This iPhone can’t turn speech into text on the phone, so the coach can’t listen. Practice from the tips instead.")
-                        .font(.footnote)
-                        .foregroundStyle(Theme.ink2)
-                }
+                wide(s.turns.isEmpty ? "Start" : "Try again", "play.fill") { Task { await s.start() } }
             case .speaking:
                 HStack {
                     Label("The coach is speaking…", systemImage: "waveform")
@@ -146,18 +137,12 @@ struct CoachSessionView: View {
                     Spacer()
                     Button("Skip") { s.skipSpeaking() }
                 }
-            case .listening:
-                HStack {
-                    TimelineView(.periodic(from: .now, by: 1)) { context in
-                        Label(Duration.seconds(s.recorder.elapsed(at: context.date)).formatted(.time(pattern: .minuteSecond)),
-                              systemImage: "mic.fill")
-                            .monospacedDigit()
-                            .foregroundStyle(Theme.error)
-                    }
-                    Spacer()
-                    Text("Aim for under 2 minutes").font(.footnote).foregroundStyle(Theme.ink2)
-                }
-                wide("Done answering", "checkmark") { Task { await s.doneAnswering() } }
+            case .answering:
+                TextField("Type your answer", text: Binding(get: { s.draft }, set: { s.draft = $0 }), axis: .vertical)
+                    .lineLimit(3...8)
+                    .textFieldStyle(.roundedBorder)
+                wide("Send answer", "arrow.up") { Task { await s.doneAnswering() } }
+                    .disabled(s.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             case .thinking:
                 HStack { ProgressView(); Text("The coach is thinking…").foregroundStyle(Theme.ink2) }
                     .frame(maxWidth: .infinity, minHeight: 44)
@@ -190,7 +175,7 @@ struct CoachSessionView: View {
             Text("How you did").font(.headline)
             scoreRow("Structure", summary.scores.structure, "Clear start, your actions, a result")
             scoreRow("Specifics", summary.scores.specifics, "Details, numbers, your own part")
-            scoreRow("Delivery", summary.scores.delivery, "Pace, length, filler words")
+            scoreRow("Delivery", summary.scores.delivery, "Length and filler words")
             if let review = summary.review {
                 reviewSection(review)
             } else if summary.focus.isEmpty {
