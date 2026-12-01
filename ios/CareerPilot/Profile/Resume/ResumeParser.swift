@@ -304,7 +304,7 @@ enum ResumeParser {
         var titles: [String] = []
         var organizations: [String] = []
         for (i, raw) in lines.enumerated() where !isBullet(raw) {
-            // Not the wrapped rest of a bullet ("nationally representative personas" isn't a job title).
+            // Not the wrapped rest of a bullet ("…each with a representative profile" isn't a job title).
             if raw.first?.isLowercase == true || (i > 0 && isLongUnfinishedBullet(lines[i - 1])) { continue }
             let line = raw.replacingOccurrences(of: #"\([^)]*\)"#, with: "", options: .regularExpression)
             guard line.split(separator: " ").count <= 22 else { continue }
@@ -366,9 +366,9 @@ enum ResumeParser {
     //
     // A job's or project's header is the block of short plain lines right above its bullets: often the
     // organization and place on one line, then the role and dates on the next. Places and dates are
-    // left out of the header, which reads role first: "Research Assistant, Lucas Center for Imaging".
+    // left out of the header, which reads role first: "Research Assistant, Center for Brain Imaging".
 
-    /// A place on its own: "Stanford, CA", "Moscow, Russia" (a city, then a state code or one word).
+    /// A place on its own: "Stanford, CA", "Lyon, France" (a city, then a state code or one word).
     static let placePattern = #"^[A-Z][\p{L}.'’ -]{0,30},\s*([A-Z]{2}|[A-Z][\p{L}.'’-]+)$"#
 
     /// The columns of a line: split where a resume template puts a big gap (2+ spaces or a tab), and
@@ -381,7 +381,7 @@ enum ResumeParser {
             .filter { !$0.isEmpty }
     }
 
-    /// A column that's only dates or places ("Jul 2026–present", "Moscow, Russia + Clawson, MI", "Remote").
+    /// A column that's only dates or places ("Jul 2026–present", "Lyon, France + Troy, MI", "Remote").
     static func isMeta(_ segment: String) -> Bool {
         let t = segment.trimmingCharacters(in: .whitespaces.union(CharacterSet(charactersIn: "|·—–-,")))
         if t.isEmpty || isDateOrPlace(t) { return true }
@@ -431,7 +431,7 @@ enum ResumeParser {
     }
 
     /// A block's header as shown on the resume page: the line with the role first, then the rest
-    /// ("Ballet Artist + Founder, Bolshoi Ballet Academy + Valentina's School of Ballet").
+    /// ("Dance Teacher + Founder, Westside Dance Studio + Riverside Arts Club").
     static func header(of block: ArraySlice<String>) -> String {
         let texts = block.map(cleanHeader).filter { !$0.isEmpty }
         let roles = texts.filter { hasTitleWord($0) }
@@ -440,7 +440,7 @@ enum ResumeParser {
     }
 
     /// A bullet that ran to the edge of the page without finishing its sentence, so the next line is
-    /// its continuation ("…integrating" / "Claude API for…"), even when that line starts with a capital.
+    /// its continuation ("…new to the area, using" / "Claude API to suggest…"), even when that line starts with a capital.
     static func isLongUnfinishedBullet(_ line: String) -> Bool {
         guard isBullet(line), line.count >= 90, let end = line.trimmingCharacters(in: .whitespaces).last else { return false }
         return !".!?)”\"".contains(end)
@@ -484,7 +484,7 @@ enum ResumeParser {
                 continue
             }
             // The rest of a long bullet that ran to the edge of the page, even starting with a capital,
-            // as long as it isn't a header with its own dates or place ("Claude API for…" under "…integrating").
+            // as long as it isn't a header with its own dates or place ("Claude API to suggest…" under "…using").
             if !isBullet(raw), i > 0, isLongUnfinishedBullet(lines[i - 1]), !out.isEmpty,
                firstMatch(#"(19|20)\d\d"#, in: raw) == nil, segments(raw).allSatisfy({ !isMeta($0) }),
                !(i + 1 < lines.count && isDateOrPlaceOnly(lines[i + 1])) {
