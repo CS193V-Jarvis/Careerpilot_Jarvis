@@ -17,7 +17,8 @@ import Security
 //   so your data opens there too. The password itself is never stored or sent anywhere new.
 // - Where the key is kept: the iPhone Keychain, on this device only, deleted when you sign out.
 // - The encryption: AES-256-GCM, which also detects tampering. Your account id is bound in as
-//   "additional data", so one account's saved copy can't be passed off as another's.
+//   "additional data", so one account's saved copy can't be passed off as another's. The save time
+//   is sealed inside the copy too (CloudCopy.swift), so an old copy can't be passed off as new.
 //
 // The trade-off: without the password there's no key. If password reset is added later (#62), a
 // reset password can't open data saved with the old one; the app keeps the copy on the phone and
