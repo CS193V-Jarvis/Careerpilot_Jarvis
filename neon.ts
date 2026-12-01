@@ -2,7 +2,7 @@ import { defineConfig } from "@neon/config/v1";
 
 // Two tiers, each its own Neon project, so each has its own database, sign-in (Neon Auth),
 // function URLs and credentials, and nothing is shared between them:
-//   production   project spring-thunder-94368150, branch "production". The real app and users.
+//   production   project summer-lake-38311514, branch "production". The real app and users.
 //                Deploy: npm run prod:deploy. It needs no secrets file: `neon deploy` signs in with
 //                your Neon account, Neon gives the functions their database connection itself,
 //                and production's own secrets (the Anthropic API key) are set on Neon, not on a laptop.

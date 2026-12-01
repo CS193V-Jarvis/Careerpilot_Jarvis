@@ -9,7 +9,6 @@ import Foundation
 //   development  for trying changes without touching real accounts. Only when you ask for it:
 //                in Xcode, Product > Scheme > Edit Scheme > Run > Arguments, add
 //                "-useDevelopment YES" under "Arguments Passed On Launch". Untick it to go back.
-//                The demo login (test@example.com / test1234) works there too.
 //
 // The addresses below aren't secrets: an app has to know where its servers are. The secrets
 // (database passwords) never leave the server; each tier's are in its own gitignored env file.

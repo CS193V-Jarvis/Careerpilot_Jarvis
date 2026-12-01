@@ -2,16 +2,14 @@ import AuthenticationServices
 import SwiftUI
 
 // "Ways to sign in" on Profile's Account card (#150): which sign-in methods this account has, and
-// "Disconnect" for a provider. There's no "Connect Google" button here any more (#196); people still
-// sign in with Google from the sign-in screen (SignInView.swift), and AuthModel.connect is kept for
-// if it comes back.
+// "Disconnect" for a provider. Sign-in is email and password only now (#237, #241), so this is
+// usually just "Password"; "Disconnect" only shows for an older account that also has a provider.
 //
-// Your password can't be removed, because it unlocks your encrypted data on a new phone
-// (UnlockDataView.swift).
+// Your password can't be removed, because the key that encrypts your account copy is made from it
+// (DataEncryption.swift).
 
 struct SignInMethodsView: View {
     @Environment(AuthModel.self) private var auth
-    @Environment(CareerStore.self) private var store
 
     @State private var methods: [String]?
     @State private var checked = false
@@ -25,17 +23,9 @@ struct SignInMethodsView: View {
                 .font(.caption.bold())
                 .foregroundStyle(Theme.ink2)
             if let methods {
-                if methods.isEmpty {
-                    row(symbol: "envelope", name: "Codes sent to your email", provider: nil, removable: nil)
-                }
                 ForEach(methods, id: \.self) { method in
                     row(symbol: Self.symbol(for: method), name: Self.name(for: method), provider: SignInProvider(rawValue: method),
                         removable: method != "credential" && methods.count > 1 ? method : nil)
-                }
-                if store.isDemoAccount {
-                    Text("The demo account signs in with its password only.")
-                        .font(.footnote)
-                        .foregroundStyle(Theme.ink2)
                 }
             } else if checked {
                 Text("Couldn’t check your sign-in methods right now.")

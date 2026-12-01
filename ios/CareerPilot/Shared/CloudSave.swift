@@ -17,7 +17,8 @@ import Foundation
 //   never used.
 //
 // Not saved to the account:
-// - The shared demo account. Teammates all use it, so each phone keeps its own demo.
+// - Data whose owner isn't the account signed in right now (and the demo data that tests and
+//   previews use). Signing in again as the owner saves it again.
 // - The city you typed for "near me" on Jobs. It stays on the phone.
 
 enum CloudStatus: Equatable {
@@ -29,7 +30,7 @@ enum CloudStatus: Equatable {
     /// The server's rate limit was reached (see server/shared/rateLimit.ts). Saved on the phone;
     /// it sends the latest copy on the next change or when the app opens again.
     case paused
-    /// The demo account: saved on this phone only.
+    /// Not saving to the account: the data's owner isn't the one signed in (or it's test data).
     case phoneOnly
     /// No key on this phone to encrypt with (signed in before encryption was added). Saved on the
     /// phone; the app signs out so signing in again makes the key (#242).
