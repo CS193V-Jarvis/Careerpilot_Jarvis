@@ -22,7 +22,7 @@
     "agent:check": "tsc -p server/agent",
     "agent:test": "node server/agent/scripts/check.ts",
     "agent:fuzz": "node server/agent/scripts/fuzz.ts",
-    "limits:test": "node server/shared/scripts/check.ts",
+    "limits:test": "node server/agent/scripts/limits.ts",
     "devices:check": "zsh ios/scripts/test_all_devices.sh"
   },
   "devDependencies": {
