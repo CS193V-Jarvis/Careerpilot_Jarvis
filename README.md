@@ -1,6 +1,6 @@
 # Career Pilot
 
-An iPhone app for a college student's job search: profile and resume, open roles that fit, applications, interview practice, coffee chats and campus career events. Its AI assistant uses **Claude** (through our server) when the student turns the cloud AI on, and **Apple Intelligence** on the phone otherwise.
+An iPhone app for career assistance all in one place: profile and resume, open roles that fit, applications, interview practice, coffee chats and campus career events. Its AI assistant uses **Claude** (through our server) when the student turns the cloud AI on, and **Apple Intelligence** on the phone otherwise.
 
 | Folder | What it is |
 | --- | --- |
