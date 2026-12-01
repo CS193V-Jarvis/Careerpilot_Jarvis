@@ -2,6 +2,8 @@
 
 **Date:** December 1, 2026. This is the final audit, run on the code we're submitting. Earlier audits were on November 17 and earlier on December 1.
 
+**Updated later on December 1:** crisis safety is fixed (#219, #256, #227, in aba5f1e), and production now runs current server code with the job refresh working again (#255, so #220 is live). The tables below show this. Nothing merged since adds a new risk: the resume review fields (#265) are saved encrypted like everything else, and removing the "Use Strong Password" suggestion (#274) leaves the strength and breached-password checks in place.
+
 **Scope:** the whole repository, as on `main` plus the two open pull requests that finish it (#251 README, #253 remove the demo account):
 - the iPhone app (`ios/`)
 - the `agent`, `jobs`, `userdata` and `authreturn` Neon Functions and `server/shared/`
@@ -26,21 +28,20 @@ Since the last audit, the team removed three whole risks:
 - Google sign-in on Neon's shared keys (#236)
 - email-code sign-in and the data passcodes it needed (#240, #242)
 
-The phone also no longer trusts the server's copy blindly (#221), and one account can't use up the shared AI limit (#220). **That second fix isn't deployed yet.**
+The phone also no longer trusts the server's copy blindly (#221), and one account can't use up the shared AI limit (#220, now deployed). Crisis messages no longer reach a model, from "Help me answer" or with the next question (#219, #256).
 
 **What still needs doing, most important first:**
-1. **Crisis safety (#219, #256).** Two paths still send crisis text to a model: "Help me answer", and the next question in the assistant chat.
-2. **Production runs older server code (#255).** The #220 fix isn't live, and the job refresh has stopped. One deploy from `main` fixes both.
-3. **A failed first sync can overwrite an account's data (#254).**
-4. **Account deletion in the app (#83)**, which Apple requires, and **email verification at sign-up (#80)**.
+1. **A failed first sync can overwrite an account's data (#254).**
+2. **Account deletion in the app (#83)**, which Apple requires, and **email verification at sign-up (#80)**.
+3. **Check that production has the crisis fix's server half.** `server/agent/src/safety.ts` changed in aba5f1e. Production runs code at least as new as #234, but a request without sign-in can't show whether it has this change. If it was deployed before aba5f1e was merged, run `npm run prod:deploy` from `main` again.
 
 ### New findings in this audit
 
 | # | Finding | Severity | Issue | Owner |
 |---|---|---|---|---|
 | 1 | A failed first sync lets a near-empty copy overwrite the account's data | Medium | [#254](https://github.com/CS193V-Jarvis/Jarvis/issues/254) | alexb4579 |
-| 2 | Production isn't running `main`'s server code (so #220 isn't live), and its job refresh has stopped | Medium | [#255](https://github.com/CS193V-Jarvis/Jarvis/issues/255) | estherchols |
-| 3 | Crisis messages are sent to the AI with the next question | Medium | [#256](https://github.com/CS193V-Jarvis/Jarvis/issues/256) | estherchols |
+| 2 | Production isn't running `main`'s server code (so #220 isn't live), and its job refresh has stopped. **Now fixed in production** | Medium | [#255](https://github.com/CS193V-Jarvis/Jarvis/issues/255) | estherchols |
+| 3 | Crisis messages are sent to the AI with the next question. **Now fixed** (aba5f1e) | Medium | [#256](https://github.com/CS193V-Jarvis/Jarvis/issues/256) | estherchols |
 | 4 | Leftover demo, passcode and email-code text; the production test still uses the old demo login | Low | [#257](https://github.com/CS193V-Jarvis/Jarvis/issues/257) | emelinafry |
 | 5 | A data key that fails to save makes a silent sign-in loop | Low | [#258](https://github.com/CS193V-Jarvis/Jarvis/issues/258) | alexb4579 |
 | 6 | The web prototype's AI tools change data without a tap | Low | [#259](https://github.com/CS193V-Jarvis/Jarvis/issues/259) | estherchols |
@@ -63,20 +64,20 @@ The phone also no longer trusts the server's copy blindly (#221), and one accoun
 | [#88](https://github.com/CS193V-Jarvis/Jarvis/issues/88) | Trust in outside job data | Medium | Partly fixed (cleaned text, https links). Boards found in public lists are added for good | emelinafry |
 | [#89](https://github.com/CS193V-Jarvis/Jarvis/issues/89) | Debug logging in release builds | Medium | Open: 7 unguarded `print` calls | emelinafry |
 | [#140](https://github.com/CS193V-Jarvis/Jarvis/issues/140) | 11 readable saved copies from before encryption | High | Partly mitigated: the app ignores them (#233) and production moved. They're still in the **old** project's database | alexb4579 |
-| [#219](https://github.com/CS193V-Jarvis/Jarvis/issues/219) | "Help me answer" skips the crisis check and breaks the hotline numbers | High | **Open** | estherchols |
-| [#220](https://github.com/CS193V-Jarvis/Jarvis/issues/220) | One or two accounts can use up the shared AI cap | Medium | **Fixed in code** (#234). Not deployed: see #255 | alexb4579 |
+| [#219](https://github.com/CS193V-Jarvis/Jarvis/issues/219) | "Help me answer" skips the crisis check and breaks the hotline numbers | High | **Fixed** (aba5f1e, closed): the reply box is checked before any AI, and the server's crisis reply is shown word for word | estherchols |
+| [#220](https://github.com/CS193V-Jarvis/Jarvis/issues/220) | One or two accounts can use up the shared AI cap | Medium | **Fixed** (#234) and deployed: production returns 404 for a made-up task | alexb4579 |
 | [#221](https://github.com/CS193V-Jarvis/Jarvis/issues/221) | The phone accepts unencrypted or rolled-back copies | Medium | **Fixed** (#233) | alexb4579 |
 | [#222](https://github.com/CS193V-Jarvis/Jarvis/issues/222) | The AI docs understate what's sent | Medium | Open: the docs still call the coach and contacts phone-only, and still describe recording | estherchols |
 | [#223](https://github.com/CS193V-Jarvis/Jarvis/issues/223) | The readable save file is in backups | Low | Open | emelinafry |
 | [#224](https://github.com/CS193V-Jarvis/Jarvis/issues/224) | 6-character data passcode; Google challenge cookie | Low | **No longer applies:** passcodes and Google sign-in were removed | alexb4579 |
 | [#225](https://github.com/CS193V-Jarvis/Jarvis/issues/225) | Token checks don't require audience, expiry or algorithm | Low | Open | Taliabesikof |
 | [#226](https://github.com/CS193V-Jarvis/Jarvis/issues/226) | Server request handling | Low | Mostly open: SDK error text is now hidden | emelinafry |
-| [#227](https://github.com/CS193V-Jarvis/Jarvis/issues/227) | AI defence gaps (uncleaned coach text, fences, crisis check bypass) | Low | Open, with more examples added | estherchols |
+| [#227](https://github.com/CS193V-Jarvis/Jarvis/issues/227) | AI defence gaps (uncleaned coach text, fences, crisis check bypass) | Low | **Fixed** (aba5f1e, closed): split and digit spellings are caught, with 8 new eval cases; coach text is cleaned; every prompt fence is escaped | estherchols |
 | [#228](https://github.com/CS193V-Jarvis/Jarvis/issues/228) | Cloud AI consent stays on after sign-out | Low | Open | Taliabesikof |
 | [#229](https://github.com/CS193V-Jarvis/Jarvis/issues/229) | Names, emails and phone numbers left in coffee-chat notes | Low | Open | emelinafry |
 | [#230](https://github.com/CS193V-Jarvis/Jarvis/issues/230) | ENCRYPTION.md doesn't match the code | Low | Partly open: it still says the key isn't in the Keychain | alexb4579 |
 
-Each of these issues has a comment with its status and evidence from this audit. These are fixed or no longer apply, and can be closed by their owners: #81, #86, #221, #224, and #220 once it's deployed.
+Each of these issues has a comment with its status and evidence from this audit. These are fixed or no longer apply, and can be closed by their owners: #81, #86, #220, #221, #224 and #255. (#219, #227 and #256 are already closed.)
 
 ## How it was checked
 
@@ -86,7 +87,7 @@ Each of these issues has a comment with its status and evidence from this audit.
 | Secret files tracked by git | None (only `.env.example`, which has names and no values) |
 | Known-vulnerable npm packages, shipped code (`npm audit --omit=dev`) | 0 |
 | Known-vulnerable npm packages, including dev tools (`npm audit`) | 1 critical, in dev tooling only: new finding 8 |
-| What production is running (read-only requests to the live agent, jobs and authreturn functions) | Older than `main`: new finding 2 |
+| What production is running (read-only requests to the live agent, jobs and authreturn functions) | Older than `main`: new finding 2. Re-checked later on December 1: current, and the job refresh is running |
 | Read-through of the app's sign-in, sessions, encryption, saving, links and logging | New findings 1, 4 and 5; #79, #81, #83, #89, #221, #223, #224, #228 and #230 |
 | Read-through of the four Neon Functions, `server/shared/`, the deploy setup and tests | New findings 2 and 4; #80, #83, #87, #88, #220, #225 and #226 |
 | Read-through of the AI features: every `CloudAI` request body compared with the consent screen, crisis checks, prompt fences, output cleaning, AI actions and the prototype | New findings 3, 6 and 7; #86, #219, #222, #227 and #229 |
@@ -100,11 +101,15 @@ On a new phone or after a reinstall, the app waits for the account's copy only w
 **Fix:** don't upload until the account's copy has been loaded once. Show "Couldn't reach your account. Try again" during setup, and never upload over a copy that won't decrypt.
 
 ### 2. Production isn't running `main`'s server code · Medium · [#255](https://github.com/CS193V-Jarvis/Jarvis/issues/255)
+**Status: fixed in production.** The made-up task now returns 404, and the jobs data was refreshed at 18:25 UTC on December 1 from 65 boards.
+
 The production agent answers a made-up task with 401, but `main` answers 404 before checking sign-in. So the agent there is older than #234, and the #220 fix isn't live. Production's jobs data was last refreshed about a day ago, from 59 boards, although `neon.ts` refreshes every 2 hours from many more. That's why #248 sees no healthcare roles.
 
 **Fix:** run `npm run prod:deploy` from `main`. Then check that the made-up task returns 404, and that the refresh trigger is delivering.
 
 ### 3. Crisis messages are sent with the next question · Medium · [#256](https://github.com/CS193V-Jarvis/Jarvis/issues/256)
+**Status: fixed** (aba5f1e). Crisis turns are left out of the history and saved chats, older saved chats drop them, and the server checks every turn. The prototype does the same.
+
 The assistant shows the fixed crisis reply without calling the model. But the crisis message stays in the chat history, and the whole history is sent with the student's next question. The server only checks the last message. Saved chats and the web prototype do the same.
 
 **Fix:** leave crisis turns out of the history and saved chats, and check every user turn on the server.
