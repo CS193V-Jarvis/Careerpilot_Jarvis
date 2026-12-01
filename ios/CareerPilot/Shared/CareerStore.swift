@@ -256,7 +256,13 @@ final class CareerStore {
     var roles = ["Product Manager Intern", "Associate PM Intern"]
     var industries = ["EdTech", "Health tech", "Consumer apps"]
     var locations = ["San Francisco Bay Area", "Remote"]
-    var startDate = "Summer 2027"
+    /// When you want to start, like ["Spring 2027", "Summer 2027"]. More than one is fine (#114).
+    var startTerms = ["Summer 2027"]
+    /// The first start term, for places that need just one. Setting it replaces them all.
+    var startDate: String {
+        get { startTerms.first ?? "" }
+        set { startTerms = newValue.isEmpty ? [] : [newValue] }
+    }
     /// Optional; see Education. The demo student is a Cognitive Science junior.
     var education = Education(level: .undergrad, school: "Stanford University", field: "Cognitive Science", graduation: "2028")
     /// Areas picked on the "What are you interested in?" screen (InterestCatalog ids), in pick order.

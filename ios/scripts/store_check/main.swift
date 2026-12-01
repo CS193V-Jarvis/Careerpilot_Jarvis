@@ -16,6 +16,7 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     let s = CareerStore()
     s.name = "Sam"; s.goalTitle = ""; s.headline = ""; s.education = Education(); s.cvSummary = ""; s.resumeContact = ""
     s.applications = []; s.bullets = []; s.contacts = []; s.skills = []; s.roles = []; s.interests = []; s.stories = []; s.topThree = []; s.blocks = []; s.resumeVersion = 1
+    s.startTerms = [] // fresh(name:) has no start term
     return s
 }
 
@@ -166,6 +167,25 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     check(!headingStore.resumeSections.contains("Anything"), "a heading that isn't there: nothing changes")
     headingStore.renameResumeSection("Product Lead, StudyLoop", to: String(repeating: "a", count: 200))
     check(headingStore.resumeSections.first?.count == 100, "long headings are cut to 100 characters", headingStore.resumeSections.first?.count ?? 0)
+
+    print("\nSeveral start terms (#114)")
+    let st = emptyStore()
+    check(st.startTerms.isEmpty && st.startDate.isEmpty, "a new account has none")
+    st.startTerms = ["Spring 2027", "Summer 2027"]
+    check(st.startDate == "Spring 2027", "the first one is still there for places that need one", st.startDate)
+    st.startDate = "Winter 2027"
+    check(st.startTerms == ["Winter 2027"], "setting the single term replaces the list")
+    var review = ResumeFindings()
+    review.useHeadline = false; review.useEducation = false
+    review.startTerms = ["Summer 2027", "Fall 2027"]
+    st.startTerms = ["Spring 2027", "Summer 2027"]
+    st.add(review)
+    check(st.startTerms == ["Spring 2027", "Summer 2027", "Fall 2027"], "the resume step adds terms, without repeats or replacing", st.startTerms)
+    var ai = AISuggestions(); ai.startTerm = "Summer 2027"
+    let offered = ResumeFindings.build(parsed: ParsedResume(), ai: ai, existing: st.profileBasics)
+    check(offered.startTerms.isEmpty, "a term they already have isn't offered again", offered.startTerms)
+    ai.startTerm = "Winter 2028"
+    check(ResumeFindings.build(parsed: ParsedResume(), ai: ai, existing: st.profileBasics).startTerms == ["Winter 2028"], "a new one is")
 
     print("\nResume review: a chip turned off stays on screen and isn't added (#191)")
     var picks = ResumeFindings()

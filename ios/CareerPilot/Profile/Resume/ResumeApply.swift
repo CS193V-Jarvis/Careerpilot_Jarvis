@@ -7,7 +7,7 @@ import Foundation
 extension CareerStore {
     /// What the profile already has, so the review only offers what's new.
     var profileBasics: ProfileBasics {
-        ProfileBasics(headline: headline, education: education, startDate: startDate, roles: roles,
+        ProfileBasics(headline: headline, education: education, startTerms: startTerms, roles: roles,
                       industries: industries, locations: locations, interests: interests,
                       skills: skills.map(\.name), strengths: strengths, storyTitles: stories.map(\.title),
                       resumeLines: bullets.map(\.text))
@@ -23,7 +23,8 @@ extension CareerStore {
             if e.level == .notInSchool { e.field = "" }
             education = e
         }
-        if f.useStartTerm, !f.startTerm.isEmpty { startDate = f.startTerm }
+        // Added to the start terms already there (#114).
+        if f.useStartTerm { startTerms += f.startTerms.filter { !startTerms.contains($0) } }
         // Only the chips left on (#191).
         roles += f.roles.filter(\.picked).map(\.text)
         industries += f.industries.filter(\.picked).map(\.text)

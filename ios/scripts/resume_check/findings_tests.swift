@@ -52,7 +52,7 @@ func runFindingsTests() {
     check(skills == ["Python", "Swift", "SQL", "Figma", "Leadership✨"], "AI adds only new skills, marked ✨", skills)
     check(merged.strengths.map(\.text) == ["Turns feedback into features"] && merged.strengths[0].suggested, "AI strength, marked ✨", merged.strengths)
     check(merged.industries.map(\.text) == ["Health tech"], "AI industry", merged.industries)
-    check(merged.startTerm == "Summer 2026", "AI start term", merged.startTerm)
+    check(merged.startTerms == ["Summer 2026"], "AI start term (one of the start terms, #114)", merged.startTerms)
     check(merged.stories.map(\.title) == ["Cutting clinic wait times"], "AI story replaces the plain draft", merged.stories.map(\.title))
     check(merged.usedAI, "marks that AI helped", merged.usedAI)
 

@@ -371,7 +371,7 @@ struct ProfileView: View {
             rolesRow
             lookingForRow("Industries", systemImage: "building.2", items: store.industries)
             lookingForRow("Locations", systemImage: "mappin.and.ellipse", items: store.locations)
-            lookingForRow("Start", systemImage: "calendar", items: store.startDate.isEmpty ? [] : [store.startDate])
+            lookingForRow("Start", systemImage: "calendar", items: store.startTerms)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .card()

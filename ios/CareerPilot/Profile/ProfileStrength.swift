@@ -29,7 +29,7 @@ extension CareerStore {
                         todo: "Pick your interests", editor: .interests),
             ProfileStep(id: "roles", done: !roles.isEmpty, todo: "Pick the roles you want", editor: .lookingFor),
             ProfileStep(id: "where", done: !locations.isEmpty, todo: "Pick where you want to work", editor: .lookingFor),
-            ProfileStep(id: "start", done: !startDate.isEmpty, todo: "Pick when you want to start", editor: .lookingFor),
+            ProfileStep(id: "start", done: !startTerms.isEmpty, todo: "Pick when you want to start", editor: .lookingFor),
             // Any answer counts, including "Not in school".
             ProfileStep(id: "education", done: education.level != nil, todo: "Add your education (or say you’re not in school)",
                         editor: .education),
