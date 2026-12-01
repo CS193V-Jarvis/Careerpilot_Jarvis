@@ -79,13 +79,6 @@ struct ProfileStrengthCard: View {
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(Theme.agent)
-                Text("A fuller profile means better job picks, cover letters and interview prep.")
-                    .font(.footnote)
-                    .foregroundStyle(Theme.ink2)
-            } else {
-                Text("Career Pilot has what it needs to pick roles and tailor your applications.")
-                    .font(.footnote)
-                    .foregroundStyle(Theme.ink2)
             }
         }
         .card()

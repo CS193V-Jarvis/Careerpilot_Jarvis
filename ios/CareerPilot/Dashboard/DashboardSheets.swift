@@ -260,8 +260,6 @@ struct AboutDemoSheet: View {
                           systemImage: "sparkles")
                 } header: {
                     Text("What you’re seeing")
-                } footer: {
-                    Text("To start the demo over, use Reset the demo in the ⋯ menu on Home.")
                 }
             }
             .navigationTitle("About this demo")
@@ -309,8 +307,6 @@ struct TopTaskSheet: View {
                               prompt: Text("e.g. Email Prof. Lee about a letter").foregroundStyle(Theme.ink2))
                         .submitLabel(.done)
                         .onSubmit(save)
-                } footer: {
-                    Text("Keep it small enough to finish today.")
                 }
                 if let onRemove {
                     Section {

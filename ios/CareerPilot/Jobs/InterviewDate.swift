@@ -37,16 +37,10 @@ struct InterviewDateForm: View {
             } header: {
                 Text("When is the \(company) interview?")
                     .textCase(nil)
-            } footer: {
-                Text("Home and the Interview tab count down to it. You can change it any time.")
             }
             Section {
                 Button(current == nil ? "Not scheduled yet" : "Remove the date") {
                     onSave(nil)
-                }
-            } footer: {
-                if current == nil {
-                    Text("It still counts as an interview. Add the date when you have it.")
                 }
             }
         }

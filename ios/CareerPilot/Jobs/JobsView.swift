@@ -85,9 +85,6 @@ struct JobsView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .foregroundStyle(Theme.onAccent)
-                Text("Tap a role to move it to another stage. After \(Demo.followUpAfterDays) days with no reply, I draft a follow-up for you to approve.")
-                    .font(.footnote)
-                    .foregroundStyle(Theme.ink2)
             }
             .padding(16)
         }
@@ -413,8 +410,6 @@ struct StageSheet: View {
                                   systemImage: "bubble.left.and.bubble.right")
                                 .fontWeight(.semibold)
                         }
-                    } footer: {
-                        Text("Opens the Interview tab set to \(application.company): its rounds, questions for this kind of role, and the stories to use.")
                     }
                 }
                 Section {
@@ -507,8 +502,6 @@ struct AddRoleSheet: View {
                 Section {
                     TextField("Company, e.g. Northwind", text: $company)
                     TextField("Role, e.g. Product Manager Intern", text: $role)
-                } footer: {
-                    Text("You choose where to apply. I help with the drafts.")
                 }
             }
             .navigationTitle("Add a role")

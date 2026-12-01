@@ -122,9 +122,6 @@ struct ResumeView: View {
                     }
                 }
             }
-            Text("A strong line says what you did and what changed, with a number if you have one.")
-                .font(.footnote)
-                .foregroundStyle(Theme.ink2)
         }
         .card()
     }
@@ -500,8 +497,6 @@ struct NewTailorJobSheet: View {
                 Section {
                     TextField("Company", text: $company)
                     TextField("Role, like Product Manager Intern", text: $role)
-                } footer: {
-                    Text("It’s added to your Jobs tracker as Saved. Next, paste the job description to make its resume; then draft its cover letter.")
                 }
             }
             .navigationTitle("Add a job")

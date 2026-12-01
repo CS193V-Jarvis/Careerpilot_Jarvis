@@ -75,8 +75,6 @@ struct TailorSheet: View {
                     ShareDocumentMenu(document: .resume(doc), title: "Resume - \(store.name) - \(app.company)") {
                         Label("Share as Word, PDF or text", systemImage: "square.and.arrow.up")
                     }
-                } footer: {
-                    Text("It’s on the Resume page under this job too. Paste it into a document or the application form.")
                 }
             }
             postSection(app)
@@ -218,7 +216,7 @@ struct TailorSheet: View {
         } header: {
             Text("Lines to use (\(chosen.count))")
         } footer: {
-            Text("Lines that show the post’s keywords come first. Swipe left or press and hold a line to reword it for this job only; your master resume stays the same.")
+            Text("Swipe left on a line to reword it for this job only.")
         }
     }
 
@@ -228,8 +226,6 @@ struct TailorSheet: View {
                 .lineLimit(2...6)
         } header: {
             Text("Summary")
-        } footer: {
-            Text("Starts from your master summary. Change it for this job, using only what’s true.")
         }
     }
 

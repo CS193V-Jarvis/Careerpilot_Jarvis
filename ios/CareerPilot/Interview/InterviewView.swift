@@ -157,11 +157,6 @@ struct InterviewView: View {
                         .fixedSize(horizontal: false, vertical: true)
                     Button("Go to Jobs") { openTab(.jobs) }
                         .buttonStyle(.bordered)
-                } else {
-                    Text("General practice for this kind of role. Pick a job to see its rounds and what that company asked before.")
-                        .font(.footnote)
-                        .foregroundStyle(Theme.ink2)
-                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
@@ -319,12 +314,6 @@ struct InterviewView: View {
                     .foregroundStyle(Theme.ink2)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if plan.application?.jobText == nil, let app = plan.application {
-                Text("Add \(app.company)’s job post (Jobs → the job → Tailor my resume) for questions that match it.")
-                    .font(.caption)
-                    .foregroundStyle(Theme.ink2)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
             if let setProblem {
                 Label(setProblem, systemImage: "exclamationmark.circle")
                     .font(.footnote)
@@ -359,10 +348,6 @@ struct InterviewView: View {
                     ForEach(insight.points, id: \.self) { Text("• \($0)").font(.callout) }
                 }
             }
-            Text("Bring one of these up in the interview: it shows you did your homework. Mention who told you only if they’re fine with it.")
-                .font(.footnote)
-                .foregroundStyle(Theme.ink2)
-                .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .card()
@@ -492,9 +477,6 @@ struct InterviewView: View {
             }
             Button("Add a story") { sheet = .addStory }
                 .buttonStyle(.bordered)
-            Text("Five good stories cover most behavioral questions.")
-                .font(.footnote)
-                .foregroundStyle(Theme.ink2)
         }
         .card()
     }
@@ -793,8 +775,6 @@ struct AddStorySheet: View {
                     TextField("e.g. Running the club fundraiser", text: $title)
                 } header: {
                     Text("Name it")
-                } footer: {
-                    Text("One line each is enough.")
                 }
                 Section("Situation") {
                     TextField("What was going on?", text: $situation, axis: .vertical)

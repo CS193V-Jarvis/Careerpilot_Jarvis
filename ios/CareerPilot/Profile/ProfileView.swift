@@ -211,9 +211,6 @@ struct ProfileView: View {
             } else {
                 ChipList(items: store.interestSectors.map(\.name), tint: .agent)
             }
-            Text("Your Jobs and Discover tabs are built from these.")
-                .font(.footnote)
-                .foregroundStyle(Theme.ink2)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .card()
@@ -402,9 +399,6 @@ struct ProfileView: View {
                         .accessibilityHint("Opens a guide to this kind of role")
                     }
                 }
-                Text("Tap a role for its guide: skills, example lines and questions.")
-                    .font(.caption)
-                    .foregroundStyle(Theme.ink2)
             }
         }
     }

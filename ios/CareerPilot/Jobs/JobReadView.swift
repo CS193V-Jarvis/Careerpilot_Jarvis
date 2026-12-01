@@ -79,8 +79,6 @@ struct JobReadView: View {
                 }
             } header: {
                 Text("Keywords to use")
-            } footer: {
-                Text("Use the post’s exact words where they’re true for you. Add a missing one only if you really have it.")
             }
         }
     }
@@ -222,8 +220,6 @@ struct CoverLetterSheet: View {
                             .disabled(pasting.trimmingCharacters(in: .whitespacesAndNewlines).count < 50)
                         } header: {
                             Text("Job post")
-                        } footer: {
-                            Text("With the post, the letter names what \(app.company) is looking for, and the Writer can draft from it.")
                         }
                     }
                     Section {

@@ -14,9 +14,6 @@ struct AppearanceSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     AppearanceCard()
-                    Text("Your look is saved with your account, so it follows you to any phone you sign in on.")
-                        .font(.footnote)
-                        .foregroundStyle(Theme.ink2)
                 }
                 .padding(16)
             }
@@ -76,9 +73,6 @@ struct AppearanceCard: View {
                     }
                 }
                 .pickerStyle(.segmented)
-                Text("System follows your iPhone’s setting.")
-                    .font(.footnote)
-                    .foregroundStyle(Theme.ink2)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

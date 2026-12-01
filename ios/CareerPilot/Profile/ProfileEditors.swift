@@ -174,9 +174,6 @@ struct BasicsSheet: View {
                             .buttonStyle(SelectableChipStyle(selected: goal == idea))
                     }
                 }
-                Text("Tap one to use it, or write your own.")
-                    .font(.footnote)
-                    .foregroundStyle(Theme.ink2)
             }
             .padding(16)
             .background(Theme.card, in: RoundedRectangle(cornerRadius: 16))
@@ -380,9 +377,6 @@ struct SkillsSheet: View {
                     Button("Add", action: addCustom)
                         .disabled(custom.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
-                Text("Be honest about levels: Career Pilot uses them to match roles, not to impress anyone.")
-                    .font(.footnote)
-                    .foregroundStyle(Theme.ink2)
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -439,9 +433,6 @@ struct EducationSheet: View {
                         .buttonStyle(SelectableChipStyle(selected: education.level == level))
                     }
                 }
-                Text("Pick whatever fits, or leave it blank. Not everyone is in school or has a major.")
-                    .font(.footnote)
-                    .foregroundStyle(Theme.ink2)
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)

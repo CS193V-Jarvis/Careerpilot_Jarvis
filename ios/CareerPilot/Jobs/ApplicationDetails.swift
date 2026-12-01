@@ -86,10 +86,6 @@ struct ApplicationDetailsForm: View {
             }
         } header: {
             Text("Interview rounds")
-        } footer: {
-            Text(rounds.isEmpty
-                 ? "Most roles have 2 to 4: a screen, one or two interviews, then a final round."
-                 : "Swipe to remove a round. Home and Interview prep use the next one that isn’t done.")
         }
     }
 
@@ -124,8 +120,6 @@ struct ApplicationDetailsForm: View {
             }
         } header: {
             Text("Recruiter calls")
-        } footer: {
-            Text("After the call, say what they told you. Pay and dates you mention can fill in the offer details.")
         }
         .sheet(isPresented: $addingCall) { DebriefSheet(applicationID: applicationID, kind: .call) }
     }
@@ -169,8 +163,6 @@ struct ApplicationDetailsForm: View {
             text("Notes: questions to ask, what you’d negotiate", \.notes, limit: 500)
         } header: {
             Text("Offer")
-        } footer: {
-            Text("Only you see this. Take your time: the decision is yours.")
         }
     }
 }
@@ -219,8 +211,6 @@ struct RoundForm: View {
                     } label: {
                         Label("How did it go? Make a debrief", systemImage: "mic.badge.plus")
                     }
-                } footer: {
-                    Text("After the round, say or type what they asked and how it went. Saves the questions for practice and writes a thank-you note.")
                 }
                 .sheet(isPresented: $debriefing) {
                     DebriefSheet(applicationID: applicationID, kind: .interview(roundID: roundID))

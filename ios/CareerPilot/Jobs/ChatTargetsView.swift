@@ -31,8 +31,6 @@ struct ChatTargetsView: View {
                         }
                     } header: {
                         Text("People you know at \(app.company)")
-                    } footer: {
-                        Text("Start here: a warm intro beats a cold message.")
                     }
                 }
                 let sameRole = store.peopleInSameRole(for: applicationID)
@@ -48,8 +46,6 @@ struct ChatTargetsView: View {
                         }
                     } header: {
                         Text("People you know in this kind of role")
-                    } footer: {
-                        Text("At other companies, but they can tell you what the job is like or give you a practice interview.")
                     }
                 }
                 ForEach(targets) { target in
