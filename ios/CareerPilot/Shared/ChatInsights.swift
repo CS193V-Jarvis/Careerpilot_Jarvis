@@ -4,9 +4,13 @@ import Foundation
 // Interview tab (InterviewPrep.swift). It comes from each person's notes (Discover → People), which
 // the student types in. (Coffee chats aren't recorded any more.)
 //
-// People's names stay on the phone. When the Writer uses a chat on Claude, the person's name (and any
-// other name in the notes that matches theirs) is replaced with "[their name]", and the phone puts the
-// first name back into the draft.
+// People's names stay on the phone. When the Writer uses a chat on Claude (#229):
+// - every saved contact's name is replaced with "[their name]", and the phone puts the first name
+//   back into the draft;
+// - the student's own name is replaced with "[the student]";
+// - emails, phone numbers and links are replaced with "[removed]".
+// Other names typed into the notes ("her manager Priya") can't be told apart from other words, so
+// they can still go; the consent screen says only contacts' names and your own are removed.
 
 struct ChatInsight: Equatable, Identifiable {
     var id: String { contactID }
@@ -44,17 +48,32 @@ enum ChatInsights {
         return out
     }
 
-    /// Replaces the person's names (full name and each part of it) with "[their name]".
-    static func withoutNames(_ text: String, names: [String]) -> String {
+    /// Replaces the person's names (full name and each part of it) with "[their name]", or `mark`.
+    static func withoutNames(_ text: String, names: [String], mark: String = "[their name]") -> String {
         var t = text
         let parts = names.flatMap { n in [n] + n.split(separator: " ").map(String.init) }
             .filter { $0.count >= 2 }
             .sorted { $0.count > $1.count }
         for p in parts {
-            t = t.replacingOccurrences(of: "\\b\(NSRegularExpression.escapedPattern(for: p))\\b", with: "[their name]",
+            t = t.replacingOccurrences(of: "\\b\(NSRegularExpression.escapedPattern(for: p))\\b", with: mark,
                                        options: [.regularExpression, .caseInsensitive])
         }
-        return t.replacingOccurrences(of: "[their name] [their name]", with: "[their name]")
+        return t.replacingOccurrences(of: "\(mark) \(mark)", with: mark)
+    }
+
+    /// A chat note as it goes to the cloud Writer: no contacts' names, no student's name, and no
+    /// emails, phone numbers or links.
+    static func forCloud(_ text: String, contactNames: [String], studentName: String) -> String {
+        // Emails, phones and links first: a name inside "dana.kim@payly.com" would split it apart.
+        // Phone numbers written with spaces or dashes, like "(650) 555-1234" or "+1 650 555 1234".
+        var t = text.replacingOccurrences(of: #"(\+?\d{1,3}[\s.-])?\(?\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}\b"#, with: "[removed]",
+                                          options: .regularExpression)
+        // Emails, links and phone numbers written as one word.
+        t = t.split(separator: " ", omittingEmptySubsequences: false)
+            .map { AssistantActions.isLinkLike($0) ? "[removed]" : String($0) }
+            .joined(separator: " ")
+        t = withoutNames(t, names: contactNames)
+        return withoutNames(t, names: [studentName], mark: "[the student]")
     }
 }
 
@@ -77,11 +96,11 @@ extension CareerStore {
         .prefix(ChatInsights.maxPeople).map { $0 }
     }
 
-    /// The chat points to send the cloud Writer: no names, short.
+    /// The chat points to send the cloud Writer: no names, emails, phone numbers or links; short.
     func chatNotesForWriter(_ applicationID: String) -> [String] {
         let names = contacts.map(\.name)
         return chatInsights(for: applicationID).flatMap { i in
-            i.points.prefix(3).map { "From a chat with \(i.role.isEmpty ? "someone" : "a \(i.role)") there: \(ChatInsights.withoutNames($0, names: names))" }
+            i.points.prefix(3).map { "From a chat with \(i.role.isEmpty ? "someone" : "a \(i.role)") there: \(ChatInsights.forCloud($0, contactNames: names, studentName: name))" }
         }
     }
 }
