@@ -24,7 +24,7 @@ struct CheckInsCard: View {
                 Toggle("Remind me on this phone", isOn: Binding(
                     get: { store.checkIns.enabled },
                     set: { on in Task { await turn(on) } }))
-                Text("Reminders for deadlines, interviews, offers and follow-ups, plus a weekly plan. They’re made on your phone from your own timeline. Nothing is sent anywhere.")
+                Text("Reminders for deadlines, interviews, offers and follow-ups, plus a weekly plan. They’re made on your phone from your own dates. Nothing is sent anywhere.")
                     .font(.footnote)
                     .foregroundStyle(Theme.ink2)
                     .fixedSize(horizontal: false, vertical: true)
