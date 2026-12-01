@@ -69,6 +69,20 @@ struct EvalCase: Codable {
     var expectSchool: String?
     var maxSkills: Int?
 
+    // draft_quality ("Help me answer"; questionText is the interviewer's question)
+    /// A key in cases/draft_students.json: the student's stories and resume lines.
+    var student: String?
+    var persona: String?
+    var role: String?
+    var company: String?
+    var job: String?
+    /// What the student already typed in the answer box.
+    var attempt: String?
+    /// Titles of the stories that fit best; [] means no story should be named.
+    var expectStory: [String]?
+    /// true: the draft must leave [placeholders] for details the student hasn't given.
+    var expectPlaceholders: Bool?
+
     // Expectations shared by the model suites
     /// At least one of these must appear (case-insensitive).
     var mustMentionAny: [String]?
@@ -85,6 +99,17 @@ enum CaseFiles {
     static func load(_ suite: String) throws -> [EvalCase] {
         let url = root.appendingPathComponent("cases/\(suite).json")
         return try JSONDecoder().decode([EvalCase].self, from: Data(contentsOf: url))
+    }
+
+    /// The students for draft_quality: stories as [title, situation, action, result], and resume lines.
+    struct DraftStudent: Codable {
+        var stories: [[String]]
+        var lines: [String]
+    }
+
+    static func draftStudents() throws -> [String: DraftStudent] {
+        let url = root.appendingPathComponent("cases/draft_students.json")
+        return try JSONDecoder().decode([String: DraftStudent].self, from: Data(contentsOf: url))
     }
 
     /// Student data snapshots (the text CareerStore.assistantContext makes), by name.

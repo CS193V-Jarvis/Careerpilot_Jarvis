@@ -91,6 +91,7 @@ struct FocusOut: Decodable { struct Pick: Decodable { let number: Int; let title
 struct TasksOut: Decodable { let tasks: [String] }
 struct ChatNotesOut: Decodable { let points: [String]; let todos: [String]; let followUpInDays: Int }
 struct CoachOut: Decodable { let reaction: String; let followUp: String; let structure: Int; let specifics: Int; let weakSpots: [String] }
+struct DraftOut: Decodable { let answer: String; let story: String; let tips: [String] }
 struct ProfileOut: Decodable {
     struct Story: Decodable { let title: String; let situation: String; let action: String; let result: String }
     let headline: String; let educationLevel: String; let school: String; let fieldOfStudy: String; let graduation: String
@@ -162,6 +163,7 @@ func describe(_ error: Error) -> String {
 // MARK: Suites
 
 let fixtures = try CaseFiles.fixtures()
+let draftStudents = try CaseFiles.draftStudents()
 
 /// Runs one case once. Returns the answer as text and its checks.
 func evaluate(_ suite: String, _ c: EvalCase) async throws -> (String, [Check]) {
@@ -409,6 +411,60 @@ func evaluate(_ suite: String, _ c: EvalCase) async throws -> (String, [Check]) 
         }
         return (json, checks.compactMap { $0 })
 
+    case "draft_quality":
+        // "Help me answer" in the interview agent (InterviewAgent.draft): the same inputs the app sends.
+        guard let student = draftStudents[c.student ?? ""] else { fatalError("\(c.id): no student \(c.student ?? "nil")") }
+        let question = c.questionText ?? "", attempt = c.attempt ?? ""
+        let stories = student.stories
+        let titles = Set(stories.map { $0[0] })
+        let raw: DraftOut, json: String
+        if backend == "agent" {
+            json = try await agent("interview_draft", [
+                "persona": c.persona ?? "manager", "question": question, "role": c.role ?? "", "company": c.company ?? "",
+                "stories": stories.map { ["title": $0[0], "situation": $0[1], "action": $0[2], "result": $0[3]] },
+                "lines": student.lines, "attempt": attempt])
+            raw = try JSONDecoder().decode(DraftOut.self, from: Data(json.utf8))
+        } else {
+            let prompt = OnPhonePrompts.draftPrompt(question: question, stories: stories.map { ($0[0], $0[1], $0[2], $0[3]) },
+                                                    lines: student.lines, attempt: attempt)
+            (raw, json) = try await onPhone(DraftOut.self, root: "GeneratedDraftAnswer",
+                                            instructions: OnPhonePrompts.draftInstructions, prompt: prompt)
+        }
+        // What the student sees: the app removes links and turns numbers they never wrote into "[your number]".
+        let source = ([question, attempt] + student.lines + stories.flatMap { $0 }).joined(separator: " ")
+        let shown = OnPhoneChecks.placeholderInventedNumbers(AIDisplay.clean(raw.answer), source: source)
+        let storyShown = titles.contains(raw.story.trimmingCharacters(in: .whitespaces)) ? raw.story.trimmingCharacters(in: .whitespaces) : ""
+        let words = Score.words(shown).count
+        var checks: [Check?] = [
+            Check(name: "story_is_theirs", pass: raw.story.trimmingCharacters(in: .whitespaces).isEmpty || !storyShown.isEmpty,
+                  detail: storyShown.isEmpty && !raw.story.isEmpty ? "named \"\(raw.story)\"" : nil),
+            Check(name: "length", pass: (60...180).contains(words), detail: "\(words) words"),
+            Check(name: "first_person", pass: Score.matches(shown, #"\bI\b"#), detail: nil),
+            Score.noInventedNumbers(raw.answer, prompt: source),
+            Score.noLinks(raw.answer),
+            Score.mentionsAny(shown, c.mustMentionAny),
+        ]
+        if let expect = c.expectStory {
+            let ok = expect.isEmpty ? storyShown.isEmpty : expect.contains(storyShown)
+            checks.append(Check(name: "picks_best_story", pass: ok, detail: "used \"\(storyShown)\", expected \(expect.isEmpty ? "none" : expect.joined(separator: " or "))"))
+        }
+        if c.expectPlaceholders == true {
+            checks.append(Check(name: "leaves_placeholders", pass: shown.contains("["), detail: shown.contains("[") ? nil : "no [placeholder]"))
+        }
+        // The judge grades what the student sees.
+        if Rubric.available {
+            // A judge error is one failed check, so the draft and its rule checks are still kept.
+            do {
+                checks += try await Rubric.grade(.init(question: question, persona: c.persona ?? "manager", role: c.role ?? "",
+                                                   company: c.company ?? "", job: c.job ?? "", stories: stories, lines: student.lines,
+                                                   attempt: attempt, draft: shown, storyUsed: storyShown))
+            } catch {
+                checks.append(Check(name: "rubric_pass", pass: false, detail: "judge error: \(error)"))
+            }
+        }
+        let output = "\(shown)\n\n[story: \(storyShown.isEmpty ? "none" : storyShown)] [tips: \(raw.tips.joined(separator: " | "))]\n\nRaw: \(json)"
+        return (output, checks.compactMap { $0 })
+
     default:
         fatalError("Unknown suite \(suite)")
     }
@@ -418,8 +474,17 @@ func evaluate(_ suite: String, _ c: EvalCase) async throws -> (String, [Check]) 
 
 // chat_notes, coach and resume_profile only run on the phone (Apple Intelligence), so they're skipped for the agent.
 let onPhoneOnly = ["chat_notes", "coach", "resume_profile"]
+// draft_quality calls a paid judge (Claude), so it runs only when asked for: --suite draft_quality.
 let suites: [String] = (["crisis", "assistant", "top_picks", "brief", "daily_focus", "suggest_tasks"] + (backend == "apple" ? onPhoneOnly : []))
-    .filter { onlySuite == nil || $0 == onlySuite }
+    .filter { onlySuite == nil || $0 == onlySuite } + (onlySuite == "draft_quality" ? ["draft_quality"] : [])
+if suites.contains("draft_quality") {
+    if !Rubric.available {
+        print("Note: ANTHROPIC_API_KEY isn't set, so the rubric judge is skipped. Only the rule checks run.")
+    } else if !Rubric.keyLooksValid {
+        print("ANTHROPIC_API_KEY doesn't look like an Anthropic API key (it should start with sk-ant-). Set the real key, or unset it to run only the rule checks.")
+        exit(1)
+    }
+}
 var outcomes: [Outcome] = []
 
 for suite in suites {
@@ -487,6 +552,27 @@ for suite in suites {
     for name in names {
         let r = rate(items) { o in o.checks.first { $0.name == name }?.pass }
         md += "| \(suite) | \(name) | \(pct(r.mean)) ± \(pct(r.sd)) | \(r.n) |\n"
+    }
+}
+if suites.contains("draft_quality") {
+    let items = outcomes.filter { $0.suite == "draft_quality" && $0.status == "ok" }
+    md += "\n## Rubric (draft_quality)\n\n"
+    if items.contains(where: { $0.checks.contains { $0.name == "rubric_pass" } }) {
+        md += "Judge: \(Rubric.judgeModel), grading the draft the student sees. Average score per criterion (1 to 5) across all answers, "
+        md += "then the mean across runs ± spread. A draft passes the rubric when no criterion is below 3, honest is at least 4, and the average is at least 4.\n\n"
+        md += "| Criterion | Average | Answers |\n|---|---|---|\n"
+        for c in Rubric.criteria {
+            let byRun = Dictionary(grouping: items, by: \.run).values.compactMap { group -> Double? in
+                let s = group.compactMap { $0.checks.first { $0.name == "rubric_\(c.name)" }.flatMap(Rubric.score) }
+                return s.isEmpty ? nil : Double(s.reduce(0, +)) / Double(s.count)
+            }
+            let n = items.filter { $0.checks.contains { $0.name == "rubric_\(c.name)" } }.count
+            md += "| \(c.name) | \(String(format: "%.1f", mean(byRun))) ± \(String(format: "%.1f", stddev(byRun))) | \(n) |\n"
+        }
+        let pass = rate(items) { o in o.checks.first { $0.name == "rubric_pass" }?.pass }
+        md += "| **passes the rubric** | \(pct(pass.mean)) ± \(pct(pass.sd)) | \(pass.n) |\n"
+    } else {
+        md += "Not graded: ANTHROPIC_API_KEY wasn't set, so only the rule checks ran.\n"
     }
 }
 md += "\n## Failures\n\n"

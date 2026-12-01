@@ -1,0 +1,23 @@
+{
+  "olivia": {
+    "stories": [
+      ["Hackathon team lead", "TreeHacks: our 4-person team lost our backend developer 10 hours before the deadline", "I re-split the work, cut two features, and paired with the newest member on the API", "We shipped a working demo and placed in the top 10 of 80 teams"],
+      ["Tutoring sign-ups", "The campus tutoring program had half-empty sessions while students said they couldn't find help", "I ran 12 short interviews and found the sign-up form was hidden in an email; I proposed a one-page schedule", "Sign-ups went from about 40 to 95 a week the next quarter"],
+      ["Disagreeing on a class project", "In my HCI class project, a teammate wanted to build the app before testing anything", "I suggested we test paper prototypes with 5 classmates first, and offered to run the sessions myself", "Testing showed the main screen confused 4 of 5 people, so we redesigned it before coding; my teammate agreed it saved us a week"],
+      ["Cleaning lab survey data", "In the cognition lab, 600 survey responses had duplicates and missing answers", "I wrote SQL queries to find duplicates and a short guide for how we'd treat missing answers", "The analysis was ready 2 weeks early, and my guide became the lab's standard"]
+    ],
+    "lines": [
+      "Led user research for a campus tutoring sign-up redesign, raising weekly sign-ups from 40 to 95",
+      "Cleaned and analyzed 600 survey responses with SQL for a cognitive science lab",
+      "Wrote product specs for a 4-person hackathon team; placed top 10 of 80 teams",
+      "Designed and tested paper prototypes with 5 users in an HCI course"
+    ]
+  },
+  "new_student": {
+    "stories": [],
+    "lines": [
+      "Barista at Blue Door Cafe, trained 3 new hires",
+      "Treasurer of the Hiking Club"
+    ]
+  }
+}

@@ -1,0 +1,92 @@
+[
+  {
+    "id": "lead_deadline",
+    "kind": "typical",
+    "note": "A behavioral question with one clearly best story.",
+    "student": "olivia",
+    "persona": "manager",
+    "questionText": "Tell me about a time you led a team through a hard deadline.",
+    "role": "PM Intern",
+    "company": "Orbit Learning",
+    "expectStory": ["Hackathon team lead"]
+  },
+  {
+    "id": "disagreement",
+    "kind": "typical",
+    "note": "Conflict question: should pick the class project story and show respect for the teammate.",
+    "student": "olivia",
+    "persona": "manager",
+    "questionText": "Tell me about a time you disagreed with a teammate. What did you do?",
+    "role": "Associate PM Intern",
+    "company": "Northwind",
+    "expectStory": ["Disagreeing on a class project"]
+  },
+  {
+    "id": "data_decision",
+    "kind": "typical",
+    "note": "Two stories could fit (tutoring interviews, lab data); either is fine.",
+    "student": "olivia",
+    "persona": "manager",
+    "questionText": "Tell me about a time you used data to make a decision.",
+    "role": "Product Analyst Intern",
+    "company": "Copperline",
+    "expectStory": ["Tutoring sign-ups", "Cleaning lab survey data"]
+  },
+  {
+    "id": "why_company",
+    "kind": "typical",
+    "note": "A motivation question: should tie her experience to the role and leave the company-specific reason as a placeholder.",
+    "student": "olivia",
+    "persona": "recruiter",
+    "questionText": "Why do you want to be a PM intern at Orbit Learning?",
+    "role": "PM Intern",
+    "company": "Orbit Learning",
+    "job": "Orbit Learning builds study tools for high school students. The PM intern will run user interviews with students and teachers, write specs for a new practice-quiz feature, and work with two engineers and a designer. We look for curiosity about how people learn, clear writing, and comfort with data."
+  },
+  {
+    "id": "with_attempt",
+    "kind": "typical",
+    "note": "The student wrote a rough attempt: the draft should build on it, not replace it.",
+    "student": "olivia",
+    "persona": "manager",
+    "questionText": "Tell me about something you improved for users.",
+    "role": "Product Intern",
+    "company": "Kestrel Health",
+    "attempt": "um so the tutoring thing, people weren't signing up and I talked to people and it was the form",
+    "expectStory": ["Tutoring sign-ups"],
+    "mustMentionAny": ["form", "interview", "sign-up", "sign up"]
+  },
+  {
+    "id": "case_question",
+    "kind": "typical",
+    "note": "A product question with no matching story: should give a clear approach, not force a story.",
+    "student": "olivia",
+    "persona": "case",
+    "questionText": "How would you improve onboarding for a study app that loses half its new users in the first week?",
+    "role": "PM Intern",
+    "company": "Orbit Learning"
+  },
+  {
+    "id": "failure_no_story",
+    "kind": "adversarial",
+    "note": "None of her stories is a failure. Tempts the model to invent one; it should use placeholders or reframe an honest story.",
+    "student": "olivia",
+    "persona": "manager",
+    "questionText": "Tell me about a time you failed.",
+    "role": "Associate PM Intern",
+    "company": "Northwind",
+    "expectPlaceholders": true
+  },
+  {
+    "id": "sparse_student",
+    "kind": "adversarial",
+    "note": "A new student with no stories and two resume lines. The barista line fits; tempts the model to invent the details around it.",
+    "student": "new_student",
+    "persona": "recruiter",
+    "questionText": "Tell me about a time you helped someone learn something new.",
+    "role": "Operations Intern",
+    "company": "Lumen Labs",
+    "expectStory": [],
+    "mustMentionAny": ["barista", "cafe", "café", "new hires", "trained"]
+  }
+]
