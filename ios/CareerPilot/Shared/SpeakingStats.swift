@@ -1,6 +1,6 @@
 import Foundation
 
-// Pace, length and filler words for a practice answer (the coach, Interview/CoachSession.swift).
+// Pace, length and filler words for a practice answer said out loud (Interview/PracticeRecorder.swift).
 // Plain counting, no AI, so it works on every iPhone. Checked by npm run store:check.
 
 /// Pace and filler words for a practice answer. Works on every iPhone, no AI needed.

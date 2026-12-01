@@ -205,8 +205,8 @@ export type CoachInput = {
 function coachContext(r: CoachInput): string {
   const target = [r.role, r.company && `at ${r.company}`].filter(Boolean).join(" ") || "an internship or new grad role";
   const storyList = r.stories.map((s) => `- ${s.title}: ${[s.situation, s.action, s.result].filter(Boolean).join(" / ")}`).join("\n");
-  const transcript = r.turns.map((t, i) => `${i === 0 ? "Question" : "Follow-up"}: ${t.asked}\nStudent's answer (typed): ${t.answer || "(not answered yet)"}`).join("\n\n");
-  return `The student is practicing for ${target}, typing their answers. This is a ${r.category || "general"} question.
+  const transcript = r.turns.map((t, i) => `${i === 0 ? "Question" : "Follow-up"}: ${t.asked}\nStudent's answer (spoken, transcribed): ${t.answer || "(not answered yet)"}`).join("\n\n");
+  return `The student is practicing out loud for ${target}. This is a ${r.category || "general"} question.
 ${r.tip ? `What a good answer does: ${r.tip}\n` : ""}${r.focus.length ? `Earlier sessions showed they need work on: ${r.focus.join(", ")}.\n` : ""}
 ${r.job ? fence("The job post", r.job) + "\n" : ""}${companyBlock(r.company, r.prep)}
 The student's own resume lines and stories (theirs, so true; use them to know what they could say):
@@ -217,7 +217,7 @@ The practice so far:
 ${transcript}`;
 }
 
-export const coachTurnInstructions = `You are an experienced interview coach running a mock interview with a college student,
+export const coachTurnInstructions = `You are an experienced interview coach running a spoken mock interview with a college student,
 like a sharp interviewer at the company would. You react to what the student actually said and ask the one
 follow-up a real interviewer for this role would ask next. Never ask generic filler questions. Never invent
 facts about the student or the company. Don't ask for personal details like age, address or immigration status.

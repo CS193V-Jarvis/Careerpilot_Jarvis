@@ -15,7 +15,7 @@ Before turning on the cloud AI, the student sees what's sent, what's never sent,
 
 Other than that, it's off by default, so nothing leaves the phone unless the user is happy with it, and they can switch it back whenever they want. Each answer is labeled with which AI wrote it, and the student's name is removed on the phone before anything is sent.
 
-The app doesn't use the microphone. Practice answers, interview debriefs and recruiter call notes are typed, and notes made from them are made by Apple Intelligence on the phone, even when the cloud AI is on.
+Recording a coffee chat or a practice answer uses the microphone only while the student taps Record. Speech becomes text on the phone, the audio is never saved, and the notes are made by Apple Intelligence on the phone, even when the cloud AI is on. Before recording a chat, the student confirms the other person agreed.
 
 The interview coach also runs only on the phone. It remembers scores and things to work on, never what the student said, and they can turn that off or clear it in Profile.
 
