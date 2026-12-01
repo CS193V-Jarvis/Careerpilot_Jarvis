@@ -1380,7 +1380,6 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     ct.contacts.append(Contact(name: "Eli", company: "Kite", role: "Software Engineer"))
     check(ct.peopleInSameRole(for: "t1").map(\.name) == ["Dee"], "people you know in this kind of role elsewhere (a PM, not the engineer)", ct.peopleInSameRole(for: "t1").map(\.name))
     check(!ct.peopleInSameRole(for: "t1").contains { $0.name == "Cam Lee" }, "people at this company aren't listed twice")
-
 }
 
 MainActor.assumeIsolated { run() }
