@@ -38,8 +38,7 @@ If the build fails after pulling new code, use **Product → Clean Build Folder*
 
 ## Sign in
 
-- **Create account:** on the first screen, pick **Create account** and use any email and a password of 8 or more characters. The app checks the password isn't common or in a known data breach.
-- **Try the demo:** signs in to a shared demo account with sample data for a made-up student, Olivia. Everything on it is labeled as sample data, and its date is fixed at Tuesday, November 10. **Reset the demo** is in the **⋯** menu on Home.
+On the first screen, pick **Create account** and use any email and a password of 8 or more characters. The app checks the password isn't common or in a known data breach. There's no shared demo account: anyone could have taken one over with a password shown on screen (#79).
 
 A new account starts with a short setup: you can build your profile from a resume (a PDF or photo, or paste the text), then pick your interests. After that, Home shows a **Get started** list and an optional app tour.
 
