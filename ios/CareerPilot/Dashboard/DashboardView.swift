@@ -82,16 +82,17 @@ struct DashboardView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 header
+                // The numbers show from the start, so it's clear where applications, interviews and
+                // goals go (issue #213). At zero, each says where to add one.
+                statsRow
                 if store.showsGetStarted {
-                    // A new account: first steps instead of three zeros (Dashboard/GetStartedCard.swift).
+                    // A new account: first steps to try (Dashboard/GetStartedCard.swift).
                     GetStartedCard(open: openGetStarted) { lastStep in
                         offerUndo("All first steps done.") {
                             withAnimation { store.toggleGetStarted(lastStep) }
                         }
                     }
                         .transition(.opacity)
-                } else {
-                    statsRow
                 }
                 todayCard
                 EventForYouCard(state: weekEvent) { openTab(.discover) }

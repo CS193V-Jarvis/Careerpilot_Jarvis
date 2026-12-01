@@ -58,7 +58,7 @@ The iPhone app is checked against Jakob Nielsen's [10 usability heuristics](http
 - **Removed:** about 45 lines of small grey text that only explained what a section or button does (#215). Kept: AI and sample-data labels, what's sent to the AI, warnings, empty-state directions and gesture hints.
 - Home is one greeting, three numbers, one Today card and one event; the Today card has a single To do list.
 - Short rows instead of big cards on Jobs; tips can be dismissed with Got it.
-- **Changed:** a new account's Home shows **Get started** (four first steps, "1 of 4 done") in place of the numbers row, and the + tip waits until it's done or hidden.
+- **Changed:** a new account's Home shows **Get started** (four first steps, "1 of 4 done") under the numbers row (which shows from the start, #213), and the + tip waits until it's done or hidden.
 - **Removed:** the filler "Career Pilot uses your profile…" box at the end of Profile.
 
 ## 9. Help people recognize, diagnose and recover from errors
