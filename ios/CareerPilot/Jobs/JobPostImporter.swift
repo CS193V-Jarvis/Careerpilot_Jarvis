@@ -1,7 +1,7 @@
 import Foundation
 
 // Brings a crawled job's full post into the app once the student uses it: saving a role from the Jobs
-// tab, preparing for it on the Interview tab, or tailoring a resume for it. The post then feeds resume
+// tab, preparing for it on the Interview tab, or writing its cover letter. The post then feeds resume
 // keywords (Tailoring.swift), role suggestions and interview question sets (QuestionSets.swift).
 //
 // The crawler (server/jobs) only keeps each role's title, company, place and link, so the phone fetches

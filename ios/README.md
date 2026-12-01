@@ -107,7 +107,7 @@ A pretend iPhone opens on your screen and shows the app.
 | `CareerPilot/Profile/ProfileStrength.swift` | "Profile 60% complete" and the next thing to add |
 | `CareerPilot/Profile/Resume/` | **Build your profile from your resume**: the first step after signing up, and "Update from my resume" on Profile. `ResumeFlow.swift` is the screens; `ResumeText.swift` gets the text from a PDF, photo or camera scan (on the phone); `ResumeParser.swift` reads education, skills, titles, places and interest areas without AI; `ResumeAI.swift` adds Apple Intelligence's suggestions; `ResumeFindings.swift` merges them for the review; `ResumeApply.swift` saves what you keep. Test the reader with `npm run resume:check` (sample resumes in `ios/scripts/resume_check/`) |
 | `CareerPilot/Shared/Education.swift` | Education on the profile: level (including "Not in school"), school, major or program, graduation; all optional |
-| `CareerPilot/Resume/` | The Resume page (opens from Profile), cover letters and tailoring |
+| `CareerPilot/Resume/` | The Resume page (opens from Profile) and cover letters |
 | `CareerPilot/Interview/` | The Interview tab: practice questions, the story bank, the mock interview and the coach |
 | `CareerPilot/Shared/LiveTranscriber.swift` | Speech to text on the phone, for spoken answers and notes |
 | `CareerPilot/Jobs/` | The Jobs tab: stages, filters and adding roles |
@@ -131,7 +131,7 @@ A pretend iPhone opens on your screen and shows the app.
 | `CareerPilot/AI/AIViews.swift` | How AI results look on screen |
 | `CareerPilot/Shared/Components.swift` | Pieces several pages use: chips, section titles, agent notes, draft sheets, the pop-up message |
 | `CareerPilot/Shared/CareerStore.swift` | The app's data. The website's sample data is used only by the development tier's test login |
-| `CareerPilot/Shared/CareerStore+Resume.swift` | Resume, tailoring and draft-writing logic |
+| `CareerPilot/Shared/CareerStore+Resume.swift` | Resume and draft-writing logic |
 | `CareerPilot/Shared/CareerStore+Interview.swift` | Practice questions and story logic |
 | `CareerPilot/Shared/CloudSave.swift` | Saving to your account (the `userdata` Neon Function), and keeping the newer copy |
 | `CareerPilot/Shared/CareerStore+Jobs.swift` | Job stages, filters and status lines |

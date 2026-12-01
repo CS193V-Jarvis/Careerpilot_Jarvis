@@ -2,18 +2,17 @@ import SwiftUI
 import UIKit
 
 // Jobs → a job → "What they're looking for": the Job Reader's read of the post (JobReader.swift), with
-// ✓ on what your resume already shows, then the Writer (Writer.swift): rewrites of your best-fitting
-// resume lines for this job, and the cover letter.
+// ✓ on what your resume already shows, then the Writer (Writer.swift): the cover letter. With no post
+// yet, you paste it here.
 
 struct JobReadView: View {
     let applicationID: String
     @Environment(CareerStore.self) private var store
     @State private var reading = false
     @State private var fetching = false
-    @State private var rewriting = false
-    @State private var rewrites: [LineRewrite] = []
     @State private var problem: String?
     @State private var writingLetter = false
+    @State private var pasting = ""
 
     var body: some View {
         if let app = store.application(applicationID) {
@@ -107,39 +106,10 @@ struct JobReadView: View {
     private func writerSection(_ app: JobApplication) -> some View {
         Section {
             Button { writingLetter = true } label: { Label("Draft a cover letter", systemImage: "envelope.open") }
-            if JobAgents.aiAvailable && !store.bullets.isEmpty {
-                Button {
-                    Task { await rewrite() }
-                } label: {
-                    if rewriting { HStack { ProgressView(); Text("Rewriting your lines…") } }
-                    else { Label("Rewrite my resume lines for this job", systemImage: "wand.and.stars") }
-                }
-                .disabled(rewriting)
-            }
-            ForEach(rewrites) { r in
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(r.text)
-                    Text("Was: \(r.original)").font(.caption).foregroundStyle(Theme.ink2)
-                    if !r.uses.isEmpty {
-                        Text("Uses: \(r.uses.joined(separator: ", "))").font(.caption).foregroundStyle(Theme.agent)
-                    }
-                    HStack {
-                        Button("Use for \(app.company)") {
-                            store.useRewrite(applicationID, lineID: r.lineID, text: r.text)
-                            rewrites.removeAll { $0.lineID == r.lineID }
-                        }
-                        .buttonStyle(.borderedProminent)
-                        Button("Skip") { rewrites.removeAll { $0.lineID == r.lineID } }
-                            .buttonStyle(.bordered)
-                    }
-                    .font(.footnote)
-                }
-                .padding(.vertical, 4)
-            }
         } header: {
             Text("The Writer")
         } footer: {
-            Text("Uses only what’s on your master resume. Rewrites keep your numbers and go into this job’s tailored resume; your master resume doesn’t change.")
+            Text("Uses only what’s on your master resume.")
         }
     }
 
@@ -149,8 +119,18 @@ struct JobReadView: View {
             if fetching || app.postingURL != nil && app.jobText == nil {
                 HStack { ProgressView(); Text("Getting the job post…") }
             }
-            Text("Add \(app.company)’s job post to see what they’re looking for. Paste it on Jobs → the job → Tailor my resume.")
+            Text("Add \(app.company)’s job post to see what they’re looking for.")
                 .foregroundStyle(Theme.ink2)
+            TextEditor(text: $pasting)
+                .frame(minHeight: 120)
+                .overlay(alignment: .topLeading) {
+                    if pasting.isEmpty {
+                        Text("Paste the job description here").foregroundStyle(Theme.ink2)
+                            .padding(.top, 8).padding(.leading, 5).allowsHitTesting(false)
+                    }
+                }
+            Button("Use this job post") { store.setJobText(applicationID, pasting) }
+                .disabled(pasting.trimmingCharacters(in: .whitespacesAndNewlines).count < 50)
         }
     }
 
@@ -163,17 +143,6 @@ struct JobReadView: View {
             store.jobReads[applicationID] = try await JobAgents.read(applicationID, store: store)
         } catch {
             problem = "Couldn’t read it with AI right now (\(error.localizedDescription)). The read above still comes from the post."
-        }
-    }
-
-    private func rewrite() async {
-        rewriting = true; problem = nil
-        defer { rewriting = false }
-        do {
-            rewrites = try await JobAgents.rewrites(applicationID, store: store)
-            if rewrites.isEmpty { problem = "No rewrites passed the checks this time (they can’t add numbers or skills you don’t have)." }
-        } catch {
-            problem = "Couldn’t rewrite lines right now. \(error.localizedDescription)"
         }
     }
 }

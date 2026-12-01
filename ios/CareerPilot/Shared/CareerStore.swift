@@ -32,7 +32,7 @@ struct JobApplication: Identifiable, Codable {
     /// Each interview round. `interview` above follows the next round (see setRounds).
     var rounds: [InterviewRound]? = nil
     var offer: OfferDetails? = nil
-    /// The job post's text, pasted or fetched from `postingURL`, for tailoring the resume.
+    /// The job post's text, pasted or fetched from `postingURL`, for the Job Reader, cover letters and interview prep.
     var jobText: String? = nil
     /// Notes from recruiter calls (Debrief.swift), newest last. Only the student's own words.
     var callNotes: String? = nil
@@ -411,9 +411,10 @@ final class CareerStore {
     /// What candidates and career guides report about each job's company interviews (a web search on the
     /// server), by application id. Shared by the interview coach and the interview agent: one search per job.
     var companyResearch: [String: CompanyResearch] = [:]
-    /// Which application the "Tailor for a role" card is showing.
+    /// From "Tailor my resume" (removed): kept so saved data still loads and saves unchanged.
     var tailorID = "a1"
-    /// Each job's tailored resume (Profile/Resume/Tailoring.swift), by application id.
+    /// Each job's tailored resume from before the feature was removed, by application id. Not shown
+    /// or used any more; removing a job still deletes its version.
     var tailored: [String: TailoredResume] = [:]
 
     /// People met for coffee chats and networking (CareerStore+Contacts.swift).

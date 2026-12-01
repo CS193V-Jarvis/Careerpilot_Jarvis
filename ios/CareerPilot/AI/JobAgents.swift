@@ -149,31 +149,6 @@ enum JobAgents {
         return text
     }
 
-    /// Rewrites of the best-fitting master resume lines for this job, each checked (Writer.checkRewrite).
-    @MainActor
-    static func rewrites(_ applicationID: String, store: CareerStore) async throws -> [LineRewrite] {
-        guard let app = store.application(applicationID) else { throw AIError.unavailable }
-        let read = store.jobRead(for: applicationID)
-        let lines = store.bestLines(for: applicationID, limit: 6)
-        guard !lines.isEmpty else { return [] }
-        let request = RewriteRequest(company: String(app.company.prefix(60)), role: String(app.role.prefix(80)),
-                                     keywords: read?.keywords ?? [], mustHave: read?.mustHave ?? [],
-                                     lines: lines.enumerated().map { NumberedLine(number: $0 + 1, text: String($1.text.prefix(200))) },
-                                     skills: Array(store.skills.map(\.name).prefix(20)))
-        let (answer, _) = try await cloudThenPhone({ try await CloudAI.agent("rewrite_lines", request, as: RewriteAnswer.self).lines },
-                                                   phone: { try await rewritesOnDevice(request) })
-        var out: [LineRewrite] = []
-        for item in answer where (1...lines.count).contains(item.number) {
-            let line = lines[item.number - 1]
-            guard !out.contains(where: { $0.lineID == line.id }),
-                  let text = Writer.checkRewrite(original: line.text, rewrite: item.text, studentText: store.studentText, read: read)
-            else { continue }
-            let uses = (read?.keywords ?? []).filter { Tailoring.has($0, in: text) }
-            out.append(LineRewrite(lineID: line.id, original: line.text, text: text, uses: uses))
-        }
-        return out
-    }
-
     static let writerInstructions = """
         You are the Writer in a college student's job-search app. You write like a strong career coach: specific, \
         warm and short, in the student's voice.

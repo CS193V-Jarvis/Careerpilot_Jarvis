@@ -1,6 +1,6 @@
 import Foundation
 
-// The Writer: drafts a cover letter and rewrites resume lines for one job, from the student's master
+// The Writer: drafts a cover letter for one job (and strengthens a resume line), from the student's master
 // resume (Resume page) and the Job Reader's read of the post (JobReader.swift). AI writes the first
 // draft (JobAgents.swift); these rules check it, because a cover letter that claims something the
 // student never did is worse than none:
@@ -29,16 +29,6 @@ struct CoverLetterDraft: Codable, Equatable {
         source = (try? c.decodeIfPresent(String.self, forKey: .source)) ?? "Template"
         checks = (try? c.decodeIfPresent([String].self, forKey: .checks)) ?? []
     }
-}
-
-/// A suggested rewrite of one master resume line for this job.
-struct LineRewrite: Equatable, Identifiable {
-    var id: String { lineID }
-    let lineID: String
-    let original: String
-    let text: String
-    /// The post's words it now uses.
-    let uses: [String]
 }
 
 enum Writer {

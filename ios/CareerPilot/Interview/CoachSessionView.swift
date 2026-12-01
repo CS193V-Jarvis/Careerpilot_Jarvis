@@ -219,12 +219,11 @@ struct CoachSessionView: View {
         .background(Theme.agentSoft, in: RoundedRectangle(cornerRadius: 12))
     }
 
-    /// The job, the company research and the student's own facts, for the cloud coach. Resume lines
-    /// come from this job's tailored version when there is one (what they'll actually send), else the master.
+    /// The job, the company research and the student's own facts (master resume lines and stories),
+    /// for the cloud coach.
     private func coachContext() -> CoachSession.Context {
         let app = applicationID.flatMap { store.application($0) }
-        let lines = app.flatMap { store.resumeDoc(for: $0.id) }.map { doc in doc.groups.flatMap(\.entries).flatMap(\.bullets) }
-            ?? store.bullets.map(\.text)
+        let lines = store.bullets.map(\.text)
         let stories = store.stories.map { CloudAI.StoryData(title: $0.title, situation: $0.situation, action: $0.action, result: $0.result) }
         let id = app?.id
         return CoachSession.Context(

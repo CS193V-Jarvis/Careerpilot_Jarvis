@@ -643,7 +643,6 @@ struct PostingDetailSheet: View {
 
     @Environment(CareerStore.self) private var store
     @Environment(\.dismiss) private var dismiss
-    @State private var tailoringID: String?
 
     var body: some View {
         NavigationStack {
@@ -705,13 +704,6 @@ struct PostingDetailSheet: View {
                             Label("Save to tracker", systemImage: "bookmark")
                         }
                     }
-                    // Tailoring works on a role in your tracker, so it's saved first if needed.
-                    Button {
-                        if !store.hasSaved(posting) { onSaved(posting) }
-                        tailoringID = store.application(for: posting)?.id
-                    } label: {
-                        Label("Tailor my resume for this role", systemImage: "doc.text.magnifyingglass")
-                    }
                     if store.hiddenRoles.contains(posting.id) {
                         Button {
                             store.unhide(posting)
@@ -732,9 +724,6 @@ struct PostingDetailSheet: View {
             }
             .navigationTitle("Role")
             .navigationBarTitleDisplayMode(.inline)
-            .sheet(item: Binding(get: { tailoringID.map(TailorTarget.init) }, set: { tailoringID = $0?.id })) { target in
-                TailorSheet(applicationID: target.id)
-            }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
@@ -748,6 +737,3 @@ struct PostingDetailSheet: View {
         RoleFilters.Degree(rawValue: id)?.name ?? id
     }
 }
-
-/// A tracker entry to tailor the resume for, as a sheet item.
-struct TailorTarget: Identifiable { let id: String }

@@ -1,6 +1,6 @@
 import Foundation
 
-// Gets a job post's text from its web page, for tailoring the resume. Runs on the phone.
+// Gets a job post's text from its web page, for the Job Reader and cover letters. Runs on the phone.
 // The page is someone else's website, so its text is treated only as data: it's matched against
 // keyword lists here, and if it's sent to the cloud AI, the server fences it as untrusted.
 

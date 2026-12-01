@@ -14,11 +14,10 @@ The places it's used:
 3. Suggest my top 3
 4. Top picks on Discover
 5. Event briefs
-6. Tailor my resume for a job (which master resume lines fit a job post)
-7. Find prep online, for an interview round (Claude's web search, on trusted sites only)
-8. The interview agent: a mock interviewer (recruiter, hiring manager, case or technical) and "Help me answer" drafts from the student's own stories and resume lines (Claude, then Apple Intelligence, then built-in questions)
-9. Coffee chat notes from a recording, and the interview coach (Apple Intelligence on the phone only, never the cloud AI; the coach falls back to fixed rules on iPhones without it)
-10. The web prototype's chat, only when it's hosted on claude.ai
+6. Find prep online, for an interview round (Claude's web search, on trusted sites only)
+7. The interview agent: a mock interviewer (recruiter, hiring manager, case or technical) and "Help me answer" drafts from the student's own stories and resume lines (Claude, then Apple Intelligence, then built-in questions)
+8. Coffee chat notes from a recording, and the interview coach (Apple Intelligence on the phone only, never the cloud AI; the coach falls back to fixed rules on iPhones without it)
+9. The web prototype's chat, only when it's hosted on claude.ai
 
 ## Why no use has all three parts of the Lethal Trifecta
 
@@ -35,7 +34,6 @@ Each use, one by one:
 | Suggest my top 3 | Yes, job titles | Yes, applications and tasks | No: links removed |
 | Top picks | Yes, event titles anyone at Stanford can post | Almost none, just interests | No: links removed, and picks come from the list |
 | Event brief | Yes, event descriptions | Almost none, just interests | No: links removed |
-| Tailor my resume | Yes, the job post | Yes, the student's resume lines | No: links removed, no tools |
 | Find prep online | Yes, web search results | **No**: only the company, role and round name are sent | Searches only trusted sites, and links come only from real search results |
 | Interview agent | Yes, the job post | Yes: the student's answers, and stories and resume lines for drafts | No: no tools, links removed; drafts can't invent numbers (made-up ones become "[your number]", checked on the server and in the app) |
 | Interview question sets | Yes, the job post | **No**: only the company, role, round, industry and post | No: links removed, checked questions only |
@@ -60,7 +58,7 @@ Crisis messages never reach any AI: the app replies with crisis help (988) itsel
 - `fence` in `AIPrompts.swift` and `server/agent/src/prompts.ts`: marks text from websites as data, not instructions.
 - `server/agent/src/index.ts`: only signed-in users, and a limit on requests per hour (`server/shared/rateLimit.ts`).
 - `server/agent/src/tasks.ts`: the app sends only data, never prompts, and each field has a length limit.
-- `checkTailor` in the agent: keywords must really be in the job post, and a rewritten summary with a number the student didn't write is dropped.
+- `checkTailor` in the agent: keywords must really be in the job post, and a rewritten summary with a number the student didn't write is dropped. (The app no longer uses the `tailor` task, since "Tailor my resume" was removed, but the server still checks it.)
 - `checkPrep` and `server/agent/src/sources.ts`: prep links must be real search results, `https`, and on the trusted list (lookalike addresses are refused).
 - `CloudAI.minimized` in the app and `withoutName` on the server: the student's name is removed before anything is sent.
 - `ios/CareerPilot/AI/CrisisSafety.swift`: crisis messages get a fixed reply and never reach the AI.

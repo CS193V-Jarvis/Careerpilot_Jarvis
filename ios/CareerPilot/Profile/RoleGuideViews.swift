@@ -67,16 +67,12 @@ struct RoleGuideView: View {
 struct RoleSuggestionsView: View {
     let applicationID: String
     @Environment(CareerStore.self) private var store
-    @State private var tailoring = false
 
     var body: some View {
         if let s = store.suggestions(for: applicationID), let app = store.application(applicationID) {
             List {
                 Section("Next step") {
                     Text(s.nextStep)
-                    if app.stage == .saved || app.stage == .applied {
-                        Button("Tailor my resume for \(app.company)") { tailoring = true }
-                    }
                 }
                 if !s.skillsToLeadWith.isEmpty || !s.skillsToShow.isEmpty {
                     Section {
@@ -136,7 +132,6 @@ struct RoleSuggestionsView: View {
             }
             .navigationTitle("Suggested for \(app.company)")
             .navigationBarTitleDisplayMode(.inline)
-            .sheet(isPresented: $tailoring) { TailorSheet(applicationID: applicationID) }
         } else {
             ContentUnavailableView("This role was removed", systemImage: "briefcase")
         }

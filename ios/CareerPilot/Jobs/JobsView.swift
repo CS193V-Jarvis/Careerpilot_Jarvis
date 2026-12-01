@@ -318,7 +318,6 @@ struct StageSheet: View {
     let onRemove: () -> Void
     @State private var confirmingRemove = false
     @State private var askingDate = false
-    @State private var tailoring = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openTab) private var openTab
     @Environment(CareerStore.self) private var store
@@ -356,8 +355,6 @@ struct StageSheet: View {
                     NavigationLink("Deadline, interview rounds and offer") {
                         ApplicationDetailsForm(applicationID: application.id)
                     }
-                    Button("Tailor my resume for this role") { tailoring = true }
-                        .sheet(isPresented: $tailoring) { TailorSheet(applicationID: application.id) }
                 }
                 Section("Move to") {
                     ForEach(Stage.allCases, id: \.self) { stage in

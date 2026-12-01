@@ -317,7 +317,7 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
           "at most 15 keywords")
     check(Tailoring.has("stakeholder", in: "Worked with stakeholders.") && !Tailoring.has("SQL", in: "MySQLite"), "whole words, plurals OK")
 
-    print("14. Picking lines and the tailored version")
+    print("14. Matching resume lines to a job post")
     let tl = emptyStore()
     tl.addBullet(section: "Cafe", text: "Served 150 customers a shift")
     tl.addBullet(section: "Lab", text: "Ran SQL queries on survey data and built dashboards")
@@ -325,10 +325,7 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     let kws = ["SQL", "dashboards", "user research"]
     let ranked = Tailoring.rank(tl.bullets, by: kws)
     check(ranked.map(\.line.section) == ["Lab", "Club", "Cafe"], "lines with more keywords come first", ranked.map(\.line.section))
-    let draft = Tailoring.draft(lines: tl.bullets, summary: "Hi", keywords: kws)
-    check(draft.lineIDs.count == 2, "the first draft uses only lines that show a keyword", draft.lineIDs.count)
-    check(Tailoring.draft(lines: tl.bullets, summary: "", keywords: ["Kubernetes"]).lineIDs.count == 3, "if none match, it starts with every line")
-    check(Tailoring.draft(lines: [], summary: "", keywords: kws).lineIDs.isEmpty, "no lines: an empty draft, no crash")
+    check(Tailoring.rank([], by: kws).isEmpty, "no lines: nothing ranked, no crash")
     tl.addApplication(company: "Acme", role: "PM")
     let appID = tl.applications[0].id
     check(tl.keywords(for: tl.applications[0]).isEmpty, "no job post yet: no keywords (real accounts don't get demo ones)")
@@ -336,13 +333,6 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     check((tl.application(appID)?.jobText?.count ?? 0) == Tailoring.maxJobText, "a pasted post is trimmed and cut to 8,000")
     tl.setJobText(appID, "   ")
     check(tl.application(appID)?.jobText == nil, "pasting only spaces clears it")
-    tl.saveTailored(appID, TailoredResume(lineIDs: draft.lineIDs + ["deleted-line"], summary: String(repeating: "s", count: 900), keywords: kws, updated: .distantPast))
-    check(tl.tailored[appID]?.lineIDs == draft.lineIDs, "lines that aren't on the master resume are dropped")
-    check(tl.tailored[appID]?.summary.count == 400, "the summary is cut to 400")
-    tl.removeBullet(draft.lineIDs[0])
-    let out = tl.tailoredPlainText(appID) ?? ""
-    check(!out.contains("SQL queries") && !out.contains("Lab") && out.contains("Club"), "a line deleted from the master resume disappears from the tailored one", out)
-    check(tl.tailoredPlainText("nope") == nil, "no tailored version: nil, no crash")
 
     print("15. Reading a job page's text")
     let html = """
@@ -481,7 +471,7 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     var s1 = sg.suggestions(for: job)!
     check(s1.guide.id == "product" && s1.skillsToLeadWith.isEmpty && s1.skillsToShow.count == 6, "empty profile: every guide skill is to show (up to 6)", s1.skillsToShow)
     check(s1.stories.isEmpty && s1.people.isEmpty && s1.peopleTip?.contains("Acme") == true, "no stories or people: a tip to find someone at Acme")
-    check(s1.nextStep.hasPrefix("Make a resume version for Acme"), "saved, no tailored resume: make one first", s1.nextStep)
+    check(s1.nextStep == "Apply to Acme on their site.", "saved, no deadline: apply on their site", s1.nextStep)
     sg.skills = [Skill(name: "SQL", level: 2)]
     sg.addBullet(section: "Club", text: "Helped with user research")
     s1 = sg.suggestions(for: job)!
@@ -639,17 +629,7 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     ss.updateStory("missing", title: "x", situation: "", action: "", result: "")
     check(ss.stories.count == 2, "editing a story that doesn't exist does nothing")
 
-    print("24. Tailored versions keep your rewording for one job")
-    let tr = CareerStore()
-    let line = tr.bullets[0]
-    let tAppID = tr.applications[0].id
-    tr.saveTailored(tAppID, TailoredResume(lineIDs: [line.id, tr.bullets[1].id], summary: "S", keywords: [], updated: day("2026-11-10"),
-                                          edits: [line.id: "Led StudyLoop's growth to 600 users with user interviews",
-                                                  tr.bullets[1].id: tr.bullets[1].text, "not-chosen": "x"]))
-    let tv = tr.tailored[tAppID]!
-    check(tv.edits?.count == 1 && tv.edits?[line.id] != nil, "only real rewordings of chosen lines are kept", tv.edits as Any)
-    check(tr.tailoredPlainText(tAppID)?.contains("with user interviews") == true, "the version's text uses the reworded line")
-    check(tr.bullets[0].text == line.text, "the master resume keeps its own wording")
+    print("24. Tailored versions saved before the feature was removed still load")
     let oldVersion = try? JSONDecoder().decode(TailoredResume.self, from: Data(#"{"lineIDs":["b1"],"summary":"S","keywords":[],"updated":0}"#.utf8))
     check(oldVersion != nil && oldVersion?.edits == nil, "versions saved before rewording existed still load")
 
@@ -689,10 +669,10 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
           "the line that shows the post's keywords comes first", withPost)
     check(withPost.hasSuffix("Sam"), "signed with your name (added on the phone)")
     let firstLine = lt.bullets.first { $0.text.contains("SQL") }!
-    lt.saveTailored(lid, TailoredResume(lineIDs: [firstLine.id], summary: "", keywords: [], updated: day("2026-11-10"),
-                                        edits: [firstLine.id: "Analyzed retention for 600 users with SQL and user interviews"]))
-    check(lt.coverLetterDraft(for: lt.applications[0]).contains("Analyzed retention for 600 users"), "it uses your tailored version's rewording for that job")
-    check(lt.coverLetterLines(for: lt.applications[0], limit: 6).count == 1, "the AI gets the tailored version's lines")
+    lt.tailored[lid] = TailoredResume(lineIDs: [firstLine.id], summary: "", keywords: [], updated: day("2026-11-10"),
+                                      edits: [firstLine.id: "Analyzed retention for 600 users with SQL and user interviews"])
+    check(!lt.coverLetterDraft(for: lt.applications[0]).contains("Analyzed retention for 600 users"), "an old tailored version is ignored: the letter uses the master resume")
+    check(lt.coverLetterLines(for: lt.applications[0], limit: 6).count == 2, "the AI gets the master resume's lines")
 
     print("\nCheck-ins (reminders on the phone)")
     let noon = day("2026-11-10", "12:00") // the demo's Tuesday, at noon
@@ -1279,17 +1259,6 @@ func day(_ s: String, _ t: String = "00:00") -> Date { Demo.date(s, t) }
     check(letter.text.contains("I bring SQL"), "and the post's keywords you have", letter.text)
     jr.coverLetters["j1"] = CoverLetterDraft(text: "My saved draft", made: day("2026-11-10"), source: "Claude", checks: [])
     check(jr.coverLetter(for: "j1")?.text == "My saved draft", "a saved draft comes back")
-    jr.useRewrite("j1", lineID: "b1", text: "Built SQL dashboards that 12 club leaders used weekly")
-    check(jr.tailoredPlainText("j1")?.contains("Built SQL dashboards that 12 club leaders used weekly") == true, "a rewrite goes into this job's tailored resume")
-    check(jr.bullets[0].text == "Built SQL dashboards for 12 club leaders", "the master resume doesn't change")
-    jr.useRewrite("j1", lineID: "nope", text: "x"); jr.useRewrite("gone", lineID: "b1", text: "x")
-    check(jr.tailored["gone"] == nil, "a rewrite for a missing job or line does nothing")
-    // Saving from the tailoring screen keeps the Writer's rewrite (TailorSheet passes it back in).
-    let keep = jr.tailored["j1"]!
-    jr.saveTailored("j1", TailoredResume(lineIDs: keep.lineIDs, summary: "For Payly", keywords: [], updated: .distantPast,
-                                         edits: nil, rewrites: keep.rewrites))
-    check(jr.tailoredPlainText("j1")?.contains("12 club leaders used weekly") == true && jr.tailored["j1"]?.summary == "For Payly",
-          "saving the tailored resume keeps the Writer's rewrite", jr.tailoredPlainText("j1") ?? "nil")
     jr.removeApplication("j1")
     check(jr.jobReads["j1"] == nil && jr.coverLetters["j1"] == nil, "removing the job removes its read and letter")
     let oldDraft = #"{"text":"Hi"}"#
