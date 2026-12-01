@@ -1,7 +1,7 @@
 import SwiftUI
 
 // The Job Tracker page, rebuilt from the website's renderJobs():
-// this week's progress, real open roles for your interests (JobPostings.swift), your applications
+// real open roles for your interests (JobPostings.swift), your applications
 // by stage, and adding roles.
 
 /// Which pop-up sheet the Job Tracker has open.
@@ -38,7 +38,6 @@ struct JobsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                summaryCard
                 OpenRolesSection(state: openRoles,
                                  onRetry: { Task { await loadOpenRoles(refresh: true) } },
                                  onEditInterests: { sheet = .editInterests },
@@ -90,39 +89,6 @@ struct JobsView: View {
         } catch {
             openRoles = .failed
         }
-    }
-
-    // MARK: This week
-
-    private var summaryCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 16) {
-                stat("\(store.sentThisWeek)/\(store.weeklyApplyTarget)", "applied this week")
-                stat("\(store.followUpsThisWeek)/\(store.weeklyFollowUpTarget)", "follow-ups")
-                stat("\(store.totalSent)", "sent in total")
-            }
-            // One segment per application in this week's target.
-            HStack(spacing: 4) {
-                ForEach(0..<store.weeklyApplyTarget, id: \.self) { index in
-                    Capsule()
-                        .fill(index < store.sentThisWeek ? Theme.kept : Theme.line)
-                        .frame(height: 6)
-                }
-            }
-        }
-        .card()
-    }
-
-    private func stat(_ number: String, _ label: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(number)
-                .font(.title2.bold())
-                .monospacedDigit()
-            Text(label)
-                .font(.footnote)
-                .foregroundStyle(Theme.ink2)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: No applications
