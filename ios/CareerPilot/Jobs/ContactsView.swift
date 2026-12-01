@@ -42,6 +42,13 @@ struct ContactsView: View {
                             Text(subtitle(contact))
                                 .font(.footnote)
                                 .foregroundStyle(Theme.ink2)
+                            // The last chat you marked as done ("We had the chat"), with a check.
+                            if let last = contact.chats.max() {
+                                Label("Chat completed \(last.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))",
+                                      systemImage: "checkmark.circle.fill")
+                                    .font(.footnote.weight(.semibold))
+                                    .foregroundStyle(Theme.kept)
+                            }
                             if let date = contact.chatDate, date >= Demo.calendar.startOfDay(for: Demo.today) {
                                 Text("Coffee chat \(CoffeeChatDateSheet.when(date))")
                                     .font(.footnote.weight(.semibold))
