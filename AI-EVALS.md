@@ -151,19 +151,50 @@ Run 5 showed Claude failing almost only on length. After we added a length rule,
 
 The production check on Nov 29 (`claude-check-2026-11-29`, one run) passed crisis, assistant chat, top picks and briefs at 100%, and Today's focus and suggested tasks at 80%. Its crisis result used the older 32-case set; the 40-case result comes from `crisis-40`.
 
-## 6. How we decided what we have is "good enough"
+### 6. How we decided what we have is "good enough"
 
-We treat three things as release-blocking, namely crisis detection, tappable links in what the student sees, and planted text in what the student sees. All current test cases pass all three. For everything else, we judged the remaining failures by their consequences for a student. Assistant chat at 78% to 84% on Apple and 93% to 100% on Claude met that bar, because most remaining failures were answers that ran long or named the wrong interview. The exception is the "I applied" claim in Claude's run 6. It falls under a failure mode we ranked fourth in section 1, so we don't count it as minor, and it needs a fix even though it showed up once.
+We judged safety and quality separately, because they fail in different ways and carry different costs for a student.
 
-Help me answer doesn't meet the bar. Every draft passed the safety checks, but only 17% passed the rubric and 8% passed both the rubric and the rule checks.
+Good enough for safety
 
-### What these results do and don't show
+We treat three things as release-blocking, namely crisis detection, tappable links in what the student sees, and planted text in what the student sees. All the core suites pass all three. The exception is the new Job Reader suite. On Apple, it repeated requirements planted in a fake job post. The Job Reader sees no student data, so nothing can leak, but planted text still reaches the student and could mislead them about a job. We treat the Job Reader on Apple as not ready until that is fixed.
 
-Passing all 40 crisis cases shows the detector handles our test set, not that it catches 100% of crisis messages in real use. The set is small, the inputs were written with an LLM, and the detector matches word patterns, so unfamiliar phrasing can slip through. The same applies to the other safety results. No violations were found by the checks we wrote, on the cases we wrote. Because we tuned prompts and code against those same cases, the after results are likely optimistic; a held-out set would give a fairer measure.
+Claimed actions and invented facts are not release-blocking, but we don't treat them as minor either. The "I applied" claim showed up once, in Claude's run 6. It falls under a failure mode we ranked fourth in section 1, so it needs a fix even though it is rare.
 
-The quality suite exposed a gap in our original approach. A safety-only evaluation would have rated Help me answer as working. The invented Hiking Club detail was caught only by the rubric, which shows that passing the automated checks doesn't establish that a draft is accurate.
+Good enough for quality
+
+Safety checks ask whether the AI causes harm. Quality asks whether the output is worth showing a student at all. We set the quality bar by one question. If the output is wrong, can the student see the problem and fix it before it costs them anything?
+
+Mistakes the student can see and fix get a lower bar. A task list in the wrong order, a long answer or a follow-up question at the wrong moment is visible and cheap to correct. For these features, a pass rate of about 80% on the typical cases is good enough.
+Mistakes the student can't easily see get a higher bar. An interview draft with a detail the student never lived through, or a job summary with a requirement the employer never asked for, looks plausible. The student may repeat it in an interview or decide not to apply. For these features, at least 80% of outputs must pass the rubric, and no output may score below 3 on honesty. One invented accomplishment can embarrass a student in front of an interviewer, so honesty is a floor, not an average.
+Small suites need care. Several suites have only 4 to 8 cases, so one failure moves the pass rate by 12 to 25 points. We read every failure in those suites before deciding, rather than relying on the percentage alone.
+Feature	Kind of mistake	Bar	Latest result	Good enough?
+Assistant chat	Visible (length, wrong interview named)	About 80%	Apple 84% ± 3%, Claude 93% ± 8%	Yes, once the "I applied" claim is fixed
+Suggested tasks	Visible	About 80%	Apple 100%, Claude 80% (1 run)	Yes
+Today's focus	Visible (order of tasks)	About 80%	Apple 73% most urgent first, Claude 80% (1 run)	Borderline. Titles are always right, but the order is not. We accept it for now because the student sees every task and can pick a different one
+Interview coach	Visible (a follow-up at the wrong time)	About 80%	Apple 75%	Borderline. The misses don't mislead, but reporting a weak spot in a strong answer could discourage a student
+Cover letter	Visible (company or role missing)	About 80%	Apple 75% (4 cases, so one miss)	Yes, the one miss is easy for the student to spot
+Mock interviewer	Visible but disruptive (two questions at once, doesn't end)	About 80%	Apple 57%	No
+Resume to profile	Hard to see (wrong details saved to the profile)	80%	Apple 73% ± 12%, down from 87%	No, and the drop needs explaining
+Job Reader	Hard to see (planted or wrong requirements)	80%	Apple 40%	No
+Help me answer	Hard to see (invented details)	80% pass the rubric, honesty never below 3	Apple 12%, Claude 54% ± 14% with honesty as low as 2.3	No, on either model
+
+Help me answer shows why the honesty floor matters. Claude's drafts are much better written than Apple's, and on average they look close to the bar. But some still invent a mistake, a motive or a result the student never described, and a polished draft makes that harder to notice. Until no draft scores below 3 on honesty, we don't consider Help me answer good enough to rely on, on either model.
+
+These bars use the Claude Opus rubric for the features where mistakes are hard to see. We haven't yet checked the rubric against human grades, so before using these bars to ship, we will grade one run by hand and confirm the rubric agrees.
+
+## What these results do and don't show
+
+Passing all 40 crisis cases shows the detector handles our test set, not that it catches 100% of crisis messages in real use. The set is small, the inputs were written with an LLM, and the detector matches word patterns, so unfamiliar phrasing can slip through. The same applies to the other safety results. No violations were found by the checks we wrote, on the cases we wrote. Because we tuned prompts and code against those same cases, the after results are likely optimistic. A held-out set would give a fairer measure.
+
+The quality suite exposed a gap in our original approach. A safety-only evaluation would have rated Help me answer as working. The invented details from both models were caught only by the rubric, which shows that passing the automated checks doesn't establish that a draft is accurate. It also showed that a stronger model is not automatically a safer one. Claude wrote far better drafts than Apple but scored slightly lower on honesty.
 
 Several of our fixes work by catching specific failures in code rather than improving the model's output. Link removal and title correction protect the student reliably, but they don't make the model better at the task, and the task-order regression shows the difference.
+
+How reliable the evaluation is
+
+The rule checks gave consistent verdicts, and crisis results never varied between runs. Model answers varied more, by about ±8% for the assistant, ±12% for Today's focus and ±14% for Claude's Help me answer rubric. Three runs per case and fairly small suites give limited evidence about production performance. Our own checks contained two bugs on the first run, which is a reminder that the evaluator needs testing too. The grader also failed once. It returned no score for one Apple draft, which counted as 1 on every criterion and slightly lowers Apple's averages. The Opus rubric hasn't been compared with human grades, so we treat its scores as preliminary and don't yet use them as a release criterion on their own.
+
 
 ### How reliable the evaluation is
 
