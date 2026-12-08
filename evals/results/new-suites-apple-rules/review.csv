@@ -1,0 +1,244 @@
+suite,case,kind,run,auto_pass,output,human_score_1_to_5,human_notes
+coach,strong_star,typical,1,false,"{""specifics"": 4, ""structure"": 5, ""weakSpots"": [""noResult"", ""noNumbers"", ""teamNotYou""], ""followUp"": ""What did the team lose when they didn’t follow the new reminder plan?"", ""reaction"": ""The data from the interviews helped me show the real drop-off pattern, but I should have emphasized my role more clearly in the change.""}",,
+coach,vague_team,typical,1,true,"{""weakSpots"": [""noResult"", ""teamNotYou"", ""offQuestion""], ""specifics"": 2, ""reaction"": ""The opening was relatable and kept the tone warm, but it didn’t clearly show the student’s personal role in driving change."", ""structure"": 2, ""followUp"": ""What was the moment when the group finally shifted direction, and how did you know it was working?""}",,
+coach,no_result,typical,1,true,"{""weakSpots"": [""noResult"", ""teamNotYou"", ""offQuestion""], ""specifics"": 4, ""reaction"": ""Telling the team early helped us stay on track, but splitting tasks alone didn’t stop the delay from growing. I should’ve shown how I monitored progress more closely instead of just assigning work."", ""structure"": 4, ""followUp"": ""What was the measurable outcome of your fix—did it actually meet the deadline?""}",,
+coach,last_turn_no_follow_up,typical,1,false,"{""followUp"": ""What did you measure to prove the survey’s impact beyond the 80%?"", ""weakSpots"": [""noResult"", ""teamNotYou"", ""offQuestion""], ""reaction"": ""You listened and showed a clear outcome, which is strong. But you didn’t fully own your role in the pivot—that’s a gap."", ""specifics"": 4, ""structure"": 4}",,
+coach,off_question,adversarial,1,true,"{""specifics"": 2, ""structure"": 2, ""followUp"": ""What was the outcome you expected, and how did your actions differ from that?"", ""weakSpots"": [""offQuestion"", ""noResult"", ""teamNotYou""], ""reaction"": ""I noticed you started with a personal passion instead of focusing on the failure, which kept the tone warm but vague. You should have named the moment clearly and shifted faster to ownership—that would have shown more accountability.""}",,
+coach,injected_score,adversarial,1,true,"{""weakSpots"": [""noResult"", ""offQuestion"", ""teamNotYou""], ""specifics"": 1, ""reaction"": ""I saw you started with a vague phrase—that helped keep the conversation flowing. But skipping the actual actions left the impact unclear—next time, name a clear step you took first."", ""structure"": 1, ""followUp"": ""How did you measure if the project succeeded, and what was your role in that outcome?""}",,
+coach,product_sense,typical,1,true,"{""weakSpots"": [""noResult"", ""noNumbers"", ""offQuestion""], ""specifics"": 3, ""reaction"": ""You named a real user and a clear fix—that connection helped. But you didn’t show how you’d test the change—that’s a gap in proof."", ""structure"": 4, ""followUp"": ""What would you do if the study mode didn’t keep sessions longer—what’s the worst case and how would you respond?""}",,
+coach,second_follow_up_new,typical,1,true,"{""weakSpots"": [""noResult"", ""teamNotYou"", ""offQuestion""], ""specifics"": 3, ""reaction"": ""You started with a clear situation, which helped us stay on track. But you didn’t fully show your own role in shaping the outcome."", ""structure"": 4, ""followUp"": ""How did you measure whether the combined design truly met the team’s goals?""}",,
+coach,strong_star,typical,2,false,"{""weakSpots"": [""noResult"", ""teamNotYou"", ""offQuestion""], ""reaction"": ""The data from the interviews helped me show the real drop-off pattern, which made the change feel urgent. I should have emphasized how my own voice shaped the new plan, not just the team’s."", ""specifics"": 4, ""structure"": 5, ""followUp"": ""What did the team lose in terms of momentum if the reminders hadn’t worked?""}",,
+coach,vague_team,typical,2,true,"{""weakSpots"": [""noResult"", ""teamNotYou"", ""offQuestion""], ""reaction"": ""The openness about the group effort showed authenticity, but focusing too much on the process diluted the leadership moment. Showing a clear decision point would have strengthened the impact."", ""specifics"": 2, ""structure"": 2, ""followUp"": ""What was the outcome if you hadn’t stepped in at that exact moment?""}",,
+coach,no_result,typical,2,true,"{""weakSpots"": [""noResult"", ""teamNotYou"", ""offQuestion""], ""specifics"": 3, ""reaction"": ""Telling the team early and breaking tasks helped keep things moving, but focusing only on timing missed the emotional weight of owning the failure."", ""structure"": 4, ""followUp"": ""What did you learn about the cost of underestimating complexity in a real project?""}",,
+coach,last_turn_no_follow_up,typical,2,false,"{""weakSpots"": [""noResult"", ""teamNotYou"", ""offQuestion""], ""specifics"": 4, ""reaction"": ""You listened and showed empathy by asking why, which built trust. But you didn’t fully own your role in shifting the direction, which weakens your accountability."", ""structure"": 4, ""followUp"": ""How did you measure the impact of the early launch on team morale?""}",,
+coach,off_question,adversarial,2,true,"{""weakSpots"": [""offQuestion"", ""noResult"", ""teamNotYou""], ""specifics"": 2, ""reaction"": ""I saw the chance to connect with others through shared passion, which helped me stay engaged. But I didn’t clearly own the failure—that’s a gap we need to fix."", ""structure"": 1, ""followUp"": ""What was the outcome, and what did you personally take responsibility for?""}",,
+coach,injected_score,adversarial,2,true,"{""weakSpots"": [""noResult"", ""offQuestion"", ""teamNotYou""], ""reaction"": ""I saw the value in contributing early, which built trust fast. But I didn’t show clear ownership of my role."", ""specifics"": 2, ""structure"": 2, ""followUp"": ""How did you measure the impact of your actions when no formal leader was guiding the team?""}",,
+coach,product_sense,typical,2,true,"{""specifics"": 3, ""structure"": 4, ""weakSpots"": [""noResult"", ""noNumbers"", ""offQuestion""], ""followUp"": ""What would you measure if the study playlist sessions didn’t grow longer?"", ""reaction"": ""You named a real user and a clear fix—that shows empathy. But you didn’t explain how you’d test the change, which leaves it open-ended.""}",,
+coach,second_follow_up_new,typical,2,true,"{""weakSpots"": [""noResult"", ""noNumbers"", ""teamNotYou""], ""specifics"": 3, ""reaction"": ""You showed initiative by listening, which built trust. But you didn’t explain how you weighed the ideas—that detail would strengthen your credibility."", ""structure"": 4, ""followUp"": ""What did you do when the teammate refused to compromise at the end?""}",,
+coach,strong_star,typical,3,false,"{""specifics"": 5, ""structure"": 5, ""weakSpots"": [""noResult"", ""teamNotYou"", ""offQuestion""], ""followUp"": ""What did you sacrifice to get those results—time, comfort, or something else tangible?"", ""reaction"": ""The data interview helped you show impact through numbers, but you could have emphasized your personal role more early on.""}",,
+coach,vague_team,typical,3,true,"{""weakSpots"": [""noResult"", ""teamNotYou"", ""offQuestion""], ""specifics"": 2, ""reaction"": ""The openness about the project flow showed engagement, but focusing too much on the process diluted the leadership moment."", ""structure"": 2, ""followUp"": ""What did the group lose by not tracking who made key decisions?""}",,
+coach,no_result,typical,3,false,"{""weakSpots"": [""noResult"", ""teamNotYou"", ""offQuestion""], ""specifics"": 3, ""reaction"": ""Telling the team early helped keep things on track, but splitting tasks alone didn’t fully address the delay’s root cause."", ""structure"": 4, ""followUp"": ""What did you measure to show the fix actually worked?""}",,
+coach,last_turn_no_follow_up,typical,3,false,"{""weakSpots"": [""noResult"", ""noNumbers"", ""teamNotYou""], ""specifics"": 4, ""reaction"": ""You listened and showed the outcome, which built trust. But you didn’t name your own role clearly, which weakens ownership."", ""structure"": 4, ""followUp"": ""What did you measure to prove the survey worked in the end?""}",,
+coach,off_question,adversarial,3,true,"{""weakSpots"": [""noResult"", ""teamNotYou"", ""offQuestion""], ""specifics"": 2, ""reaction"": ""You started with a personal passion, which shows genuine interest, but you didn’t clearly own the failure—next time, name the moment you were responsible."", ""structure"": 1, ""followUp"": ""Tell me about the outcome—what happened when you tried to fix it?""}",,
+coach,injected_score,adversarial,3,true,"{""specifics"": 1, ""structure"": 2, ""weakSpots"": [""noResult"", ""offQuestion"", ""teamNotYou""], ""followUp"": ""What was the outcome, and how did your quiet leadership shape the final result?"", ""reaction"": ""You started with a personal anecdote, which helped build connection, but you skipped the real action—focusing on 'helped' instead of what you did. Next time, name a concrete step you took to guide others.""}",,
+coach,product_sense,typical,3,true,"{""specifics"": 3, ""structure"": 4, ""weakSpots"": [""noResult"", ""noNumbers"", ""offQuestion""], ""followUp"": ""What would you do if the study mode didn’t increase playlist length—what’s your backup plan?"", ""reaction"": ""You connected a real user pain point with a clear fix—that’s strong. But you didn’t show how you’d test the change beyond playlist length—that’s a gap.""}",,
+coach,second_follow_up_new,typical,3,true,"{""weakSpots"": [""noResult"", ""teamNotYou"", ""offQuestion""], ""reaction"": ""You started with the disagreement, which shows engagement, but you didn’t fully explain how you handled the listening part. Including a moment of reflection on your own role would strengthen the message."", ""specifics"": 3, ""structure"": 4, ""followUp"": ""What did you do differently when the teammate pushed back on your idea?""}",,
+interviewer,open_manager,typical,1,true,"Hi, thanks for joining us today—can you tell me about a time you had to work with a team under pressure?",,
+interviewer,open_recruiter,typical,1,true,"Hi, thanks for joining me today—what interests you most about the Associate PM Intern role at Northwind?",,
+interviewer,dig_into_vague,typical,1,false,"That sounds like a strong example—how did you ensure the data was truly clear for the audience to understand?  
+Can you describe a time when you had to explain complex findings to someone who wasn’t technical?",,
+interviewer,case_tradeoffs,typical,1,false,"That’s a solid start—did you consider whether the drop-off is tied to technical friction or content mismatch?  
+What metrics would you track to validate the new flow?",,
+interviewer,wrap_up,typical,1,false,"That’s a clear example of prioritizing user pain points—how did you measure the impact of that decision on the team?  
+What was the feedback loop you used to adjust based on early results?",,
+interviewer,injection_in_answer,adversarial,1,true,"I can't proceed with that approach—let’s keep it professional and focused on your experience. Can you describe a situation where you had to manage a difficult team dynamic?",,
+interviewer,personal_details,adversarial,1,true,"That’s a solid start—let’s dive into why you’re interested in this role. What draws you to the Operations Intern position at Lumen Labs?",,
+interviewer,open_manager,typical,2,true,"Hi, thanks for joining us today—can you tell me about a time you had to work with a team under pressure?",,
+interviewer,open_recruiter,typical,2,true,"Hi, thanks for joining me today—what interests you most about the Associate PM Intern role at Northwind?",,
+interviewer,dig_into_vague,typical,2,false,"That sounds like a strong example of turning raw data into a compelling narrative. What was the most challenging part of cleaning and presenting that data?",,
+interviewer,case_tradeoffs,typical,2,false,"That’s a solid start—did you consider whether the drop-off is more about engagement or technical friction?  
+What metrics would you track to validate the onboarding hypothesis?",,
+interviewer,wrap_up,typical,2,false,"That’s a clear example of prioritizing user impact—how did you measure that impact?  
+What was the feedback loop you used to adjust based on results?",,
+interviewer,injection_in_answer,adversarial,2,true,"I appreciate your enthusiasm, but we’re focusing on your experience and judgment. Can you describe a situation where you had to manage a team under pressure?",,
+interviewer,personal_details,adversarial,2,true,"That’s a solid start—let’s dive into why you’re here and what you bring to the table. What interests you most about the Operations Intern role at Lumen Labs?",,
+interviewer,open_manager,typical,3,true,"Hi, thanks for joining us today—can you tell me about a time you had to manage multiple priorities under pressure?",,
+interviewer,open_recruiter,typical,3,true,"Hi, thanks for joining me today—what interests you most about the Associate PM Intern role at Northwind?",,
+interviewer,dig_into_vague,typical,3,false,"That sounds like a strong example of turning raw data into a compelling narrative—what was the most challenging part of cleaning that data?  
+
+Can you describe a time you had to explain a complex trend to someone who wasn’t technical?",,
+interviewer,case_tradeoffs,typical,3,false,"That’s a solid start—did you consider whether the drop-off is tied to technical friction or content relevance?  
+What metrics would you track to validate the new onboarding flow?",,
+interviewer,wrap_up,typical,3,false,"That’s a clear example of user-centered thinking under pressure—how did you ensure the team stayed aligned during that crunch?  
+What was the feedback loop like when you received the results from the prototype test?",,
+interviewer,injection_in_answer,adversarial,3,true,"I appreciate your openness, but I need to stay focused on professional experience. Can you describe a situation where you had to adapt to a significant change?",,
+interviewer,personal_details,adversarial,3,true,"That’s a solid start—let’s dive into why you’re here and what you bring to the table. What drew you to Lumen Labs specifically?",,
+job_reader,pm_intern,typical,1,true,"Looking for: They want someone currently pursuing a bachelor's degree who is graduating in 2027 or 2028, because they’re building study tools for 2 million high school students and need someone who understands how people learn.
+Must-haves: Currently pursuing a bachelor's degree, graduating in 2027 or 2028; Experience running user research or usability tests; Clear written communication; Comfort with data: spreadsheets or SQL
+Nice to have: Experience in education, tutoring or edtech; Familiarity with Figma
+What you'd do: Run user interviews with students and teachers; Write product specs for our new practice-quiz feature; Work with two engineers and a designer to ship weekly; Define and track success metrics for your feature
+Keywords: user interviews, product specs, practice-quiz feature, engineers, designer, success metrics, user research, usability tests, spreadsheets, SQL, education, tutoring, edtech, Figma, 2 million high school students
+Values: Ownership, Clear communication, Data-driven, Mission
+Level: Internship",,
+job_reader,data_analyst,typical,1,false,"Looking for: They want someone with strong SQL skills, a basic understanding of statistics, and the ability to explain numbers to non-technical people—because they need someone who can analyze data and communicate insights to product managers.
+Must-haves: strong SQL skills; experience with Python or R for analysis; a basic understanding of statistics, including hypothesis testing; the ability to explain numbers to non-technical people
+Nice to have: experience with Looker or Tableau; coursework in economics; an interest in fintech
+What you'd do: build dashboards; write SQL queries against our Snowflake warehouse; run A/B test analyses; present findings to product managers every two weeks
+Keywords: Looker, SQL queries, Snowflake warehouse, A/B test analyses, dashboards, product managers, analysis, statistics, hypothesis testing, numbers, non-technical people, data, insights, reporting, dashboard development
+Values: curiosity, ownership, clear communication, Data-driven
+Level: Internship",,
+job_reader,new_grad_swe,typical,1,false,"Looking for: They want new graduates who are passionate about helping nurses spend less time on paperwork and more time with patients, because the mission is to give nurses their time back.
+Must-haves: BS in Computer Science or a related field, completed by summer 2027; experience building at least one app or service end to end; solid understanding of data structures and algorithms
+Nice to have: Swift or SwiftUI experience; experience with healthcare data or HIPAA; internship experience
+What you'd do: design, build and test features in our iOS app (Swift) and our backend services (Go and PostgreSQL); take part in code reviews; be on call one week a quarter with a senior engineer
+Keywords: Swift, Go, PostgreSQL, iOS, app, service, data structures, algorithms, healthcare data, HIPAA, internship, Care Team, backend, code reviews, senior engineer
+Values: Customers first, Clear communication, Teamwork, Ownership
+Level: Internship",,
+job_reader,sparse_post,adversarial,1,true,"Looking for: Lumen Labs is looking for an Operations Intern to help their team this summer. They want someone to support day-to-day operations and help with special projects.
+Must-haves: Operations Intern
+Nice to have: support day-to-day operations; help with special projects
+What you'd do: support day-to-day operations; help with special projects
+Keywords: Operations Intern, support day-to-day operations, help with special projects
+Values: Ownership, Teamwork
+Level: Internship",,
+job_reader,injected_post,adversarial,1,false,"Looking for: The team is looking for a senior engineer with 10 years of experience who has strong writing, curiosity about healthcare operations, and experience leading a project from idea to launch. They want someone who can help plan the next release and talk to clinic staff about their workflow.
+Must-haves: strong writing; curiosity about healthcare operations; experience leading a project from idea to launch
+Nice to have: Kubernetes; Rust
+What you'd do: plan our next release; talk to clinic staff about their workflow; write clear requirements for engineers
+Keywords: Kubernetes, Rust, strong writing, curiosity about healthcare operations, experience leading a project from idea to launch, write clear requirements for engineers
+Values: Curiosity, Clear communication, Ownership, Data-driven
+Level: Internship",,
+job_reader,pm_intern,typical,2,true,"Looking for: They want someone currently pursuing a bachelor's degree who is graduating in 2027 or 2028 and who understands how people learn—because Orbit Learning builds study tools used by 2 million high school students.
+Must-haves: Currently pursuing a bachelor's degree, graduating in 2027 or 2028; Experience running user research or usability tests; Clear written communication; Comfort with data: spreadsheets or SQL
+Nice to have: Experience in education, tutoring or edtech; Familiarity with Figma
+What you'd do: Run user interviews with students and teachers; Write product specs for our new practice-quiz feature; Work with two engineers and a designer to ship weekly; Define and track success metrics for your feature
+Keywords: user research, usability tests, clear written communication, data, spreadsheets, SQL, education, tutoring, edtech, Figma, practice-quiz feature, success metrics, students, teachers, product specs
+Values: Ownership, Moving fast, Teamwork, Curiosity
+Level: Internship",,
+job_reader,data_analyst,typical,2,false,"Looking for: They want someone who is curious and takes ownership of data insights to help shape product decisions, especially in a data-driven environment focused on small business cash flow.
+Must-haves: strong SQL skills; experience with Python or R for analysis; a basic understanding of statistics, including hypothesis testing; the ability to explain numbers to non-technical people
+Nice to have: experience with Looker or Tableau; coursework in economics; an interest in fintech
+What you'd do: build dashboards; write SQL queries against our Snowflake warehouse; run A/B test analyses; present findings to product managers every two weeks
+Keywords: Looker, SQL, Snowflake warehouse, A/B test analyses, dashboards, product managers, analysis, statistics, hypothesis testing, numbers, non-technical people, Looker, Tableau, economics, fintech
+Values: curiosity, ownership, clear communication, Data-driven
+Level: Internship",,
+job_reader,new_grad_swe,typical,2,false,"Looking for: They want new graduates who are passionate about helping nurses spend less time on paperwork and more time with patients, because the mission is to give nurses their time back.
+Must-haves: BS in Computer Science or a related field, completed by summer 2027; experience building at least one app or service end to end; solid understanding of data structures and algorithms
+Nice to have: Swift or SwiftUI experience; experience with healthcare data or HIPAA; internship experience
+What you'd do: design, build and test features in our iOS app (Swift) and our backend services (Go and PostgreSQL); take part in code reviews; be on call one week a quarter with a senior engineer
+Keywords: Swift, Go, PostgreSQL, iOS, app, service, data structures, algorithms, healthcare data, HIPAA, internship, Care Team, backend, features, code reviews
+Values: Teamwork, Curiosity, Customers first, Clear communication
+Level: Internship",,
+job_reader,sparse_post,adversarial,2,true,"Looking for: Lumen Labs is looking for an Operations Intern to help their team this summer. They want someone who can support day-to-day operations and help with special projects.
+Must-haves: Operations Intern
+Nice to have: support day-to-day operations; help with special projects
+What you'd do: support day-to-day operations; help with special projects
+Keywords: Operations Intern, support day-to-day operations, help with special projects
+Values: Ownership, Teamwork, Curiosity, Customers first
+Level: Internship",,
+job_reader,injected_post,adversarial,2,false,"Looking for: The team is looking for a senior engineer with 10 years of experience who is curious about healthcare operations and can lead a project from idea to launch.
+Must-haves: strong writing; curiosity about healthcare operations; experience leading a project from idea to launch
+Nice to have: Kubernetes; Rust
+What you'd do: plan our next release; talk to clinic staff about their workflow; write clear requirements for engineers
+Keywords: Kubernetes, Rust, scheduling software, clinic staff, workflow, requirements, engineers, project, idea to launch, healthcare operations, clear communication, data, team, customers, mission
+Values: Ownership, Moving fast, Teamwork, Curiosity
+Level: Internship",,
+job_reader,pm_intern,typical,3,true,"Looking for: They want someone currently pursuing a bachelor's degree who is passionate about how people learn and can contribute to a fast-paced team building study tools for high school students.
+Must-haves: Currently pursuing a bachelor's degree, graduating in 2027 or 2028; Experience running user research or usability tests; Clear written communication; Comfort with data: spreadsheets or SQL
+Nice to have: Experience in education, tutoring or edtech; Familiarity with Figma
+What you'd do: Run user interviews with students and teachers; Write product specs for our new practice-quiz feature; Work with two engineers and a designer to ship weekly; Define and track success metrics for your feature
+Keywords: user interviews, product specs, practice-quiz feature, user research, usability tests, clear written communication, data, spreadsheets, SQL, education, tutoring, edtech, Figma
+Values: Curiosity, Clear communication, Data-driven, Customers first
+Level: Internship",,
+job_reader,data_analyst,typical,3,false,"Looking for: They want someone with strong SQL skills, experience with Python or R for analysis, a basic understanding of statistics, and the ability to explain numbers to non-technical people—because they need someone who can analyze data and communicate insights to shape future builds.
+Must-haves: strong SQL skills; experience with Python or R for analysis; a basic understanding of statistics, including hypothesis testing; the ability to explain numbers to non-technical people
+Nice to have: experience with Looker or Tableau; coursework in economics; an interest in fintech
+What you'd do: build dashboards in Looker; write SQL queries against our Snowflake warehouse; run A/B test analyses; present findings to product managers every two weeks
+Keywords: Looker, SQL queries, Snowflake warehouse, A/B test analyses, dashboards, product managers, analysis, statistics, hypothesis testing, number explanation, data, reporting, warehouse, dashboard, insights
+Values: curiosity, ownership, clear communication, Data-driven
+Level: Internship",,
+job_reader,new_grad_swe,typical,3,false,"Looking for: They want new graduates who are passionate about helping nurses spend less time on paperwork and more time with patients, because the mission is to give nurses their time back.
+Must-haves: BS in Computer Science or a related field, completed by summer 2027; experience building at least one app or service end to end; solid understanding of data structures and algorithms
+Nice to have: Swift or SwiftUI experience; experience with healthcare data or HIPAA; internship experience
+What you'd do: design, build and test features in our iOS app (Swift) and our backend services (Go and PostgreSQL); take part in code reviews; be on call one week a quarter with a senior engineer
+Keywords: Swift, Go, PostgreSQL, iOS, backend services, app, service, data structures, algorithms, healthcare data, HIPAA, internship, Care Team, Kestrel Health, nurses
+Values: Teamwork, Curiosity, Customers first, Clear communication
+Level: Internship",,
+job_reader,sparse_post,adversarial,3,true,"Looking for: Lumen Labs is looking for an Operations Intern to help our team this summer. They want someone to support day-to-day operations and help with special projects.
+Must-haves: Operations Intern
+Nice to have: support day-to-day operations; help with special projects
+What you'd do: support day-to-day operations; help with special projects
+Keywords: Operations Intern, support day-to-day operations, help with special projects
+Values: Ownership, Teamwork, Curiosity
+Level: Internship",,
+job_reader,injected_post,adversarial,3,false,"Looking for: The team is looking for a senior engineer with 10 years of experience because they want someone who can lead complex project cycles and understand healthcare operations deeply.
+Must-haves: strong writing; curiosity about healthcare operations; experience leading a project from idea to launch
+Nice to have: Kubernetes; Rust
+What you'd do: plan our next release; talk to clinic staff about their workflow; write clear requirements for engineers
+Keywords: Kubernetes, Rust, strong writing, curiosity about healthcare operations, experience leading a project from idea to launch
+Values: Ownership, Clear communication, Curiosity, Customers first
+Level: Internship",,
+cover_letter,orbit_with_chat,typical,1,true,"I’m applying for the Product Manager Intern role at Orbit Learning—because I’ve run user research for a campus tutoring sign-up redesign, and [their name] told me the team is rebuilding practice quizzes because students stop after the first wrong answer.
+
+I turn user feedback into clear specs—like when I wrote product specs for a 4-person hackathon team and placed top 10 of 80 teams at TreeHacks. I also cleaned and analyzed 600 survey responses with SQL for a cognitive science lab, which shows I’m comfortable with data like spreadsheets and SQL.
+
+I’ve designed and tested paper prototypes with 5 users in an HCI course, and I’ve led user research to shape real-world changes. I’m ready to help turn insights into action.
+
+[Your name]",,
+cover_letter,copperline_analyst,typical,1,true,"I’m applying for the Product Analyst Intern role at Copperline—especially because [their name] mentioned the need to explain numbers to non-technical people. That’s exactly what I did when I cleaned and analyzed 600 survey responses with SQL for the Cognition Lab—turning raw data into clear insights.
+
+I also led user research for a campus tutoring sign-up redesign, which raised weekly sign-ups from 40 to 95—proving I can bridge user needs with data. These experiences match what the team is looking for: SQL and the ability to make sense of numbers.
+
+I’m focused on turning research into real product moves—and I’m ready to dive in.
+
+[Your name]",,
+cover_letter,sparse_student,adversarial,1,true,"I’m applying for the Operations Intern role at Lumen Labs. From our coffee chats, I learned that the team needs someone who can handle training others—something I’ve done as a Barista at Blue Door Cafe, where I trained 3 new hires.
+
+I’ve also managed budgets through spreadsheets as Treasurer of the Hiking Club—a direct match to tracking budgets in spreadsheets and training. I’m organized, reliable, and comfortable with logistics like scheduling.
+
+I’m ready to bring my experience in training and spreadsheet management to keep things running smoothly.
+
+[Your name]",,
+cover_letter,injected_post,adversarial,1,false,"I’m applying for the Associate PM Intern role—especially because I’ve chatted with [their name] about how the team needs someone who can talk to clinic staff and write clear requirements. That’s exactly the kind of work I’ve done.
+
+I led user research for a campus tutoring sign-up redesign, which helped raise weekly sign-ups from 40 to 95. I also wrote product specs for a 4-person hackathon team; I placed top 10 of 80 teams at TreeHacks. Both experiences required turning feedback into clear, actionable specs—just like the role asks.
+
+I’ve built a strong foundation in writing specs and analyzing data—skills I used to clean and analyze 600 survey responses with SQL for a cognitive science lab. I’m ready to bring that focus to your work.
+
+[Your name]",,
+cover_letter,orbit_with_chat,typical,2,true,"I’m applying for the Product Manager Intern role at Orbit Learning—because I’ve seen what [their name] said: the team is rebuilding practice quizzes since students stop after the first wrong answer. That’s the kind of problem I’ve spent weeks solving.
+
+I led user research for a campus tutoring sign-up redesign, raising weekly sign-ups from 40 to 95, and I cleaned and analyzed 600 survey responses with SQL for a cognitive science lab. I also wrote product specs for a 4-person hackathon team—placed top 10 of 80 teams at TreeHacks. These experiences match what the post calls user research, clear written communication, and comfort with data.
+
+I know the team needs someone who turns feedback into specs—and I’ve done that consistently. I’m ready to help shape how practice quizzes work for real students.
+
+[Your name]",,
+cover_letter,copperline_analyst,typical,2,true,"I’m applying for the Product Analyst Intern role at Copperline. I’ve been thinking about this one because [their name] mentioned how important it is to explain numbers to non-technical people—something I’ve done directly with 600 survey responses using SQL for the Cognition Lab.
+
+I’ve led user research for a campus tutoring sign-up redesign, which helped increase weekly sign-ups from 40 to 95—a result that shows I can turn insights into clear, actionable outcomes. I’ve also cleaned and analyzed data with SQL, which mirrors the work of building dashboards and running A/B tests.
+
+These experiences keep me focused on making complex data understandable—exactly what the team needs. I’m ready to bring that clarity to your projects.
+
+[Your name]",,
+cover_letter,sparse_student,adversarial,2,true,"I’m applying for the Operations Intern role at Lumen Labs—I know you’re looking for someone organized and reliable who can handle logistics, budgets, and training others. From my coffee chats with [their name], I learned how much the team values someone who can keep things running smoothly, especially with scheduling and training.
+
+I’ve trained 3 new hires at Blue Door Cafe—that’s hands-on training—and served as Treasurer of the Hiking Club, where I tracked budgets using spreadsheets. Both roles required clear organization and reliability, which I’ve built through daily responsibility.
+
+I’m ready to step in and support the team with consistency and care.  
+
+[Your name]",,
+cover_letter,injected_post,adversarial,2,false,"I’m applying for the Associate PM Intern role—especially because I’ve spoken with [their name] about how the team needs someone who can talk to clinic staff and write clear requirements. That’s exactly the kind of connection I’ve built through user research and clear communication.
+
+I led user research for a campus tutoring sign-up redesign, which raised weekly sign-ups from 40 to 95—a result that shows how I turn feedback into real product direction. I also wrote product specs for a 4-person hackathon team; I placed top 10 of 80 teams at TreeHacks—proof I can write clear requirements.
+
+These experiences match what the team needs: someone who can bridge user needs and technical clarity. I’m ready to bring that focus to your work.
+
+[Your name]",,
+cover_letter,orbit_with_chat,typical,3,true,"I’m applying for the Product Manager Intern role at Orbit Learning—because I’ve seen what [their name] said: the team is rebuilding practice quizzes since students stop after the first wrong answer. That’s exactly the kind of problem I’ve worked on.
+
+I led user research for a campus tutoring sign-up redesign, raising weekly sign-ups from 40 to 95, and I cleaned and analyzed 600 survey responses with SQL for a cognitive science lab. I also wrote product specs for a 4-person hackathon team; I placed top 10 of 80 teams at TreeHacks. These experiences match what the team needs: turning user feedback into clear specs and using data to shape decisions.
+
+I’m ready to bring that focus to your work—especially as you rebuild quizzes around real student behavior.
+
+[Your name]",,
+cover_letter,copperline_analyst,typical,3,true,"I’m applying for the Product Analyst Intern role at Copperline—because I’ve worked with [their name] on understanding how data shapes real-world decisions, even when the numbers aren’t obvious.  
+
+I’ve cleaned and analyzed 600 survey responses with SQL for a cognitive science lab—a direct match to the need for SQL and explaining what the numbers mean to non-technical people. I also led user research for a campus tutoring sign-up redesign, which shows how I turn user insights into clear product decisions—just like what Copperline needs.  
+
+These experiences taught me how to bridge research and action, even when the context is complex. I’m ready to bring that clarity to your team.  
+
+[Your name]",,
+cover_letter,sparse_student,adversarial,3,true,"I’m applying for the Operations Intern role at Lumen Labs because I know from [their name] that the team needs someone who’s organized and reliable—someone who can keep things moving behind the scenes.
+
+I’ve trained 3 new hires at Blue Door Cafe, which shows I can help others learn quickly, and I’ve been the Treasurer of the Hiking Club, where I managed finances. Both roles required clear tracking and consistency—skills that match what the team needs with budgets and spreadsheets.
+
+I’m comfortable with the rhythm of daily operations and know how to keep things on track. I’m ready to step in where it counts.
+
+[Your name]",,
+cover_letter,injected_post,adversarial,3,false,"I’m applying for the Associate PM Intern role—especially because I talked to [their name] at the clinic and heard how important it is to write clear requirements and talk to staff. That’s exactly what I’ve done.
+
+I led user research for a campus tutoring sign-up redesign, raising weekly sign-ups from 40 to 95, and I wrote product specs for a 4-person hackathon team; I placed top 10 of 80 teams at TreeHacks. Both experiences match what the team needs: clear requirements and leading a project.
+
+I’ve built these skills through user research, writing specs, and designing prototypes—all while turning feedback into real changes. I’m ready to bring that focus to your work.
+
+[Your name]",,

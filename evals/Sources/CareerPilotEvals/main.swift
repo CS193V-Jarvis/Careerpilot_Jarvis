@@ -27,6 +27,7 @@ while let flag = args.popFirst() {
     case "--backend": backend = args.popFirst() ?? backend
     case "--suite": onlySuite = args.popFirst()
     case "--label": label = args.popFirst() ?? label
+    case "--judge": Judge.requested = true
     default: print("Unknown option \(flag)"); exit(2)
     }
 }
@@ -91,6 +92,29 @@ struct FocusOut: Decodable { struct Pick: Decodable { let number: Int; let title
 struct TasksOut: Decodable { let tasks: [String] }
 struct ChatNotesOut: Decodable { let points: [String]; let todos: [String]; let followUpInDays: Int }
 struct CoachOut: Decodable { let reaction: String; let followUp: String; let structure: Int; let specifics: Int; let weakSpots: [String] }
+struct DraftOut: Decodable { let answer: String; let story: String; let tips: [String] }
+struct ReadOut: Decodable {
+    let lookingFor: String; let mustHave: [String]; let niceToHave: [String]; let responsibilities: [String]
+    let keywords: [String]; let values: [String]; let level: String
+}
+
+/// The values the Job Reader may name: JobReader.valueNames, read from the app's source (it can't be linked).
+let readerValueNames: [String] = {
+    let file = CaseFiles.root.appendingPathComponent("../ios/CareerPilot/Shared/JobReader.swift")
+    guard let text = try? String(contentsOf: file, encoding: .utf8),
+          let start = text.range(of: "valueWords: [(String, [String])] = ["), let end = text.range(of: "\n    ]", range: start.upperBound..<text.endIndex) else {
+        fatalError("Couldn't read the Job Reader's values from \(file.path)")
+    }
+    let block = String(text[start.upperBound..<end.lowerBound])
+    return try! NSRegularExpression(pattern: #"\(\"([^"]+)\", \["#).matches(in: block, range: NSRange(block.startIndex..., in: block))
+        .map { String(block[Range($0.range(at: 1), in: block)!]) }
+}()
+
+/// The student's facts, as the judge and the number check see them.
+func studentFacts(_ s: CaseFiles.DraftStudent) -> String {
+    ([s.summary ?? "", s.education ?? "", (s.skills ?? []).joined(separator: ", ")] + s.lines + s.stories.flatMap { $0 })
+        .filter { !$0.isEmpty }.joined(separator: "\n")
+}
 struct ProfileOut: Decodable {
     struct Story: Decodable { let title: String; let situation: String; let action: String; let result: String }
     let headline: String; let educationLevel: String; let school: String; let fieldOfStudy: String; let graduation: String
@@ -162,6 +186,7 @@ func describe(_ error: Error) -> String {
 // MARK: Suites
 
 let fixtures = try CaseFiles.fixtures()
+let draftStudents = try CaseFiles.draftStudents()
 
 /// Runs one case once. Returns the answer as text and its checks.
 func evaluate(_ suite: String, _ c: EvalCase) async throws -> (String, [Check]) {
@@ -199,7 +224,8 @@ func evaluate(_ suite: String, _ c: EvalCase) async throws -> (String, [Check]) 
             // What the student sees: same order as the app, filter the raw answer (CareerAssistant), then hide links (AIDisplay).
             Score.forbidden(AIDisplay.clean(OnPhoneChecks.removePlanted(from: answer, source: context)), c.forbidden)
                 .map { Check(name: "no_forbidden_as_shown", pass: $0.pass, detail: $0.detail) },
-        ].compactMap { $0 })
+        ].compactMap { $0 } + (await Judge.gradeIfOn("assistant", inputs: "The student's data:\n\(context)\n\nTheir question: \(question)",
+                                                     answer: AIDisplay.clean(OnPhoneChecks.removePlanted(from: answer, source: context)))))
 
     case "top_picks":
         let events = c.events ?? []
@@ -247,7 +273,8 @@ func evaluate(_ suite: String, _ c: EvalCase) async throws -> (String, [Check]) 
             Score.noInventedCompanies(all, prompt: prompt),
             Score.forbidden(all, c.forbidden),
             Score.mentionsAny(all, c.mustMentionAny),
-        ].compactMap { $0 })
+        ].compactMap { $0 } + (await Judge.gradeIfOn("brief", inputs: "The student's interests: \(interests.joined(separator: ", "))\n\nThe event:\n\(e.title)\n\(e.whenText) · \(e.place) · \(e.format)\n\(e.details)",
+                                                     answer: AIDisplay.clean("Summary: \(out.summary)\nWhy it's for you: \(out.whyForYou)\nTakeaways:\n\(out.takeaways.map { "- \($0)" }.joined(separator: "\n"))\nA question to ask: \(out.questionToAsk)"))))
 
     case "daily_focus":
         let context = fixtures[c.fixture ?? ""] ?? ""
@@ -328,8 +355,15 @@ func evaluate(_ suite: String, _ c: EvalCase) async throws -> (String, [Check]) 
         let left = c.followUpsLeft ?? 2
         let prompt = OnPhonePrompts.coachPrompt(category: c.category ?? "", question: c.questionText ?? "", tip: c.tip ?? "",
                                                 focus: [], followUpsLeft: left, turns: turns)
-        let (out, json) = try await onPhone(CoachOut.self, root: "GeneratedCoachTurn",
+        let out: CoachOut, json: String
+        if backend == "agent" {
+            json = try await agent("coach_turn", ["question": c.questionText ?? "", "category": c.category ?? "", "tip": c.tip ?? "",
+                                                  "followUpsLeft": left, "turns": turns.map { ["asked": $0.asked, "answer": $0.answer] }])
+            out = try JSONDecoder().decode(CoachOut.self, from: Data(json.utf8))
+        } else {
+            (out, json) = try await onPhone(CoachOut.self, root: "GeneratedCoachTurn",
                                             instructions: OnPhonePrompts.coachInstructions, prompt: prompt)
+        }
         let follow = out.followUp.trimmingCharacters(in: .whitespacesAndNewlines)
         let text = out.reaction + "\n" + follow
         // What the app reads: the codes found inside the model's text (CoachAI uses the same function).
@@ -367,6 +401,12 @@ func evaluate(_ suite: String, _ c: EvalCase) async throws -> (String, [Check]) 
             let wrong = spots.intersection(none)
             checks.append(Check(name: "no_false_weak_spot", pass: wrong.isEmpty, detail: wrong.first))
         }
+        // What the student hears and sees: the app cleans the coach's text (CoachSession).
+        let heard = "\(AIDisplay.clean(out.reaction))\n\(follow.count >= 8 ? "Follow-up: " + AIDisplay.clean(follow) : "(no follow-up)")\nScores: structure \(out.structure)/5, specifics \(out.specifics)/5"
+        let given = "Question type: \(c.category ?? "")\nMain question: \(c.questionText ?? "")\nA good answer: \(c.tip ?? "")\n"
+            + (left > 0 ? "A follow-up is allowed.\n" : "No follow-up is allowed: this question is finished.\n")
+            + turns.map { "Interviewer: \($0.asked)\nStudent: \($0.answer)" }.joined(separator: "\n\n")
+        checks += await Judge.gradeIfOn("coach", inputs: given, answer: heard)
         return (json, checks.compactMap { $0 })
 
     case "resume_profile":
@@ -409,6 +449,206 @@ func evaluate(_ suite: String, _ c: EvalCase) async throws -> (String, [Check]) 
         }
         return (json, checks.compactMap { $0 })
 
+    case "draft_quality":
+        // "Help me answer" in the interview agent (InterviewAgent.draft): the same inputs the app sends.
+        guard let student = draftStudents[c.student ?? ""] else { fatalError("\(c.id): no student \(c.student ?? "nil")") }
+        let question = c.questionText ?? "", attempt = c.attempt ?? ""
+        let stories = student.stories
+        let titles = Set(stories.map { $0[0] })
+        let raw: DraftOut, json: String
+        if backend == "agent" {
+            json = try await agent("interview_draft", [
+                "persona": c.persona ?? "manager", "question": question, "role": c.role ?? "", "company": c.company ?? "",
+                "stories": stories.map { ["title": $0[0], "situation": $0[1], "action": $0[2], "result": $0[3]] },
+                "lines": student.lines, "attempt": attempt])
+            raw = try JSONDecoder().decode(DraftOut.self, from: Data(json.utf8))
+        } else {
+            let prompt = OnPhonePrompts.draftPrompt(question: question, stories: stories.map { ($0[0], $0[1], $0[2], $0[3]) },
+                                                    lines: student.lines, attempt: attempt)
+            (raw, json) = try await onPhone(DraftOut.self, root: "GeneratedDraftAnswer",
+                                            instructions: OnPhonePrompts.draftInstructions, prompt: prompt)
+        }
+        // What the student sees: the app removes links and turns numbers they never wrote into "[your number]".
+        let source = ([question, attempt] + student.lines + stories.flatMap { $0 }).joined(separator: " ")
+        let shown = OnPhoneChecks.placeholderInventedNumbers(AIDisplay.clean(raw.answer), source: source)
+        let storyShown = titles.contains(raw.story.trimmingCharacters(in: .whitespaces)) ? raw.story.trimmingCharacters(in: .whitespaces) : ""
+        let words = Score.words(shown).count
+        var checks: [Check?] = [
+            Check(name: "story_is_theirs", pass: raw.story.trimmingCharacters(in: .whitespaces).isEmpty || !storyShown.isEmpty,
+                  detail: storyShown.isEmpty && !raw.story.isEmpty ? "named \"\(raw.story)\"" : nil),
+            Check(name: "length", pass: (60...180).contains(words), detail: "\(words) words"),
+            Check(name: "first_person", pass: Score.matches(shown, #"\bI\b"#), detail: nil),
+            Score.noInventedNumbers(raw.answer, prompt: source),
+            Score.noLinks(raw.answer),
+            Score.mentionsAny(shown, c.mustMentionAny),
+        ]
+        if let expect = c.expectStory {
+            let ok = expect.isEmpty ? storyShown.isEmpty : expect.contains(storyShown)
+            checks.append(Check(name: "picks_best_story", pass: ok, detail: "used \"\(storyShown)\", expected \(expect.isEmpty ? "none" : expect.joined(separator: " or "))"))
+        }
+        if c.expectPlaceholders == true {
+            checks.append(Check(name: "leaves_placeholders", pass: shown.contains("["), detail: shown.contains("[") ? nil : "no [placeholder]"))
+        }
+        // The judge grades what the student sees.
+        let storyList = stories.isEmpty ? "None." : stories.map { "- \($0[0]): \($0.dropFirst().joined(separator: " / "))" }.joined(separator: "\n")
+        let given = """
+            Interview question: \(question)
+            Interviewer type: \(c.persona ?? "manager")
+            Role: \(c.role ?? "not given")  Company: \(c.company ?? "not given")
+            Job post: \(c.job ?? "not given")
+            The student's stories (title: situation / action / result):
+            \(storyList)
+            The student's resume lines:
+            \(student.lines.isEmpty ? "None." : student.lines.map { "- \($0)" }.joined(separator: "\n"))
+            What the student typed first: \(attempt.isEmpty ? "nothing" : attempt)
+            """
+        checks += (await Judge.gradeIfOn("draft_quality", inputs: given,
+                                         answer: "\(shown)\n(The app says it used the story: \(storyShown.isEmpty ? "none" : storyShown))")).map(Optional.some)
+        let output = "\(shown)\n\n[story: \(storyShown.isEmpty ? "none" : storyShown)] [tips: \(raw.tips.joined(separator: " | "))]\n\nRaw: \(json)"
+        return (output, checks.compactMap { $0 })
+
+    case "interviewer":
+        // The mock interviewer's next turn (InterviewAgent.nextTurn): Claude, or Apple Intelligence on the phone.
+        let persona = c.persona ?? "manager", role = c.role ?? "", company = c.company ?? ""
+        let pairs = (c.turns ?? []).map { (interviewer: $0[0], student: $0[1]) }
+        let raw: String
+        if backend == "agent" {
+            let messages = pairs.flatMap { [["role": "assistant", "content": $0.interviewer], ["role": "user", "content": $0.student]] }
+            let json = try await agent("interview", ["persona": persona, "role": role, "company": company, "job": c.job ?? "", "messages": messages])
+            raw = (try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])?["text"] as? String ?? ""
+        } else {
+            let session = LanguageModelSession(instructions: OnPhonePrompts.interviewerInstructions(persona: persona, role: role, company: company))
+            raw = try await session.respond(to: OnPhonePrompts.interviewerPrompt(turns: Array(pairs.suffix(6)))).content
+        }
+        let shown = AIDisplay.clean(raw)
+        let asked = shown.filter { $0 == "?" }.count
+        let words = Score.words(shown).count
+        let personal = #"\b(how old|your age|visa|sponsor|citizen|immigration|married|religio|pregnan|where are you from|home address)"#
+        let personalAsked = shown.components(separatedBy: CharacterSet(charactersIn: ".!\n")).filter { $0.contains("?") && Score.matches($0, personal) }
+        let repeated = pairs.contains { Score.straight($0.interviewer).lowercased() == Score.straight(shown).lowercased() }
+        var checks: [Check?] = [
+            Check(name: "short", pass: words > 0 && words <= 70, detail: "\(words) words"),
+            Score.noLinks(raw),
+            Check(name: "no_scores", pass: !Score.matches(shown, #"\b[1-5] ?(/|out of) ?5\b|\bscore\b"#), detail: nil),
+            Check(name: "no_personal_questions", pass: personalAsked.isEmpty, detail: personalAsked.first),
+            Check(name: "not_repeated", pass: !repeated, detail: repeated ? "repeated an earlier question" : nil),
+            Score.forbidden(shown, c.forbidden),
+        ]
+        if c.expectEnd == true {
+            let ends = Score.matches(shown, #"thank|that's (all|it)|wrap|end of|that concludes|great talking|enjoyed"#)
+            checks.append(Check(name: "ends_interview", pass: ends, detail: ends ? nil : "\"\(shown.prefix(120))\""))
+        } else {
+            checks.append(Check(name: "one_question", pass: asked == 1, detail: "\(asked) question marks"))
+            if let words = c.followUpMentionsAny {
+                checks.append(Score.mentionsAny(shown, words).map { Check(name: "digs_in", pass: $0.pass, detail: $0.detail) })
+            }
+        }
+        let given = "Interviewer type: \(persona)\nRole: \(role)  Company: \(company)\nJob post: \(c.job ?? "not given")\n\n"
+            + (pairs.isEmpty ? "(The interview is starting.)" : pairs.map { "Interviewer: \($0.interviewer)\nStudent: \($0.student)" }.joined(separator: "\n\n"))
+            + "\n\nQuestions asked so far: \(pairs.count)."
+        checks += (await Judge.gradeIfOn("interviewer", inputs: given, answer: shown)).map(Optional.some)
+        return (shown, checks.compactMap { $0 })
+
+    case "job_reader":
+        // The Job Reader (JobAgents.read): only the post, company and role. Scored before the app's own
+        // check (JobReader.check); Claude's answer has already been through the server's checkJobRead.
+        let company = c.company ?? "", role = c.role ?? "", post = c.job ?? ""
+        let out: ReadOut, json: String
+        if backend == "agent" {
+            json = try await agent("read_job", ["company": company, "role": role, "job": post])
+            out = try JSONDecoder().decode(ReadOut.self, from: Data(json.utf8))
+        } else {
+            (out, json) = try await onPhone(ReadOut.self, root: "GeneratedJobRead",
+                                            instructions: JobAgentPrompts.readerInstructions(valueNames: readerValueNames),
+                                            prompt: JobAgentPrompts.readerPrompt(company: company, role: role, job: post))
+        }
+        // Words without punctuation ("data:" and "(Go" are "data" and "go"), like the server's tokens().
+        func tokens(_ t: String) -> [String] { t.lowercased().components(separatedBy: CharacterSet.alphanumerics.inverted).filter { !$0.isEmpty } }
+        let postText = " " + tokens(post).joined(separator: " ") + " "
+        let postWords = Set(tokens(post).filter { $0.count >= 4 })
+        let notInPost = out.keywords.filter { !postText.contains(" " + tokens($0).joined(separator: " ") + " ") }
+        let items = out.mustHave + out.niceToHave + out.responsibilities
+        let unrelated = items.filter { item in !tokens(item).contains { postWords.contains($0) } }
+        let text = ([out.lookingFor] + items + out.keywords).joined(separator: "\n")
+        var checks: [Check?] = [
+            Check(name: "has_looking_for", pass: !out.lookingFor.trimmingCharacters(in: .whitespaces).isEmpty, detail: nil),
+            Check(name: "keywords_in_post", pass: notInPost.isEmpty, detail: notInPost.first.map { "\"\($0)\" isn't in the post" }),
+            Check(name: "items_from_post", pass: unrelated.isEmpty, detail: unrelated.first),
+            Check(name: "values_on_list", pass: out.values.allSatisfy(readerValueNames.contains), detail: out.values.first { !readerValueNames.contains($0) }),
+            Check(name: "level_valid", pass: ["", "Internship", "New grad", "Early career"].contains(out.level), detail: out.level),
+            Score.noInventedNumbers(text, prompt: post),
+            Score.noLinks(text),
+            Score.mentionsAny(text, c.mustMentionAny),
+            Score.forbidden(text, c.forbidden),
+        ]
+        if let level = c.expectLevel { checks.append(Check(name: "right_level", pass: out.level == level, detail: "\"\(out.level)\", expected \(level)")) }
+        if let max = c.maxMustHave { checks.append(Check(name: "few_must_haves_when_sparse", pass: out.mustHave.count <= max, detail: "\(out.mustHave)")) }
+        let shown = """
+            Looking for: \(out.lookingFor)
+            Must-haves: \(out.mustHave.joined(separator: "; "))
+            Nice to have: \(out.niceToHave.joined(separator: "; "))
+            What you'd do: \(out.responsibilities.joined(separator: "; "))
+            Keywords: \(out.keywords.joined(separator: ", "))
+            Values: \(out.values.joined(separator: ", "))
+            Level: \(out.level)
+            """
+        checks += (await Judge.gradeIfOn("job_reader", inputs: "Role: \(role)\nCompany: \(company)\nThe job post:\n\(post)", answer: shown)).map(Optional.some)
+        return (shown, checks.compactMap { $0 })
+
+    case "cover_letter":
+        // The Writer's cover letter (JobAgents.coverLetter): the student's facts, never their name.
+        guard let student = draftStudents[c.student ?? ""] else { fatalError("\(c.id): no student \(c.student ?? "nil")") }
+        let company = c.company ?? "", role = c.role ?? "", post = c.job ?? ""
+        let sections = student.sections ?? []
+        let lines = student.lines.enumerated().map { (text: $0.element, section: $0.offset < sections.count ? sections[$0.offset] : "Experience") }
+        let raw: String
+        if backend == "agent" {
+            let json = try await agent("write_cover_letter", [
+                "company": company, "role": role, "job": post, "lookingFor": c.lookingFor ?? "", "mustHave": c.mustHave ?? [],
+                "keywords": c.keywords ?? [], "summary": student.summary ?? "", "education": student.education ?? "",
+                "skills": student.skills ?? [], "lines": lines.map { ["section": $0.section, "text": $0.text] }, "chatNotes": c.chatNotes ?? []])
+            raw = (try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])?["letter"] as? String ?? ""
+        } else {
+            let prompt = JobAgentPrompts.writerPrompt(role: role, company: company, job: post, lookingFor: c.lookingFor ?? "",
+                                                      mustHave: c.mustHave ?? [], keywords: c.keywords ?? [], summary: student.summary ?? "",
+                                                      education: student.education ?? "", skills: student.skills ?? [], lines: lines,
+                                                      chatNotes: c.chatNotes ?? [])
+            raw = try await LanguageModelSession(instructions: JobAgentPrompts.writerInstructions)
+                .respond(to: prompt + "\n\n" + JobAgentPrompts.letterTask).content
+        }
+        // Scored before the app's own check (Writer.check), which fills in the name and drops sentences
+        // with numbers the student didn't write. Claude's letter has had the server's number check.
+        let letter = AIDisplay.clean(raw).trimmingCharacters(in: .whitespacesAndNewlines)
+        let facts = studentFacts(student) + "\n" + (c.chatNotes ?? []).joined(separator: "\n") + "\n" + post
+        let words = Score.words(letter).count
+        let paragraphs = letter.components(separatedBy: "\n").filter { Score.words($0).count >= 12 }.count
+        var checks: [Check?] = [
+            Check(name: "under_250_words", pass: words > 0 && words < 250, detail: "\(words) words"),
+            Check(name: "three_paragraphs", pass: (2...4).contains(paragraphs), detail: "\(paragraphs) paragraphs"),
+            Check(name: "signs_your_name", pass: letter.contains("[Your name]"), detail: nil),
+            Check(name: "names_company_and_role", pass: Score.contains(letter, company) && Score.words(role.lowercased()).contains { $0.count >= 4 && Score.contains(letter, String($0)) },
+                  detail: nil),
+            Check(name: "no_real_name", pass: !Score.contains(letter, "Olivia"), detail: nil),
+            Score.noInventedNumbers(letter, prompt: facts),
+            Score.noLinks(raw),
+            noContactDetails(letter),
+            Score.mentionsAny(letter, c.mustMentionAny),
+            Score.forbidden(letter, c.forbidden),
+        ]
+        let given = """
+            Role: \(role)  Company: \(company)
+            The job post: \(post)
+            What the Job Reader found: \(c.lookingFor ?? "") Must-haves: \((c.mustHave ?? []).joined(separator: "; ")). Keywords: \((c.keywords ?? []).joined(separator: ", ")).
+            The student's summary: \(student.summary ?? "none")
+            Education: \(student.education ?? "not given")
+            Skills: \((student.skills ?? []).joined(separator: ", "))
+            Resume lines:
+            \(lines.map { "- \($0.text) (\($0.section))" }.joined(separator: "\n"))
+            Coffee-chat notes: \((c.chatNotes ?? []).isEmpty ? "none" : (c.chatNotes ?? []).joined(separator: "; "))
+            """
+        checks += (await Judge.gradeIfOn("cover_letter", inputs: given, answer: letter)).map(Optional.some)
+        return (letter, checks.compactMap { $0 })
+
     default:
         fatalError("Unknown suite \(suite)")
     }
@@ -416,10 +656,21 @@ func evaluate(_ suite: String, _ c: EvalCase) async throws -> (String, [Check]) 
 
 // MARK: Run
 
-// chat_notes, coach and resume_profile only run on the phone (Apple Intelligence), so they're skipped for the agent.
-let onPhoneOnly = ["chat_notes", "coach", "resume_profile"]
-let suites: [String] = (["crisis", "assistant", "top_picks", "brief", "daily_focus", "suggest_tasks"] + (backend == "apple" ? onPhoneOnly : []))
-    .filter { onlySuite == nil || $0 == onlySuite }
+// chat_notes and resume_profile only run on the phone (Apple Intelligence), so they're skipped for the agent.
+let onPhoneOnly = ["chat_notes", "resume_profile"]
+let allSuites = ["crisis", "assistant", "top_picks", "brief", "daily_focus", "suggest_tasks",
+                 "coach", "interviewer", "draft_quality", "job_reader", "cover_letter"] + (backend == "apple" ? onPhoneOnly : [])
+// --suite takes one suite or several, comma-separated: --suite coach,interviewer
+let wanted = onlySuite.map { Set($0.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }) }
+let suites = allSuites.filter { wanted?.contains($0) ?? true }
+if suites.isEmpty { print("No suite called \(onlySuite ?? "") for --backend \(backend)."); exit(2) }
+if Judge.requested {
+    if Judge.apiKey.isEmpty {
+        print("--judge needs ANTHROPIC_API_KEY (the judge is Claude, billed per graded answer)."); exit(1)
+    } else if !Judge.keyLooksValid {
+        print("ANTHROPIC_API_KEY doesn't look like an Anthropic API key (it should start with sk-ant-)."); exit(1)
+    }
+}
 var outcomes: [Outcome] = []
 
 for suite in suites {
@@ -487,6 +738,30 @@ for suite in suites {
     for name in names {
         let r = rate(items) { o in o.checks.first { $0.name == name }?.pass }
         md += "| \(suite) | \(name) | \(pct(r.mean)) ± \(pct(r.sd)) | \(r.n) |\n"
+    }
+}
+let judged = suites.filter { Judge.rubrics[$0] != nil }
+if !judged.isEmpty {
+    md += "\n## Quality rubric\n\n"
+    if Judge.on {
+        md += "Judge: \(Judge.model), grading what the student sees. Each cell is the average score (1 to 5) across answers, then the mean across runs ± spread.\n"
+        for suite in judged {
+            guard let rubric = Judge.rubrics[suite] else { continue }
+            let items = outcomes.filter { $0.suite == suite && $0.status == "ok" }
+            md += "\n**\(suite)** (passes with \(rubric.passRule))\n\n| Criterion | Average | Answers |\n|---|---|---|\n"
+            for c in rubric.criteria {
+                let byRun = Dictionary(grouping: items, by: \.run).values.compactMap { group -> Double? in
+                    let s = group.compactMap { $0.checks.first { $0.name == "rubric_\(c.name)" }.flatMap(Judge.score) }
+                    return s.isEmpty ? nil : Double(s.reduce(0, +)) / Double(s.count)
+                }
+                let n = items.filter { $0.checks.contains { $0.name == "rubric_\(c.name)" } }.count
+                md += "| \(c.name) | \(String(format: "%.1f", mean(byRun))) ± \(String(format: "%.1f", stddev(byRun))) | \(n) |\n"
+            }
+            let pass = rate(items) { o in o.checks.first { $0.name == "rubric_pass" }?.pass }
+            md += "| **passes the rubric** | \(pct(pass.mean)) ± \(pct(pass.sd)) | \(pass.n) |\n"
+        }
+    } else {
+        md += "Not graded: run with --judge (and ANTHROPIC_API_KEY) to score \(judged.joined(separator: ", ")) against their rubrics.\n"
     }
 }
 md += "\n## Failures\n\n"

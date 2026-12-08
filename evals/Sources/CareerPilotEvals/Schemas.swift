@@ -17,7 +17,7 @@ enum Schemas {
     static let structs: [String: [Property]] = {
         // The app's prompts: AIPrompts.swift (shared with the cloud AI) and OnPhonePrompts.swift (Apple only).
         let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-        let source = ["AIPrompts.swift", "OnPhonePrompts.swift"].map { name -> String in
+        let source = ["AIPrompts.swift", "OnPhonePrompts.swift", "JobAgentPrompts.swift"].map { name -> String in
             let file = folder.appendingPathComponent(name)
             guard let text = try? String(contentsOf: file, encoding: .utf8) else { fatalError("Couldn't read \(file.path)") }
             return text
