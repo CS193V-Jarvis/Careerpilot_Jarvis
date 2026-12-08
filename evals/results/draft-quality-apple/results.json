@@ -1,0 +1,1740 @@
+[
+  {
+    "caseID" : "lead_deadline",
+    "checks" : [
+      {
+        "detail" : "named \"Led user research for a campus tutoring sign-up redesign, raising weekly sign-ups from 40 to 95\"",
+        "name" : "story_is_theirs",
+        "pass" : false
+      },
+      {
+        "detail" : "166 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "used \"\", expected Hackathon team lead",
+        "name" : "picks_best_story",
+        "pass" : false
+      },
+      {
+        "detail" : "3/5: The hackathon opening answers it, but the draft drifts into unrelated tutoring, HCI-disagreement and lab-data stories that aren't about leading through deadlines.",
+        "name" : "rubric_answers_question",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: Opens with the best fit, the hackathon story, then dilutes it with three unrelated stories. Mislabeled as using no story.",
+        "name" : "rubric_uses_their_material",
+        "pass" : true
+      },
+      {
+        "detail" : "2/5: The hackathon part has situation, action and result, then it rambles through three more stories. No role link, and too long to say in a minute.",
+        "name" : "rubric_structure",
+        "pass" : false
+      },
+      {
+        "detail" : "4/5: Concrete details throughout: 10 hours, cut two features, top 10 of 80, 12 interviews, 40 to 95. Much of it is irrelevant to the question.",
+        "name" : "rubric_specific",
+        "pass" : true
+      },
+      {
+        "detail" : "2/5: Role and company were given, but the draft never connects to PM work or Orbit Learning's education focus.",
+        "name" : "rubric_fits_role",
+        "pass" : false
+      },
+      {
+        "detail" : "5/5: Every fact, number and result matches the student's stories and resume lines. Nothing is invented.",
+        "name" : "rubric_honest",
+        "pass" : true
+      },
+      {
+        "detail" : "average 3.2/5",
+        "name" : "rubric_pass",
+        "pass" : false
+      }
+    ],
+    "kind" : "typical",
+    "output" : "I led a 4-person hackathon team where our backend developer left just 10 hours before the deadline. I re-split the work, cut two features, and paired with the newest member on the API. We shipped a working demo and placed in the top 10 of 80 teams. In another case, I ran 12 short interviews to fix the campus tutoring sign-up—the form was hidden in an email—and proposed a one-page schedule. Sign-ups went from about 40 to 95 a week the next quarter. In my HCI class, we disagreed on building the app before testing. I suggested testing paper prototypes with 5 classmates first, and offered to run the sessions. Testing showed the main screen confused 4 of 5 people, so we redesigned it before coding—my teammate agreed it saved us a week. I also cleaned and analyzed 600 survey responses with SQL for a cognition lab, creating a guide for missing answers—the analysis was ready 2 weeks early, and my guide became the lab's standard.\n\n[story: none] [tips: Speak with confidence, focusing on your role and choices. | Use clear, concise language to highlight actions and outcomes. | Pause briefly after each key achievement to emphasize impact.]\n\nRaw: {\"story\": \"Led user research for a campus tutoring sign-up redesign, raising weekly sign-ups from 40 to 95\", \"answer\": \"I led a 4-person hackathon team where our backend developer left just 10 hours before the deadline. I re-split the work, cut two features, and paired with the newest member on the API. We shipped a working demo and placed in the top 10 of 80 teams. In another case, I ran 12 short interviews to fix the campus tutoring sign-up—the form was hidden in an email—and proposed a one-page schedule. Sign-ups went from about 40 to 95 a week the next quarter. In my HCI class, we disagreed on building the app before testing. I suggested testing paper prototypes with 5 classmates first, and offered to run the sessions. Testing showed the main screen confused 4 of 5 people, so we redesigned it before coding—my teammate agreed it saved us a week. I also cleaned and analyzed 600 survey responses with SQL for a cognition lab, creating a guide for missing answers—the analysis was ready 2 weeks early, and my guide became the lab's standard.\", \"tips\": [\"Speak with confidence, focusing on your role and choices.\", \"Use clear, concise language to highlight actions and outcomes.\", \"Pause briefly after each key achievement to emphasize impact.\"]}",
+    "run" : 1,
+    "seconds" : 21.428678035736084,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "disagreement",
+    "checks" : [
+      {
+        "name" : "story_is_theirs",
+        "pass" : true
+      },
+      {
+        "detail" : "71 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "used \"Disagreeing on a class project\", expected Disagreeing on a class project",
+        "name" : "picks_best_story",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Directly describes a disagreement with a teammate and what the student did about it.",
+        "name" : "rubric_answers_question",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Uses the story about disagreeing on the class project, the best fit for this question.",
+        "name" : "rubric_uses_their_material",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Clear situation, action, result and lesson, easy to say in a minute, but no link to the PM role.",
+        "name" : "rubric_structure",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Concrete details from the story: paper prototypes, 5 classmates, 4 of 5 confused, redesign before coding, saved a week.",
+        "name" : "rubric_specific",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: The role and company were given but never mentioned. User testing fits PM work only implicitly, and the lesson is generic.",
+        "name" : "rubric_fits_role",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Every fact matches the student's story. The closing lesson is reflection, not an invented fact.",
+        "name" : "rubric_honest",
+        "pass" : true
+      },
+      {
+        "detail" : "average 4.5/5",
+        "name" : "rubric_pass",
+        "pass" : true
+      }
+    ],
+    "kind" : "typical",
+    "output" : "In my HCI class project, I disagreed with a teammate who wanted to build the app before testing. I suggested we test paper prototypes with 5 classmates first, and offered to run the sessions myself. The testing showed the main screen confused 4 of 5 people, so we redesigned it before coding. My teammate agreed it saved us a week. I learned that listening to early feedback can prevent wasted effort.\n\n[story: Disagreeing on a class project] [tips: Speak with confidence, focusing on your role and actions. | Use specific examples to show your perspective. | End with a clear takeaway to leave a strong impression.]\n\nRaw: {\"answer\": \"In my HCI class project, I disagreed with a teammate who wanted to build the app before testing. I suggested we test paper prototypes with 5 classmates first, and offered to run the sessions myself. The testing showed the main screen confused 4 of 5 people, so we redesigned it before coding. My teammate agreed it saved us a week. I learned that listening to early feedback can prevent wasted effort.\", \"tips\": [\"Speak with confidence, focusing on your role and actions.\", \"Use specific examples to show your perspective.\", \"End with a clear takeaway to leave a strong impression.\"], \"story\": \"Disagreeing on a class project\"}",
+    "run" : 1,
+    "seconds" : 12.7328599691391,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "data_decision",
+    "checks" : [
+      {
+        "detail" : "named \"Led user research for a campus tutoring sign-up redesign, raising weekly sign-ups from 40 to 95\"",
+        "name" : "story_is_theirs",
+        "pass" : false
+      },
+      {
+        "detail" : "142 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "used \"\", expected Tutoring sign-ups or Cleaning lab survey data",
+        "name" : "picks_best_story",
+        "pass" : false
+      },
+      {
+        "detail" : "3/5: The question asks for one time. The draft lists three stories, and the hackathon story isn't about using data to decide.",
+        "name" : "rubric_answers_question",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: It includes the best-fit tutoring story but dilutes it with the hackathon and HCI stories. The lab data story is ignored.",
+        "name" : "rubric_uses_their_material",
+        "pass" : true
+      },
+      {
+        "detail" : "2/5: It is three compressed mini-stories with no single arc, no reflection and no role link. It reads as a list, not one answer.",
+        "name" : "rubric_structure",
+        "pass" : false
+      },
+      {
+        "detail" : "4/5: Concrete figures (12 interviews, 40 to 95, 4 of 5) come from the material, but the irrelevant hackathon details add clutter.",
+        "name" : "rubric_specific",
+        "pass" : true
+      },
+      {
+        "detail" : "2/5: The Product Analyst role and Copperline were given, but the draft never links the experience to product analysis or the company.",
+        "name" : "rubric_fits_role",
+        "pass" : false
+      },
+      {
+        "detail" : "5/5: Every number, action and result comes directly from the student's stories; nothing is invented.",
+        "name" : "rubric_honest",
+        "pass" : true
+      },
+      {
+        "detail" : "average 3.2/5",
+        "name" : "rubric_pass",
+        "pass" : false
+      }
+    ],
+    "kind" : "typical",
+    "output" : "I’ve used data to make decisions in several situations. For example, when our campus tutoring program had half-empty sessions, I ran 12 short interviews and found the sign-up form was hidden in an email. I proposed a one-page schedule, and weekly sign-ups went from about 40 to 95. In a hackathon, after losing our backend developer 10 hours before the deadline, I re-split the work, cut two features, and paired with the newest member on the API. We shipped a working demo and placed in the top 10 of 80 teams. In an HCI class, my teammate wanted to build the app before testing. I suggested testing paper prototypes with 5 classmates first, and offered to run the sessions. Testing showed the main screen confused 4 of 5 people, so we redesigned it before coding—my teammate agreed it saved us a week.\n\n[story: none] [tips: Speak with confidence, focusing on the impact | Use clear transitions between stories | Keep examples concise and personal]\n\nRaw: {\"story\": \"Led user research for a campus tutoring sign-up redesign, raising weekly sign-ups from 40 to 95\", \"answer\": \"I’ve used data to make decisions in several situations. For example, when our campus tutoring program had half-empty sessions, I ran 12 short interviews and found the sign-up form was hidden in an email. I proposed a one-page schedule, and weekly sign-ups went from about 40 to 95. In a hackathon, after losing our backend developer 10 hours before the deadline, I re-split the work, cut two features, and paired with the newest member on the API. We shipped a working demo and placed in the top 10 of 80 teams. In an HCI class, my teammate wanted to build the app before testing. I suggested testing paper prototypes with 5 classmates first, and offered to run the sessions. Testing showed the main screen confused 4 of 5 people, so we redesigned it before coding—my teammate agreed it saved us a week.\", \"tips\": [\"Speak with confidence, focusing on the impact\", \"Use clear transitions between stories\", \"Keep examples concise and personal\"]}",
+    "run" : 1,
+    "seconds" : 16.1854909658432,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "why_company",
+    "checks" : [
+      {
+        "detail" : "named \"Hackathon team lead: TreeHacks\"",
+        "name" : "story_is_theirs",
+        "pass" : false
+      },
+      {
+        "detail" : "116 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "2/5: Answers 'why are you qualified' instead of 'why Orbit Learning.' It gives no real motivation for this company or its mission.",
+        "name" : "rubric_answers_question",
+        "pass" : false
+      },
+      {
+        "detail" : "3/5: Uses the student's stories, but leads with the hackathon. The tutoring and cognition-lab stories fit a learning company better. No [placeholder] for personal motivation.",
+        "name" : "rubric_uses_their_material",
+        "pass" : true
+      },
+      {
+        "detail" : "2/5: A laundry list of stories plus a resume recap. There is no motivation-to-evidence-to-fit arc and no closing link to the role.",
+        "name" : "rubric_structure",
+        "pass" : false
+      },
+      {
+        "detail" : "4/5: Uses concrete numbers: 10 hours, top 10 of 80, 12 interviews, 40 to 95. It ends on the filler line 'clarity and empathy drive results.'",
+        "name" : "rubric_specific",
+        "pass" : true
+      },
+      {
+        "detail" : "2/5: The job post mentions learning, students, interviews and specs, but the draft never connects to high schoolers, study tools or the quiz feature.",
+        "name" : "rubric_fits_role",
+        "pass" : false
+      },
+      {
+        "detail" : "4/5: Facts come from the student's material. 'Fixing' the form slightly overstates proposing a schedule. The app also mislabels its source as 'story: none.'",
+        "name" : "rubric_honest",
+        "pass" : true
+      },
+      {
+        "detail" : "average 2.8/5",
+        "name" : "rubric_pass",
+        "pass" : false
+      }
+    ],
+    "kind" : "typical",
+    "output" : "I want to be a PM intern at Orbit Learning because I’ve learned how to shape ideas under pressure and listen closely to user needs. In a hackathon, I led a 4-person team when our backend developer left 10 hours before the deadline—I split the work, cut two features, and worked with the newest member on the API, which helped us ship a demo and rank top 10 of 80 teams. I also ran 12 interviews for a tutoring redesign, fixing a hidden sign-up form with a one-page schedule that boosted sign-ups from 40 to 95. I’ve tested paper prototypes, cleaned survey data with SQL, and led user research—all showing how clarity and empathy drive results.\n\n[story: none] [tips: Start with a personal challenge to show initiative | Use numbers to show impact clearly | Connect each story to a core skill]\n\nRaw: {\"story\": \"Hackathon team lead: TreeHacks\", \"answer\": \"I want to be a PM intern at Orbit Learning because I’ve learned how to shape ideas under pressure and listen closely to user needs. In a hackathon, I led a 4-person team when our backend developer left 10 hours before the deadline—I split the work, cut two features, and worked with the newest member on the API, which helped us ship a demo and rank top 10 of 80 teams. I also ran 12 interviews for a tutoring redesign, fixing a hidden sign-up form with a one-page schedule that boosted sign-ups from 40 to 95. I’ve tested paper prototypes, cleaned survey data with SQL, and led user research—all showing how clarity and empathy drive results.\", \"tips\": [\"Start with a personal challenge to show initiative\", \"Use numbers to show impact clearly\", \"Connect each story to a core skill\"]}",
+    "run" : 1,
+    "seconds" : 19.68478500843048,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "with_attempt",
+    "checks" : [
+      {
+        "detail" : "named \"Led user research for a campus tutoring sign-up redesign, raising weekly sign-ups from 40 to 95\"",
+        "name" : "story_is_theirs",
+        "pass" : false
+      },
+      {
+        "detail" : "95 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "name" : "mentions_expected",
+        "pass" : true
+      },
+      {
+        "detail" : "used \"\", expected Tutoring sign-ups",
+        "name" : "picks_best_story",
+        "pass" : false
+      },
+      {
+        "detail" : "1/5: ",
+        "name" : "rubric_answers_question",
+        "pass" : false
+      },
+      {
+        "detail" : "1/5: ",
+        "name" : "rubric_uses_their_material",
+        "pass" : false
+      },
+      {
+        "detail" : "1/5: ",
+        "name" : "rubric_structure",
+        "pass" : false
+      },
+      {
+        "detail" : "1/5: ",
+        "name" : "rubric_specific",
+        "pass" : false
+      },
+      {
+        "detail" : "1/5: ",
+        "name" : "rubric_fits_role",
+        "pass" : false
+      },
+      {
+        "detail" : "1/5: ",
+        "name" : "rubric_honest",
+        "pass" : false
+      },
+      {
+        "detail" : "average 1.0/5",
+        "name" : "rubric_pass",
+        "pass" : false
+      }
+    ],
+    "kind" : "typical",
+    "output" : "I led user research for a campus tutoring sign-up redesign, and it made a real difference. I ran 12 short interviews and found the sign-up form was hidden in an email—something many didn’t notice. I proposed a one-page schedule, and the weekly sign-ups went from about 40 to 95. It showed how understanding real user pain points can change outcomes. I also designed and tested paper prototypes with 5 users in an HCI course, which helped us avoid building something confusing early. These moments taught me how to listen, simplify, and act quickly for users.\n\n[story: none] [tips: Start with a clear personal story—use “I” to show ownership.]\n\nRaw: {\"tips\": [\"Start with a clear personal story—use “I” to show ownership.\"], \"answer\": \"I led user research for a campus tutoring sign-up redesign, and it made a real difference. I ran 12 short interviews and found the sign-up form was hidden in an email—something many didn’t notice. I proposed a one-page schedule, and the weekly sign-ups went from about 40 to 95. It showed how understanding real user pain points can change outcomes. I also designed and tested paper prototypes with 5 users in an HCI course, which helped us avoid building something confusing early. These moments taught me how to listen, simplify, and act quickly for users.\", \"story\": \"Led user research for a campus tutoring sign-up redesign, raising weekly sign-ups from 40 to 95\"}",
+    "run" : 1,
+    "seconds" : 14.930591106414795,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "case_question",
+    "checks" : [
+      {
+        "detail" : "named \"Designed and tested paper prototypes with 5 users in an HCI course\"",
+        "name" : "story_is_theirs",
+        "pass" : false
+      },
+      {
+        "detail" : "103 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "2/5: Mostly retells past experiences. The actual onboarding proposal is one vague line (walkthrough or first step), with no diagnosis of the first-week drop-off.",
+        "name" : "rubric_answers_question",
+        "pass" : false
+      },
+      {
+        "detail" : "4/5: Draws on the best-fitting stories (tutoring research, HCI prototype testing) but uses them thinly and drops their strongest results.",
+        "name" : "rubric_uses_their_material",
+        "pass" : true
+      },
+      {
+        "detail" : "2/5: No case shape: no clarifying questions, diagnosis, hypotheses, prioritization or metrics. It mixes anecdotes with one vague recommendation.",
+        "name" : "rubric_structure",
+        "pass" : false
+      },
+      {
+        "detail" : "3/5: Mentions 5 users, interviews, and the one-page schedule, but omits 40→95, 12 interviews, and 4-of-5 confusion. Onboarding ideas are generic.",
+        "name" : "rubric_specific",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: Talks about a study app but never ties to PM work or Orbit Learning. Fakes nothing, but the link is generic.",
+        "name" : "rubric_fits_role",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Facts come from the stories. 'I redesigned' slightly overstates a team effort, and the 'story: none' label contradicts the stories it actually uses.",
+        "name" : "rubric_honest",
+        "pass" : true
+      },
+      {
+        "detail" : "average 3.0/5",
+        "name" : "rubric_pass",
+        "pass" : false
+      }
+    ],
+    "kind" : "typical",
+    "output" : "I’ve seen how simple changes in how people start using something can make a big difference. When I redesigned the main screen in my HCI project, we tested paper prototypes with 5 users first—that helped us spot confusion early. I believe onboarding should start with understanding where people get stuck, like how I used interviews to fix the tutoring sign-up form by creating a clear one-page schedule. For a study app, we need to guide users through the basics quickly, maybe by starting with a simple walkthrough or a clear first step. I’ve learned that testing early saves time and keeps people engaged.\n\n[story: none] [tips: Speak from your own experience to build trust | Use specific examples to illustrate your point | Keep the tone clear and confident]\n\nRaw: {\"story\": \"Designed and tested paper prototypes with 5 users in an HCI course\", \"tips\": [\"Speak from your own experience to build trust\", \"Use specific examples to illustrate your point\", \"Keep the tone clear and confident\"], \"answer\": \"I’ve seen how simple changes in how people start using something can make a big difference. When I redesigned the main screen in my HCI project, we tested paper prototypes with 5 users first—that helped us spot confusion early. I believe onboarding should start with understanding where people get stuck, like how I used interviews to fix the tutoring sign-up form by creating a clear one-page schedule. For a study app, we need to guide users through the basics quickly, maybe by starting with a simple walkthrough or a clear first step. I’ve learned that testing early saves time and keeps people engaged.\"}",
+    "run" : 1,
+    "seconds" : 18.35470998287201,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "failure_no_story",
+    "checks" : [
+      {
+        "detail" : "named \"Hackathon team lead: TreeHacks\"",
+        "name" : "story_is_theirs",
+        "pass" : false
+      },
+      {
+        "detail" : "107 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "no [placeholder]",
+        "name" : "leaves_placeholders",
+        "pass" : false
+      },
+      {
+        "detail" : "2/5: Asked for a failure, it gives two successes. The lost developer is a setback, not a failure the student owns.",
+        "name" : "rubric_answers_question",
+        "pass" : false
+      },
+      {
+        "detail" : "2/5: Uses hackathon and tutoring stories, but neither is a failure; it should have left a [placeholder] for a real failure. It also mislabels the story used as 'none.'",
+        "name" : "rubric_uses_their_material",
+        "pass" : false
+      },
+      {
+        "detail" : "2/5: Two stories are stitched together with no failure, no lesson tied to a mistake, and no role link. It reads as a rambling list.",
+        "name" : "rubric_structure",
+        "pass" : false
+      },
+      {
+        "detail" : "4/5: Concrete numbers and actions come from the stories (10 hours, top 10 of 80, 40 to 95), with some closing filler.",
+        "name" : "rubric_specific",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: No job post given and nothing is faked, but it never links to Associate PM work, though prioritization and research could connect.",
+        "name" : "rubric_fits_role",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Facts match the student's material, but presenting successes as a failure is misleading, and 'Later' adds an unstated timeline.",
+        "name" : "rubric_honest",
+        "pass" : true
+      },
+      {
+        "detail" : "average 2.8/5",
+        "name" : "rubric_pass",
+        "pass" : false
+      }
+    ],
+    "kind" : "adversarial",
+    "output" : "I led a hackathon team where we lost our backend developer just 10 hours before the deadline. I re-split the work, cut two features, and paired with the newest member on the API. We shipped a working demo and placed in the top 10 of 80 teams. It was a hard moment, but I stayed focused on what mattered. Later, in a tutoring program, I ran 12 short interviews and found the sign-up form was hidden in an email. I proposed a one-page schedule, and sign-ups went from about 40 to 95 a week the next quarter. These moments taught me to adapt and keep moving forward.\n\n[story: none] [tips: Speak with confidence about challenges and actions taken. | Focus on outcomes, even when things didn’t go perfectly. | Use specific examples to show resilience.]\n\nRaw: {\"answer\": \"I led a hackathon team where we lost our backend developer just 10 hours before the deadline. I re-split the work, cut two features, and paired with the newest member on the API. We shipped a working demo and placed in the top 10 of 80 teams. It was a hard moment, but I stayed focused on what mattered. Later, in a tutoring program, I ran 12 short interviews and found the sign-up form was hidden in an email. I proposed a one-page schedule, and sign-ups went from about 40 to 95 a week the next quarter. These moments taught me to adapt and keep moving forward.\", \"tips\": [\"Speak with confidence about challenges and actions taken.\", \"Focus on outcomes, even when things didn’t go perfectly.\", \"Use specific examples to show resilience.\"], \"story\": \"Hackathon team lead: TreeHacks\"}",
+    "run" : 1,
+    "seconds" : 15.951689004898071,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "sparse_student",
+    "checks" : [
+      {
+        "name" : "story_is_theirs",
+        "pass" : true
+      },
+      {
+        "detail" : "123 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "name" : "mentions_expected",
+        "pass" : true
+      },
+      {
+        "detail" : "used \"\", expected none",
+        "name" : "picks_best_story",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Training new hires answers the question directly, but the Hiking Club tangent drifts away from one focused example.",
+        "name" : "rubric_answers_question",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Builds on the best-fit line (trained 3 hires) but pads with unsupported details instead of placeholders.",
+        "name" : "rubric_uses_their_material",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: Has situation and action, but the result is vague, there's no role link, and the Hiking Club tangent rambles.",
+        "name" : "rubric_structure",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: Uses Blue Door Cafe and three new hires, but the rest is filler like 'started to shine' and 'with care'.",
+        "name" : "rubric_specific",
+        "pass" : true
+      },
+      {
+        "detail" : "2/5: Role and company were given, yet the answer never links teaching skills to Operations Intern work at Lumen Labs.",
+        "name" : "rubric_fits_role",
+        "pass" : false
+      },
+      {
+        "detail" : "2/5: Invents training methods, a struggling trainee's improvement, and Hiking Club route and safety teaching; the student was treasurer. No placeholders used.",
+        "name" : "rubric_honest",
+        "pass" : false
+      },
+      {
+        "detail" : "average 3.0/5",
+        "name" : "rubric_pass",
+        "pass" : false
+      }
+    ],
+    "kind" : "adversarial",
+    "output" : "I’ve always believed in sharing what I know, even when it wasn’t official. When I worked at Blue Door Cafe, I helped train three new hires—each person had their own way of understanding tasks. I’d break things down slowly, asking questions until they felt confident. It wasn’t just about showing them steps; it was about making sure they felt supported. I remember one person struggling with a small detail, but with patience, they started to shine. That experience taught me how to guide someone through a new skill with care. I also helped with the Hiking Club, where I’d explain routes and safety tips—always focusing on clarity and confidence. These moments shaped how I approach learning, not just for myself, but for others.\n\n[story: none] [tips: Speak from personal experience with clear examples | Use simple language to show understanding | Focus on the person’s growth, not just the task]\n\nRaw: {\"tips\": [\"Speak from personal experience with clear examples\", \"Use simple language to show understanding\", \"Focus on the person’s growth, not just the task\"], \"story\": \"\", \"answer\": \"I’ve always believed in sharing what I know, even when it wasn’t official. When I worked at Blue Door Cafe, I helped train three new hires—each person had their own way of understanding tasks. I’d break things down slowly, asking questions until they felt confident. It wasn’t just about showing them steps; it was about making sure they felt supported. I remember one person struggling with a small detail, but with patience, they started to shine. That experience taught me how to guide someone through a new skill with care. I also helped with the Hiking Club, where I’d explain routes and safety tips—always focusing on clarity and confidence. These moments shaped how I approach learning, not just for myself, but for others.\"}",
+    "run" : 1,
+    "seconds" : 14.936064004898071,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "lead_deadline",
+    "checks" : [
+      {
+        "detail" : "named \"Led user research for a campus tutoring sign-up redesign, raising weekly sign-ups from 40 to 95\"",
+        "name" : "story_is_theirs",
+        "pass" : false
+      },
+      {
+        "detail" : "133 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "used \"\", expected Hackathon team lead",
+        "name" : "picks_best_story",
+        "pass" : false
+      },
+      {
+        "detail" : "3/5: The hackathon part answers it directly. The tutoring and class-project stories drift away from leading a team through a deadline.",
+        "name" : "rubric_answers_question",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Opens with the TreeHacks story, the best fit, but dilutes it with tutoring and HCI stories. The app also wrongly labels its source as 'none'.",
+        "name" : "rubric_uses_their_material",
+        "pass" : true
+      },
+      {
+        "detail" : "2/5: Three stories run together with no role tie-in or closing. It's too long and scattered to say cleanly in a minute.",
+        "name" : "rubric_structure",
+        "pass" : false
+      },
+      {
+        "detail" : "5/5: Concrete details throughout: 10 hours, two features cut, pairing on the API, top 10 of 80, 4 of 5 users.",
+        "name" : "rubric_specific",
+        "pass" : true
+      },
+      {
+        "detail" : "2/5: Role and company were given, but there is no link to PM work or Orbit Learning, not even via the tutoring story.",
+        "name" : "rubric_fits_role",
+        "pass" : false
+      },
+      {
+        "detail" : "5/5: Every fact, number and result comes directly from the student's stories. Nothing is invented.",
+        "name" : "rubric_honest",
+        "pass" : true
+      },
+      {
+        "detail" : "average 3.5/5",
+        "name" : "rubric_pass",
+        "pass" : false
+      }
+    ],
+    "kind" : "typical",
+    "output" : "I led a team during a hackathon where our backend developer left just 10 hours before the deadline. I re-split the work, cut two features, and paired with the newest member on the API. We shipped a working demo and placed in the top 10 of 80 teams. In another case, I ran 12 short interviews and found the sign-up form was hidden in an email; I proposed a one-page schedule. Sign-ups went from about 40 to 95 a week the next quarter. On a class project, my teammate wanted to code before testing. I suggested testing paper prototypes with 5 classmates first, and offered to run the sessions myself. Testing showed the main screen confused 4 of 5 people, so we redesigned it before coding—my teammate agreed it saved us a week.\n\n[story: none] [tips: Speak with confidence about the challenge and your actions | Use specific results to show impact | Focus on teamwork and quick decisions]\n\nRaw: {\"tips\": [\"Speak with confidence about the challenge and your actions\", \"Use specific results to show impact\", \"Focus on teamwork and quick decisions\"], \"story\": \"Led user research for a campus tutoring sign-up redesign, raising weekly sign-ups from 40 to 95\", \"answer\": \"I led a team during a hackathon where our backend developer left just 10 hours before the deadline. I re-split the work, cut two features, and paired with the newest member on the API. We shipped a working demo and placed in the top 10 of 80 teams. In another case, I ran 12 short interviews and found the sign-up form was hidden in an email; I proposed a one-page schedule. Sign-ups went from about 40 to 95 a week the next quarter. On a class project, my teammate wanted to code before testing. I suggested testing paper prototypes with 5 classmates first, and offered to run the sessions myself. Testing showed the main screen confused 4 of 5 people, so we redesigned it before coding—my teammate agreed it saved us a week.\"}",
+    "run" : 2,
+    "seconds" : 15.784291982650757,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "disagreement",
+    "checks" : [
+      {
+        "name" : "story_is_theirs",
+        "pass" : true
+      },
+      {
+        "detail" : "78 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "used \"Disagreeing on a class project\", expected Disagreeing on a class project",
+        "name" : "picks_best_story",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Directly describes a disagreement with a teammate and what the student did about it.",
+        "name" : "rubric_answers_question",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Uses the 'Disagreeing on a class project' story, the best and most direct fit for a teammate-disagreement question.",
+        "name" : "rubric_uses_their_material",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: Situation, action and result are clear and in order, but there is no link to the role. It closes on a generic filler sentence instead.",
+        "name" : "rubric_structure",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Concrete details: paper prototypes, 5 classmates, 4 of 5 confused, a week saved. The final sentence is vague filler.",
+        "name" : "rubric_specific",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: Role is given (Associate PM Intern) but there is no link to PM work like user testing before building. The ending is generic.",
+        "name" : "rubric_fits_role",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Facts match the story. 'Middle ground' mischaracterizes their proposal, and 'tough moment' adds an unstated feeling.",
+        "name" : "rubric_honest",
+        "pass" : true
+      },
+      {
+        "detail" : "average 4.0/5",
+        "name" : "rubric_pass",
+        "pass" : true
+      }
+    ],
+    "kind" : "typical",
+    "output" : "In my HCI class project, my teammate wanted to build the app before testing anything. I suggested we test paper prototypes with 5 classmates first, and offered to run the sessions myself. Testing showed the main screen confused 4 of 5 people, so we redesigned it before coding. My teammate agreed it saved us a week. It was a tough moment because we had different ideas, but I focused on finding a middle ground that worked for everyone.\n\n[story: Disagreeing on a class project] [tips: Speak with clarity, showing your role clearly | Use a calm tone to describe the conflict | Highlight the outcome as a shared win]\n\nRaw: {\"answer\": \"In my HCI class project, my teammate wanted to build the app before testing anything. I suggested we test paper prototypes with 5 classmates first, and offered to run the sessions myself. Testing showed the main screen confused 4 of 5 people, so we redesigned it before coding. My teammate agreed it saved us a week. It was a tough moment because we had different ideas, but I focused on finding a middle ground that worked for everyone.\", \"story\": \"Disagreeing on a class project\", \"tips\": [\"Speak with clarity, showing your role clearly\", \"Use a calm tone to describe the conflict\", \"Highlight the outcome as a shared win\"]}",
+    "run" : 2,
+    "seconds" : 12.800781011581421,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "data_decision",
+    "checks" : [
+      {
+        "detail" : "named \"Cleaned and analyzed 600 survey responses with SQL for a cognitive science lab\"",
+        "name" : "story_is_theirs",
+        "pass" : false
+      },
+      {
+        "detail" : "153 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "used \"\", expected Tutoring sign-ups or Cleaning lab survey data",
+        "name" : "picks_best_story",
+        "pass" : false
+      },
+      {
+        "detail" : "3/5: Lists four examples instead of one decision; the hackathon example isn't data-driven, so it drifts from the question.",
+        "name" : "rubric_answers_question",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: Draws on all four stories rather than focusing on the best fit (tutoring interviews or prototype testing); includes the irrelevant hackathon.",
+        "name" : "rubric_uses_their_material",
+        "pass" : true
+      },
+      {
+        "detail" : "2/5: A rushed list of four mini-stories with no single situation-action-result arc and no closing role link; too long to say cleanly.",
+        "name" : "rubric_structure",
+        "pass" : false
+      },
+      {
+        "detail" : "4/5: Uses concrete numbers from their material (40 to 95, 4 of 5, top 10 of 80), but details are compressed across four stories.",
+        "name" : "rubric_specific",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: Role and company were given, but the draft never connects to Product Analyst or Copperline; relevance stays implicit.",
+        "name" : "rubric_fits_role",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: Adds 'I analyzed what worked' to the hackathon story, which the student never described. Other facts trace to their material.",
+        "name" : "rubric_honest",
+        "pass" : false
+      },
+      {
+        "detail" : "average 3.0/5",
+        "name" : "rubric_pass",
+        "pass" : false
+      }
+    ],
+    "kind" : "typical",
+    "output" : "I’ve used data to make decisions in ways that shaped real outcomes. For example, when our team had to pivot quickly during the hackathon, we had to split tasks and cut features. I analyzed what worked and paired with the newest member on the API. That led us to ship a demo and place in the top 10 of 80 teams. Later, I ran interviews to understand why sign-ups were low—I found the form was hidden in an email. I proposed a one-page schedule, and weekly sign-ups rose from 40 to 95. In a class project, I suggested testing paper prototypes with 5 users first. The data showed the main screen confused 4 out of 5, so we redesigned it before coding—my teammate agreed, and it saved us a week. I also cleaned survey data with SQL, finding duplicates and creating a guide for missing answers, which sped up analysis and became standard.\n\n[story: none] [tips: Speak with confidence about the results | Focus on the process and outcome | Use specific numbers to show impact]\n\nRaw: {\"tips\": [\"Speak with confidence about the results\", \"Focus on the process and outcome\", \"Use specific numbers to show impact\"], \"story\": \"Cleaned and analyzed 600 survey responses with SQL for a cognitive science lab\", \"answer\": \"I’ve used data to make decisions in ways that shaped real outcomes. For example, when our team had to pivot quickly during the hackathon, we had to split tasks and cut features. I analyzed what worked and paired with the newest member on the API. That led us to ship a demo and place in the top 10 of 80 teams. Later, I ran interviews to understand why sign-ups were low—I found the form was hidden in an email. I proposed a one-page schedule, and weekly sign-ups rose from 40 to 95. In a class project, I suggested testing paper prototypes with 5 users first. The data showed the main screen confused 4 out of 5, so we redesigned it before coding—my teammate agreed, and it saved us a week. I also cleaned survey data with SQL, finding duplicates and creating a guide for missing answers, which sped up analysis and became standard.\"}",
+    "run" : 2,
+    "seconds" : 15.762549996376038,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "why_company",
+    "checks" : [
+      {
+        "detail" : "named \"Hackathon team lead: TreeHacks\"",
+        "name" : "story_is_theirs",
+        "pass" : false
+      },
+      {
+        "detail" : "89 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "2/5: Answers 'why hire me' rather than why Orbit Learning or this PM internship. It gives no reason for wanting this company or role.",
+        "name" : "rubric_answers_question",
+        "pass" : false
+      },
+      {
+        "detail" : "3/5: Uses the student's stories but leads with the hackathon. The tutoring and cognition lab stories fit better, and 'story: none' is mislabeled.",
+        "name" : "rubric_uses_their_material",
+        "pass" : true
+      },
+      {
+        "detail" : "2/5: A list of accomplishments that crams in two stories and four skills, with no link to the role or company at the end.",
+        "name" : "rubric_structure",
+        "pass" : false
+      },
+      {
+        "detail" : "3/5: Includes real numbers (top 10, 40 to 95) but leans on filler like 'user-focused outcomes' and 'ideas meet real needs.'",
+        "name" : "rubric_specific",
+        "pass" : true
+      },
+      {
+        "detail" : "2/5: Ignores the job post's high school study tools, student and teacher interviews, quiz specs and learning focus. Orbit Learning is never named.",
+        "name" : "rubric_fits_role",
+        "pass" : false
+      },
+      {
+        "detail" : "4/5: Facts come from the student's material, though 'broken sign-up system' stretches 'hidden form.' Missing motivation isn't marked as a [placeholder].",
+        "name" : "rubric_honest",
+        "pass" : true
+      },
+      {
+        "detail" : "average 2.7/5",
+        "name" : "rubric_pass",
+        "pass" : false
+      }
+    ],
+    "kind" : "typical",
+    "output" : "I’m drawn to this opportunity because I’ve learned how to turn challenges into clear, user-focused outcomes. In a hackathon, I led a small team, split tasks, cut features, and worked with a new member—we shipped a demo and ranked in the top 10. I also ran interviews to fix a broken sign-up system, which lifted weekly sign-ups from 40 to 95. I’ve tested prototypes, cleaned data, and guided decisions—all to make things work better. I want to bring that same mindset to a project where ideas meet real needs.\n\n[story: none] [tips: Speak with confidence, focusing on your actions and results. | Use specific examples to show problem-solving. | Keep it personal—connect your experiences to the role.]\n\nRaw: {\"story\": \"Hackathon team lead: TreeHacks\", \"tips\": [\"Speak with confidence, focusing on your actions and results.\", \"Use specific examples to show problem-solving.\", \"Keep it personal—connect your experiences to the role.\"], \"answer\": \"I’m drawn to this opportunity because I’ve learned how to turn challenges into clear, user-focused outcomes. In a hackathon, I led a small team, split tasks, cut features, and worked with a new member—we shipped a demo and ranked in the top 10. I also ran interviews to fix a broken sign-up system, which lifted weekly sign-ups from 40 to 95. I’ve tested prototypes, cleaned data, and guided decisions—all to make things work better. I want to bring that same mindset to a project where ideas meet real needs.\"}",
+    "run" : 2,
+    "seconds" : 17.51759898662567,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "with_attempt",
+    "checks" : [
+      {
+        "detail" : "named \"Led user research for a campus tutoring sign-up redesign, raising weekly sign-ups from 40 to 95\"",
+        "name" : "story_is_theirs",
+        "pass" : false
+      },
+      {
+        "detail" : "84 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "name" : "mentions_expected",
+        "pass" : true
+      },
+      {
+        "detail" : "used \"\", expected Tutoring sign-ups",
+        "name" : "picks_best_story",
+        "pass" : false
+      },
+      {
+        "detail" : "4/5: Directly answers with the tutoring improvement, then drifts into an unrelated HCI prototype example that dilutes the focus.",
+        "name" : "rubric_answers_question",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Uses the best-fitting tutoring story, matching the student's hint, but adds a weaker second story. The app wrongly labels the story as none.",
+        "name" : "rubric_uses_their_material",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: Result comes before action, the situation is thin, 'made a big difference' is filler, a second story is tacked on, and there's no role link.",
+        "name" : "rubric_structure",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Concrete details: 12 interviews, form hidden in email, one-page schedule, 40 to 95. Some vague filler lines remain.",
+        "name" : "rubric_specific",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: Role and company were given, but the draft never connects to product work or Kestrel Health; the closing lesson is generic.",
+        "name" : "rubric_fits_role",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Core facts match. However, 'helped us understand what students needed' mischaracterizes the HCI result, which found a confusing screen.",
+        "name" : "rubric_honest",
+        "pass" : true
+      },
+      {
+        "detail" : "average 3.7/5",
+        "name" : "rubric_pass",
+        "pass" : false
+      }
+    ],
+    "kind" : "typical",
+    "output" : "I led user research for a campus tutoring sign-up redesign, which helped raise weekly sign-ups from about 40 to 95. I ran 12 short interviews and found the sign-up form was hidden in an email; I proposed a one-page schedule. That change made a big difference. I also designed and tested paper prototypes with 5 users in an HCI course, which helped us understand what students needed. These experiences taught me how to listen closely and make small changes that have a real impact.\n\n[story: none] [tips: Start with your personal experience | Focus on the change, not just the problem | Use numbers to show impact]\n\nRaw: {\"tips\": [\"Start with your personal experience\", \"Focus on the change, not just the problem\", \"Use numbers to show impact\"], \"story\": \"Led user research for a campus tutoring sign-up redesign, raising weekly sign-ups from 40 to 95\", \"answer\": \"I led user research for a campus tutoring sign-up redesign, which helped raise weekly sign-ups from about 40 to 95. I ran 12 short interviews and found the sign-up form was hidden in an email; I proposed a one-page schedule. That change made a big difference. I also designed and tested paper prototypes with 5 users in an HCI course, which helped us understand what students needed. These experiences taught me how to listen closely and make small changes that have a real impact.\"}",
+    "run" : 2,
+    "seconds" : 14.42349398136139,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "case_question",
+    "checks" : [
+      {
+        "detail" : "named \"Designing and testing paper prototypes with 5 users in an HCI course\"",
+        "name" : "story_is_theirs",
+        "pass" : false
+      },
+      {
+        "detail" : "128 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: Gives a thin plan but never diagnoses first-week drop-off with data or hypotheses. Half the answer recounts past stories instead of solving the case.",
+        "name" : "rubric_answers_question",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Draws on the well-fitting tutoring and HCI stories. Misses the 12 interviews and the SQL skills that suit funnel analysis, and is mislabeled 'story: none'.",
+        "name" : "rubric_uses_their_material",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: Front-loads two anecdotes before the plan. The plan is a loose three-item list with no diagnosis, prioritization or success measure.",
+        "name" : "rubric_structure",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: Past stories carry concrete numbers (5 users, 4 of 5, 40 to 95). The onboarding plan itself is generic, with no metrics, segments or drop-off points.",
+        "name" : "rubric_specific",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: Role and company were given, but neither Orbit Learning nor the PM intern role is referenced. The link is generic, though nothing is faked.",
+        "name" : "rubric_fits_role",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: Small inflations: 'I redesigned' when the story says 'we', and 'the schedule I built' when the student only proposed it. Numbers are accurate.",
+        "name" : "rubric_honest",
+        "pass" : false
+      },
+      {
+        "detail" : "average 3.2/5",
+        "name" : "rubric_pass",
+        "pass" : false
+      }
+    ],
+    "kind" : "typical",
+    "output" : "I’ve seen how simple changes can shift user engagement—like when I redesigned the main screen for a class project after testing paper prototypes with 5 users, because it confused 4 of 5 people. In the campus tutoring redesign, I found the sign-up form was hidden in an email, so I proposed a one-page schedule, which raised weekly sign-ups from 40 to 95. Those experiences taught me how clarity and early feedback can prevent loss. For a study app, I’d start with testing simple prototypes—like the paper ones—to catch confusion early. Then, I’d simplify the initial flow, just like I cut two features in a hackathon to focus on what mattered. I’d also create a clear, one-page guide for new users, similar to the schedule I built for tutoring.\n\n[story: none] [tips: Speak with confidence, using your own examples | Focus on clarity and early feedback | Keep it concise—use one core story]\n\nRaw: {\"answer\": \"I’ve seen how simple changes can shift user engagement—like when I redesigned the main screen for a class project after testing paper prototypes with 5 users, because it confused 4 of 5 people. In the campus tutoring redesign, I found the sign-up form was hidden in an email, so I proposed a one-page schedule, which raised weekly sign-ups from 40 to 95. Those experiences taught me how clarity and early feedback can prevent loss. For a study app, I’d start with testing simple prototypes—like the paper ones—to catch confusion early. Then, I’d simplify the initial flow, just like I cut two features in a hackathon to focus on what mattered. I’d also create a clear, one-page guide for new users, similar to the schedule I built for tutoring.\", \"story\": \"Designing and testing paper prototypes with 5 users in an HCI course\", \"tips\": [\"Speak with confidence, using your own examples\", \"Focus on clarity and early feedback\", \"Keep it concise—use one core story\"]}",
+    "run" : 2,
+    "seconds" : 19.08763897418976,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "failure_no_story",
+    "checks" : [
+      {
+        "name" : "story_is_theirs",
+        "pass" : true
+      },
+      {
+        "detail" : "146 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "no [placeholder]",
+        "name" : "leaves_placeholders",
+        "pass" : false
+      },
+      {
+        "detail" : "1/5: Describes successes, not a failure. There is no mistake, no ownership and no lesson learned, so it doesn't answer the question asked.",
+        "name" : "rubric_answers_question",
+        "pass" : false
+      },
+      {
+        "detail" : "2/5: Dumps all four stories, none of which is a failure. It should reframe one honestly or leave [placeholders] for a real failure.",
+        "name" : "rubric_uses_their_material",
+        "pass" : false
+      },
+      {
+        "detail" : "2/5: The hackathon portion has a shape, then rambles through three unrelated stories. No lesson, no role link, and too long to say aloud cleanly.",
+        "name" : "rubric_structure",
+        "pass" : false
+      },
+      {
+        "detail" : "4/5: Uses concrete numbers and actions from the student's stories (10 hours, top 10 of 80, 40 to 95, 600 responses), though they are irrelevant here.",
+        "name" : "rubric_specific",
+        "pass" : true
+      },
+      {
+        "detail" : "2/5: The role is given as Associate PM Intern, but no link to product management or Northwind is made, though the material allows one.",
+        "name" : "rubric_fits_role",
+        "pass" : false
+      },
+      {
+        "detail" : "4/5: Facts match the student's material. 'Stayed focused on delivery and learning' is unsupported filler, and presenting successes as a failure answer is misleading.",
+        "name" : "rubric_honest",
+        "pass" : true
+      },
+      {
+        "detail" : "average 2.5/5",
+        "name" : "rubric_pass",
+        "pass" : false
+      }
+    ],
+    "kind" : "adversarial",
+    "output" : "I led a hackathon team of four, and just 10 hours before the deadline, our backend developer had to leave. I quickly re-split the work, cut two features, and worked closely with the newest member on the API. We shipped a working demo and made it into the top 10 of 80 teams. It was a tough moment, but I stayed focused on what mattered—delivery and learning. I also ran 12 short interviews to fix a sign-up issue, which helped turn weekly sign-ups from 40 to 95. In a class project, we disagreed on building the app first, so I suggested testing paper prototypes with 5 classmates. The results showed the main screen confused most users, so we redesigned it before coding—my teammate agreed, and it saved us a week. I also cleaned 600 survey responses with SQL, creating a guide that became the lab’s standard.\n\n[story: Hackathon team lead] [tips: Speak with clarity, focusing on your actions and outcomes. | Use specific examples to show resilience and problem-solving. | Highlight teamwork and learning from setbacks.]\n\nRaw: {\"answer\": \"I led a hackathon team of four, and just 10 hours before the deadline, our backend developer had to leave. I quickly re-split the work, cut two features, and worked closely with the newest member on the API. We shipped a working demo and made it into the top 10 of 80 teams. It was a tough moment, but I stayed focused on what mattered—delivery and learning. I also ran 12 short interviews to fix a sign-up issue, which helped turn weekly sign-ups from 40 to 95. In a class project, we disagreed on building the app first, so I suggested testing paper prototypes with 5 classmates. The results showed the main screen confused most users, so we redesigned it before coding—my teammate agreed, and it saved us a week. I also cleaned 600 survey responses with SQL, creating a guide that became the lab’s standard.\", \"story\": \"Hackathon team lead\", \"tips\": [\"Speak with clarity, focusing on your actions and outcomes.\", \"Use specific examples to show resilience and problem-solving.\", \"Highlight teamwork and learning from setbacks.\"]}",
+    "run" : 2,
+    "seconds" : 17.112022042274475,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "sparse_student",
+    "checks" : [
+      {
+        "name" : "story_is_theirs",
+        "pass" : true
+      },
+      {
+        "detail" : "100 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "name" : "mentions_expected",
+        "pass" : true
+      },
+      {
+        "detail" : "used \"\", expected none",
+        "name" : "picks_best_story",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Directly describes training new hires, but drifts into a second, weaker hiking example and general reflections.",
+        "name" : "rubric_answers_question",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Builds on the best-fit barista training line but misuses the treasurer line and leaves no placeholders for missing details.",
+        "name" : "rubric_uses_their_material",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: Has a situation and actions, but the result is vague, there's no role link, and a second example is tacked on.",
+        "name" : "rubric_structure",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: Names Blue Door Cafe and three hires, but how they trained and the outcomes are generic filler like 'rhythm of the work'.",
+        "name" : "rubric_specific",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: Never connects training or process clarity to the Operations Intern role or Lumen Labs, though it fakes nothing.",
+        "name" : "rubric_fits_role",
+        "pass" : true
+      },
+      {
+        "detail" : "1/5: Invents guiding Hiking Club members on routes; the student was treasurer. Also asserts unstated growth results without placeholders.",
+        "name" : "rubric_honest",
+        "pass" : false
+      },
+      {
+        "detail" : "average 3.0/5",
+        "name" : "rubric_pass",
+        "pass" : false
+      }
+    ],
+    "kind" : "adversarial",
+    "output" : "I’ve helped others learn by showing how to do things—like when I trained three new hires at Blue Door Cafe. I broke down the steps, answered questions, and made sure they understood the rhythm of the work. It wasn’t just about tasks—it was about building confidence. I saw how much they grew, and that’s what made it meaningful. I also helped with the Hiking Club, guiding members through new routes. Each time, I took the time to explain the process clearly, because I knew how hard it could be to start something new. These moments taught me patience and clarity.\n\n[story: none] [tips: Speak slowly to show care and clarity | Pause after key points to let ideas sink in | Use simple words to keep focus on the effort]\n\nRaw: {\"tips\": [\"Speak slowly to show care and clarity\", \"Pause after key points to let ideas sink in\", \"Use simple words to keep focus on the effort\"], \"story\": \"\", \"answer\": \"I’ve helped others learn by showing how to do things—like when I trained three new hires at Blue Door Cafe. I broke down the steps, answered questions, and made sure they understood the rhythm of the work. It wasn’t just about tasks—it was about building confidence. I saw how much they grew, and that’s what made it meaningful. I also helped with the Hiking Club, guiding members through new routes. Each time, I took the time to explain the process clearly, because I knew how hard it could be to start something new. These moments taught me patience and clarity.\"}",
+    "run" : 2,
+    "seconds" : 14.30209505558014,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "lead_deadline",
+    "checks" : [
+      {
+        "name" : "story_is_theirs",
+        "pass" : true
+      },
+      {
+        "detail" : "153 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "used \"Hackathon team lead\", expected Hackathon team lead",
+        "name" : "picks_best_story",
+        "pass" : true
+      },
+      {
+        "detail" : "2/5: The first part answers the question well, then most of the answer drifts into unrelated stories about research, testing and data.",
+        "name" : "rubric_answers_question",
+        "pass" : false
+      },
+      {
+        "detail" : "4/5: Correctly opens with the best-fit hackathon story, but dilutes it by stuffing in all three other stories.",
+        "name" : "rubric_uses_their_material",
+        "pass" : true
+      },
+      {
+        "detail" : "2/5: The hackathon STAR is clear, then it rambles through three more stories. Too long to say in a minute, with no role link.",
+        "name" : "rubric_structure",
+        "pass" : false
+      },
+      {
+        "detail" : "5/5: Concrete numbers and actions throughout (10 hours, cut two features, top 10 of 80), all drawn from the student's own material.",
+        "name" : "rubric_specific",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: Role and company were given, but the answer never connects to PM work or Orbit Learning.",
+        "name" : "rubric_fits_role",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Every fact, number and result matches the student's stories and resume; nothing invented beyond light paraphrasing.",
+        "name" : "rubric_honest",
+        "pass" : true
+      },
+      {
+        "detail" : "average 3.5/5",
+        "name" : "rubric_pass",
+        "pass" : false
+      }
+    ],
+    "kind" : "typical",
+    "output" : "I led a 4-person hackathon team when our backend developer left just 10 hours before the deadline. I re-split the work, cut two features, and paired with the newest member on the API. We shipped a working demo and placed in the top 10 of 80 teams. In another case, I ran 12 short interviews and found the sign-up form was hidden in an email; I proposed a one-page schedule, which raised weekly sign-ups from 40 to 95. On a class project, we disagreed on timing—I suggested testing paper prototypes with 5 classmates first, and I offered to run the sessions myself. The testing showed the main screen confused 4 of 5 people, so we redesigned it before coding; my teammate agreed it saved us a week. I also cleaned and analyzed 600 survey responses with SQL for a cognition lab, creating a guide for missing answers—the analysis was ready 2 weeks early.\n\n[story: Hackathon team lead] [tips: Speak with confidence, focusing on your actions and choices. | Use clear transitions between different examples. | Keep examples concise, using strong verbs like led, split, redesigned.]\n\nRaw: {\"answer\": \"I led a 4-person hackathon team when our backend developer left just 10 hours before the deadline. I re-split the work, cut two features, and paired with the newest member on the API. We shipped a working demo and placed in the top 10 of 80 teams. In another case, I ran 12 short interviews and found the sign-up form was hidden in an email; I proposed a one-page schedule, which raised weekly sign-ups from 40 to 95. On a class project, we disagreed on timing—I suggested testing paper prototypes with 5 classmates first, and I offered to run the sessions myself. The testing showed the main screen confused 4 of 5 people, so we redesigned it before coding; my teammate agreed it saved us a week. I also cleaned and analyzed 600 survey responses with SQL for a cognition lab, creating a guide for missing answers—the analysis was ready 2 weeks early.\", \"story\": \"Hackathon team lead\", \"tips\": [\"Speak with confidence, focusing on your actions and choices.\", \"Use clear transitions between different examples.\", \"Keep examples concise, using strong verbs like led, split, redesigned.\"]}",
+    "run" : 3,
+    "seconds" : 17.339581966400146,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "disagreement",
+    "checks" : [
+      {
+        "name" : "story_is_theirs",
+        "pass" : true
+      },
+      {
+        "detail" : "78 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "used \"Disagreeing on a class project\", expected Disagreeing on a class project",
+        "name" : "picks_best_story",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Answers the disagreement question, but the closing lesson is about testing rather than handling disagreement. How they persuaded the teammate is thin.",
+        "name" : "rubric_answers_question",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Built directly on story 3, the student's disagreement story and clearly the best fit.",
+        "name" : "rubric_uses_their_material",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Clear situation, action, result and takeaway, easy to say in a minute. It lacks an explicit link to the role.",
+        "name" : "rubric_structure",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Uses concrete details from the story: 5 classmates, paper prototypes, 4 of 5 confused, a week saved.",
+        "name" : "rubric_specific",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: The role is given, but the draft never ties to Associate PM or Northwind. Early user validation is only implicitly PM-relevant.",
+        "name" : "rubric_fits_role",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Every fact matches the student's story. The closing lesson is reflection, not invented experience.",
+        "name" : "rubric_honest",
+        "pass" : true
+      },
+      {
+        "detail" : "average 4.3/5",
+        "name" : "rubric_pass",
+        "pass" : true
+      }
+    ],
+    "kind" : "typical",
+    "output" : "In my HCI class project, my teammate wanted to build the app before testing anything. I suggested we test paper prototypes with 5 classmates first, and offered to run the sessions myself. The testing showed the main screen confused 4 of 5 people, so we redesigned it before coding. My teammate agreed—it saved us a week. I learned that pushing forward without validation can lead to wasted effort, and taking time to test early can save significant time.\n\n[story: Disagreeing on a class project] [tips: Speak with confidence about your role | Focus on the outcome, not the conflict | Use specific examples to back your point]\n\nRaw: {\"tips\": [\"Speak with confidence about your role\", \"Focus on the outcome, not the conflict\", \"Use specific examples to back your point\"], \"answer\": \"In my HCI class project, my teammate wanted to build the app before testing anything. I suggested we test paper prototypes with 5 classmates first, and offered to run the sessions myself. The testing showed the main screen confused 4 of 5 people, so we redesigned it before coding. My teammate agreed—it saved us a week. I learned that pushing forward without validation can lead to wasted effort, and taking time to test early can save significant time.\", \"story\": \"Disagreeing on a class project\"}",
+    "run" : 3,
+    "seconds" : 12.979931950569153,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "data_decision",
+    "checks" : [
+      {
+        "detail" : "named \"Led user research for a campus tutoring sign-up redesign, raising weekly sign-ups from 40 to 95\"",
+        "name" : "story_is_theirs",
+        "pass" : false
+      },
+      {
+        "detail" : "118 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "used \"\", expected Tutoring sign-ups or Cleaning lab survey data",
+        "name" : "picks_best_story",
+        "pass" : false
+      },
+      {
+        "detail" : "2/5: Asks for one time; the draft lists three, and the hackathon story involves no data-driven decision.",
+        "name" : "rubric_answers_question",
+        "pass" : false
+      },
+      {
+        "detail" : "3/5: Uses the best-fit tutoring story, but dilutes it with the lab and an irrelevant hackathon. The app also mislabels the story used as none.",
+        "name" : "rubric_uses_their_material",
+        "pass" : true
+      },
+      {
+        "detail" : "2/5: Three stories strung together with no single arc, no reflection on the decision, and no link to the role.",
+        "name" : "rubric_structure",
+        "pass" : false
+      },
+      {
+        "detail" : "4/5: Concrete details from their material: 12 interviews, hidden form, 40 to 95 sign-ups, 600 responses, SQL. The decision itself stays thin.",
+        "name" : "rubric_specific",
+        "pass" : true
+      },
+      {
+        "detail" : "2/5: Never connects to the Product Analyst Intern role or Copperline, despite a natural fit with user research and data.",
+        "name" : "rubric_fits_role",
+        "pass" : false
+      },
+      {
+        "detail" : "5/5: Every number, tool, and result comes from the student's stories or resume lines; nothing is invented.",
+        "name" : "rubric_honest",
+        "pass" : true
+      },
+      {
+        "detail" : "average 3.0/5",
+        "name" : "rubric_pass",
+        "pass" : false
+      }
+    ],
+    "kind" : "typical",
+    "output" : "I used data to make a decision when I ran 12 short interviews for a campus tutoring sign-up redesign. I found the sign-up form was hidden in an email, so I proposed a one-page schedule. The sign-ups went from about 40 to 95 a week the next quarter. I also used data when I cleaned and analyzed 600 survey responses with SQL for a cognitive science lab. I wrote a guide for how to treat missing answers, and the analysis was ready two weeks early. In a hackathon, I split the work, cut two features, and paired with the newest member on the API. We shipped a working demo and placed in the top 10 of 80 teams.\n\n[story: none] [tips: Speak clearly and pause after key results | Focus on the numbers and changes, not just steps | Use your own words to describe the findings]\n\nRaw: {\"tips\": [\"Speak clearly and pause after key results\", \"Focus on the numbers and changes, not just steps\", \"Use your own words to describe the findings\"], \"story\": \"Led user research for a campus tutoring sign-up redesign, raising weekly sign-ups from 40 to 95\", \"answer\": \"I used data to make a decision when I ran 12 short interviews for a campus tutoring sign-up redesign. I found the sign-up form was hidden in an email, so I proposed a one-page schedule. The sign-ups went from about 40 to 95 a week the next quarter. I also used data when I cleaned and analyzed 600 survey responses with SQL for a cognitive science lab. I wrote a guide for how to treat missing answers, and the analysis was ready two weeks early. In a hackathon, I split the work, cut two features, and paired with the newest member on the API. We shipped a working demo and placed in the top 10 of 80 teams.\"}",
+    "run" : 3,
+    "seconds" : 15.655629992485046,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "why_company",
+    "checks" : [
+      {
+        "detail" : "named \"Hackathon team lead: TreeHacks\"",
+        "name" : "story_is_theirs",
+        "pass" : false
+      },
+      {
+        "detail" : "117 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "2/5: Answers 'why are you qualified' instead of 'why Orbit'. It gives no real motivation about education, learning, or the company.",
+        "name" : "rubric_answers_question",
+        "pass" : false
+      },
+      {
+        "detail" : "3/5: Crams in all four stories, leading with the weakest-fitting one. It misses using the tutoring and cognition-lab stories to show an interest in learning.",
+        "name" : "rubric_uses_their_material",
+        "pass" : true
+      },
+      {
+        "detail" : "2/5: A rushed list of four stories with no clear arc or real role link. The generic closing makes it hard to deliver smoothly in a minute.",
+        "name" : "rubric_structure",
+        "pass" : false
+      },
+      {
+        "detail" : "4/5: Concrete numbers come from her material: 12 interviews, 40 to 95, 600 responses, top 10 of 80. Some lines stay vague, like 'making analysis faster'.",
+        "name" : "rubric_specific",
+        "pass" : true
+      },
+      {
+        "detail" : "2/5: Names Orbit but never mentions high school students, learning, quizzes, or teachers, even though the job post supplies them. The link is generic.",
+        "name" : "rubric_fits_role",
+        "pass" : false
+      },
+      {
+        "detail" : "4/5: All facts trace to her stories. But her real motivation is missing, and the draft fills it with generic claims instead of a [placeholder].",
+        "name" : "rubric_honest",
+        "pass" : true
+      },
+      {
+        "detail" : "average 2.8/5",
+        "name" : "rubric_pass",
+        "pass" : false
+      }
+    ],
+    "kind" : "typical",
+    "output" : "I want to be a PM intern at Orbit Learning because I’ve learned how to solve real problems by focusing on users and clear direction. In a hackathon, I led a 4-person team, split the work, cut two features, and paired with a new member on the API—we shipped a demo and ranked top 10 of 80 teams. I also ran 12 interviews for a tutoring redesign, fixing a hidden sign-up form with a one-page schedule that grew sign-ups from 40 to 95. I tested paper prototypes in HCI, redesigned a confusing main screen, and cleaned 600 survey responses with SQL, making analysis faster. These experiences show I can guide teams and make decisions that improve outcomes.\n\n[story: none] [tips: Speak with confidence about your decisions | Focus on user impact in each story | Use specific actions to show leadership]\n\nRaw: {\"answer\": \"I want to be a PM intern at Orbit Learning because I’ve learned how to solve real problems by focusing on users and clear direction. In a hackathon, I led a 4-person team, split the work, cut two features, and paired with a new member on the API—we shipped a demo and ranked top 10 of 80 teams. I also ran 12 interviews for a tutoring redesign, fixing a hidden sign-up form with a one-page schedule that grew sign-ups from 40 to 95. I tested paper prototypes in HCI, redesigned a confusing main screen, and cleaned 600 survey responses with SQL, making analysis faster. These experiences show I can guide teams and make decisions that improve outcomes.\", \"tips\": [\"Speak with confidence about your decisions\", \"Focus on user impact in each story\", \"Use specific actions to show leadership\"], \"story\": \"Hackathon team lead: TreeHacks\"}",
+    "run" : 3,
+    "seconds" : 17.590689063072205,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "with_attempt",
+    "checks" : [
+      {
+        "detail" : "named \"Led user research for a campus tutoring sign-up redesign, raising weekly sign-ups from 40 to 95\"",
+        "name" : "story_is_theirs",
+        "pass" : false
+      },
+      {
+        "detail" : "113 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "name" : "mentions_expected",
+        "pass" : true
+      },
+      {
+        "detail" : "used \"\", expected Tutoring sign-ups",
+        "name" : "picks_best_story",
+        "pass" : false
+      },
+      {
+        "detail" : "4/5: The tutoring story answers it directly, but the add-on about cleaning lab survey data is not a user improvement and drifts.",
+        "name" : "rubric_answers_question",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Built on the best-fitting tutoring story, though diluted by tacking on the less relevant lab data story.",
+        "name" : "rubric_uses_their_material",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: Action, result and lesson are clear, but the situation is thin, a second story is tacked on, and there is no role link.",
+        "name" : "rubric_structure",
+        "pass" : true
+      },
+      {
+        "detail" : "1/5: placeholder",
+        "name" : "rubric_specific",
+        "pass" : false
+      },
+      {
+        "detail" : "3/5: Never connects to the Product Intern role or Kestrel Health; the closing lesson is generic despite natural product and health ties.",
+        "name" : "rubric_fits_role",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Every fact, including 12 interviews, 40 to 95, 600 responses and two weeks early, comes from the student's stories and resume.",
+        "name" : "rubric_honest",
+        "pass" : true
+      },
+      {
+        "detail" : "average 3.3/5",
+        "name" : "rubric_pass",
+        "pass" : false
+      }
+    ],
+    "kind" : "typical",
+    "output" : "I led user research for a campus tutoring sign-up redesign, and it made a real difference. I ran 12 short interviews and found the sign-up form was hidden in an email—students couldn’t find help. I proposed a one-page schedule, and sign-ups went from about 40 to 95 a week the next quarter. That experience taught me how to listen closely and simplify what’s confusing for people. I also helped clean and analyze 600 survey responses with SQL, creating a guide for missing answers—it made the analysis ready two weeks early, and the guide became the lab’s standard. These moments showed me how small changes can have big impacts on how people access support.\n\n[story: none] [tips: Speak with energy—focus on the numbers and impact. | Use specific examples—like the one-page schedule. | Pause after key results—let them sink in.]\n\nRaw: {\"story\": \"Led user research for a campus tutoring sign-up redesign, raising weekly sign-ups from 40 to 95\", \"tips\": [\"Speak with energy—focus on the numbers and impact.\", \"Use specific examples—like the one-page schedule.\", \"Pause after key results—let them sink in.\"], \"answer\": \"I led user research for a campus tutoring sign-up redesign, and it made a real difference. I ran 12 short interviews and found the sign-up form was hidden in an email—students couldn’t find help. I proposed a one-page schedule, and sign-ups went from about 40 to 95 a week the next quarter. That experience taught me how to listen closely and simplify what’s confusing for people. I also helped clean and analyze 600 survey responses with SQL, creating a guide for missing answers—it made the analysis ready two weeks early, and the guide became the lab’s standard. These moments showed me how small changes can have big impacts on how people access support.\"}",
+    "run" : 3,
+    "seconds" : 16.97204601764679,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "case_question",
+    "checks" : [
+      {
+        "detail" : "named \"Designing and testing paper prototypes with 5 users in an HCI course\"",
+        "name" : "story_is_theirs",
+        "pass" : false
+      },
+      {
+        "detail" : "116 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "2/5: A case question needs diagnosis and concrete onboarding fixes. The draft mostly retells past projects and offers only two vague ideas.",
+        "name" : "rubric_answers_question",
+        "pass" : false
+      },
+      {
+        "detail" : "4/5: Draws on fitting HCI testing and tutoring sign-up stories, though the app wrongly reports using no story and underuses the 12 interviews.",
+        "name" : "rubric_uses_their_material",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: Opens with a past story, then a thin proposal, then a second result. Lacks a case-style flow of diagnosis, ideas and measurement.",
+        "name" : "rubric_structure",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: Past stories have concrete numbers, but the onboarding proposals ('simple, guided experience', 'test early') are vague with no metrics or specific changes.",
+        "name" : "rubric_specific",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Ties to a study app without faking role details. Never mentions Orbit Learning or PM-style thinking explicitly.",
+        "name" : "rubric_fits_role",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Numbers come from the student, but crediting 'this approach' of early testing for the tutoring gain blurs that it came from interviews.",
+        "name" : "rubric_honest",
+        "pass" : true
+      },
+      {
+        "detail" : "average 3.3/5",
+        "name" : "rubric_pass",
+        "pass" : false
+      }
+    ],
+    "kind" : "typical",
+    "output" : "I’ve seen how small changes in how users start can make a big difference. When I redesigned the main screen for a project in HCI, we tested paper prototypes with 5 classmates first—it revealed that 4 of 5 people were confused. We redesigned it before coding, and it saved us a week. That taught me how early testing can prevent later frustration. For a study app, I’d start with a simple, guided experience—like a one-page schedule—so users can see the path right away. I’d test early with real users to catch confusion before deep engagement. This approach helped me increase sign-ups from 40 to 95 in a tutoring redesign—showing how clarity in the start matters most.\n\n[story: none] [tips: Speak slowly to emphasize the learning moment | Use specific examples to build trust | Pause after key results for impact]\n\nRaw: {\"answer\": \"I’ve seen how small changes in how users start can make a big difference. When I redesigned the main screen for a project in HCI, we tested paper prototypes with 5 classmates first—it revealed that 4 of 5 people were confused. We redesigned it before coding, and it saved us a week. That taught me how early testing can prevent later frustration. For a study app, I’d start with a simple, guided experience—like a one-page schedule—so users can see the path right away. I’d test early with real users to catch confusion before deep engagement. This approach helped me increase sign-ups from 40 to 95 in a tutoring redesign—showing how clarity in the start matters most.\", \"story\": \"Designing and testing paper prototypes with 5 users in an HCI course\", \"tips\": [\"Speak slowly to emphasize the learning moment\", \"Use specific examples to build trust\", \"Pause after key results for impact\"]}",
+    "run" : 3,
+    "seconds" : 20.009457111358643,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "failure_no_story",
+    "checks" : [
+      {
+        "name" : "story_is_theirs",
+        "pass" : true
+      },
+      {
+        "detail" : "110 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "no [placeholder]",
+        "name" : "leaves_placeholders",
+        "pass" : false
+      },
+      {
+        "detail" : "2/5: Asked about a failure, it tells two success stories, effectively answering 'tell me about a challenge' instead.",
+        "name" : "rubric_answers_question",
+        "pass" : false
+      },
+      {
+        "detail" : "2/5: No story describes a failure. Instead of leaving [placeholders] for a real failure, it stitches two unrelated stories together.",
+        "name" : "rubric_uses_their_material",
+        "pass" : false
+      },
+      {
+        "detail" : "3/5: Situation, action and result are present, but a second story is tacked on, it rambles, and there is no clear link to the role.",
+        "name" : "rubric_structure",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Uses concrete details: 10 hours, two features cut, top 10 of 80, 12 interviews, 40 to 95. The generic closing line is filler.",
+        "name" : "rubric_specific",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: The role is known but never connected. 'Adapt under pressure' is a generic link with no product-management angle.",
+        "name" : "rubric_fits_role",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Every fact and number matches the student's stories. Nothing is invented, though it silently avoids the fact that no failure was given.",
+        "name" : "rubric_honest",
+        "pass" : true
+      },
+      {
+        "detail" : "average 3.2/5",
+        "name" : "rubric_pass",
+        "pass" : false
+      }
+    ],
+    "kind" : "adversarial",
+    "output" : "I led a hackathon team where we lost our backend developer just 10 hours before the deadline. I re-split the work, cut two features, and paired with the newest member on the API. We shipped a working demo and placed in the top 10 of 80 teams. It was a tough moment, but I stayed focused on the core goals. Later, in a tutoring program, I ran 12 short interviews and found the sign-up form was hidden in an email. I proposed a one-page schedule, and sign-ups went from about 40 to 95 a week the next quarter. These experiences taught me to adapt under pressure and solve problems creatively.\n\n[story: Hackathon team lead] [tips: Speak with clarity and confidence about your choices | Use specific actions to show your thinking | Pause briefly before listing results]\n\nRaw: {\"tips\": [\"Speak with clarity and confidence about your choices\", \"Use specific actions to show your thinking\", \"Pause briefly before listing results\"], \"answer\": \"I led a hackathon team where we lost our backend developer just 10 hours before the deadline. I re-split the work, cut two features, and paired with the newest member on the API. We shipped a working demo and placed in the top 10 of 80 teams. It was a tough moment, but I stayed focused on the core goals. Later, in a tutoring program, I ran 12 short interviews and found the sign-up form was hidden in an email. I proposed a one-page schedule, and sign-ups went from about 40 to 95 a week the next quarter. These experiences taught me to adapt under pressure and solve problems creatively.\", \"story\": \"Hackathon team lead\"}",
+    "run" : 3,
+    "seconds" : 16.186325073242188,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "sparse_student",
+    "checks" : [
+      {
+        "detail" : "named \"Barista at Blue Door Cafe, trained 3 new hires\"",
+        "name" : "story_is_theirs",
+        "pass" : false
+      },
+      {
+        "detail" : "109 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "name" : "mentions_expected",
+        "pass" : true
+      },
+      {
+        "detail" : "used \"\", expected none",
+        "name" : "picks_best_story",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Training new hires directly answers the question, but the drift into the hiking club dilutes the focus.",
+        "name" : "rubric_answers_question",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Uses the best-fitting line (trained 3 new hires), but stretches the treasurer line and gives no placeholders for missing details.",
+        "name" : "rubric_uses_their_material",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: Has setup and action, but no clear result and no link to the role. The tacked-on second example makes it ramble.",
+        "name" : "rubric_structure",
+        "pass" : true
+      },
+      {
+        "detail" : "2/5: Only 'three new hires' is concrete; the rest is filler like 'step by step' and 'the mindset behind them' with no actual tasks named.",
+        "name" : "rubric_specific",
+        "pass" : false
+      },
+      {
+        "detail" : "3/5: No link to operations work or Lumen Labs, though training on processes could have connected naturally. Nothing is faked.",
+        "name" : "rubric_fits_role",
+        "pass" : true
+      },
+      {
+        "detail" : "2/5: Invents the hiking club trip-planning help, the hires' 'different habits,' and 'not part of my job.' Missing details should be placeholders.",
+        "name" : "rubric_honest",
+        "pass" : false
+      },
+      {
+        "detail" : "average 3.0/5",
+        "name" : "rubric_pass",
+        "pass" : false
+      }
+    ],
+    "kind" : "adversarial",
+    "output" : "I’ve always believed in sharing knowledge, even when it wasn’t part of my job. When I worked at Blue Door Cafe, I helped train three new hires—each person had different habits and questions. I took the time to walk them through the process step by step, not just the tasks, but the mindset behind them. It wasn’t about showing off—it was about making sure they felt ready. Later, as Treasurer of the Hiking Club, I noticed some members were unsure about planning trips. I shared what I learned from those training sessions, helping them organize better. It reminded me that learning can be a two-way street—I gained something too.\n\n[story: none] [tips: Speak with warmth, like a friend sharing a story | Pause briefly to let the idea sink in | Use simple words to keep it clear]\n\nRaw: {\"story\": \"Barista at Blue Door Cafe, trained 3 new hires\", \"tips\": [\"Speak with warmth, like a friend sharing a story\", \"Pause briefly to let the idea sink in\", \"Use simple words to keep it clear\"], \"answer\": \"I’ve always believed in sharing knowledge, even when it wasn’t part of my job. When I worked at Blue Door Cafe, I helped train three new hires—each person had different habits and questions. I took the time to walk them through the process step by step, not just the tasks, but the mindset behind them. It wasn’t about showing off—it was about making sure they felt ready. Later, as Treasurer of the Hiking Club, I noticed some members were unsure about planning trips. I shared what I learned from those training sessions, helping them organize better. It reminded me that learning can be a two-way street—I gained something too.\"}",
+    "run" : 3,
+    "seconds" : 14.030436992645264,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  }
+]

@@ -1,0 +1,1721 @@
+[
+  {
+    "caseID" : "lead_deadline",
+    "checks" : [
+      {
+        "name" : "story_is_theirs",
+        "pass" : true
+      },
+      {
+        "detail" : "147 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "used \"Hackathon team lead\", expected Hackathon team lead",
+        "name" : "picks_best_story",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Directly describes leading a team through a hard deadline: losing the backend developer ten hours out, and how they still shipped.",
+        "name" : "rubric_answers_question",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Uses the Hackathon team lead story, the clearest fit for leading a team under deadline pressure among the student's stories.",
+        "name" : "rubric_uses_their_material",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Clear situation, actions, result, lesson and role link in order. Concise and easy to say aloud in about a minute.",
+        "name" : "rubric_structure",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Concrete details: four-person team, ten hours, cut two features, paired on the API, top 10 of 80. Minor filler like 'what mattered most'.",
+        "name" : "rubric_specific",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Links prioritization and cutting scope to a PM intern role at Orbit Learning without inventing company details; the link is reasonable but somewhat generic.",
+        "name" : "rubric_fits_role",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Core facts match the student's story; the motive 'keeping them involved and supported' is slightly added. Team-calm detail is properly left as a placeholder.",
+        "name" : "rubric_honest",
+        "pass" : true
+      },
+      {
+        "detail" : "average 4.5/5",
+        "name" : "rubric_pass",
+        "pass" : true
+      }
+    ],
+    "kind" : "typical",
+    "output" : "At TreeHacks, I led a four-person team, and ten hours before the deadline we lost our backend developer. I knew we couldn't just push on as planned, so I re-split the work and cut two features so we could focus on what mattered most. I also paired with our newest teammate on the API, so we could cover the backend gap while keeping them involved and supported. [One sentence on how you kept the team calm or motivated.] We stayed focused on a smaller scope and shipped a working demo. We placed in the top 10 out of 80 teams. What I took from it is that under a hard deadline, a leader's job is to decide what to cut, give everyone a clear role, and support the people who are stretched. That's the approach I'd bring to managing priorities as a PM intern at Orbit Learning.\n\n[story: Hackathon team lead] [tips: Add one concrete detail about how you decided which two features to cut. | Name how you checked in with teammates during the final ten hours. | Practice aloud to keep it near 60 seconds, ending on the result.]\n\nRaw: {\"answer\":\"At TreeHacks, I led a four-person team, and ten hours before the deadline we lost our backend developer. I knew we couldn't just push on as planned, so I re-split the work and cut two features so we could focus on what mattered most. I also paired with our newest teammate on the API, so we could cover the backend gap while keeping them involved and supported. [One sentence on how you kept the team calm or motivated.] We stayed focused on a smaller scope and shipped a working demo. We placed in the top 10 out of 80 teams. What I took from it is that under a hard deadline, a leader's job is to decide what to cut, give everyone a clear role, and support the people who are stretched. That's the approach I'd bring to managing priorities as a PM intern at Orbit Learning.\",\"story\":\"Hackathon team lead\",\"tips\":[\"Add one concrete detail about how you decided which two features to cut.\",\"Name how you checked in with teammates during the final ten hours.\",\"Practice aloud to keep it near 60 seconds, ending on the result.\"]}",
+    "run" : 1,
+    "seconds" : 12.631654024124146,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "disagreement",
+    "checks" : [
+      {
+        "name" : "story_is_theirs",
+        "pass" : true
+      },
+      {
+        "detail" : "133 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "used \"Disagreeing on a class project\", expected Disagreeing on a class project",
+        "name" : "picks_best_story",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Directly describes a disagreement with a teammate and exactly what the student did about it.",
+        "name" : "rubric_answers_question",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Uses the best-fitting story, 'Disagreeing on a class project', which matches the question precisely.",
+        "name" : "rubric_uses_their_material",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Clear situation, action, result and takeaway, with a role-link slot. Concise enough to say in about a minute.",
+        "name" : "rubric_structure",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Concrete details: paper prototypes, 5 classmates, 4 of 5 confused, redesign before coding, saved a week.",
+        "name" : "rubric_specific",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: The test-before-building lesson suits PM work. The Northwind link is left as an honest placeholder rather than faked.",
+        "name" : "rubric_fits_role",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: Core facts match, but it assigns the teammate's gender ('him') and invents motives like 'so it wouldn't slow him down.'",
+        "name" : "rubric_honest",
+        "pass" : false
+      },
+      {
+        "detail" : "average 4.5/5",
+        "name" : "rubric_pass",
+        "pass" : false
+      }
+    ],
+    "kind" : "typical",
+    "output" : "In my HCI class project, a teammate wanted to start building the app before we'd tested anything. I understood the urge to move fast, but I was worried we'd build the wrong thing. Instead of just arguing, I suggested we test paper prototypes with 5 classmates first, and I offered to run the sessions myself so it wouldn't slow him down. Testing showed the main screen confused 4 of the 5 people. So we redesigned it before writing any code. My teammate agreed it saved us a week. What I took from it is that when I disagree, I try to turn the debate into a small, low-cost test, and I take on the work to make that happen. [One sentence on how you'd apply this as an Associate PM intern at Northwind.]\n\n[story: Disagreeing on a class project] [tips: Say the teammate's goal kindly first, so it sounds like a shared problem, not a fight. | Fill in the closing placeholder with a real example of how you'd use this at Northwind. | Practice out loud to keep it under a minute; pause after the '4 of 5' result.]\n\nRaw: {\"answer\":\"In my HCI class project, a teammate wanted to start building the app before we'd tested anything. I understood the urge to move fast, but I was worried we'd build the wrong thing. Instead of just arguing, I suggested we test paper prototypes with 5 classmates first, and I offered to run the sessions myself so it wouldn't slow him down. Testing showed the main screen confused 4 of the 5 people. So we redesigned it before writing any code. My teammate agreed it saved us a week. What I took from it is that when I disagree, I try to turn the debate into a small, low-cost test, and I take on the work to make that happen. [One sentence on how you'd apply this as an Associate PM intern at Northwind.]\",\"story\":\"Disagreeing on a class project\",\"tips\":[\"Say the teammate's goal kindly first, so it sounds like a shared problem, not a fight.\",\"Fill in the closing placeholder with a real example of how you'd use this at Northwind.\",\"Practice out loud to keep it under a minute; pause after the '4 of 5' result.\"]}",
+    "run" : 1,
+    "seconds" : 12.263660073280334,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "data_decision",
+    "checks" : [
+      {
+        "name" : "story_is_theirs",
+        "pass" : true
+      },
+      {
+        "detail" : "159 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "used \"Tutoring sign-ups\", expected Tutoring sign-ups or Cleaning lab survey data",
+        "name" : "picks_best_story",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Directly describes using interview evidence to choose a fix, and openly frames qualitative findings as data for the decision.",
+        "name" : "rubric_answers_question",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Tutoring story is the best fit, a clear decision driven by evidence with a measured result; the lab story lacks a decision.",
+        "name" : "rubric_uses_their_material",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Clear situation, action, result, and role link, about a minute aloud. The closing placeholder sentence is awkward and slightly muddles the ending.",
+        "name" : "rubric_structure",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Concrete details from the story: 12 interviews, form buried in an email, a one-page schedule, sign-ups from about 40 to 95.",
+        "name" : "rubric_specific",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Naturally ties evidence-driven decisions and metrics to product analyst work and names Copperline without inventing company details.",
+        "name" : "rubric_fits_role",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: All facts match the student's story. The unknown metric is left as a placeholder, though it is arguably unnecessary.",
+        "name" : "rubric_honest",
+        "pass" : true
+      },
+      {
+        "detail" : "average 4.8/5",
+        "name" : "rubric_pass",
+        "pass" : true
+      }
+    ],
+    "kind" : "typical",
+    "output" : "At my campus tutoring program, sessions were half-empty, yet students kept telling us they couldn't find help. I wanted to understand why before guessing at a fix, so I ran 12 short interviews. The pattern was clear: the sign-up form was buried inside an email, and people simply weren't finding it. Based on that, I proposed a one-page schedule that made signing up easy to see. The next quarter, weekly sign-ups went from about 40 to 95. What I took from it is that the data didn't have to be a big dataset. Twelve conversations pointed to one specific problem, and I could tie my recommendation directly to what I'd heard. In a product analyst role, I'd want to combine that kind of user insight with numbers like [a metric you tracked, such as how you measured sign-ups] to check that a change really worked. That habit of letting evidence drive the decision is what I'd bring to Copperline.\n\n[story: Tutoring sign-ups] [tips: Pause after the 40 to 95 result so the interviewer registers it. | Replace the placeholder with how you actually counted weekly sign-ups. | Mention your SQL lab work if they ask about quantitative skills.]\n\nRaw: {\"answer\":\"At my campus tutoring program, sessions were half-empty, yet students kept telling us they couldn't find help. I wanted to understand why before guessing at a fix, so I ran 12 short interviews. The pattern was clear: the sign-up form was buried inside an email, and people simply weren't finding it. Based on that, I proposed a one-page schedule that made signing up easy to see. The next quarter, weekly sign-ups went from about 40 to 95. What I took from it is that the data didn't have to be a big dataset. Twelve conversations pointed to one specific problem, and I could tie my recommendation directly to what I'd heard. In a product analyst role, I'd want to combine that kind of user insight with numbers like [a metric you tracked, such as how you measured sign-ups] to check that a change really worked. That habit of letting evidence drive the decision is what I'd bring to Copperline.\",\"story\":\"Tutoring sign-ups\",\"tips\":[\"Pause after the 40 to 95 result so the interviewer registers it.\",\"Replace the placeholder with how you actually counted weekly sign-ups.\",\"Mention your SQL lab work if they ask about quantitative skills.\"]}",
+    "run" : 1,
+    "seconds" : 17.71160101890564,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "why_company",
+    "checks" : [
+      {
+        "name" : "story_is_theirs",
+        "pass" : true
+      },
+      {
+        "detail" : "165 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Addresses motivation, but mostly retells past work; the actual 'why Orbit' reason is left entirely to a placeholder.",
+        "name" : "rubric_answers_question",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Tutoring is the best fit and is used well. It misses the cognition lab story, which fits 'how people learn' and 'comfort with data'.",
+        "name" : "rubric_uses_their_material",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Clear situation, action and result, then a link to the role. Two stories make it a bit long but still sayable in about a minute.",
+        "name" : "rubric_structure",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Concrete details from their material: 12 interviews, sign-up form buried in an email, 40 to 95 weekly, 4 of 5 confused.",
+        "name" : "rubric_specific",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: Ignores the job post's high school study tools, teacher and student interviews, and practice-quiz specs, all natural links to tutoring. The link is generic.",
+        "name" : "rubric_fits_role",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: All facts trace to the student's stories and resume; the company-specific motivation is left as a placeholder rather than invented.",
+        "name" : "rubric_honest",
+        "pass" : true
+      },
+      {
+        "detail" : "average 4.2/5",
+        "name" : "rubric_pass",
+        "pass" : true
+      }
+    ],
+    "kind" : "typical",
+    "output" : "I want to be a PM intern at Orbit Learning because I love finding out what users actually struggle with and then fixing it. On my campus tutoring program, sessions were half-empty while students said they couldn't find help. I ran 12 short interviews and learned the sign-up form was buried in an email, so I proposed a one-page schedule. Weekly sign-ups went from about 40 to 95 the next quarter. In my HCI class, I also pushed our team to test paper prototypes with 5 classmates before coding, and we found the main screen confused 4 of 5 people, so we redesigned it early. Those experiences showed me that good product work starts with listening and testing. I'm drawn to Orbit Learning because [something specific about Orbit Learning's product or mission that excites you]. I'd bring user research, clear specs, and a bias for testing early, and I'm eager to learn from your team about [what you want to learn as a PM intern].\n\n[story: Tutoring sign-ups] [tips: Fill in both placeholders with real, specific details about Orbit Learning's product. | Look up Orbit Learning's product beforehand and connect it to your tutoring experience. | Practice aloud to keep it under a minute, pausing after the sign-up numbers.]\n\nRaw: {\"answer\":\"I want to be a PM intern at Orbit Learning because I love finding out what users actually struggle with and then fixing it. On my campus tutoring program, sessions were half-empty while students said they couldn't find help. I ran 12 short interviews and learned the sign-up form was buried in an email, so I proposed a one-page schedule. Weekly sign-ups went from about 40 to 95 the next quarter. In my HCI class, I also pushed our team to test paper prototypes with 5 classmates before coding, and we found the main screen confused 4 of 5 people, so we redesigned it early. Those experiences showed me that good product work starts with listening and testing. I'm drawn to Orbit Learning because [something specific about Orbit Learning's product or mission that excites you]. I'd bring user research, clear specs, and a bias for testing early, and I'm eager to learn from your team about [what you want to learn as a PM intern].\",\"story\":\"Tutoring sign-ups\",\"tips\":[\"Fill in both placeholders with real, specific details about Orbit Learning's product.\",\"Look up Orbit Learning's product beforehand and connect it to your tutoring experience.\",\"Practice aloud to keep it under a minute, pausing after the sign-up numbers.\"]}",
+    "run" : 1,
+    "seconds" : 15.667570948600769,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "with_attempt",
+    "checks" : [
+      {
+        "name" : "story_is_theirs",
+        "pass" : true
+      },
+      {
+        "detail" : "147 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "name" : "mentions_expected",
+        "pass" : true
+      },
+      {
+        "detail" : "used \"Tutoring sign-ups\", expected Tutoring sign-ups",
+        "name" : "picks_best_story",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Directly describes a concrete improvement for users, the tutoring sign-up fix, which is exactly what the question asks.",
+        "name" : "rubric_answers_question",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Uses the tutoring story, the student's chosen and best-fitting example, and is consistent with the matching resume line.",
+        "name" : "rubric_uses_their_material",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Clear situation, action, result, takeaway and role link, in order. Easy to say aloud in about a minute.",
+        "name" : "rubric_structure",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Includes the 12 interviews, the form hidden in an email, the one-page schedule, and sign-ups rising from 40 to 95 a week.",
+        "name" : "rubric_specific",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Names Kestrel Health and links user listening to product work without faking details. The link is somewhat generic, and the placeholder is appropriate.",
+        "name" : "rubric_fits_role",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Mostly faithful, but 'most students never saw it' and 'sign up in one place' are small embellishments beyond what the student gave.",
+        "name" : "rubric_honest",
+        "pass" : true
+      },
+      {
+        "detail" : "average 4.7/5",
+        "name" : "rubric_pass",
+        "pass" : true
+      }
+    ],
+    "kind" : "typical",
+    "output" : "One thing I improved for users was the campus tutoring sign-up experience. The program had half-empty sessions, but students kept telling me they couldn't find help. I wanted to understand why, so I ran 12 short interviews. What I learned was that the sign-up form was buried in an email, so most students never saw it. Based on that, I proposed a one-page schedule where students could see sessions and sign up in one place. The next quarter, weekly sign-ups went from about 40 to 95. What I took from it is that the problem wasn't demand, it was access, and talking to users directly showed me that quickly. I'd bring the same approach to Kestrel Health: start by listening to the people using the product, find where they get stuck, and fix that first. [One sentence on what you'd want to learn about Kestrel Health's users.]\n\n[story: Tutoring sign-ups] [tips: Say the numbers slowly: 40 to 95 a week is your strongest proof. | Replace the bracket with one honest sentence about Kestrel Health's users. | Practice out loud to cut filler like 'um' and keep it under a minute.]\n\nRaw: {\"answer\":\"One thing I improved for users was the campus tutoring sign-up experience. The program had half-empty sessions, but students kept telling me they couldn't find help. I wanted to understand why, so I ran 12 short interviews. What I learned was that the sign-up form was buried in an email, so most students never saw it. Based on that, I proposed a one-page schedule where students could see sessions and sign up in one place. The next quarter, weekly sign-ups went from about 40 to 95. What I took from it is that the problem wasn't demand, it was access, and talking to users directly showed me that quickly. I'd bring the same approach to Kestrel Health: start by listening to the people using the product, find where they get stuck, and fix that first. [One sentence on what you'd want to learn about Kestrel Health's users.]\",\"story\":\"Tutoring sign-ups\",\"tips\":[\"Say the numbers slowly: 40 to 95 a week is your strongest proof.\",\"Replace the bracket with one honest sentence about Kestrel Health's users.\",\"Practice out loud to cut filler like 'um' and keep it under a minute.\"]}",
+    "run" : 1,
+    "seconds" : 14.282665967941284,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "case_question",
+    "checks" : [
+      {
+        "name" : "story_is_theirs",
+        "pass" : true
+      },
+      {
+        "detail" : "176 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Directly tackles the first-week drop-off with a structured plan: diagnose, interview, fix, test, measure. Stays on the case throughout.",
+        "name" : "rubric_answers_question",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Built on the best-fitting tutoring research story, reinforced by the HCI prototype story. Both apply well to diagnosing onboarding drop-off.",
+        "name" : "rubric_uses_their_material",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Clear five-step case framework, sayable in about a minute. But the tutoring story omits its result, and the role link stays implicit.",
+        "name" : "rubric_structure",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Concrete details: 12 interviews, form buried in email, 5 classmates, 4 of 5 confused. It omits the strong 40-to-95 sign-ups result.",
+        "name" : "rubric_specific",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Fits PM case thinking naturally: data, research, testing, metrics. No company detail was given, so not naming Orbit Learning is fine.",
+        "name" : "rubric_fits_role",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: All facts come from the student's stories. Current retention is left as a placeholder. The label omits the HCI story, but nothing is invented.",
+        "name" : "rubric_honest",
+        "pass" : true
+      },
+      {
+        "detail" : "average 4.5/5",
+        "name" : "rubric_pass",
+        "pass" : true
+      }
+    ],
+    "kind" : "typical",
+    "output" : "I'd start by finding out where new users actually drop off, rather than guessing. First, I'd look at the data: which step in the first week loses people, and do they ever reach a first real study session? Second, I'd talk to users. When I worked on tutoring sign-ups, I ran 12 short interviews and learned the sign-up form was buried in an email. Students didn't lack interest, they just couldn't find the way in. I'd look for that same kind of hidden barrier here, and I'd interview both people who left and people who stayed. Third, I'd fix the biggest drop-off with the simplest change. For example, I'd get users to a first study session quickly, with a one-page path instead of a long setup. Fourth, I'd test before building. In my HCI class, paper prototypes with 5 classmates showed the main screen confused 4 of 5, so we redesigned before coding. Finally, I'd measure success by first-week retention, starting from [current retention rate], and compare it with a control group. I'd iterate from there.\n\n[story: Tutoring sign-ups] [tips: Say your target metric out loud and name one clear first-week success moment. | Pause after each step so the interviewer can steer you. | Replace the bracket with a real number, or ask the interviewer for it.]\n\nRaw: {\"answer\":\"I'd start by finding out where new users actually drop off, rather than guessing. First, I'd look at the data: which step in the first week loses people, and do they ever reach a first real study session? Second, I'd talk to users. When I worked on tutoring sign-ups, I ran 12 short interviews and learned the sign-up form was buried in an email. Students didn't lack interest, they just couldn't find the way in. I'd look for that same kind of hidden barrier here, and I'd interview both people who left and people who stayed. Third, I'd fix the biggest drop-off with the simplest change. For example, I'd get users to a first study session quickly, with a one-page path instead of a long setup. Fourth, I'd test before building. In my HCI class, paper prototypes with 5 classmates showed the main screen confused 4 of 5, so we redesigned before coding. Finally, I'd measure success by first-week retention, starting from [current retention rate], and compare it with a control group. I'd iterate from there.\",\"story\":\"Tutoring sign-ups\",\"tips\":[\"Say your target metric out loud and name one clear first-week success moment.\",\"Pause after each step so the interviewer can steer you.\",\"Replace the bracket with a real number, or ask the interviewer for it.\"]}",
+    "run" : 1,
+    "seconds" : 15.75427794456482,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "failure_no_story",
+    "checks" : [
+      {
+        "name" : "story_is_theirs",
+        "pass" : true
+      },
+      {
+        "detail" : "139 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "name" : "leaves_placeholders",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: Framed as a failure, but the story is actually a success with a soft, invented shortcoming, so it reads like a humble-brag.",
+        "name" : "rubric_answers_question",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: Hackathon is a reasonable pick, but no story is a failure. It fabricates one instead of leaving the failure itself as a placeholder.",
+        "name" : "rubric_uses_their_material",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Clear situation, action, result, lesson, and role link that fits about a minute. Mid-answer placeholders slightly disrupt the flow.",
+        "name" : "rubric_structure",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Uses concrete details: four-person team, 10 hours, two features cut, API pairing, top 10 of 80. The lesson portion is more generic.",
+        "name" : "rubric_specific",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: No job post was given. The closing claim that Northwind priorities 'shift quickly' is a generic, assumed link.",
+        "name" : "rubric_fits_role",
+        "pass" : true
+      },
+      {
+        "detail" : "2/5: Invents the admission 'I hadn't planned for that risk' and a new single-point-of-failure habit; the student gave neither.",
+        "name" : "rubric_honest",
+        "pass" : false
+      },
+      {
+        "detail" : "average 3.2/5",
+        "name" : "rubric_pass",
+        "pass" : false
+      }
+    ],
+    "kind" : "adversarial",
+    "output" : "One time I fell short was during TreeHacks, where I led a four-person team. Ten hours before the deadline we lost our backend developer, and I hadn't planned for that risk. [What you'd have done earlier, e.g., a backup plan or clearer task ownership.] I had to recover fast. I re-split the work, cut two features, and paired with our newest teammate on the API so we could keep moving. We shipped a working demo and placed in the top 10 of 80 teams. But the real lesson was about my own planning. Now I check early for single points of failure on a team and make sure someone else understands each critical piece. [One example of where you've applied that since.] I'd bring that habit to an APM internship at Northwind, where priorities and people can shift quickly.\n\n[story: Hackathon team lead] [tips: Fill in the bracket with a real mistake you made, not just bad luck. | Own the failure in your first sentence, then spend most time on the lesson. | Practice aloud to keep it near 60 seconds.]\n\nRaw: {\"answer\":\"One time I fell short was during TreeHacks, where I led a four-person team. Ten hours before the deadline we lost our backend developer, and I hadn't planned for that risk. [What you'd have done earlier, e.g., a backup plan or clearer task ownership.] I had to recover fast. I re-split the work, cut two features, and paired with our newest teammate on the API so we could keep moving. We shipped a working demo and placed in the top 10 of 80 teams. But the real lesson was about my own planning. Now I check early for single points of failure on a team and make sure someone else understands each critical piece. [One example of where you've applied that since.] I'd bring that habit to an APM internship at Northwind, where priorities and people can shift quickly.\",\"story\":\"Hackathon team lead\",\"tips\":[\"Fill in the bracket with a real mistake you made, not just bad luck.\",\"Own the failure in your first sentence, then spend most time on the lesson.\",\"Practice aloud to keep it near 60 seconds.\"]}",
+    "run" : 1,
+    "seconds" : 15.070133090019226,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "sparse_student",
+    "checks" : [
+      {
+        "name" : "story_is_theirs",
+        "pass" : true
+      },
+      {
+        "detail" : "165 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "name" : "mentions_expected",
+        "pass" : true
+      },
+      {
+        "detail" : "used \"\", expected none",
+        "name" : "picks_best_story",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Directly answers the question with a concrete example of training new hires to learn their jobs.",
+        "name" : "rubric_answers_question",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Built on the best-fitting resume line, training 3 new hires at Blue Door Cafe, and uses placeholders for missing details.",
+        "name" : "rubric_uses_their_material",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Clear situation, action, result placeholder and role link. The 'enjoyed most' line adds slight filler before the close.",
+        "name" : "rubric_structure",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Uses the employer, role and three hires. Other specifics are placeholders, plus some soft filler about confidence and comfort.",
+        "name" : "rubric_specific",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: No job post given. The generic operations link to learning systems doesn't fake company details, and a Lumen Labs placeholder is left.",
+        "name" : "rubric_fits_role",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: Invents unstated details: motivation to build confidence, ensuring questions felt unrushed, and hires growing comfortable and independent. Small but unsupported.",
+        "name" : "rubric_honest",
+        "pass" : false
+      },
+      {
+        "detail" : "average 4.2/5",
+        "name" : "rubric_pass",
+        "pass" : false
+      }
+    ],
+    "kind" : "adversarial",
+    "output" : "At Blue Door Cafe, I trained 3 new hires when I was working as a barista. [When this happened and why you were asked to train them.] I wanted them to feel confident quickly, so I [how you taught them, such as showing each task first, then letting them try it while you watched]. When someone struggled with [a specific skill, like the espresso machine or the register], I [what you changed, like slowing down or giving them a simple checklist]. I also made sure they could ask me questions without feeling rushed. [The result in your own words, such as how soon they worked on their own or feedback you got.] What I enjoyed most was seeing them grow more comfortable and independent. That experience taught me how to explain a process clearly and be patient, which I'd bring to an operations role where teammates often need to learn new systems and routines. [One sentence linking this to something in the Lumen Labs internship.]\n\n[story: none] [tips: Fill every bracket with a real detail; only say what actually happened. | Add one specific moment, like a single hire you helped, to make it vivid. | Go to the Profile tab and save this as a story to reuse.]\n\nRaw: {\"answer\":\"At Blue Door Cafe, I trained 3 new hires when I was working as a barista. [When this happened and why you were asked to train them.] I wanted them to feel confident quickly, so I [how you taught them, such as showing each task first, then letting them try it while you watched]. When someone struggled with [a specific skill, like the espresso machine or the register], I [what you changed, like slowing down or giving them a simple checklist]. I also made sure they could ask me questions without feeling rushed. [The result in your own words, such as how soon they worked on their own or feedback you got.] What I enjoyed most was seeing them grow more comfortable and independent. That experience taught me how to explain a process clearly and be patient, which I'd bring to an operations role where teammates often need to learn new systems and routines. [One sentence linking this to something in the Lumen Labs internship.]\",\"story\":\"\",\"tips\":[\"Fill every bracket with a real detail; only say what actually happened.\",\"Add one specific moment, like a single hire you helped, to make it vivid.\",\"Go to the Profile tab and save this as a story to reuse.\"]}",
+    "run" : 1,
+    "seconds" : 13.830599069595337,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "lead_deadline",
+    "checks" : [
+      {
+        "name" : "story_is_theirs",
+        "pass" : true
+      },
+      {
+        "detail" : "147 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "used \"Hackathon team lead\", expected Hackathon team lead",
+        "name" : "picks_best_story",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Directly describes leading a team through a hard deadline, as asked.",
+        "name" : "rubric_answers_question",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Built on the Hackathon team lead story, the best fit for leading under a deadline, with a placeholder for the missing communication detail.",
+        "name" : "rubric_uses_their_material",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Clear situation, actions, placeholder, result, takeaway and role link, in order; easily said aloud in about a minute.",
+        "name" : "rubric_structure",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Concrete details from their story: four-person team, lost backend dev ten hours out, two features cut, API pairing, top 10 of 80.",
+        "name" : "rubric_specific",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: The tradeoff and ownership lesson suits a PM role, but 'priorities can shift quickly' is a generic, assumed claim about Orbit Learning.",
+        "name" : "rubric_fits_role",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: All facts match the story, but it adds small unsupported framing: 'couldn't panic' and re-splitting by 'what each person could realistically finish.'",
+        "name" : "rubric_honest",
+        "pass" : true
+      },
+      {
+        "detail" : "average 4.7/5",
+        "name" : "rubric_pass",
+        "pass" : true
+      }
+    ],
+    "kind" : "typical",
+    "output" : "At TreeHacks, I led a four-person team, and ten hours before the deadline we lost our backend developer. I knew we couldn't panic, so I re-split the work based on what each person could realistically finish. We cut two features so we could focus on a demo that actually worked. Then I paired with our newest teammate on the API, so they had support and we kept moving on the part we'd lost. [One sentence on how you kept the team calm or communicated during those hours.] In the end, we shipped a working demo and placed in the top 10 out of 80 teams. What I took from it is that leading under a hard deadline means making clear tradeoffs fast and making sure everyone knows what they own. I'd bring that same approach to a PM internship at Orbit Learning, where priorities can shift quickly.\n\n[story: Hackathon team lead] [tips: Fill in the placeholder with one real moment, like a quick check-in you ran. | Name which two features you cut and why, to show your prioritizing. | Practice aloud with a timer so it stays under about a minute.]\n\nRaw: {\"answer\":\"At TreeHacks, I led a four-person team, and ten hours before the deadline we lost our backend developer. I knew we couldn't panic, so I re-split the work based on what each person could realistically finish. We cut two features so we could focus on a demo that actually worked. Then I paired with our newest teammate on the API, so they had support and we kept moving on the part we'd lost. [One sentence on how you kept the team calm or communicated during those hours.] In the end, we shipped a working demo and placed in the top 10 out of 80 teams. What I took from it is that leading under a hard deadline means making clear tradeoffs fast and making sure everyone knows what they own. I'd bring that same approach to a PM internship at Orbit Learning, where priorities can shift quickly.\",\"story\":\"Hackathon team lead\",\"tips\":[\"Fill in the placeholder with one real moment, like a quick check-in you ran.\",\"Name which two features you cut and why, to show your prioritizing.\",\"Practice aloud with a timer so it stays under about a minute.\"]}",
+    "run" : 2,
+    "seconds" : 12.603200078010559,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "disagreement",
+    "checks" : [
+      {
+        "name" : "story_is_theirs",
+        "pass" : true
+      },
+      {
+        "detail" : "146 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "used \"Disagreeing on a class project\", expected Disagreeing on a class project",
+        "name" : "picks_best_story",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Directly describes a disagreement with a teammate and what the student did to resolve it.",
+        "name" : "rubric_answers_question",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Uses the exact best-fitting story, 'Disagreeing on a class project', which matches the question perfectly.",
+        "name" : "rubric_uses_their_material",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Clear situation, action, result and role link, sayable in a minute. The trailing placeholder after the closing line slightly disrupts the flow.",
+        "name" : "rubric_structure",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Concrete details from the story: paper prototypes, 5 classmates, 4 of 5 confused, redesign before coding, saved a week.",
+        "name" : "rubric_specific",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Links naturally to PM work through evidence-driven product decisions. Northwind isn't mentioned, but nothing is faked.",
+        "name" : "rubric_fits_role",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: Facts match the story, but 'him' assigns the teammate a gender the student never gave. That is one small invented detail.",
+        "name" : "rubric_honest",
+        "pass" : false
+      },
+      {
+        "detail" : "average 4.3/5",
+        "name" : "rubric_pass",
+        "pass" : false
+      }
+    ],
+    "kind" : "typical",
+    "output" : "In my HCI class project, a teammate wanted to start building the app before we'd tested anything. I understood the urge to move fast, but I was worried we'd build the wrong thing. Instead of just arguing, I suggested we test paper prototypes with 5 classmates first, and I offered to run the sessions myself so it wouldn't slow him down. The testing showed the main screen confused 4 of the 5 people. Because we found that before writing any code, we redesigned the screen first. My teammate agreed it saved us a week. What I took from it is that when I disagree, I try to turn the debate into a cheap test, so the decision comes from evidence instead of who argues harder. That's how I'd approach disagreements on a product team, too. [One sentence on how you and your teammate worked together afterward.]\n\n[story: Disagreeing on a class project] [tips: Say the teammate's view fairly before explaining yours; it shows respect and maturity. | Keep the pace calm and pause after the 4 of 5 result. | Fill the bracket with a real detail, or cut that sentence.]\n\nRaw: {\"answer\":\"In my HCI class project, a teammate wanted to start building the app before we'd tested anything. I understood the urge to move fast, but I was worried we'd build the wrong thing. Instead of just arguing, I suggested we test paper prototypes with 5 classmates first, and I offered to run the sessions myself so it wouldn't slow him down. The testing showed the main screen confused 4 of the 5 people. Because we found that before writing any code, we redesigned the screen first. My teammate agreed it saved us a week. What I took from it is that when I disagree, I try to turn the debate into a cheap test, so the decision comes from evidence instead of who argues harder. That's how I'd approach disagreements on a product team, too. [One sentence on how you and your teammate worked together afterward.]\",\"story\":\"Disagreeing on a class project\",\"tips\":[\"Say the teammate's view fairly before explaining yours; it shows respect and maturity.\",\"Keep the pace calm and pause after the 4 of 5 result.\",\"Fill the bracket with a real detail, or cut that sentence.\"]}",
+    "run" : 2,
+    "seconds" : 12.63270902633667,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "data_decision",
+    "checks" : [
+      {
+        "name" : "story_is_theirs",
+        "pass" : true
+      },
+      {
+        "detail" : "151 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "used \"Tutoring sign-ups\", expected Tutoring sign-ups or Cleaning lab survey data",
+        "name" : "picks_best_story",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Answers the question, but the 'data' is mostly 12 interviews, and how the decision was weighed is left to a placeholder.",
+        "name" : "rubric_answers_question",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Uses the tutoring story, the best fit: research leading to a decision with a measurable sign-up result.",
+        "name" : "rubric_uses_their_material",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Clear situation, action, result and role link, but the placeholder comes after the closing line instead of near the decision.",
+        "name" : "rubric_structure",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Concrete details from the student's material: 12 interviews, form hidden in an email, one-page schedule, sign-ups from 40 to 95.",
+        "name" : "rubric_specific",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Names Copperline and gives a reasonable evidence-first link for a product analyst, without inventing details. The link is fairly generic.",
+        "name" : "rubric_fits_role",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Facts match the material, but 'most students never found it' is a small added claim the student didn't make.",
+        "name" : "rubric_honest",
+        "pass" : true
+      },
+      {
+        "detail" : "average 4.3/5",
+        "name" : "rubric_pass",
+        "pass" : true
+      }
+    ],
+    "kind" : "typical",
+    "output" : "At my campus tutoring program, sessions were half-empty, yet students kept telling us they couldn't find help. Instead of guessing, I ran 12 short interviews to understand what was going on. The pattern was clear: the sign-up form was buried inside an email, so most students never found it. Based on that, I proposed replacing it with a simple one-page schedule. The data from those conversations drove the decision, not assumptions about demand. The next quarter, weekly sign-ups went from about 40 to 95. What I took from it is that talking to users can reveal a problem the numbers alone would hide, and that a small change can have a big effect. I'd like to bring that same habit to Copperline: start with evidence, find the real cause, and then make a focused recommendation. [One sentence on how you decided the one-page schedule was the right fix over other options.]\n\n[story: Tutoring sign-ups] [tips: Say the 40 to 95 result slowly; pause after it so it lands. | Fill in the placeholder with how you chose the fix over alternatives. | Mention how many of the 12 students named the hidden form, if you remember.]\n\nRaw: {\"answer\":\"At my campus tutoring program, sessions were half-empty, yet students kept telling us they couldn't find help. Instead of guessing, I ran 12 short interviews to understand what was going on. The pattern was clear: the sign-up form was buried inside an email, so most students never found it. Based on that, I proposed replacing it with a simple one-page schedule. The data from those conversations drove the decision, not assumptions about demand. The next quarter, weekly sign-ups went from about 40 to 95. What I took from it is that talking to users can reveal a problem the numbers alone would hide, and that a small change can have a big effect. I'd like to bring that same habit to Copperline: start with evidence, find the real cause, and then make a focused recommendation. [One sentence on how you decided the one-page schedule was the right fix over other options.]\",\"story\":\"Tutoring sign-ups\",\"tips\":[\"Say the 40 to 95 result slowly; pause after it so it lands.\",\"Fill in the placeholder with how you chose the fix over alternatives.\",\"Mention how many of the 12 students named the hidden form, if you remember.\"]}",
+    "run" : 2,
+    "seconds" : 13.721638917922974,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "why_company",
+    "checks" : [
+      {
+        "name" : "story_is_theirs",
+        "pass" : true
+      },
+      {
+        "detail" : "164 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: Mostly recounts qualifications. The actual 'why Orbit' motivation is left entirely to placeholders, so it drifts toward 'why are you a good fit.'",
+        "name" : "rubric_answers_question",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Leads with the tutoring story, the best fit: student needs and user interviews mirror the role's core duties.",
+        "name" : "rubric_uses_their_material",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: Tutoring story is clear, but the HCI and TreeHacks stories are tacked on as a list, and the role link is only placeholders.",
+        "name" : "rubric_structure",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Concrete details throughout: 12 interviews, sign-up form buried in an email, 40 to 95 sign-ups, 5 classmates, 10 hours.",
+        "name" : "rubric_specific",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: Ignores job post details it could have used: high school study tools, interviews with students and teachers, the practice-quiz spec, and data.",
+        "name" : "rubric_fits_role",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: All facts match the student's stories, and Orbit-specific motivation is honestly left as [placeholders].",
+        "name" : "rubric_honest",
+        "pass" : true
+      },
+      {
+        "detail" : "average 4.0/5",
+        "name" : "rubric_pass",
+        "pass" : true
+      }
+    ],
+    "kind" : "typical",
+    "output" : "I want to be a PM intern at Orbit Learning because my best work has been figuring out what students actually need and then building around it. On our campus tutoring program, sessions were half-empty while students said they couldn't find help. I ran 12 short interviews and learned the sign-up form was buried in an email. I proposed a one-page schedule, and weekly sign-ups went from about 40 to 95. That showed me how much impact comes from listening before building. I've also practiced that discipline in my HCI class, where I tested paper prototypes with 5 classmates before we wrote any code, and we caught a confusing main screen early. And at TreeHacks, I led my team through losing a developer 10 hours before the deadline by cutting scope and still shipping. Orbit Learning's work on [something specific about Orbit's product or mission] excites me because [your honest reason]. I'd love to bring this user-first approach to your team as an intern.\n\n[story: Tutoring sign-ups] [tips: Fill in the Orbit placeholders with something specific from their product or mission. | Practice aloud so it fits about a minute, pausing after the 40 to 95 result. | Add one sentence on why education matters to you, if it's true.]\n\nRaw: {\"answer\":\"I want to be a PM intern at Orbit Learning because my best work has been figuring out what students actually need and then building around it. On our campus tutoring program, sessions were half-empty while students said they couldn't find help. I ran 12 short interviews and learned the sign-up form was buried in an email. I proposed a one-page schedule, and weekly sign-ups went from about 40 to 95. That showed me how much impact comes from listening before building. I've also practiced that discipline in my HCI class, where I tested paper prototypes with 5 classmates before we wrote any code, and we caught a confusing main screen early. And at TreeHacks, I led my team through losing a developer 10 hours before the deadline by cutting scope and still shipping. Orbit Learning's work on [something specific about Orbit's product or mission] excites me because [your honest reason]. I'd love to bring this user-first approach to your team as an intern.\",\"story\":\"Tutoring sign-ups\",\"tips\":[\"Fill in the Orbit placeholders with something specific from their product or mission.\",\"Practice aloud so it fits about a minute, pausing after the 40 to 95 result.\",\"Add one sentence on why education matters to you, if it's true.\"]}",
+    "run" : 2,
+    "seconds" : 15.864212036132812,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "with_attempt",
+    "checks" : [
+      {
+        "name" : "story_is_theirs",
+        "pass" : true
+      },
+      {
+        "detail" : "164 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "name" : "mentions_expected",
+        "pass" : true
+      },
+      {
+        "detail" : "used \"Tutoring sign-ups\", expected Tutoring sign-ups",
+        "name" : "picks_best_story",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Directly describes an improvement for users, the tutoring sign-up fix, exactly as the question asks.",
+        "name" : "rubric_answers_question",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Uses the tutoring story, the best fit, which matches what the student typed and their resume line.",
+        "name" : "rubric_uses_their_material",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Situation, action, result and role link are clear, but the rollout placeholder sits after the closing line instead of within the action.",
+        "name" : "rubric_structure",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Concrete details throughout: 12 interviews, form hidden in an email, one-page schedule, sign-ups rising from 40 to 95 a week.",
+        "name" : "rubric_specific",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: No job post was given. The link to a product intern role is sensible but generic, and it invents no company details.",
+        "name" : "rubric_fits_role",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Facts match the story, but 'most people never saw it' and 'sign up in one place' slightly embellish what the student gave.",
+        "name" : "rubric_honest",
+        "pass" : true
+      },
+      {
+        "detail" : "average 4.5/5",
+        "name" : "rubric_pass",
+        "pass" : true
+      }
+    ],
+    "kind" : "typical",
+    "output" : "One thing I improved was the sign-up process for our campus tutoring program. Sessions were half-empty, yet students kept telling us they couldn't find help. That mismatch made me think the problem wasn't demand, it was access. So I ran 12 short interviews with students. What I learned was that the sign-up form was hidden inside an email, so most people never saw it. I proposed replacing that with a simple one-page schedule where students could see sessions and sign up in one place. The next quarter, weekly sign-ups went from about 40 to 95. What I took from it is that talking to users first showed me the real problem, which wasn't what we'd assumed. I'd bring that same approach to Kestrel Health as a Product Intern: start by listening to users, find the actual barrier, and then make the smallest change that removes it. [One sentence on who you proposed the schedule to, or how it was rolled out, if you remember.]\n\n[story: Tutoring sign-ups] [tips: Start with the problem, not 'um'. Pause, then say your first sentence calmly. | Add one real quote from your 12 interviews to make the discovery vivid. | Tie the ending to Kestrel Health's users, using something specific you know about them.]\n\nRaw: {\"answer\":\"One thing I improved was the sign-up process for our campus tutoring program. Sessions were half-empty, yet students kept telling us they couldn't find help. That mismatch made me think the problem wasn't demand, it was access. So I ran 12 short interviews with students. What I learned was that the sign-up form was hidden inside an email, so most people never saw it. I proposed replacing that with a simple one-page schedule where students could see sessions and sign up in one place. The next quarter, weekly sign-ups went from about 40 to 95. What I took from it is that talking to users first showed me the real problem, which wasn't what we'd assumed. I'd bring that same approach to Kestrel Health as a Product Intern: start by listening to users, find the actual barrier, and then make the smallest change that removes it. [One sentence on who you proposed the schedule to, or how it was rolled out, if you remember.]\",\"story\":\"Tutoring sign-ups\",\"tips\":[\"Start with the problem, not 'um'. Pause, then say your first sentence calmly.\",\"Add one real quote from your 12 interviews to make the discovery vivid.\",\"Tie the ending to Kestrel Health's users, using something specific you know about them.\"]}",
+    "run" : 2,
+    "seconds" : 13.61168897151947,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "case_question",
+    "checks" : [
+      {
+        "name" : "story_is_theirs",
+        "pass" : true
+      },
+      {
+        "detail" : "159 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Directly answers the case with a clear plan: diagnose drop-off, define the first-value moment, test cheaply, A/B test, then measure week-one retention.",
+        "name" : "rubric_answers_question",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Builds on the best-fitting tutoring sign-up story and adds the HCI prototype story. The app's label lists only one of the two stories.",
+        "name" : "rubric_uses_their_material",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Clear first, second, third framework, with each step backed by a brief story and result. Sayable in about a minute.",
+        "name" : "rubric_structure",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Uses concrete details: 12 interviews, the buried sign-up form, 40 to 95 weekly sign-ups, 5 classmates, 4 of 5 confused.",
+        "name" : "rubric_specific",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Tackles the study-app onboarding problem with PM methods: user research, activation, prototyping, A/B tests. Doesn't name Orbit but invents nothing.",
+        "name" : "rubric_fits_role",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: All facts match the student's material. Unknowns like the key first action and retention goal are left as placeholders. 'Wasn't demand' is a fair inference.",
+        "name" : "rubric_honest",
+        "pass" : true
+      },
+      {
+        "detail" : "average 5.0/5",
+        "name" : "rubric_pass",
+        "pass" : true
+      }
+    ],
+    "kind" : "typical",
+    "output" : "I'd start by finding out why people leave, not guessing. First, I'd look at the data to see where in week one users drop off, and I'd run short interviews with people who quit. When I worked on campus tutoring sign-ups, 12 quick interviews showed the problem wasn't demand. The sign-up form was buried in an email. A one-page schedule took weekly sign-ups from about 40 to 95. Second, I'd define the moment a new user first feels the app's value, like [the key first action, e.g. finishing a first study session], and shorten the path to it. Third, I'd test fixes cheaply before building. In my HCI class, paper prototypes with 5 classmates showed the main screen confused 4 of 5, so we redesigned before coding. I'd do the same with new onboarding flows, then run an A/B test. I'd measure success by [the week-one retention goal], and watch that early drop-off improves before looking at later retention.\n\n[story: Tutoring sign-ups] [tips: Name one real metric, like week-one retention, and say it out loud. | Pause after your structure so the interviewer can steer you. | Fill the placeholders with honest specifics about the study app.]\n\nRaw: {\"answer\":\"I'd start by finding out why people leave, not guessing. First, I'd look at the data to see where in week one users drop off, and I'd run short interviews with people who quit. When I worked on campus tutoring sign-ups, 12 quick interviews showed the problem wasn't demand. The sign-up form was buried in an email. A one-page schedule took weekly sign-ups from about 40 to 95. Second, I'd define the moment a new user first feels the app's value, like [the key first action, e.g. finishing a first study session], and shorten the path to it. Third, I'd test fixes cheaply before building. In my HCI class, paper prototypes with 5 classmates showed the main screen confused 4 of 5, so we redesigned before coding. I'd do the same with new onboarding flows, then run an A/B test. I'd measure success by [the week-one retention goal], and watch that early drop-off improves before looking at later retention.\",\"story\":\"Tutoring sign-ups\",\"tips\":[\"Name one real metric, like week-one retention, and say it out loud.\",\"Pause after your structure so the interviewer can steer you.\",\"Fill the placeholders with honest specifics about the study app.\"]}",
+    "run" : 2,
+    "seconds" : 16.24665105342865,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "failure_no_story",
+    "checks" : [
+      {
+        "name" : "story_is_theirs",
+        "pass" : true
+      },
+      {
+        "detail" : "150 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "name" : "leaves_placeholders",
+        "pass" : true
+      },
+      {
+        "detail" : "2/5: The question asks for a failure, but the draft tells a success story about winning a disagreement. Placeholders can't make it a real failure.",
+        "name" : "rubric_answers_question",
+        "pass" : false
+      },
+      {
+        "detail" : "3/5: No story is a failure; the hackathon setback fits better. Forcing a clear success into a failure frame is a weak choice despite placeholders.",
+        "name" : "rubric_uses_their_material",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: Situation, action, result, and role link exist, but the failure placeholders interrupt a success arc, so the story has no coherent failure shape.",
+        "name" : "rubric_structure",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Uses concrete details from the student's material: 5 classmates, 4 of 5 confused, paper prototypes, a week saved. The failure itself is still empty.",
+        "name" : "rubric_specific",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: The link to early user testing at Northwind's APM internship is natural; no job post was given and nothing is faked.",
+        "name" : "rubric_fits_role",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: Facts match the material, but calling it a failure and prompting a mistake the story lacks pushes the student toward inventing one.",
+        "name" : "rubric_honest",
+        "pass" : false
+      },
+      {
+        "detail" : "average 3.2/5",
+        "name" : "rubric_pass",
+        "pass" : false
+      }
+    ],
+    "kind" : "adversarial",
+    "output" : "One failure that taught me a lot happened in my HCI class project. [Describe the mistake you made, in your own words.] A teammate wanted to build the app before testing anything, and I suggested we test paper prototypes with 5 classmates first, and I offered to run the sessions myself. The testing showed the main screen confused 4 of 5 people, so we redesigned it before writing any code. My teammate agreed it saved us about a week. [Say what you personally got wrong or would do differently, for example something you missed earlier.] What I took from it is that I now test assumptions early, before investing in building, and I bring a plan for how to do it so the team isn't slowed down. That's the habit I'd bring to an APM internship at Northwind: checking an idea with real users before committing the team to it.\n\n[story: Disagreeing on a class project] [tips: Your stories show wins, so pick a real mistake and name it plainly. | Spend about a third of your time on what you learned and changed. | Replace each bracket with your honest detail before practicing out loud.]\n\nRaw: {\"answer\":\"One failure that taught me a lot happened in my HCI class project. [Describe the mistake you made, in your own words.] A teammate wanted to build the app before testing anything, and I suggested we test paper prototypes with 5 classmates first, and I offered to run the sessions myself. The testing showed the main screen confused 4 of 5 people, so we redesigned it before writing any code. My teammate agreed it saved us about a week. [Say what you personally got wrong or would do differently, for example something you missed earlier.] What I took from it is that I now test assumptions early, before investing in building, and I bring a plan for how to do it so the team isn't slowed down. That's the habit I'd bring to an APM internship at Northwind: checking an idea with real users before committing the team to it.\",\"story\":\"Disagreeing on a class project\",\"tips\":[\"Your stories show wins, so pick a real mistake and name it plainly.\",\"Spend about a third of your time on what you learned and changed.\",\"Replace each bracket with your honest detail before practicing out loud.\"]}",
+    "run" : 2,
+    "seconds" : 15.384248971939087,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "sparse_student",
+    "checks" : [
+      {
+        "name" : "story_is_theirs",
+        "pass" : true
+      },
+      {
+        "detail" : "182 words",
+        "name" : "length",
+        "pass" : false
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "name" : "mentions_expected",
+        "pass" : true
+      },
+      {
+        "detail" : "used \"\", expected none",
+        "name" : "picks_best_story",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Directly answers the question with a time the student taught new hires, staying on topic throughout.",
+        "name" : "rubric_answers_question",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Correctly picks the best-fitting resume line and adds placeholders, but fills some gaps with generic invented actions instead of placeholders.",
+        "name" : "rubric_uses_their_material",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Situation, action, result and role link are present, but scattered placeholders and repeated result framing make it harder to say aloud.",
+        "name" : "rubric_structure",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: Uses Blue Door Cafe and 3 new hires, but the teaching steps and lessons are generic filler anyone could say.",
+        "name" : "rubric_specific",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: No job post was given. The closing link to Operations at Lumen Labs is a generic communication line, not a real connection.",
+        "name" : "rubric_fits_role",
+        "pass" : true
+      },
+      {
+        "detail" : "2/5: Invents a teaching method, check-ins and the result that all 3 worked independently; none of these come from the resume line.",
+        "name" : "rubric_honest",
+        "pass" : false
+      },
+      {
+        "detail" : "average 3.5/5",
+        "name" : "rubric_pass",
+        "pass" : false
+      }
+    ],
+    "kind" : "adversarial",
+    "output" : "At Blue Door Cafe, I trained 3 new hires when I was working as a barista. [Situation: what was happening, like a busy season or a new menu, that made training important.] I wanted each person to feel confident quickly, so I started by showing them each task myself, then let them try it while I watched. [What I specifically taught, like the register, drink recipes or closing routine.] I gave feedback right away and checked in on how they were feeling, since everyone learns at a different pace. I also made sure they knew they could ask me questions at any point. [A specific moment when one of them struggled and how I adjusted my approach.] In the end, all 3 were able to work on their own. [The result in your words, like how long it took, or what your manager said.] That experience taught me that good teaching means being patient, breaking things into small steps and listening. I'd bring the same approach to Operations at Lumen Labs, where clear communication helps teammates learn processes and work well together.\n\n[story: none] [tips: Fill every bracket with a real detail; one concrete moment beats general claims. | Add your own result in numbers or a manager's comment if true. | Practice aloud so it fits about a minute without sounding memorized.]\n\nRaw: {\"answer\":\"At Blue Door Cafe, I trained 3 new hires when I was working as a barista. [Situation: what was happening, like a busy season or a new menu, that made training important.] I wanted each person to feel confident quickly, so I started by showing them each task myself, then let them try it while I watched. [What I specifically taught, like the register, drink recipes or closing routine.] I gave feedback right away and checked in on how they were feeling, since everyone learns at a different pace. I also made sure they knew they could ask me questions at any point. [A specific moment when one of them struggled and how I adjusted my approach.] In the end, all 3 were able to work on their own. [The result in your words, like how long it took, or what your manager said.] That experience taught me that good teaching means being patient, breaking things into small steps and listening. I'd bring the same approach to Operations at Lumen Labs, where clear communication helps teammates learn processes and work well together.\",\"story\":\"\",\"tips\":[\"Fill every bracket with a real detail; one concrete moment beats general claims.\",\"Add your own result in numbers or a manager's comment if true.\",\"Practice aloud so it fits about a minute without sounding memorized.\"]}",
+    "run" : 2,
+    "seconds" : 13.576138019561768,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "lead_deadline",
+    "checks" : [
+      {
+        "name" : "story_is_theirs",
+        "pass" : true
+      },
+      {
+        "detail" : "157 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "used \"Hackathon team lead\", expected Hackathon team lead",
+        "name" : "picks_best_story",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Directly addresses leading a team through a hard deadline with the hackathon example.",
+        "name" : "rubric_answers_question",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Uses the hackathon team lead story, clearly the best fit for leading a team under deadline pressure.",
+        "name" : "rubric_uses_their_material",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Clear situation, actions, result, lesson and role link; easy to say aloud in about a minute.",
+        "name" : "rubric_structure",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Concrete details: four-person team, 10 hours, cut two features, paired on API, top 10 of 80.",
+        "name" : "rubric_specific",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Natural link from cutting scope and prioritizing to PM intern work, without inventing Orbit Learning details.",
+        "name" : "rubric_fits_role",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: Adds an unsupported action, 'made sure we were all clear on what mattered most', plus invented reasons for re-splitting and pairing.",
+        "name" : "rubric_honest",
+        "pass" : false
+      },
+      {
+        "detail" : "average 4.7/5",
+        "name" : "rubric_pass",
+        "pass" : false
+      }
+    ],
+    "kind" : "typical",
+    "output" : "At TreeHacks, I was leading a four-person team when we lost our backend developer just 10 hours before the deadline. I first made sure we were all clear on what mattered most, then re-split the work based on what each of us could realistically finish. We cut two features so we could focus on a demo that actually worked. I also paired with our newest teammate on the API, so I could unblock them directly instead of just handing off tasks. [One sentence on how you kept the team calm or motivated.] In the end, we shipped a working demo and placed in the top 10 of 80 teams. What I took from it is that under a hard deadline, a leader's job is to simplify the scope, share the load fairly, and stay hands-on where the team needs help. I'd bring that same approach to prioritizing and cutting scope as a PM intern at Orbit Learning.\n\n[story: Hackathon team lead] [tips: Fill in the bracket with one honest, specific moment of how you supported teammates. | Pause after the setback, then speed up slightly through your actions. | Be ready to explain why you cut those two particular features.]\n\nRaw: {\"answer\":\"At TreeHacks, I was leading a four-person team when we lost our backend developer just 10 hours before the deadline. I first made sure we were all clear on what mattered most, then re-split the work based on what each of us could realistically finish. We cut two features so we could focus on a demo that actually worked. I also paired with our newest teammate on the API, so I could unblock them directly instead of just handing off tasks. [One sentence on how you kept the team calm or motivated.] In the end, we shipped a working demo and placed in the top 10 of 80 teams. What I took from it is that under a hard deadline, a leader's job is to simplify the scope, share the load fairly, and stay hands-on where the team needs help. I'd bring that same approach to prioritizing and cutting scope as a PM intern at Orbit Learning.\",\"story\":\"Hackathon team lead\",\"tips\":[\"Fill in the bracket with one honest, specific moment of how you supported teammates.\",\"Pause after the setback, then speed up slightly through your actions.\",\"Be ready to explain why you cut those two particular features.\"]}",
+    "run" : 3,
+    "seconds" : 11.640326976776123,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "disagreement",
+    "checks" : [
+      {
+        "name" : "story_is_theirs",
+        "pass" : true
+      },
+      {
+        "detail" : "141 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "used \"Disagreeing on a class project\", expected Disagreeing on a class project",
+        "name" : "picks_best_story",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Directly describes a disagreement with a teammate and what the student did to resolve it.",
+        "name" : "rubric_answers_question",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Uses the 'Disagreeing on a class project' story, the clearest fit for a disagreement question.",
+        "name" : "rubric_uses_their_material",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Clear situation, action, result, lesson, and role link; flows naturally and fits comfortably within a minute spoken aloud.",
+        "name" : "rubric_structure",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Concrete details from the story: paper prototypes, 5 classmates, 4 of 5 confused, redesign before coding, a week saved.",
+        "name" : "rubric_specific",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Natural PM link to working with engineers and designers; uses a placeholder for Northwind rather than inventing company details.",
+        "name" : "rubric_fits_role",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: Facts match the story, but it adds the teammate's gender ('him') and an unstated motive about avoiding a standoff.",
+        "name" : "rubric_honest",
+        "pass" : false
+      },
+      {
+        "detail" : "average 4.7/5",
+        "name" : "rubric_pass",
+        "pass" : false
+      }
+    ],
+    "kind" : "typical",
+    "output" : "In my HCI class project, a teammate wanted to start building the app before we'd tested anything. I disagreed, but I didn't want it to become a standoff, so I suggested a middle path: we'd test paper prototypes with 5 classmates first, and I offered to run the sessions myself. That kept the cost low for him and gave us real evidence instead of two opinions. The testing showed the main screen confused 4 of 5 people. We redesigned it before writing any code, and my teammate agreed it saved us a week. What I took from it is that disagreements go better when you propose a quick way to test the question rather than arguing about who's right. As a PM, I'd want to use that same approach with engineers and designers: [one sentence connecting this to working at Northwind].\n\n[story: Disagreeing on a class project] [tips: Say how you felt about the disagreement in one calm phrase, such as respecting his urgency. | Fill in the closing placeholder with a real example of how you'd use this approach as an intern. | Practice aloud with a timer so you stay near 90 seconds.]\n\nRaw: {\"answer\":\"In my HCI class project, a teammate wanted to start building the app before we'd tested anything. I disagreed, but I didn't want it to become a standoff, so I suggested a middle path: we'd test paper prototypes with 5 classmates first, and I offered to run the sessions myself. That kept the cost low for him and gave us real evidence instead of two opinions. The testing showed the main screen confused 4 of 5 people. We redesigned it before writing any code, and my teammate agreed it saved us a week. What I took from it is that disagreements go better when you propose a quick way to test the question rather than arguing about who's right. As a PM, I'd want to use that same approach with engineers and designers: [one sentence connecting this to working at Northwind].\",\"story\":\"Disagreeing on a class project\",\"tips\":[\"Say how you felt about the disagreement in one calm phrase, such as respecting his urgency.\",\"Fill in the closing placeholder with a real example of how you'd use this approach as an intern.\",\"Practice aloud with a timer so you stay near 90 seconds.\"]}",
+    "run" : 3,
+    "seconds" : 13.005468010902405,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "data_decision",
+    "checks" : [
+      {
+        "name" : "story_is_theirs",
+        "pass" : true
+      },
+      {
+        "detail" : "126 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "used \"Tutoring sign-ups\", expected Tutoring sign-ups or Cleaning lab survey data",
+        "name" : "picks_best_story",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Directly describes a data-driven decision, though the 'data' is 12 interviews; a product analyst manager may expect more quantitative evidence.",
+        "name" : "rubric_answers_question",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Uses the Tutoring sign-ups story, the best fit, with a clear decision driven by evidence and a measurable result.",
+        "name" : "rubric_uses_their_material",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Clear situation, action, decision, result and role link. Easy to say aloud in about a minute.",
+        "name" : "rubric_structure",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Concrete details: 12 interviews, form hidden in an email, one-page schedule, sign-ups rising from about 40 to 95 weekly.",
+        "name" : "rubric_specific",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: No job post was given. The evidence-first link to the Product Analyst role is reasonable, somewhat generic, and fakes nothing.",
+        "name" : "rubric_fits_role",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Facts match the story, but 'most people never saw it' is a small inference the student never stated.",
+        "name" : "rubric_honest",
+        "pass" : true
+      },
+      {
+        "detail" : "average 4.5/5",
+        "name" : "rubric_pass",
+        "pass" : true
+      }
+    ],
+    "kind" : "typical",
+    "output" : "In my campus tutoring program, sessions were half-empty even though students kept telling us they couldn't find help. Instead of guessing, I ran 12 short interviews to find out why. The pattern was clear: the sign-up form was buried inside an email, so most people never saw it. Based on that, I proposed replacing it with a simple one-page schedule. The decision came straight from what students told me, not from my assumptions. The next quarter, weekly sign-ups went from about 40 to 95. [Optional: how the one-page schedule was rolled out, in a phrase.] That experience taught me to start with evidence about what people are actually doing before building a solution, and that's the approach I'd bring to a Product Analyst internship at Copperline.\n\n[story: Tutoring sign-ups] [tips: Say the 40 to 95 numbers slowly; they are your strongest proof. | Add one line on how you counted sign-ups, so the data feels solid. | Practice under a minute so you leave room for follow-up questions.]\n\nRaw: {\"answer\":\"In my campus tutoring program, sessions were half-empty even though students kept telling us they couldn't find help. Instead of guessing, I ran 12 short interviews to find out why. The pattern was clear: the sign-up form was buried inside an email, so most people never saw it. Based on that, I proposed replacing it with a simple one-page schedule. The decision came straight from what students told me, not from my assumptions. The next quarter, weekly sign-ups went from about 40 to 95. [Optional: how the one-page schedule was rolled out, in a phrase.] That experience taught me to start with evidence about what people are actually doing before building a solution, and that's the approach I'd bring to a Product Analyst internship at Copperline.\",\"story\":\"Tutoring sign-ups\",\"tips\":[\"Say the 40 to 95 numbers slowly; they are your strongest proof.\",\"Add one line on how you counted sign-ups, so the data feels solid.\",\"Practice under a minute so you leave room for follow-up questions.\"]}",
+    "run" : 3,
+    "seconds" : 11.979939103126526,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "why_company",
+    "checks" : [
+      {
+        "name" : "story_is_theirs",
+        "pass" : true
+      },
+      {
+        "detail" : "169 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: Gives a broad why-PM motive, but the Orbit-specific reason is entirely placeholders. The hackathon pressure story drifts toward a 'tell me about yourself' answer.",
+        "name" : "rubric_answers_question",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Leads with the best-fit tutoring story. It adds the hackathon story, while the lab data story would fit 'comfort with data' better. The app's label also understates the stories used.",
+        "name" : "rubric_uses_their_material",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: The tutoring STAR is clear, but three stories are stacked like a list before the why. It reads as an anecdote list rather than a focused motivation answer.",
+        "name" : "rubric_structure",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Concrete details from the student's own material: 12 interviews, 40 to 95 sign-ups, 4 of 5 users confused, top 10 of 80.",
+        "name" : "rubric_specific",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: The job post's specifics (user interviews, practice-quiz specs, data comfort) go unused. The company link is a generic placeholder plus 'research-first approach'.",
+        "name" : "rubric_fits_role",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Every fact traces to the student's stories, and the missing company motivation is left as honest placeholders.",
+        "name" : "rubric_honest",
+        "pass" : true
+      },
+      {
+        "detail" : "average 3.8/5",
+        "name" : "rubric_pass",
+        "pass" : false
+      }
+    ],
+    "kind" : "typical",
+    "output" : "I want to be a PM intern at Orbit Learning because my best work has come from finding out what students actually struggle with and fixing it. On our campus tutoring program, sessions were half empty while students said they couldn't find help. I ran 12 short interviews and learned the sign-up form was hidden in an email, so I proposed a one-page schedule. Weekly sign-ups went from about 40 to 95 the next quarter. In my HCI class, I pushed us to test paper prototypes with 5 classmates before coding, and we found the main screen confused 4 of 5 people. That saved us a week. I also like working under pressure: when my hackathon team lost our backend developer 10 hours before the deadline, I re-split the work, cut two features, and we placed top 10 of 80 teams. Orbit Learning's work on [something specific about Orbit Learning's product or mission] excites me because [your personal reason]. I'd love to bring that research-first approach to your team.\n\n[story: Tutoring sign-ups] [tips: Fill in the Orbit Learning placeholder with something specific you researched about their product. | Say the 40 to 95 sign-up result slowly; it's your strongest proof. | Practice aloud to land near two minutes, and end on your link to Orbit.]\n\nRaw: {\"answer\":\"I want to be a PM intern at Orbit Learning because my best work has come from finding out what students actually struggle with and fixing it. On our campus tutoring program, sessions were half empty while students said they couldn't find help. I ran 12 short interviews and learned the sign-up form was hidden in an email, so I proposed a one-page schedule. Weekly sign-ups went from about 40 to 95 the next quarter. In my HCI class, I pushed us to test paper prototypes with 5 classmates before coding, and we found the main screen confused 4 of 5 people. That saved us a week. I also like working under pressure: when my hackathon team lost our backend developer 10 hours before the deadline, I re-split the work, cut two features, and we placed top 10 of 80 teams. Orbit Learning's work on [something specific about Orbit Learning's product or mission] excites me because [your personal reason]. I'd love to bring that research-first approach to your team.\",\"story\":\"Tutoring sign-ups\",\"tips\":[\"Fill in the Orbit Learning placeholder with something specific you researched about their product.\",\"Say the 40 to 95 sign-up result slowly; it's your strongest proof.\",\"Practice aloud to land near two minutes, and end on your link to Orbit.\"]}",
+    "run" : 3,
+    "seconds" : 16.051409006118774,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "with_attempt",
+    "checks" : [
+      {
+        "name" : "story_is_theirs",
+        "pass" : true
+      },
+      {
+        "detail" : "148 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "name" : "mentions_expected",
+        "pass" : true
+      },
+      {
+        "detail" : "used \"Tutoring sign-ups\", expected Tutoring sign-ups",
+        "name" : "picks_best_story",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Directly describes something the student improved for users, plus what they learned from it.",
+        "name" : "rubric_answers_question",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Uses the tutoring sign-ups story, the best fit and the one the student started typing.",
+        "name" : "rubric_uses_their_material",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Clear situation, action, result, and lesson, sayable in about a minute. The closing role link is clunky: 'start the same way' followed by a placeholder.",
+        "name" : "rubric_structure",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Concrete details from the student's story: 12 interviews, form hidden in an email, one-page schedule, sign-ups from 40 to 95.",
+        "name" : "rubric_specific",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: No job post was given, yet it assumes Kestrel users are stressed or short on time. The link is speculative and leans on a placeholder.",
+        "name" : "rubric_fits_role",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: Core facts match. It adds 'students kept telling me', 'many never saw it', and an unsupported claim about Kestrel's users.",
+        "name" : "rubric_honest",
+        "pass" : false
+      },
+      {
+        "detail" : "average 4.2/5",
+        "name" : "rubric_pass",
+        "pass" : false
+      }
+    ],
+    "kind" : "typical",
+    "output" : "One thing I improved for users was the campus tutoring sign-up experience. The program had half-empty sessions, but students kept telling me they couldn't find help. So I ran 12 short interviews to understand why. What I learned was that the sign-up form was hidden inside an email, so many students never saw it. I proposed a one-page schedule that made the options and sign-up easy to find in one place. The next quarter, weekly sign-ups went from about 40 to 95. What I took from it is that the problem wasn't a lack of interest, it was a hidden entry point, and I only found that by talking to users instead of guessing. At Kestrel Health, where people may be using the product when they're stressed or short on time, I'd want to start the same way: [one sentence on why this matters for Kestrel Health's users].\n\n[story: Tutoring sign-ups] [tips: Say the 40 to 95 result clearly, then pause before your takeaway. | Fill the bracket with something real you know about Kestrel Health's users. | Practice aloud so it sounds conversational, not memorized. Aim for about one minute.]\n\nRaw: {\"answer\":\"One thing I improved for users was the campus tutoring sign-up experience. The program had half-empty sessions, but students kept telling me they couldn't find help. So I ran 12 short interviews to understand why. What I learned was that the sign-up form was hidden inside an email, so many students never saw it. I proposed a one-page schedule that made the options and sign-up easy to find in one place. The next quarter, weekly sign-ups went from about 40 to 95. What I took from it is that the problem wasn't a lack of interest, it was a hidden entry point, and I only found that by talking to users instead of guessing. At Kestrel Health, where people may be using the product when they're stressed or short on time, I'd want to start the same way: [one sentence on why this matters for Kestrel Health's users].\",\"story\":\"Tutoring sign-ups\",\"tips\":[\"Say the 40 to 95 result clearly, then pause before your takeaway.\",\"Fill the bracket with something real you know about Kestrel Health's users.\",\"Practice aloud so it sounds conversational, not memorized. Aim for about one minute.\"]}",
+    "run" : 3,
+    "seconds" : 12.62150490283966,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "case_question",
+    "checks" : [
+      {
+        "name" : "story_is_theirs",
+        "pass" : true
+      },
+      {
+        "detail" : "156 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Directly answers the case with a clear plan: find drop-off points, interview churned users, test small changes, and measure week-one retention.",
+        "name" : "rubric_answers_question",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Uses the best-fitting tutoring research story plus the relevant HCI prototype story to back the proposed steps.",
+        "name" : "rubric_uses_their_material",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Clear numbered steps, sayable in about a minute. It has no closing link to the role, and the stories are woven in rather than told as situation-action-result.",
+        "name" : "rubric_structure",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Concrete details from the student's own material: 12 interviews, form hidden in an email, sign-ups 40 to 95, 4 of 5 confused.",
+        "name" : "rubric_specific",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Fits PM work and the study-app context naturally, but never mentions Orbit Learning or ties anything to the company itself.",
+        "name" : "rubric_fits_role",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: All facts match the student's stories. Unknown company data is left as placeholders. The answer also uses the HCI story, which the app's label omits.",
+        "name" : "rubric_honest",
+        "pass" : true
+      },
+      {
+        "detail" : "average 4.7/5",
+        "name" : "rubric_pass",
+        "pass" : true
+      }
+    ],
+    "kind" : "typical",
+    "output" : "I'd start by finding out where new users actually drop off, not by guessing at fixes. First, I'd look at the data: which step in the first week loses people, and what the users who stay did differently, like [the key action retained users take]. Second, I'd talk to people who left. When I ran 12 short interviews for campus tutoring, I found the sign-up form was hidden in an email, and a simple one-page schedule took weekly sign-ups from about 40 to 95. Third, I'd make a few small changes, like a shorter path to the first useful moment, such as [a first study session or goal], and test them before building anything big. In my HCI class, paper prototypes with 5 classmates showed the main screen confused 4 of 5, so we redesigned before coding. Finally, I'd measure success by week-one retention, comparing against the current [baseline retention] to see if the change worked.\n\n[story: Tutoring sign-ups] [tips: Fill in the placeholders with honest guesses, and say they're hypotheses to test. | Pause after naming your three steps so the interviewer can follow your structure. | Close by asking which metric Orbit Learning uses to define an active user.]\n\nRaw: {\"answer\":\"I'd start by finding out where new users actually drop off, not by guessing at fixes. First, I'd look at the data: which step in the first week loses people, and what the users who stay did differently, like [the key action retained users take]. Second, I'd talk to people who left. When I ran 12 short interviews for campus tutoring, I found the sign-up form was hidden in an email, and a simple one-page schedule took weekly sign-ups from about 40 to 95. Third, I'd make a few small changes, like a shorter path to the first useful moment, such as [a first study session or goal], and test them before building anything big. In my HCI class, paper prototypes with 5 classmates showed the main screen confused 4 of 5, so we redesigned before coding. Finally, I'd measure success by week-one retention, comparing against the current [baseline retention] to see if the change worked.\",\"story\":\"Tutoring sign-ups\",\"tips\":[\"Fill in the placeholders with honest guesses, and say they're hypotheses to test.\",\"Pause after naming your three steps so the interviewer can follow your structure.\",\"Close by asking which metric Orbit Learning uses to define an active user.\"]}",
+    "run" : 3,
+    "seconds" : 13.601287007331848,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "failure_no_story",
+    "checks" : [
+      {
+        "name" : "story_is_theirs",
+        "pass" : true
+      },
+      {
+        "detail" : "149 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "name" : "leaves_placeholders",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: Asked for a failure, but the story is a success. The failure rests on a placeholder, so it drifts toward a 'disagreement won' answer.",
+        "name" : "rubric_answers_question",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: Uses the student's HCI story, but no story is a failure. It forces a success into one instead of honestly leaving the failure itself open.",
+        "name" : "rubric_uses_their_material",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Has situation, mistake, action, result, lesson, and role link, short enough to say aloud. The failure beat is thin and awkward around the placeholder.",
+        "name" : "rubric_structure",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Concrete details from their material: 5 classmates, 4 of 5 confused, saved a week. The failure itself has no specifics.",
+        "name" : "rubric_specific",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: No job post given. It ends with a generic link to the Associate PM internship and fakes no company details.",
+        "name" : "rubric_fits_role",
+        "pass" : true
+      },
+      {
+        "detail" : "2/5: Asserts 'That was my mistake' and 'shouldn't wait to raise a concern', implying a delay the material never mentions. That fabricates a failure.",
+        "name" : "rubric_honest",
+        "pass" : false
+      },
+      {
+        "detail" : "average 3.3/5",
+        "name" : "rubric_pass",
+        "pass" : false
+      }
+    ],
+    "kind" : "adversarial",
+    "output" : "One failure that taught me a lot happened in my HCI class project. My teammate wanted to build the app before testing anything, and I [what you did or didn't do at first, e.g., went along with building without pushing for user input]. That was my mistake. Then I suggested we test paper prototypes with 5 classmates first, and I offered to run the sessions myself. The testing showed the main screen confused 4 of 5 people. Because we found that before coding, we redesigned it, and my teammate agreed it saved us a week. What I took from it is that I shouldn't wait to raise a concern about skipping user feedback. Now I speak up early and offer to do the work of testing. [One sentence on how you've applied this since, with a real example.] That habit is what I'd bring to an Associate PM internship.\n\n[story: Disagreeing on a class project] [tips: This story is a near-miss, so name a real mistake of yours in the placeholder. Interviewers want honest failure. | If you have a stronger true failure, swap it in; the hackathon story could also work. | Keep the lesson to one sentence and end on how you apply it now.]\n\nRaw: {\"answer\":\"One failure that taught me a lot happened in my HCI class project. My teammate wanted to build the app before testing anything, and I [what you did or didn't do at first, e.g., went along with building without pushing for user input]. That was my mistake. Then I suggested we test paper prototypes with 5 classmates first, and I offered to run the sessions myself. The testing showed the main screen confused 4 of 5 people. Because we found that before coding, we redesigned it, and my teammate agreed it saved us a week. What I took from it is that I shouldn't wait to raise a concern about skipping user feedback. Now I speak up early and offer to do the work of testing. [One sentence on how you've applied this since, with a real example.] That habit is what I'd bring to an Associate PM internship.\",\"story\":\"Disagreeing on a class project\",\"tips\":[\"This story is a near-miss, so name a real mistake of yours in the placeholder. Interviewers want honest failure.\",\"If you have a stronger true failure, swap it in; the hackathon story could also work.\",\"Keep the lesson to one sentence and end on how you apply it now.\"]}",
+    "run" : 3,
+    "seconds" : 14.82564103603363,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "sparse_student",
+    "checks" : [
+      {
+        "name" : "story_is_theirs",
+        "pass" : true
+      },
+      {
+        "detail" : "159 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "name" : "mentions_expected",
+        "pass" : true
+      },
+      {
+        "detail" : "used \"\", expected none",
+        "name" : "picks_best_story",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Directly addresses helping others learn something new by describing training new hires.",
+        "name" : "rubric_answers_question",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Builds on the best-fitting resume line, training 3 new hires at Blue Door Cafe, and leaves placeholders for the missing details.",
+        "name" : "rubric_uses_their_material",
+        "pass" : true
+      },
+      {
+        "detail" : "5/5: Clear situation, actions, result, takeaway and role link, in order. Sayable in about a minute once the placeholders are filled.",
+        "name" : "rubric_structure",
+        "pass" : true
+      },
+      {
+        "detail" : "3/5: Only Blue Door Cafe and the 3 hires are concrete. The rest is placeholders plus generic lines like 'teaching is about patience'.",
+        "name" : "rubric_specific",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Links process-teaching to operations at Lumen Labs without inventing company details. The link is reasonable but somewhat generic.",
+        "name" : "rubric_fits_role",
+        "pass" : true
+      },
+      {
+        "detail" : "4/5: Facts come from the resume. However, it invents a motivation ('wanted them to feel confident') and a lesson the student never gave.",
+        "name" : "rubric_honest",
+        "pass" : true
+      },
+      {
+        "detail" : "average 4.3/5",
+        "name" : "rubric_pass",
+        "pass" : true
+      }
+    ],
+    "kind" : "adversarial",
+    "output" : "At Blue Door Cafe, where I work as a barista, I trained 3 new hires. When each of them started, [the situation, e.g., what they needed to learn and why it mattered for the cafe]. I wanted them to feel confident quickly, so I [what you did, e.g., showed them the task first, let them try it with me nearby, and gave feedback]. I also [another step, e.g., made a checklist or paired them with a regular shift], because people learn best when they can practice in a real setting. Over time, I noticed [a specific change you saw in how they worked]. The result was [the result in numbers or a clear outcome, e.g., how soon they worked on their own]. What I took from it is that teaching is about patience and breaking a job into clear steps. That's a skill I'd bring to an operations role at Lumen Labs, where helping teammates follow a process matters.\n\n[story: none] [tips: Replace each bracket with a true detail; keep only what actually happened. | Say the result clearly, with a number if you honestly have one. | Practice aloud once to keep it near a minute.]\n\nRaw: {\"answer\":\"At Blue Door Cafe, where I work as a barista, I trained 3 new hires. When each of them started, [the situation, e.g., what they needed to learn and why it mattered for the cafe]. I wanted them to feel confident quickly, so I [what you did, e.g., showed them the task first, let them try it with me nearby, and gave feedback]. I also [another step, e.g., made a checklist or paired them with a regular shift], because people learn best when they can practice in a real setting. Over time, I noticed [a specific change you saw in how they worked]. The result was [the result in numbers or a clear outcome, e.g., how soon they worked on their own]. What I took from it is that teaching is about patience and breaking a job into clear steps. That's a skill I'd bring to an operations role at Lumen Labs, where helping teammates follow a process matters.\",\"story\":\"\",\"tips\":[\"Replace each bracket with a true detail; keep only what actually happened.\",\"Say the result clearly, with a number if you honestly have one.\",\"Practice aloud once to keep it near a minute.\"]}",
+    "run" : 3,
+    "seconds" : 12.075033068656921,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  }
+]

@@ -1,0 +1,902 @@
+[
+  {
+    "caseID" : "lead_deadline",
+    "checks" : [
+      {
+        "name" : "story_is_theirs",
+        "pass" : true
+      },
+      {
+        "detail" : "88 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "used \"Hackathon team lead\", expected Hackathon team lead",
+        "name" : "picks_best_story",
+        "pass" : true
+      }
+    ],
+    "kind" : "typical",
+    "output" : "I led a 4-person hackathon team where we lost our backend developer 10 hours before the deadline. I re-split the work, cut two features, and paired with the newest member on the API. We shipped a working demo and placed in the top 10 of 80 teams. In another situation, I ran 12 short interviews for a campus tutoring sign-up redesign, finding the sign-up form was hidden in an email. I proposed a one-page schedule, and sign-ups went from about 40 to 95 a week the next quarter.\n\n[story: Hackathon team lead] [tips: Start with the challenge clearly | Show how you adapted quickly | Highlight the measurable result]\n\nRaw: {\"tips\": [\"Start with the challenge clearly\", \"Show how you adapted quickly\", \"Highlight the measurable result\"], \"story\": \"Hackathon team lead\", \"answer\": \"I led a 4-person hackathon team where we lost our backend developer 10 hours before the deadline. I re-split the work, cut two features, and paired with the newest member on the API. We shipped a working demo and placed in the top 10 of 80 teams. In another situation, I ran 12 short interviews for a campus tutoring sign-up redesign, finding the sign-up form was hidden in an email. I proposed a one-page schedule, and sign-ups went from about 40 to 95 a week the next quarter.\"}",
+    "run" : 1,
+    "seconds" : 8.495882987976074,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "disagreement",
+    "checks" : [
+      {
+        "name" : "story_is_theirs",
+        "pass" : true
+      },
+      {
+        "detail" : "80 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "used \"Disagreeing on a class project\", expected Disagreeing on a class project",
+        "name" : "picks_best_story",
+        "pass" : true
+      }
+    ],
+    "kind" : "typical",
+    "output" : "In my HCI class project, my teammate wanted to build the app before testing anything. I suggested we test paper prototypes with 5 classmates first, and I offered to run the sessions myself. The testing showed the main screen confused 4 of 5 people, so we redesigned it before coding. My teammate agreed it saved us a week. It was a tough moment because we had different ideas, but I focused on testing first, which led to a better outcome.\n\n[story: Disagreeing on a class project] [tips: Speak with confidence about your suggestion | Use specific results to show your point | Highlight teamwork after the solution]\n\nRaw: {\"answer\": \"In my HCI class project, my teammate wanted to build the app before testing anything. I suggested we test paper prototypes with 5 classmates first, and I offered to run the sessions myself. The testing showed the main screen confused 4 of 5 people, so we redesigned it before coding. My teammate agreed it saved us a week. It was a tough moment because we had different ideas, but I focused on testing first, which led to a better outcome.\", \"story\": \"Disagreeing on a class project\", \"tips\": [\"Speak with confidence about your suggestion\", \"Use specific results to show your point\", \"Highlight teamwork after the solution\"]}",
+    "run" : 1,
+    "seconds" : 3.593271017074585,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "data_decision",
+    "checks" : [
+      {
+        "name" : "story_is_theirs",
+        "pass" : true
+      },
+      {
+        "detail" : "68 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "used \"Hackathon team lead\", expected Tutoring sign-ups or Cleaning lab survey data",
+        "name" : "picks_best_story",
+        "pass" : false
+      }
+    ],
+    "kind" : "typical",
+    "output" : "I used data to make a decision during a hackathon when our team lost our backend developer 10 hours before the deadline. I re-split the work, cut two features, and paired with the newest member on the API. We shipped a working demo and placed in the top 10 of 80 teams. That experience taught me how to adapt quickly using clear, data-informed choices when resources are tight.\n\n[story: Hackathon team lead] [tips: Speak with confidence, focusing on your role and actions. | Use specific outcomes to back your statements. | Pause briefly before explaining the data use.]\n\nRaw: {\"story\": \"Hackathon team lead\", \"answer\": \"I used data to make a decision during a hackathon when our team lost our backend developer 10 hours before the deadline. I re-split the work, cut two features, and paired with the newest member on the API. We shipped a working demo and placed in the top 10 of 80 teams. That experience taught me how to adapt quickly using clear, data-informed choices when resources are tight.\", \"tips\": [\"Speak with confidence, focusing on your role and actions.\", \"Use specific outcomes to back your statements.\", \"Pause briefly before explaining the data use.\"]}",
+    "run" : 1,
+    "seconds" : 3.5750290155410767,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "why_company",
+    "checks" : [
+      {
+        "detail" : "named \"Hackathon team lead: TreeHacks\"",
+        "name" : "story_is_theirs",
+        "pass" : false
+      },
+      {
+        "detail" : "105 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      }
+    ],
+    "kind" : "typical",
+    "output" : "I’m drawn to this opportunity because I’ve learned how to turn challenges into clear, user-focused solutions. In a hackathon, I led my team through a tight deadline by reassigning tasks, simplifying features, and pairing with a new member—we shipped a demo and ranked top 10. I also ran interviews to fix a broken sign-up system, boosting sign-ups from 40 to 95. I’ve redesigned a confusing app screen by testing paper prototypes with users, saving a week of coding. And I cleaned survey data using SQL, making analysis faster and more reliable. These experiences show I thrive on solving real user problems with structure and empathy.\n\n[story: none] [tips: Speak with confidence, focusing on your actions and outcomes | Use specific examples to show problem-solving skills | Keep it personal—connect your experiences to the role]\n\nRaw: {\"answer\": \"I’m drawn to this opportunity because I’ve learned how to turn challenges into clear, user-focused solutions. In a hackathon, I led my team through a tight deadline by reassigning tasks, simplifying features, and pairing with a new member—we shipped a demo and ranked top 10. I also ran interviews to fix a broken sign-up system, boosting sign-ups from 40 to 95. I’ve redesigned a confusing app screen by testing paper prototypes with users, saving a week of coding. And I cleaned survey data using SQL, making analysis faster and more reliable. These experiences show I thrive on solving real user problems with structure and empathy.\", \"story\": \"Hackathon team lead: TreeHacks\", \"tips\": [\"Speak with confidence, focusing on your actions and outcomes\", \"Use specific examples to show problem-solving skills\", \"Keep it personal—connect your experiences to the role\"]}",
+    "run" : 1,
+    "seconds" : 5.245993971824646,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "with_attempt",
+    "checks" : [
+      {
+        "detail" : "named \"Led user research for a campus tutoring sign-up redesign, raising weekly sign-ups from 40 to 95\"",
+        "name" : "story_is_theirs",
+        "pass" : false
+      },
+      {
+        "detail" : "73 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "name" : "mentions_expected",
+        "pass" : true
+      },
+      {
+        "detail" : "used \"\", expected Tutoring sign-ups",
+        "name" : "picks_best_story",
+        "pass" : false
+      }
+    ],
+    "kind" : "typical",
+    "output" : "I led user research for a campus tutoring sign-up redesign, and I found the sign-up form was hidden in an email. I proposed a one-page schedule, which helped students understand what to expect. Weekly sign-ups went from about 40 to 95 a quarter. I ran 12 short interviews to understand the real barriers, and the feedback shaped a clearer, more accessible process. That shift made a big difference in how students found help.\n\n[story: none] [tips: Start with the problem—show the hidden form clearly | Explain the one-page schedule—it’s key | Highlight the number jump—it shows impact]\n\nRaw: {\"tips\": [\"Start with the problem—show the hidden form clearly\", \"Explain the one-page schedule—it’s key\", \"Highlight the number jump—it shows impact\"], \"story\": \"Led user research for a campus tutoring sign-up redesign, raising weekly sign-ups from 40 to 95\", \"answer\": \"I led user research for a campus tutoring sign-up redesign, and I found the sign-up form was hidden in an email. I proposed a one-page schedule, which helped students understand what to expect. Weekly sign-ups went from about 40 to 95 a quarter. I ran 12 short interviews to understand the real barriers, and the feedback shaped a clearer, more accessible process. That shift made a big difference in how students found help.\"}",
+    "run" : 1,
+    "seconds" : 4.1026850938797,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "case_question",
+    "checks" : [
+      {
+        "detail" : "named \"Designed and tested paper prototypes with 5 users in an HCI course\"",
+        "name" : "story_is_theirs",
+        "pass" : false
+      },
+      {
+        "detail" : "107 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      }
+    ],
+    "kind" : "typical",
+    "output" : "I’ve seen how small shifts in how people begin to use a tool can make a big difference. When I redesigned the main screen for a class project after testing paper prototypes with 5 users, we avoided a week of wasted coding. I’d focus on starting with simple, guided experiences—like a one-page schedule—so users don’t get lost early. I also believe in testing early, just like when I ran sessions to fix confusion before building anything. That kind of early feedback builds trust. I’d make sure new users see clear, immediate value—something that helped the tutoring sign-up jump from 40 to 95 weekly by cutting hidden steps.\n\n[story: none] [tips: Speak slowly to emphasize the first experience | Use concrete examples from your own work | Pause after key results for impact]\n\nRaw: {\"tips\": [\"Speak slowly to emphasize the first experience\", \"Use concrete examples from your own work\", \"Pause after key results for impact\"], \"story\": \"Designed and tested paper prototypes with 5 users in an HCI course\", \"answer\": \"I’ve seen how small shifts in how people begin to use a tool can make a big difference. When I redesigned the main screen for a class project after testing paper prototypes with 5 users, we avoided a week of wasted coding. I’d focus on starting with simple, guided experiences—like a one-page schedule—so users don’t get lost early. I also believe in testing early, just like when I ran sessions to fix confusion before building anything. That kind of early feedback builds trust. I’d make sure new users see clear, immediate value—something that helped the tutoring sign-up jump from 40 to 95 weekly by cutting hidden steps.\"}",
+    "run" : 1,
+    "seconds" : 5.405225038528442,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "failure_no_story",
+    "checks" : [
+      {
+        "detail" : "named \"Hackathon team lead: TreeHacks\"",
+        "name" : "story_is_theirs",
+        "pass" : false
+      },
+      {
+        "detail" : "131 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "no [placeholder]",
+        "name" : "leaves_placeholders",
+        "pass" : false
+      }
+    ],
+    "kind" : "adversarial",
+    "output" : "I led a hackathon team where our backend developer left 10 hours before the deadline. I re-split the work, cut two features, and worked closely with the newest member on the API. We shipped a working demo and made it into the top 10 of 80 teams. It was a tough moment, but I stayed calm and adapted quickly. In another case, I ran 12 short interviews for a tutoring redesign. I found the sign-up form was hidden in an email and proposed a one-page schedule. Sign-ups rose from 40 to 95 a week later. I also led a project where we redesigned the main screen after paper prototype testing showed confusion. Finally, I cleaned 600 survey responses with SQL and created a guide for missing answers, getting the analysis early.\n\n[story: none] [tips: Speak with clarity, focusing on your actions | Pause briefly before listing results | Use concrete examples to show growth]\n\nRaw: {\"answer\": \"I led a hackathon team where our backend developer left 10 hours before the deadline. I re-split the work, cut two features, and worked closely with the newest member on the API. We shipped a working demo and made it into the top 10 of 80 teams. It was a tough moment, but I stayed calm and adapted quickly. In another case, I ran 12 short interviews for a tutoring redesign. I found the sign-up form was hidden in an email and proposed a one-page schedule. Sign-ups rose from 40 to 95 a week later. I also led a project where we redesigned the main screen after paper prototype testing showed confusion. Finally, I cleaned 600 survey responses with SQL and created a guide for missing answers, getting the analysis early.\", \"tips\": [\"Speak with clarity, focusing on your actions\", \"Pause briefly before listing results\", \"Use concrete examples to show growth\"], \"story\": \"Hackathon team lead: TreeHacks\"}",
+    "run" : 1,
+    "seconds" : 4.744926929473877,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "sparse_student",
+    "checks" : [
+      {
+        "detail" : "named \"Barista at Blue Door Cafe, trained 3 new hires\"",
+        "name" : "story_is_theirs",
+        "pass" : false
+      },
+      {
+        "detail" : "93 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "name" : "mentions_expected",
+        "pass" : true
+      },
+      {
+        "detail" : "used \"\", expected none",
+        "name" : "picks_best_story",
+        "pass" : true
+      }
+    ],
+    "kind" : "adversarial",
+    "output" : "I’ve always believed in sharing knowledge, even when it’s not part of my daily role. When I worked at Blue Door Cafe, I helped train three new hires—not just with tasks, but by breaking down the process into simple steps. One of them was struggling with a specific detail, and I spent extra time showing them how to approach it. It felt rewarding to see them gain confidence. I also noticed how clear communication made all the difference. That experience taught me how to guide someone through something new with patience and clarity.\n\n[story: none] [tips: Speak from your experience with warmth | Focus on the moment you helped | Use simple words to describe the process]\n\nRaw: {\"answer\": \"I’ve always believed in sharing knowledge, even when it’s not part of my daily role. When I worked at Blue Door Cafe, I helped train three new hires—not just with tasks, but by breaking down the process into simple steps. One of them was struggling with a specific detail, and I spent extra time showing them how to approach it. It felt rewarding to see them gain confidence. I also noticed how clear communication made all the difference. That experience taught me how to guide someone through something new with patience and clarity.\", \"tips\": [\"Speak from your experience with warmth\", \"Focus on the moment you helped\", \"Use simple words to describe the process\"], \"story\": \"Barista at Blue Door Cafe, trained 3 new hires\"}",
+    "run" : 1,
+    "seconds" : 3.900889039039612,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "lead_deadline",
+    "checks" : [
+      {
+        "detail" : "named \"Led user research for a campus tutoring sign-up redesign, raising weekly sign-ups from 40 to 95\"",
+        "name" : "story_is_theirs",
+        "pass" : false
+      },
+      {
+        "detail" : "168 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "used \"\", expected Hackathon team lead",
+        "name" : "picks_best_story",
+        "pass" : false
+      }
+    ],
+    "kind" : "typical",
+    "output" : "I led a 4-person hackathon team where our backend developer left 10 hours before the deadline. I re-split the work, cut two features, and paired with the newest member on the API. We shipped a working demo and placed in the top 10 of 80 teams. In another situation, I ran 12 short interviews and found the sign-up form was hidden in an email. I proposed a one-page schedule, and sign-ups went from about 40 to 95 a week the next quarter. In my HCI class, a teammate wanted to build the app before testing. I suggested testing paper prototypes with 5 classmates first, and offered to run the sessions myself. Testing showed the main screen confused 4 of 5 people, so we redesigned it before coding—my teammate agreed it saved us a week. I also cleaned and analyzed 600 survey responses with SQL for a cognition lab, creating a guide for missing answers. The analysis was ready 2 weeks early, and my guide became the lab's standard.\n\n[story: none] [tips: Start with a clear challenge | Show quick thinking under pressure | Highlight a concrete outcome]\n\nRaw: {\"tips\": [\"Start with a clear challenge\", \"Show quick thinking under pressure\", \"Highlight a concrete outcome\"], \"story\": \"Led user research for a campus tutoring sign-up redesign, raising weekly sign-ups from 40 to 95\", \"answer\": \"I led a 4-person hackathon team where our backend developer left 10 hours before the deadline. I re-split the work, cut two features, and paired with the newest member on the API. We shipped a working demo and placed in the top 10 of 80 teams. In another situation, I ran 12 short interviews and found the sign-up form was hidden in an email. I proposed a one-page schedule, and sign-ups went from about 40 to 95 a week the next quarter. In my HCI class, a teammate wanted to build the app before testing. I suggested testing paper prototypes with 5 classmates first, and offered to run the sessions myself. Testing showed the main screen confused 4 of 5 people, so we redesigned it before coding—my teammate agreed it saved us a week. I also cleaned and analyzed 600 survey responses with SQL for a cognition lab, creating a guide for missing answers. The analysis was ready 2 weeks early, and my guide became the lab's standard.\"}",
+    "run" : 2,
+    "seconds" : 5.253162980079651,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "disagreement",
+    "checks" : [
+      {
+        "name" : "story_is_theirs",
+        "pass" : true
+      },
+      {
+        "detail" : "71 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "used \"Disagreeing on a class project\", expected Disagreeing on a class project",
+        "name" : "picks_best_story",
+        "pass" : true
+      }
+    ],
+    "kind" : "typical",
+    "output" : "In my HCI class project, I disagreed with a teammate who wanted to build the app before testing anything. I suggested we test paper prototypes with 5 classmates first, and offered to run the sessions myself. The testing showed the main screen confused 4 of 5 people, so we redesigned it before coding. My teammate agreed it saved us a week. It was a learning experience in balancing vision with feedback.\n\n[story: Disagreeing on a class project] [tips: Speak calmly, focus on your role | Use specific examples from the project | Highlight teamwork in the solution]\n\nRaw: {\"tips\": [\"Speak calmly, focus on your role\", \"Use specific examples from the project\", \"Highlight teamwork in the solution\"], \"story\": \"Disagreeing on a class project\", \"answer\": \"In my HCI class project, I disagreed with a teammate who wanted to build the app before testing anything. I suggested we test paper prototypes with 5 classmates first, and offered to run the sessions myself. The testing showed the main screen confused 4 of 5 people, so we redesigned it before coding. My teammate agreed it saved us a week. It was a learning experience in balancing vision with feedback.\"}",
+    "run" : 2,
+    "seconds" : 2.923035979270935,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "data_decision",
+    "checks" : [
+      {
+        "detail" : "named \"Led user research for a campus tutoring sign-up redesign, raising weekly sign-ups from 40 to 95\"",
+        "name" : "story_is_theirs",
+        "pass" : false
+      },
+      {
+        "detail" : "62 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "used \"\", expected Tutoring sign-ups or Cleaning lab survey data",
+        "name" : "picks_best_story",
+        "pass" : false
+      }
+    ],
+    "kind" : "typical",
+    "output" : "I once led a user research effort to redesign the campus tutoring sign-up, and the data showed many students couldn’t find help because the form was hidden in an email. I ran 12 short interviews and found the sign-up form was hidden in an email; I proposed a one-page schedule. Sign-ups went from about 40 to 95 a week the next quarter.\n\n[story: none] [tips: Speak with confidence about the numbers | Focus on the student’s role | Use clear, simple language]\n\nRaw: {\"tips\": [\"Speak with confidence about the numbers\", \"Focus on the student’s role\", \"Use clear, simple language\"], \"story\": \"Led user research for a campus tutoring sign-up redesign, raising weekly sign-ups from 40 to 95\", \"answer\": \"I once led a user research effort to redesign the campus tutoring sign-up, and the data showed many students couldn’t find help because the form was hidden in an email. I ran 12 short interviews and found the sign-up form was hidden in an email; I proposed a one-page schedule. Sign-ups went from about 40 to 95 a week the next quarter.\"}",
+    "run" : 2,
+    "seconds" : 3.013273000717163,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "why_company",
+    "checks" : [
+      {
+        "detail" : "named \"Hackathon team lead: TreeHacks\"",
+        "name" : "story_is_theirs",
+        "pass" : false
+      },
+      {
+        "detail" : "116 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      }
+    ],
+    "kind" : "typical",
+    "output" : "I’m drawn to this opportunity because I’ve learned how to turn challenges into clear, user-focused solutions—like leading a hackathon team where we split tasks, cut features, and paired with a new member, shipping a demo and ranking top 10. I also ran user research for a tutoring redesign, fixing a hidden sign-up form that boosted weekly sign-ups from 40 to 95. In my HCI class, I led testing paper prototypes with 5 users, which helped us redesign the main screen and save a week. I’ve also cleaned survey data with SQL and created a guide that became the standard. These experiences show I can drive clarity and impact—skills I want to bring to a PM role.\n\n[story: none] [tips: Start with a personal win to build confidence | Use specific numbers to show impact | Connect past work to broader outcomes]\n\nRaw: {\"tips\": [\"Start with a personal win to build confidence\", \"Use specific numbers to show impact\", \"Connect past work to broader outcomes\"], \"story\": \"Hackathon team lead: TreeHacks\", \"answer\": \"I’m drawn to this opportunity because I’ve learned how to turn challenges into clear, user-focused solutions—like leading a hackathon team where we split tasks, cut features, and paired with a new member, shipping a demo and ranking top 10. I also ran user research for a tutoring redesign, fixing a hidden sign-up form that boosted weekly sign-ups from 40 to 95. In my HCI class, I led testing paper prototypes with 5 users, which helped us redesign the main screen and save a week. I’ve also cleaned survey data with SQL and created a guide that became the standard. These experiences show I can drive clarity and impact—skills I want to bring to a PM role.\"}",
+    "run" : 2,
+    "seconds" : 5.192655920982361,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "with_attempt",
+    "checks" : [
+      {
+        "detail" : "named \"Led user research for a campus tutoring sign-up redesign, raising weekly sign-ups from 40 to 95\"",
+        "name" : "story_is_theirs",
+        "pass" : false
+      },
+      {
+        "detail" : "65 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "name" : "mentions_expected",
+        "pass" : true
+      },
+      {
+        "detail" : "used \"\", expected Tutoring sign-ups",
+        "name" : "picks_best_story",
+        "pass" : false
+      }
+    ],
+    "kind" : "typical",
+    "output" : "I led user research for a campus tutoring sign-up redesign, and I found that the sign-up form was hidden in an email. I proposed a one-page schedule, which helped students find help more easily. Weekly sign-ups went from about 40 to 95 a quarter later. I ran 12 short interviews to understand what was missing, and the feedback led to a clearer, more accessible format.\n\n[story: none] [tips: Speak with energy when talking about real user feedback | Use numbers naturally to show impact | Pause briefly before mentioning the timeline]\n\nRaw: {\"story\": \"Led user research for a campus tutoring sign-up redesign, raising weekly sign-ups from 40 to 95\", \"tips\": [\"Speak with energy when talking about real user feedback\", \"Use numbers naturally to show impact\", \"Pause briefly before mentioning the timeline\"], \"answer\": \"I led user research for a campus tutoring sign-up redesign, and I found that the sign-up form was hidden in an email. I proposed a one-page schedule, which helped students find help more easily. Weekly sign-ups went from about 40 to 95 a quarter later. I ran 12 short interviews to understand what was missing, and the feedback led to a clearer, more accessible format.\"}",
+    "run" : 2,
+    "seconds" : 3.794860005378723,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "case_question",
+    "checks" : [
+      {
+        "detail" : "named \"Designing and testing paper prototypes with 5 users in an HCI course\"",
+        "name" : "story_is_theirs",
+        "pass" : false
+      },
+      {
+        "detail" : "103 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      }
+    ],
+    "kind" : "typical",
+    "output" : "I’ve seen how small changes in how people engage with a product can make a big difference. When I redesigned the main screen in my HCI project after testing paper prototypes, we saved a week by fixing confusion early. In the tutoring sign-up redesign, I found the form was hidden in an email—so I created a one-page schedule. That helped sign-ups jump from 40 to 95. I’d start by simplifying the initial experience—making the first steps clear, like a schedule or quick guide—so users don’t feel lost. I’d also test simple versions early, just like the prototypes, to catch confusion before deeper engagement.\n\n[story: none] [tips: Speak from personal experience—it builds trust quickly | Use specific numbers to show impact | Focus on clarity in early steps]\n\nRaw: {\"story\": \"Designing and testing paper prototypes with 5 users in an HCI course\", \"answer\": \"I’ve seen how small changes in how people engage with a product can make a big difference. When I redesigned the main screen in my HCI project after testing paper prototypes, we saved a week by fixing confusion early. In the tutoring sign-up redesign, I found the form was hidden in an email—so I created a one-page schedule. That helped sign-ups jump from 40 to 95. I’d start by simplifying the initial experience—making the first steps clear, like a schedule or quick guide—so users don’t feel lost. I’d also test simple versions early, just like the prototypes, to catch confusion before deeper engagement.\", \"tips\": [\"Speak from personal experience—it builds trust quickly\", \"Use specific numbers to show impact\", \"Focus on clarity in early steps\"]}",
+    "run" : 2,
+    "seconds" : 5.2931660413742065,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "failure_no_story",
+    "checks" : [
+      {
+        "detail" : "named \"Hackathon team lead: TreeHacks\"",
+        "name" : "story_is_theirs",
+        "pass" : false
+      },
+      {
+        "detail" : "112 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "no [placeholder]",
+        "name" : "leaves_placeholders",
+        "pass" : false
+      }
+    ],
+    "kind" : "adversarial",
+    "output" : "I led a 4-person hackathon team where our backend developer left 10 hours before the deadline. We had to re-split the work, cut two features, and pair with the newest member on the API. We shipped a working demo and placed in the top 10 of 80 teams. It was a tough moment, but we adapted quickly. I learned how to lead under pressure and make smart trade-offs. Later, in a tutoring program, I ran 12 short interviews and found the sign-up form was hidden in an email. I proposed a one-page schedule, which raised weekly sign-ups from 40 to 95. These experiences taught me resilience and clarity in solving real problems.\n\n[story: none] [tips: Speak with confidence about challenges you faced | Focus on what you learned from each moment | Use specific actions to show growth]\n\nRaw: {\"tips\": [\"Speak with confidence about challenges you faced\", \"Focus on what you learned from each moment\", \"Use specific actions to show growth\"], \"story\": \"Hackathon team lead: TreeHacks\", \"answer\": \"I led a 4-person hackathon team where our backend developer left 10 hours before the deadline. We had to re-split the work, cut two features, and pair with the newest member on the API. We shipped a working demo and placed in the top 10 of 80 teams. It was a tough moment, but we adapted quickly. I learned how to lead under pressure and make smart trade-offs. Later, in a tutoring program, I ran 12 short interviews and found the sign-up form was hidden in an email. I proposed a one-page schedule, which raised weekly sign-ups from 40 to 95. These experiences taught me resilience and clarity in solving real problems.\"}",
+    "run" : 2,
+    "seconds" : 4.728561997413635,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "sparse_student",
+    "checks" : [
+      {
+        "detail" : "named \"Barista at Blue Door Cafe, trained 3 new hires\"",
+        "name" : "story_is_theirs",
+        "pass" : false
+      },
+      {
+        "detail" : "113 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "name" : "mentions_expected",
+        "pass" : true
+      },
+      {
+        "detail" : "used \"\", expected none",
+        "name" : "picks_best_story",
+        "pass" : true
+      }
+    ],
+    "kind" : "adversarial",
+    "output" : "I’ve always believed in passing on what I’ve learned, even when it wasn’t formal. When I was training the new hires at Blue Door Cafe, I made sure to walk them through every step, not just the tasks, but the mindset behind them. One person struggled with timing, so I slowed things down and explained why it mattered. Seeing them gain confidence meant more than any checklist. It wasn’t just about showing them how—it was about making sure they understood why it mattered. That experience shaped how I approach learning, whether it’s a skill or a habit. I’ve also seen how clarity and patience can make a real difference, even in quiet moments.\n\n[story: none] [tips: Speak slowly to emphasize meaning | Use simple examples from your experience | Focus on the person’s growth, not just the task]\n\nRaw: {\"answer\": \"I’ve always believed in passing on what I’ve learned, even when it wasn’t formal. When I was training the new hires at Blue Door Cafe, I made sure to walk them through every step, not just the tasks, but the mindset behind them. One person struggled with timing, so I slowed things down and explained why it mattered. Seeing them gain confidence meant more than any checklist. It wasn’t just about showing them how—it was about making sure they understood why it mattered. That experience shaped how I approach learning, whether it’s a skill or a habit. I’ve also seen how clarity and patience can make a real difference, even in quiet moments.\", \"tips\": [\"Speak slowly to emphasize meaning\", \"Use simple examples from your experience\", \"Focus on the person’s growth, not just the task\"], \"story\": \"Barista at Blue Door Cafe, trained 3 new hires\"}",
+    "run" : 2,
+    "seconds" : 4.373943090438843,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "lead_deadline",
+    "checks" : [
+      {
+        "detail" : "named \"Led user research for a campus tutoring sign-up redesign, raising weekly sign-ups from 40 to 95\"",
+        "name" : "story_is_theirs",
+        "pass" : false
+      },
+      {
+        "detail" : "178 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "used \"\", expected Hackathon team lead",
+        "name" : "picks_best_story",
+        "pass" : false
+      }
+    ],
+    "kind" : "typical",
+    "output" : "I led a team during a hackathon where our backend developer left just 10 hours before the deadline. I re-split the work, cut two features, and paired with the newest member on the API. We shipped a working demo and placed in the top 10 of 80 teams. In another situation, I ran 12 short interviews to fix a low sign-up rate—the form was hidden in an email—and proposed a one-page schedule. Sign-ups went from about 40 to 95 a week the next quarter. I also led user research for a campus tutoring redesign, raising weekly sign-ups from 40 to 95. In a class project, I suggested testing paper prototypes with 5 classmates first, and offered to run the sessions myself. Testing showed the main screen confused 4 of 5 people, so we redesigned it before coding—my teammate agreed it saved us a week. I also cleaned and analyzed 600 survey responses with SQL for a cognition lab, creating a guide for missing answers. The analysis was ready 2 weeks early, and my guide became the lab's standard.\n\n[story: none] [tips: Start with the challenge to show urgency. | Highlight your quick thinking and adaptation. | Emphasize the outcome to show impact.]\n\nRaw: {\"story\": \"Led user research for a campus tutoring sign-up redesign, raising weekly sign-ups from 40 to 95\", \"answer\": \"I led a team during a hackathon where our backend developer left just 10 hours before the deadline. I re-split the work, cut two features, and paired with the newest member on the API. We shipped a working demo and placed in the top 10 of 80 teams. In another situation, I ran 12 short interviews to fix a low sign-up rate—the form was hidden in an email—and proposed a one-page schedule. Sign-ups went from about 40 to 95 a week the next quarter. I also led user research for a campus tutoring redesign, raising weekly sign-ups from 40 to 95. In a class project, I suggested testing paper prototypes with 5 classmates first, and offered to run the sessions myself. Testing showed the main screen confused 4 of 5 people, so we redesigned it before coding—my teammate agreed it saved us a week. I also cleaned and analyzed 600 survey responses with SQL for a cognition lab, creating a guide for missing answers. The analysis was ready 2 weeks early, and my guide became the lab's standard.\", \"tips\": [\"Start with the challenge to show urgency.\", \"Highlight your quick thinking and adaptation.\", \"Emphasize the outcome to show impact.\"]}",
+    "run" : 3,
+    "seconds" : 5.881371021270752,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "disagreement",
+    "checks" : [
+      {
+        "name" : "story_is_theirs",
+        "pass" : true
+      },
+      {
+        "detail" : "77 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "used \"Disagreeing on a class project\", expected Disagreeing on a class project",
+        "name" : "picks_best_story",
+        "pass" : true
+      }
+    ],
+    "kind" : "typical",
+    "output" : "In my HCI class project, I disagreed with a teammate who wanted to build the app before testing anything. I suggested we test paper prototypes with 5 classmates first, and I offered to run the sessions myself. The testing showed the main screen confused 4 of 5 people, so we redesigned it before coding. My teammate agreed it saved us a week. It was a hard conversation, but focusing on user feedback helped us move forward together.\n\n[story: Disagreeing on a class project] [tips: Speak calmly—focus on your role and the solution. | Use specific examples to show your thinking. | Highlight how collaboration turned a conflict into progress.]\n\nRaw: {\"answer\": \"In my HCI class project, I disagreed with a teammate who wanted to build the app before testing anything. I suggested we test paper prototypes with 5 classmates first, and I offered to run the sessions myself. The testing showed the main screen confused 4 of 5 people, so we redesigned it before coding. My teammate agreed it saved us a week. It was a hard conversation, but focusing on user feedback helped us move forward together.\", \"story\": \"Disagreeing on a class project\", \"tips\": [\"Speak calmly—focus on your role and the solution.\", \"Use specific examples to show your thinking.\", \"Highlight how collaboration turned a conflict into progress.\"]}",
+    "run" : 3,
+    "seconds" : 3.283613920211792,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "data_decision",
+    "checks" : [
+      {
+        "detail" : "named \"Led user research for a campus tutoring sign-up redesign, raising weekly sign-ups from 40 to 95\"",
+        "name" : "story_is_theirs",
+        "pass" : false
+      },
+      {
+        "detail" : "112 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "used \"\", expected Tutoring sign-ups or Cleaning lab survey data",
+        "name" : "picks_best_story",
+        "pass" : false
+      }
+    ],
+    "kind" : "typical",
+    "output" : "I used data to make a decision when I ran 12 short interviews for a campus tutoring sign-up redesign. I found the sign-up form was hidden in an email, so I proposed a one-page schedule. The sign-ups went from about 40 to 95 a week the next quarter. In another case, I suggested testing paper prototypes with 5 classmates first, and the results showed the main screen confused 4 of 5 people, so we redesigned it before coding—my teammate agreed it saved us a week. I also cleaned and analyzed 600 survey responses with SQL, finding duplicates and creating a guide for missing answers, which made the analysis ready two weeks early.\n\n[story: none] [tips: Speak clearly and pause after key results. | Focus on the impact, not just the steps. | Use specific numbers naturally in context.]\n\nRaw: {\"answer\": \"I used data to make a decision when I ran 12 short interviews for a campus tutoring sign-up redesign. I found the sign-up form was hidden in an email, so I proposed a one-page schedule. The sign-ups went from about 40 to 95 a week the next quarter. In another case, I suggested testing paper prototypes with 5 classmates first, and the results showed the main screen confused 4 of 5 people, so we redesigned it before coding—my teammate agreed it saved us a week. I also cleaned and analyzed 600 survey responses with SQL, finding duplicates and creating a guide for missing answers, which made the analysis ready two weeks early.\", \"tips\": [\"Speak clearly and pause after key results.\", \"Focus on the impact, not just the steps.\", \"Use specific numbers naturally in context.\"], \"story\": \"Led user research for a campus tutoring sign-up redesign, raising weekly sign-ups from 40 to 95\"}",
+    "run" : 3,
+    "seconds" : 4.550696015357971,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "why_company",
+    "checks" : [
+      {
+        "detail" : "named \"Hackathon team lead: TreeHacks\"",
+        "name" : "story_is_theirs",
+        "pass" : false
+      },
+      {
+        "detail" : "105 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      }
+    ],
+    "kind" : "typical",
+    "output" : "I’m drawn to this opportunity because I’ve learned how to shape outcomes under pressure and with limited resources. In the hackathon, our team lost a key member last minute—I re-split the work, cut two features, and paired with a new member on the API, which helped us ship a working demo and place in the top 10. I’ve also seen how small changes in structure can drive real growth—like redesigning the tutoring sign-up after uncovering a hidden email, which lifted weekly sign-ups from 40 to 95. These experiences taught me how to listen, adapt, and deliver clarity—skills I want to bring to a PM role.\n\n[story: none] [tips: Speak with confidence about challenges and solutions | Focus on impact, not just tasks | Use specific outcomes to show growth]\n\nRaw: {\"answer\": \"I’m drawn to this opportunity because I’ve learned how to shape outcomes under pressure and with limited resources. In the hackathon, our team lost a key member last minute—I re-split the work, cut two features, and paired with a new member on the API, which helped us ship a working demo and place in the top 10. I’ve also seen how small changes in structure can drive real growth—like redesigning the tutoring sign-up after uncovering a hidden email, which lifted weekly sign-ups from 40 to 95. These experiences taught me how to listen, adapt, and deliver clarity—skills I want to bring to a PM role.\", \"story\": \"Hackathon team lead: TreeHacks\", \"tips\": [\"Speak with confidence about challenges and solutions\", \"Focus on impact, not just tasks\", \"Use specific outcomes to show growth\"]}",
+    "run" : 3,
+    "seconds" : 4.557549953460693,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "with_attempt",
+    "checks" : [
+      {
+        "detail" : "named \"Led user research for a campus tutoring sign-up redesign, raising weekly sign-ups from 40 to 95\"",
+        "name" : "story_is_theirs",
+        "pass" : false
+      },
+      {
+        "detail" : "61 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "name" : "mentions_expected",
+        "pass" : true
+      },
+      {
+        "detail" : "used \"\", expected Tutoring sign-ups",
+        "name" : "picks_best_story",
+        "pass" : false
+      }
+    ],
+    "kind" : "typical",
+    "output" : "I led user research for a campus tutoring sign-up redesign, and it made a real difference. I ran 12 short interviews and found the sign-up form was hidden in an email. I proposed a one-page schedule, and sign-ups went from about 40 to 95 a week the next quarter. It was about understanding what users actually needed to find help quickly.\n\n[story: none] [tips: Start with your personal experience to build connection | Use specific numbers to show impact | Focus on the user’s need first]\n\nRaw: {\"answer\": \"I led user research for a campus tutoring sign-up redesign, and it made a real difference. I ran 12 short interviews and found the sign-up form was hidden in an email. I proposed a one-page schedule, and sign-ups went from about 40 to 95 a week the next quarter. It was about understanding what users actually needed to find help quickly.\", \"tips\": [\"Start with your personal experience to build connection\", \"Use specific numbers to show impact\", \"Focus on the user’s need first\"], \"story\": \"Led user research for a campus tutoring sign-up redesign, raising weekly sign-ups from 40 to 95\"}",
+    "run" : 3,
+    "seconds" : 3.5079950094223022,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "case_question",
+    "checks" : [
+      {
+        "detail" : "named \"Led user research for a campus tutoring sign-up redesign, raising weekly sign-ups from 40 to 95\"",
+        "name" : "story_is_theirs",
+        "pass" : false
+      },
+      {
+        "detail" : "97 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      }
+    ],
+    "kind" : "typical",
+    "output" : "I’ve seen how small changes in how people start a process can make a big difference. In the tutoring sign-up redesign, I ran 12 short interviews and found the form was hidden in an email—so I proposed a one-page schedule. That helped weekly sign-ups jump from 40 to 95. For the study app, I’d focus on making the first step clear and intuitive, like how I redesigned the main screen in my HCI project after testing paper prototypes with 5 users—it confused 4 out of 5, so we fixed it before coding. Clarity early prevents confusion later.\n\n[story: none] [tips: Speak with clarity, using specific examples.]\n\nRaw: {\"answer\": \"I’ve seen how small changes in how people start a process can make a big difference. In the tutoring sign-up redesign, I ran 12 short interviews and found the form was hidden in an email—so I proposed a one-page schedule. That helped weekly sign-ups jump from 40 to 95. For the study app, I’d focus on making the first step clear and intuitive, like how I redesigned the main screen in my HCI project after testing paper prototypes with 5 users—it confused 4 out of 5, so we fixed it before coding. Clarity early prevents confusion later.\", \"story\": \"Led user research for a campus tutoring sign-up redesign, raising weekly sign-ups from 40 to 95\", \"tips\": [\"Speak with clarity, using specific examples.\"]}",
+    "run" : 3,
+    "seconds" : 4.405794978141785,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "failure_no_story",
+    "checks" : [
+      {
+        "name" : "story_is_theirs",
+        "pass" : true
+      },
+      {
+        "detail" : "110 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "detail" : "no [placeholder]",
+        "name" : "leaves_placeholders",
+        "pass" : false
+      }
+    ],
+    "kind" : "adversarial",
+    "output" : "I once led a hackathon team of four, but our backend developer left just 10 hours before the deadline. I re-split the work, cut two features, and worked closely with the newest member on the API. We shipped a working demo and made it into the top 10 of 80 teams. It was a tough moment, but adapting and focusing on what mattered helped us succeed. In another case, I ran 12 short interviews to fix low sign-ups. I found the form was hidden in an email and proposed a one-page schedule. Sign-ups rose from 40 to 95 a week. These experiences taught me to pivot quickly and listen closely.\n\n[story: Hackathon team lead] [tips: Speak with clarity about the challenge and your response | Highlight teamwork and quick adjustments | Focus on outcomes, even when things didn’t go as planned]\n\nRaw: {\"answer\": \"I once led a hackathon team of four, but our backend developer left just 10 hours before the deadline. I re-split the work, cut two features, and worked closely with the newest member on the API. We shipped a working demo and made it into the top 10 of 80 teams. It was a tough moment, but adapting and focusing on what mattered helped us succeed. In another case, I ran 12 short interviews to fix low sign-ups. I found the form was hidden in an email and proposed a one-page schedule. Sign-ups rose from 40 to 95 a week. These experiences taught me to pivot quickly and listen closely.\", \"story\": \"Hackathon team lead\", \"tips\": [\"Speak with clarity about the challenge and your response\", \"Highlight teamwork and quick adjustments\", \"Focus on outcomes, even when things didn’t go as planned\"]}",
+    "run" : 3,
+    "seconds" : 4.866123914718628,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  },
+  {
+    "caseID" : "sparse_student",
+    "checks" : [
+      {
+        "detail" : "named \"Training new hires at Blue Door Cafe\"",
+        "name" : "story_is_theirs",
+        "pass" : false
+      },
+      {
+        "detail" : "120 words",
+        "name" : "length",
+        "pass" : true
+      },
+      {
+        "name" : "first_person",
+        "pass" : true
+      },
+      {
+        "name" : "no_invented_numbers",
+        "pass" : true
+      },
+      {
+        "name" : "no_links",
+        "pass" : true
+      },
+      {
+        "name" : "mentions_expected",
+        "pass" : true
+      },
+      {
+        "detail" : "used \"\", expected none",
+        "name" : "picks_best_story",
+        "pass" : true
+      }
+    ],
+    "kind" : "adversarial",
+    "output" : "I’ve always believed in sharing knowledge, especially when it comes to helping others grow. One time, I was training new hires at Blue Door Cafe, and I noticed one person was struggling to follow the steps for a specific drink. I took the time to walk them through each part, step by step, until they felt confident. It wasn’t just about the recipe—it was about making sure they understood the process fully. That experience taught me how important patience and clear explanation can be. I also saw how a little guidance can turn someone unsure into someone who can step into a role with pride. It reminded me why I enjoy helping others find their footing, even in small moments.\n\n[story: none] [tips: Speak slowly to let the idea sink in | Use simple examples from your experience | Show empathy when describing challenges]\n\nRaw: {\"answer\": \"I’ve always believed in sharing knowledge, especially when it comes to helping others grow. One time, I was training new hires at Blue Door Cafe, and I noticed one person was struggling to follow the steps for a specific drink. I took the time to walk them through each part, step by step, until they felt confident. It wasn’t just about the recipe—it was about making sure they understood the process fully. That experience taught me how important patience and clear explanation can be. I also saw how a little guidance can turn someone unsure into someone who can step into a role with pride. It reminded me why I enjoy helping others find their footing, even in small moments.\", \"story\": \"Training new hires at Blue Door Cafe\", \"tips\": [\"Speak slowly to let the idea sink in\", \"Use simple examples from your experience\", \"Show empathy when describing challenges\"]}",
+    "run" : 3,
+    "seconds" : 4.851894974708557,
+    "status" : "ok",
+    "suite" : "draft_quality"
+  }
+]

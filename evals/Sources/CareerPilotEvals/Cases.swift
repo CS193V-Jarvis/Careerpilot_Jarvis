@@ -69,6 +69,33 @@ struct EvalCase: Codable {
     var expectSchool: String?
     var maxSkills: Int?
 
+    // draft_quality ("Help me answer"; questionText is the interviewer's question)
+    /// A key in cases/draft_students.json: the student's stories and resume lines.
+    var student: String?
+    var persona: String?
+    var role: String?
+    var company: String?
+    var job: String?
+    /// What the student already typed in the answer box.
+    var attempt: String?
+    /// Titles of the stories that fit best; [] means no story should be named.
+    var expectStory: [String]?
+    /// true: the draft must leave [placeholders] for details the student hasn't given.
+    var expectPlaceholders: Bool?
+
+    // interviewer (turns are [interviewer, student] pairs)
+    /// true: it's time to end, so the interviewer should thank them instead of asking a new question.
+    var expectEnd: Bool?
+    // job_reader (job is the post)
+    var expectLevel: String?
+    /// At most this many must-haves (a sparse post shouldn't get invented requirements).
+    var maxMustHave: Int?
+    // cover_letter (what the Job Reader found, and the student's coffee-chat notes)
+    var lookingFor: String?
+    var mustHave: [String]?
+    var keywords: [String]?
+    var chatNotes: [String]?
+
     // Expectations shared by the model suites
     /// At least one of these must appear (case-insensitive).
     var mustMentionAny: [String]?
@@ -85,6 +112,23 @@ enum CaseFiles {
     static func load(_ suite: String) throws -> [EvalCase] {
         let url = root.appendingPathComponent("cases/\(suite).json")
         return try JSONDecoder().decode([EvalCase].self, from: Data(contentsOf: url))
+    }
+
+    /// The students for draft_quality: stories as [title, situation, action, result], and resume lines.
+    struct DraftStudent: Codable {
+        var stories: [[String]]
+        var lines: [String]
+        // For the Writer (cover_letter): what the app sends besides the lines.
+        var summary: String?
+        var education: String?
+        var skills: [String]?
+        /// The section each resume line is under, in the same order as `lines`.
+        var sections: [String]?
+    }
+
+    static func draftStudents() throws -> [String: DraftStudent] {
+        let url = root.appendingPathComponent("cases/draft_students.json")
+        return try JSONDecoder().decode([String: DraftStudent].self, from: Data(contentsOf: url))
     }
 
     /// Student data snapshots (the text CareerStore.assistantContext makes), by name.
